@@ -163,7 +163,7 @@ body{max-width:1420px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(sa
 .fft-local-reset{width:100%;margin-top:8px;min-height:44px;color:var(--orange-t);border-color:var(--orange-t);font-size:14px}
 </style>
 </head>
-<body><header class="app-head"><div><h1>コロ助 AUDIO ANALYZER</h1><small>JYAMON AUDIO APPS / v1.7</small></div><a href="../../">← ライブラリーへ戻る</a></header>
+<body><header class="app-head"><div><h1>コロ助 AUDIO ANALYZER</h1><small>JYAMON AUDIO APPS / v1.8</small></div><a href="../../">← ライブラリーへ戻る</a></header>
 
   <!-- 上部ステータス -->
   <div class="statusbar" aria-live="polite">
@@ -212,7 +212,7 @@ body{max-width:1420px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(sa
   </div>
 
   <div class="card"><h2>A/B 音量合わせ（dBFS）</h2><div class="match-grid"><div><span>機材 A</span><strong id="readA">―</strong></div><div><span>機材 B</span><strong id="readB">―</strong></div><div><span>B − A（dB）</span><strong id="deltaAB">―</strong></div></div><div class="rowline"><label for="refSelect">比較基準</label><select id="refSelect"><option value="">目標</option><option value="A">機材 A</option><option value="B">機材 B</option></select><span id="liveDelta">現在との差：―</span></div><div class="controls"><button type="button" id="clearAB">A/B リセット</button><button type="button" id="saveCSV">測定値 CSV 保存</button></div><p class="hint">同じマイク・位置・入力ゲイン・音源で比較してください。0.1 dB刻みの表示は精度を保証しません。</p></div>
-  <div class="card"><h2>FFT / RTA MAX HOLD</h2><div class="fft-tools"><label><input type="checkbox" id="fftHoldEnabled" checked>最大値の軌跡を表示</label><button id="fftHoldReset" type="button">FFT MAX リセット</button><button id="rtaHoldReset" type="button">RTA MAX リセット</button><span class="fft-live">━ 現在値</span><span class="fft-max">━ 最大値</span><span class="hint">リセット：それまでの最大値を消去します。測定中は停止せず、その時点から最大値を記録し直します。表示チェックはFFTの表示だけを切り替えます。RTAはオレンジ線で最大値を保持します。</span></div></div>
+  <div class="card"><h2>FFT / RTA MAX HOLD</h2><div class="fft-tools"><label><input type="checkbox" id="fftHoldEnabled" checked>最大値の軌跡を表示</label><button id="fftHoldReset" type="button">FFT MAX リセット</button><button id="rtaHoldReset" type="button">RTA MAX リセット</button><span class="fft-live">━ 現在値</span><span class="fft-max">━ 最大値</span><span class="hint">リセット：それまでの最大値を消去します。測定中は停止せず、その時点から最大値を記録し直します。表示チェックはFFTの表示だけを切り替えます。</span></div></div>
   <!-- パネル ×3 -->
   <div class="panels">
   <section class="panel" data-panel="0">
@@ -547,9 +547,7 @@ function drawRTA(p){
     }
   }
   var max=coarse?rtaMaxCoarse:rtaMaxFine,hasMax=false;
-  ctx.beginPath();var started=false;for(var k=0;k<n;k++){if(!isFinite(max[k])){started=false;continue;}hasMax=true;var mx=left+(k+.5)*slot,my=yOf(max[k]);if(!started){ctx.moveTo(mx,my);started=true;}else ctx.lineTo(mx,my);}
-  ctx.strokeStyle='#f59e0b';ctx.lineWidth=1.6*dpr;ctx.stroke();
-  for(var k=0;k<n;k++){if(!isFinite(max[k]))continue;var mx=left+(k+.5)*slot,my=yOf(max[k]);ctx.fillStyle='#f59e0b';ctx.fillRect(mx-barW/2,my-dpr/2,barW,dpr);}
+  for(var k=0;k<n;k++){if(!isFinite(max[k]))continue;hasMax=true;var mx=left+(k+.5)*slot,my=yOf(max[k]);ctx.fillStyle='#f59e0b';ctx.fillRect(mx-barW/2,my-dpr,barW,2*dpr);}
   ctx.font='700 '+(11*dpr)+'px sans-serif';ctx.textBaseline='alphabetic';ctx.fillStyle='#e8ecee';ctx.textAlign='left';ctx.fillText('20 Hz',left,H-5*dpr);ctx.textAlign='right';ctx.fillText('20 kHz',right,H-5*dpr);
   if(!measuring&&!hasMax){ctx.fillStyle='#9aa7ae';ctx.font=(15*dpr)+'px sans-serif';ctx.textAlign='center';ctx.fillText('まだ測定していません',W/2,H/2);}
   else if(!measuring){ctx.font=(11*dpr)+'px sans-serif';ctx.fillStyle='#f59e0b';ctx.textAlign='center';ctx.fillText('MAX HOLD / 停止中',W/2,top+14*dpr);}
