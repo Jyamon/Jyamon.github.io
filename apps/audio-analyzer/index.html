@@ -198,7 +198,7 @@ body{max-width:1420px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(sa
 @media(max-width:639px){.slot-card input[type=text]{font-size:16px;min-height:36px}.slot-card .slot-actions button,.slot-card .slot-sweep-reset{min-height:44px;font-size:12px}}
 </style>
 </head>
-<body><header class="app-head"><div><h1>コロ助 AUDIO ANALYZER</h1><small>JYAMON AUDIO APPS / v2.5</small></div><a href="../../">← ライブラリーへ戻る</a></header>
+<body><header class="app-head"><div><h1>コロ助 AUDIO ANALYZER</h1><small>JYAMON AUDIO APPS / v2.6</small></div><a href="../../">← ライブラリーへ戻る</a></header>
 
   <!-- 上部ステータス -->
   <div class="statusbar" aria-live="polite">
@@ -231,20 +231,6 @@ body{max-width:1420px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(sa
     <div class="console-footer"><a class="quick-jump" href="#sweepCompare">機材比較・スイープ・画像保存 ↓</a><details><summary>注意事項</summary><p class="hint">アンプの音量を十分下げてから再生してください。信号や周波数を変更すると停止します。連続正弦波は短時間に限ってください。iPhoneではOSがマイク入力を管理する場合があります。</p></details></div>
   </section>
 
-  <section class="card" id="sweepCompare">
-    <div class="measure-card-head"><h2 class="sweep-title" id="sweepTitle">SWEEP / 機材比較（4機材）</h2><button id="sweepMic" class="btn-teal" type="button">🎙 測定開始</button></div>
-    <div class="sweep-controls"><label for="deviceCount">機材数</label><select id="deviceCount" aria-label="機材数"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4" selected>4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option></select><label for="slotSelect">保存先</label><select id="slotSelect"></select><label for="refSelect">音量基準</label><select id="refSelect"><option value="">目標</option></select><button id="saveLevel" type="button">現在の音量を保存</button><span id="liveDelta">現在 − 基準：―</span></div>
-    <div id="slotGrid" class="slot-grid"></div>
-    <div class="sweep-controls"><label for="sweepMode">スイープ方式</label><select id="sweepMode"><option value="log">連続対数（推奨）</option><option value="linear">連続リニア</option><option value="step">段階式</option></select><label for="sweepDuration" id="sweepDurationLabel">時間 <select id="sweepDuration"><option value="10">10秒</option><option value="20" selected>20秒</option><option value="30">30秒</option><option value="60">60秒</option></select></label><label for="sweepPoints">測定点数</label><select id="sweepPoints"><option value="61">61点</option><option value="121" selected>121点</option></select><span class="sweep-small">20 Hz → 20 kHz</span></div><div id="sweepModeHint" class="sweep-small">対数スイープは低域も測定しやすくなります。</div>
-    <div class="sweep-measure"><button id="runSweep" class="btn-orange" type="button">▶ スイープ測定開始</button><button id="cancelSweep" type="button" disabled>■ 中止</button></div>
-    <progress class="sweep-progress" id="sweepProgress" max="100" value="0"></progress><div id="sweepStatus" class="sweep-status" aria-live="polite">未測定</div>
-    <p class="sweep-small">上の出力ゲイン（初期 −30 dB）を使用。マイクとスピーカーを固定して比較してください。測定中は画面を開いたままにしてください。</p>
-    <div class="sweep-controls"><label for="chartNormalize"><input id="chartNormalize" type="checkbox" checked>1 kHz基準</label><label for="chartSmooth">平滑化</label><select id="chartSmooth"><option value="0">なし</option><option value="12">1/12 oct</option><option value="6">1/6 oct</option><option value="3">1/3 oct</option></select><label for="chartTheme">背景</label><select id="chartTheme"><option value="dark">黒</option><option value="light">白</option></select><label for="chartRange">縦軸</label><select id="chartRange"><option value="auto">自動</option><option value="24">24 dB幅</option><option value="48">48 dB幅</option><option value="100">100 dB幅</option></select></div>
-    <div class="sweep-controls"><label for="chartTitle">タイトル</label><input id="chartTitle" type="text" maxlength="100" value="Frequency Response Comparison"></div>
-    <div class="sweep-chart-wrap"><canvas id="sweepChart" class="sweep-chart" width="1920" height="1080" aria-label="スイープ測定比較グラフ"></canvas><div id="sweepLegend" class="sweep-legend"></div></div>
-    <div class="sweep-csv-controls"><button id="savePNG" class="btn-teal" type="button">PNG画像保存（16:9）</button><button id="saveSweepCSV" type="button">周波数データ CSV</button><button id="saveCSV" type="button">音量データ CSV</button><button id="clearSlots" type="button">表示機材クリア</button></div>
-    <p class="sweep-small">非表示の機材の測定結果も保持されます。測定結果はこのブラウザ内に保存。別のPCやiPhoneとは自動同期しません。PNG・CSVは動画制作やバックアップに使用できます。音響経路全体の相対測定であり、機器単体の電気特性ではありません。</p>
-  </section>
   <div class="card"><div class="measure-card-head"><h2>FFT / RTA MAX HOLD</h2><button id="measureQuick" class="btn-teal" type="button">🎙 測定開始</button></div><div class="fft-tools"><label><input type="checkbox" id="fftHoldEnabled" checked>最大値の軌跡を表示</label><button id="fftHoldReset" type="button">FFT MAX リセット</button><button id="rtaHoldReset" type="button">RTA MAX リセット</button><span class="fft-live">━ 現在値</span><span class="fft-max">━ 最大値</span></div></div>
   <!-- パネル ×3 -->
   <div class="panels">
@@ -339,6 +325,20 @@ body{max-width:1420px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(sa
   </section>
   </div>
 
+  <section class="card" id="sweepCompare">
+    <div class="measure-card-head"><h2 class="sweep-title" id="sweepTitle">SWEEP / 機材比較（4機材）</h2><button id="sweepMic" class="btn-teal" type="button">🎙 測定開始</button></div>
+    <div class="sweep-controls"><label for="deviceCount">機材数</label><select id="deviceCount" aria-label="機材数"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4" selected>4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option></select><label for="slotSelect">保存先</label><select id="slotSelect"></select><label for="refSelect">音量基準</label><select id="refSelect"><option value="">目標</option></select><button id="saveLevel" type="button">現在の音量を保存</button><span id="liveDelta">現在 − 基準：―</span></div>
+    <div id="slotGrid" class="slot-grid"></div>
+    <div class="sweep-controls"><label for="sweepMode">スイープ方式</label><select id="sweepMode"><option value="log">連続対数（推奨）</option><option value="linear">連続リニア</option><option value="step">段階式</option></select><label for="sweepDuration" id="sweepDurationLabel">時間 <select id="sweepDuration"><option value="10">10秒</option><option value="20" selected>20秒</option><option value="30">30秒</option><option value="60">60秒</option></select></label><label for="sweepPoints">測定点数</label><select id="sweepPoints"><option value="61">61点</option><option value="121" selected>121点</option></select><span class="sweep-small">20 Hz → 20 kHz</span></div><div id="sweepModeHint" class="sweep-small">対数スイープは低域も測定しやすくなります。</div>
+    <div class="sweep-measure"><button id="runSweep" class="btn-orange" type="button">▶ スイープ測定開始</button><button id="cancelSweep" type="button" disabled>■ 中止</button></div>
+    <progress class="sweep-progress" id="sweepProgress" max="100" value="0"></progress><div id="sweepStatus" class="sweep-status" aria-live="polite">未測定</div>
+    <p class="sweep-small">上の出力ゲイン（初期 −30 dB）を使用。マイクとスピーカーを固定して比較してください。測定中は画面を開いたままにしてください。</p>
+    <div class="sweep-controls"><label for="chartNormalize"><input id="chartNormalize" type="checkbox" checked>1 kHz基準</label><label for="chartSmooth">平滑化</label><select id="chartSmooth"><option value="0">なし</option><option value="12">1/12 oct</option><option value="6">1/6 oct</option><option value="3">1/3 oct</option></select><label for="chartTheme">背景</label><select id="chartTheme"><option value="dark">黒</option><option value="light">白</option></select><label for="chartRange">縦軸</label><select id="chartRange"><option value="auto">自動</option><option value="24">24 dB幅</option><option value="48">48 dB幅</option><option value="100">100 dB幅</option></select></div>
+    <div class="sweep-controls"><label for="chartTitle">タイトル</label><input id="chartTitle" type="text" maxlength="100" value="Frequency Response Comparison"></div>
+    <div class="sweep-chart-wrap"><canvas id="sweepChart" class="sweep-chart" width="1920" height="1080" aria-label="スイープ測定比較グラフ"></canvas><div id="sweepLegend" class="sweep-legend"></div></div>
+    <div class="sweep-csv-controls"><button id="savePNG" class="btn-teal" type="button">PNG画像保存（16:9）</button><button id="saveSweepCSV" type="button">周波数データ CSV</button><button id="saveCSV" type="button">音量データ CSV</button><button id="clearSlots" type="button">表示機材クリア</button></div>
+    <p class="sweep-small">非表示の機材の測定結果も保持されます。測定結果はこのブラウザ内に保存。別のPCやiPhoneとは自動同期しません。PNG・CSVは動画制作やバックアップに使用できます。音響経路全体の相対測定であり、機器単体の電気特性ではありません。</p>
+  </section>
   <div class="notes">
     <b>RTA：</b>31バンド（1/3オクターブ）または11バンド（約1オクターブ）。20 Hz〜20 kHzを表示します。棒をタップ／クリックすると中心周波数と相対レベルを表示します。灰色はナイキスト周波数などで帯域が一部または全部取得できない場合です。マイクの帯域・端末の処理により、特に20 Hz付近と20 kHz付近は正確に測れないことがあります。<br />
     <b>注意：</b>このページの SPL は <b>dBFS（相対値）</b>で、絶対的な音圧（dB SPL）ではありません。機材どうしの音量の違いを比べるための目安として使ってください。<br />
