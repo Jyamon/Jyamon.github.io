@@ -361,6 +361,11 @@
     .hero-tools #refresh-page span{display:none}
     #library-content>section{scroll-margin-top:140px}
   }
+  .visitor-meter{display:flex;flex-direction:column;align-items:center;gap:9px;margin:0 auto 18px}
+  .meter-label{font-size:.7rem;letter-spacing:.23em;font-weight:700;color:#bda68a}
+  .meter-digits{display:flex;justify-content:center;gap:4px;flex-wrap:wrap}
+  .meter-digits span{display:grid;place-items:center;width:clamp(26px,6vw,34px);height:42px;border:1px solid #785735;border-radius:4px;background:linear-gradient(#1d160f,#100d09);color:#e9bd7c;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:1.65rem;line-height:1;font-variant-numeric:tabular-nums;box-shadow:inset 0 1px 3px #0009,0 1px 2px #0005;text-shadow:0 0 7px #d6a15c44}
+  .meter-note{font-size:.75rem;color:#bda68a;letter-spacing:.025em}
 </style>
 </head>
 <body>
@@ -536,7 +541,12 @@
 </main>
 
 <footer>
-  &copy; Corosuke's Vintage Junk Audio Library
+  <div class="visitor-meter" id="visitor-meter">
+    <div class="meter-label">TOTAL VISITORS</div>
+    <div class="meter-digits" id="visitor-digits" role="status" aria-label="集計準備中"><span aria-hidden="true">–</span><span aria-hidden="true">–</span><span aria-hidden="true">–</span><span aria-hidden="true">–</span><span aria-hidden="true">–</span><span aria-hidden="true">–</span></div>
+    <div class="meter-note" id="visitor-note">ご訪問ありがとうございます。</div>
+  </div>
+  <div>&copy; Corosuke's Vintage Junk Audio Library</div>
 </footer>
 
 <script>
@@ -665,6 +675,9 @@ function addLinkedText(el, text) {
     var refresh=document.getElementById('refresh-page');
     refresh.setAttribute('aria-label',en?'Refresh page':'ページを更新');refresh.title=en?'Load latest version':'最新版を読み込む';
     if(save){try{localStorage.setItem('library-language',lang);}catch(e){}var u=new URL(location.href);u.searchParams.set('lang',lang);history.replaceState(null,'',u);}
+    document.getElementById('visitor-note').textContent=en?'Thank you for visiting.':'ご訪問ありがとうございます。';
+    var digits=document.getElementById('visitor-digits');
+    digits.setAttribute('aria-label',digits.dataset.count?(en?'Total visits: ':'累計アクセス数：')+digits.dataset.count:(en?'Counter not available yet':'集計準備中'));
     window.loadLibraryNews();
   }
   Object.keys(langButtons).forEach(function(lang){langButtons[lang].addEventListener('click',function(){setLanguage(lang,true);});});
@@ -685,5 +698,24 @@ function addLinkedText(el, text) {
 })();
 </script>
 
+<script>
+(function(){
+  // Set the exact site code after creating a dedicated GoatCounter site.
+  // Leave blank until registered; never count visits under another site's account.
+  var siteCode='';
+  if(!/^[a-z0-9][a-z0-9-]*$/.test(siteCode))return;
+  var base='https://'+siteCode+'.goatcounter.com';
+  var tracker=document.createElement('script');
+  tracker.async=true;tracker.src='https://gc.zgo.at/count.js';tracker.setAttribute('data-goatcounter',base+'/count');
+  document.head.appendChild(tracker);
+  fetch(base+'/counter/TOTAL.json',{cache:'no-store'}).then(function(r){if(!r.ok)throw Error(r.status);return r.json();}).then(function(j){
+    if(j.count===undefined||j.count===null)return;
+    var raw=String(j.count).replace(/[^0-9]/g,'');if(!raw)return;
+    var digits=document.getElementById('visitor-digits');digits.dataset.count=raw;digits.textContent='';
+    raw.padStart(6,'0').split('').forEach(function(d){var span=document.createElement('span');span.setAttribute('aria-hidden','true');span.textContent=d;digits.appendChild(span);});
+    digits.setAttribute('aria-label',(document.documentElement.lang==='en'?'Total visits: ':'累計アクセス数：')+raw);
+  }).catch(function(){});
+})();
+</script>
 </body>
 </html>
