@@ -471,6 +471,7 @@
     <h2>SOUND LAB <span class="section-ja" id="lab-sub">音の実験室</span></h2>
     <p id="lab-intro" style="color:var(--text-dim)">YouTubeの音声だけでなく、同一条件で録音した非圧縮WAVを、ご自身のオーディオ環境で聴き比べるための実験室です。</p>
     <a class="lab-card" id="lab-link" href="sound-lab/"><strong>OP AMP SOUND LIBRARY</strong><span id="lab-description">オペアンプの音質比較・WAV音源・A/B・ブラインドABX試聴</span><span class="lab-go" id="lab-open">SOUND LABを開く →</span></a>
+    <a class="lab-card" id="lab-check-link" href="sound-lab/#sound-check"><strong id="lab-check-title">SOUND CHECK — 評価用音源</strong><span id="lab-check-text">低域・定位・Jazzy Rock・クラシックの試聴・MP3ダウンロード →</span></a>
     <div class="lab-features">
       <article><h3>WAV DOWNLOAD</h3><p id="lab-wav">検証済みの比較音源を順次公開予定。ご自身の機材で試聴できます。</p></article>
       <article><h3>A/B &amp; ABX</h3><p id="lab-abx">2つの音源を同じ再生位置で切り替え。手元の音声ファイルでも比較できます。</p></article>
@@ -536,31 +537,7 @@
       <a class="track-dl" href="01-koete-yuke.mp3" download>ダウンロード</a>
     </div>
 
-    <div class="music-group-title">― サウンドチェック用 (Instrumental) ―</div>
-
-    <div class="track">
-      <div class="track-name">低域チェック</div>
-      <audio controls src="05-check-teiiki.mp3"></audio>
-      <a class="track-dl" href="05-check-teiiki.mp3" download>ダウンロード</a>
-    </div>
-
-    <div class="track">
-      <div class="track-name">定位チェック</div>
-      <audio controls src="06-check-teii.mp3"></audio>
-      <a class="track-dl" href="06-check-teii.mp3" download>ダウンロード</a>
-    </div>
-
-    <div class="track">
-      <div class="track-name">評価用 Jazzy Rock</div>
-      <audio controls src="07-check-jazzyrock.mp3"></audio>
-      <a class="track-dl" href="07-check-jazzyrock.mp3" download>ダウンロード</a>
-    </div>
-
-    <div class="track">
-      <div class="track-name">評価用 クラシック</div>
-      <audio controls src="08-check-classic.mp3"></audio>
-      <a class="track-dl" href="08-check-classic.mp3" download>ダウンロード</a>
-    </div>
+    <p style="margin:18px 0"><a id="music-check-link" href="sound-lab/#sound-check"><span id="music-check-text">サウンドチェック用音源は SOUND LAB へ移動しました →</span></a></p>
 
     <p class="license-note">
       すべて自作楽曲です。個人利用・視聴用に自由にダウンロードしてお使いください。
@@ -681,10 +658,10 @@ function addLinkedText(el, text) {
     t.addEventListener('keydown',function(e){var n=i;if(e.key==='ArrowRight')n=(i+1)%tabs.length;else if(e.key==='ArrowLeft')n=(i+tabs.length-1)%tabs.length;else if(e.key==='Home')n=0;else if(e.key==='End')n=tabs.length-1;else return;e.preventDefault();tabs[n].focus();tabs[n].click();});
   });
   var langButtons={ja:document.getElementById('lang-ja'),en:document.getElementById('lang-en')};
-  var entries=[["#lab-sub","Listening laboratory"],["#lab-intro","Compare lossless WAV recordings made under consistent conditions on your own audio system, beyond YouTube audio."],["#lab-description","Op-amp comparisons · WAV recordings · A/B and blind ABX listening"],["#lab-open","Open SOUND LAB →"],["#lab-wav","Verified comparison recordings will be published as they become available. Listen on your own equipment."],["#lab-abx","Switch between two recordings at the same playback position, including local files."],["#lab-data","Recording conditions will be published to support consistent comparisons."],["#about-lab-description","Listening laboratory: op-amp comparisons, WAV downloads, A/B and ABX listening"],["#about-lab-open","Open SOUND LAB →"],["header h1","Corosuke’s Vintage Junk Audio Library"],["#repair .section-ja","Repair & Maintenance"],["#repair .empty-panel","Repair and maintenance notes will be published here."],["#audio-apps p","Audio measurement tools for PCs and smartphones."],["#audio-apps a strong:first-child","🎛 COROSUKE AUDIO ANALYZER"],["#audio-apps a span:nth-child(2)","Level matching · FFT · RTA · Spectrogram · Test signal generator"],["#audio-apps a span:nth-child(3)","Pink, white and brown noise · Sine waves · Continuous sweeps · Equipment comparisons"],["#audio-apps a strong:last-child","Open app →"],["#rpm-app-link strong:first-child","◉ COROSUKE RPM METER"],["#rpm-app-link span:nth-child(2)","Turntable RPM · Speed error · Speed variation"],["#rpm-app-link span:nth-child(3)","Smartphone gyroscope measurement (prototype)"],["#rpm-app-link strong:last-child","Open app →"],[".license-note","All tracks are original compositions. Feel free to download them for personal listening."],["#refresh-page span","Refresh"]].map(function(e){var el=document.querySelector(e[0]);return {el:el,ja:el?el.textContent:'',en:e[1]};});
+  var entries=[["#music-check-text","Sound-check tracks have moved to SOUND LAB →"],["#lab-check-title","Sound-check tracks"],["#lab-check-text","Bass, stereo imaging, Jazzy Rock and classical test tracks. Listen or download MP3 files →"],["#lab-sub","Listening laboratory"],["#lab-intro","Compare lossless WAV recordings made under consistent conditions on your own audio system, beyond YouTube audio."],["#lab-description","Op-amp comparisons · WAV recordings · A/B and blind ABX listening"],["#lab-open","Open SOUND LAB →"],["#lab-wav","Verified comparison recordings will be published as they become available. Listen on your own equipment."],["#lab-abx","Switch between two recordings at the same playback position, including local files."],["#lab-data","Recording conditions will be published to support consistent comparisons."],["#about-lab-description","Listening laboratory: op-amp comparisons, WAV downloads, A/B and ABX listening"],["#about-lab-open","Open SOUND LAB →"],["header h1","Corosuke’s Vintage Junk Audio Library"],["#repair .section-ja","Repair & Maintenance"],["#repair .empty-panel","Repair and maintenance notes will be published here."],["#audio-apps p","Audio measurement tools for PCs and smartphones."],["#audio-apps a strong:first-child","🎛 COROSUKE AUDIO ANALYZER"],["#audio-apps a span:nth-child(2)","Level matching · FFT · RTA · Spectrogram · Test signal generator"],["#audio-apps a span:nth-child(3)","Pink, white and brown noise · Sine waves · Continuous sweeps · Equipment comparisons"],["#audio-apps a strong:last-child","Open app →"],["#rpm-app-link strong:first-child","◉ COROSUKE RPM METER"],["#rpm-app-link span:nth-child(2)","Turntable RPM · Speed error · Speed variation"],["#rpm-app-link span:nth-child(3)","Smartphone gyroscope measurement (prototype)"],["#rpm-app-link strong:last-child","Open app →"],[".license-note","All tracks are original compositions. Feel free to download them for personal listening."],["#refresh-page span","Refresh"]].map(function(e){var el=document.querySelector(e[0]);return {el:el,ja:el?el.textContent:'',en:e[1]};});
   var about=document.querySelector('#about p'),aboutJa=about.innerHTML,aboutEn="This library is dedicated to bringing vintage audio equipment back to life through simple repairs and maintenance.<br>“I want to be able to do basic repairs myself when my favorite amplifier breaks down.”<br>“I want to find an audio system that suits my taste without spending a fortune.”<br>With these ideas in mind, I share repair notes and sound comparisons before and after restoration.<br>I hope this library inspires others to repair and build their own audio systems.";
   var groups=Array.from(document.querySelectorAll('.music-group-title')),groupJa=groups.map(function(x){return x.textContent;});
-  var songs=Array.from(document.querySelectorAll('.track-name')),songJa=songs.map(function(x){return x.textContent;}),songEn=["Far Away, Yet Close","An Unfinished Story","Tabidori (Wandering Bird)","Go Beyond","Bass Check","Stereo Imaging Check","Jazzy Rock – Test Track","Classical – Test Track"];
+  var songs=Array.from(document.querySelectorAll('.track-name')),songJa=songs.map(function(x){return x.textContent;}),songEn=["Far Away, Yet Close","An Unfinished Story","Tabidori (Wandering Bird)","Go Beyond"];
   var downloads=Array.from(document.querySelectorAll('.track-dl'));
   var jaTitle=document.title,hero=document.querySelector('.site-hero img'),heroAlt=hero.alt;
   function setLanguage(lang,save){
@@ -694,7 +671,7 @@ function addLinkedText(el, text) {
     langButtons.ja.setAttribute('aria-pressed',String(!en));langButtons.en.setAttribute('aria-pressed',String(en));
     entries.forEach(function(e){if(e.el)e.el.textContent=en?e.en:e.ja;});
     about.innerHTML=en?aboutEn:aboutJa;
-    groups.forEach(function(g,i){g.textContent=en?['― Original Music ―','― Sound Check (Instrumental) ―'][i]:groupJa[i];});
+    groups.forEach(function(g,i){g.textContent=en?['― Original Music ―'][i]:groupJa[i];});
     songs.forEach(function(g,i){g.textContent=en?songEn[i]:songJa[i];});
     downloads.forEach(function(g){g.textContent=en?'Download':'ダウンロード';});
     document.querySelector('.english-brand').hidden=!en;
@@ -709,6 +686,8 @@ function addLinkedText(el, text) {
     digits.setAttribute('aria-label',digits.dataset.count?(en?'Total visits: ':'累計アクセス数：')+digits.dataset.count:(en?'Counter not available yet':'集計準備中'));
     document.getElementById('rpm-app-link').href='apps/rpm-meter/?lang='+lang;
     document.getElementById('lab-link').href='sound-lab/?lang='+lang;
+    document.getElementById('lab-check-link').href='sound-lab/?lang='+lang+'#sound-check';
+    document.getElementById('music-check-link').href='sound-lab/?lang='+lang+'#sound-check';
     document.getElementById('about-lab-link').href='sound-lab/?lang='+lang;
     window.loadLibraryNews();
   }
