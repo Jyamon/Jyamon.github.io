@@ -166,9 +166,24 @@ body{max-width:1420px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(sa
 @media(min-width:1000px){.slot-grid{grid-template-columns:repeat(4,minmax(0,1fr));}}
 @media(max-width:390px){.slot-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.slot-card{padding:6px}.slot-card button{font-size:11px}}
 .slot-card .slot-sweep-reset{flex:1 0 100%;color:var(--orange-t);border-color:var(--orange-t);min-height:44px;font-size:13px}.slot-card .slot-sweep-reset:disabled{opacity:.4;cursor:default}
+
+.compact-console{padding:9px 10px;margin-top:7px;font-size:14px}
+.console-mic,.console-signal{display:flex;align-items:center;gap:7px;min-width:0;flex-wrap:wrap}
+.console-signal{margin-top:7px;border-top:1px solid var(--line);padding-top:7px}
+.console-mic>label,.console-signal>label,.console-gain>label{font-weight:700;color:var(--sub);white-space:nowrap}
+.compact-console button,.compact-console select{min-height:38px;padding:6px 10px;font-size:14px;border-radius:7px}
+.console-mic>select,.console-signal>select{flex:1 1 145px;min-width:0}
+.console-buttons{display:flex;gap:6px;flex:0 0 auto}.console-buttons button{white-space:nowrap}
+.mic-info{font-size:12px;color:var(--sub);min-width:0;flex:1 1 200px;overflow-wrap:anywhere;line-height:1.35}
+.console-gain{display:flex;align-items:center;gap:7px;flex:1 1 280px;min-width:0}.console-gain .val{font-size:15px;white-space:nowrap;min-width:70px}.console-gain input{flex:1;min-width:65px;width:auto;min-height:30px;margin:0}
+.console-footer{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-top:5px;font-size:12px}.console-footer .quick-jump{font-size:13px;padding:3px 0}.console-footer details{font-size:12px;color:var(--sub);max-width:60%}.console-footer summary{cursor:pointer;min-height:28px;display:list-item}.console-footer p{margin:0}
+.compact-console #toneSettings,.compact-console #sweepSettings{margin-top:6px}.compact-console .adj-btns{margin-top:5px}.compact-console input[type=number]{width:84px;min-height:38px;font-size:16px}
+.statusbar{padding:7px 10px;gap:5px 12px;font-size:15px}.app-head{margin-bottom:7px}.app-head a{padding:5px 0}
+@media(min-width:900px){.console-mic>select{max-width:300px}.console-signal>select{max-width:300px}.console-buttons{margin-left:auto}}
+@media(max-width:639px){.compact-console{padding:8px}.compact-console button,.compact-console select{min-height:44px;font-size:16px}.console-mic>select,.console-signal>select{flex:1 1 100px}.console-mic .mic-info{flex:1 1 100%;order:3}.console-mic .console-buttons,.console-signal .console-buttons{flex:1 1 100%;justify-content:flex-end}.console-buttons button{flex:1}.console-signal .console-gain{flex:1 1 100%;order:1}.console-signal .console-buttons{order:2}.console-footer{flex-wrap:wrap}.console-footer details{max-width:100%}}
 </style>
 </head>
-<body><header class="app-head"><div><h1>コロ助 AUDIO ANALYZER</h1><small>JYAMON AUDIO APPS / v2.2</small></div><a href="../../">← ライブラリーへ戻る</a></header>
+<body><header class="app-head"><div><h1>コロ助 AUDIO ANALYZER</h1><small>JYAMON AUDIO APPS / v2.3</small></div><a href="../../">← ライブラリーへ戻る</a></header>
 
   <!-- 上部ステータス -->
   <div class="statusbar" aria-live="polite">
@@ -185,30 +200,21 @@ body{max-width:1420px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(sa
     <div id="errText"></div>
   </div>
 
-  <div class="steps">
-    ① 測定開始 → ② 信号再生 → ③ 機材スロットに音量を保存。<br><a class="quick-jump" href="#sweepCompare">↓ スイープ測定・機材比較・YouTube用画像保存</a>
-  </div>
-
-  <div class="card"><h2>測定入力</h2><div class="rowline"><label for="micSelect">マイク</label><select id="micSelect"><option value="">端末の既定入力</option></select><button id="refreshMic" type="button">更新</button></div><p class="hint" id="micInfo">iPhoneではOSが入力を管理する場合があります。</p></div>
-  <!-- 操作ボタン -->
-  <div class="controls">
-    <button type="button" class="btn-teal" id="btnStart">🎙 測定開始</button>
-    <button type="button" id="btnStop" disabled>停止</button>
-    <button type="button" class="btn-orange" id="btnPink">▶ 信号再生</button>
-    <button type="button" id="btnPinkStop" disabled>■ 停止</button>
-  </div>
-
-  <div class="card">
-    <h2>テスト信号ジェネレーター</h2>
-    <div class="rowline"><label for="signalType">信号</label><select id="signalType"><option value="pink">ピンクノイズ</option><option value="white">ホワイトノイズ</option><option value="brown">ブラウンノイズ</option><option value="sine">正弦波</option><option value="sweep">連続対数スイープ</option><option value="linear">連続リニアスイープ</option></select></div>
-    <div id="toneSettings" hidden><div class="rowline" style="margin-top:8px"><label for="toneHz">周波数</label><input id="toneHz" type="number" min="20" max="20000" step="1" value="1000" inputmode="numeric"> Hz</div><div class="adj-btns"><button type="button" data-hz="50">50 Hz</button><button type="button" data-hz="100">100 Hz</button><button type="button" data-hz="1000">1 kHz</button><button type="button" data-hz="10000">10 kHz</button></div></div>
-    <div id="sweepSettings" hidden><div class="rowline" style="margin-top:8px"><label>開始 Hz <input id="sweepStart" type="number" min="20" max="20000" value="20"></label><label>終了 Hz <input id="sweepEnd" type="number" min="20" max="20000" value="20000"></label><label>秒 <input id="sweepTime" type="number" min="1" max="60" value="10"></label></div><p class="hint">周波数を対数的に変化させ、設定時間で自動停止します。周波数特性の定量測定には別途校正が必要です。</p></div>
-    <div class="rowline" style="margin-top:12px"><span style="font-weight:700">信号の出力ゲイン</span>
-      <span class="val orange" id="pinkVal">−30.0 dB</span>
+  <section class="card compact-console" aria-label="測定・信号操作">
+    <div class="console-mic">
+      <label for="micSelect">入力</label><select id="micSelect"><option value="">端末の既定入力</option></select><button id="refreshMic" type="button" title="マイク一覧を更新">更新</button>
+      <span class="mic-info" id="micInfo">未測定</span>
+      <div class="console-buttons"><button type="button" class="btn-teal" id="btnStart">測定開始</button><button type="button" id="btnStop" disabled>停止</button></div>
     </div>
-    <input type="range" id="pinkVol" min="-60" max="0" step="0.5" value="-30" aria-label="ピンクノイズの音量（dB）" />
-    <div class="hint">信号は端末内で生成します。アンプの音量を十分下げてから再生し、徐々に調整してください。表示は相対出力ゲインです。信号や周波数の変更時には停止します。連続正弦波は短時間に限ってください。</div>
-  </div>
+    <div class="console-signal">
+      <label for="signalType">信号</label><select id="signalType"><option value="pink">ピンクノイズ</option><option value="white">ホワイトノイズ</option><option value="brown">ブラウンノイズ</option><option value="sine">正弦波</option><option value="sweep">連続対数スイープ</option><option value="linear">連続リニアスイープ</option></select>
+      <div class="console-gain"><label for="pinkVol">出力</label><span class="val orange" id="pinkVal">−30.0 dB</span><input type="range" id="pinkVol" min="-60" max="0" step="0.5" value="-30" aria-label="信号の出力ゲイン（dB）"></div>
+      <div class="console-buttons"><button type="button" class="btn-orange" id="btnPink">▶ 再生</button><button type="button" id="btnPinkStop" disabled>■ 停止</button></div>
+    </div>
+    <div id="toneSettings" hidden><div class="rowline" style="margin-top:8px"><label for="toneHz">周波数</label><input id="toneHz" type="number" min="20" max="20000" step="1" value="1000" inputmode="numeric"> Hz</div><div class="adj-btns"><button type="button" data-hz="50">50 Hz</button><button type="button" data-hz="100">100 Hz</button><button type="button" data-hz="1000">1 kHz</button><button type="button" data-hz="10000">10 kHz</button></div></div>
+    <div id="sweepSettings" hidden><div class="rowline" style="margin-top:8px"><label>開始 Hz <input id="sweepStart" type="number" min="20" max="20000" value="20"></label><label>終了 Hz <input id="sweepEnd" type="number" min="20" max="20000" value="20000"></label><label>秒 <input id="sweepTime" type="number" min="1" max="60" value="10"></label></div></div>
+    <div class="console-footer"><a class="quick-jump" href="#sweepCompare">機材比較・スイープ・画像保存 ↓</a><details><summary>注意事項</summary><p class="hint">アンプの音量を十分下げてから再生してください。信号や周波数を変更すると停止します。連続正弦波は短時間に限ってください。iPhoneではOSがマイク入力を管理する場合があります。</p></details></div>
+  </section>
 
   <section class="card" id="sweepCompare">
     <div class="measure-card-head"><h2 class="sweep-title">SWEEP / 機材比較（8機材）</h2><button id="sweepMic" class="btn-teal" type="button">🎙 測定開始</button></div>
