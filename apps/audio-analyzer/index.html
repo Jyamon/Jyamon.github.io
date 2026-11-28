@@ -159,9 +159,10 @@ body{max-width:1420px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(sa
 .panel-body .spl-gauge{height:auto} .target-input-row .target-num{font-size:16px;width:72px}input,select{font-size:16px}[hidden]{display:none!important}
 @media(min-width:1050px){.panels{grid-template-columns:repeat(3,minmax(0,1fr));}}
 @media(max-width:639px){.statusbar{position:static;font-size:14px}.controls button{font-size:15px;flex:1 1 42%}.panel-head select{max-width:70%;width:70%;flex:1 1 70%;font-size:16px}}
+.fft-tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin:10px 0}.fft-tools label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:700}.fft-tools input{width:20px;height:20px;accent-color:var(--orange-t)}.fft-live{color:#4ade80}.fft-max{color:#f59e0b}.fft-tools .hint{flex:1 1 100%}
 </style>
 </head>
-<body><header class="app-head"><div><h1>コロ助 AUDIO ANALYZER</h1><small>JYAMON AUDIO APPS / v1.1</small></div><a href="../../">← ライブラリーへ戻る</a></header>
+<body><header class="app-head"><div><h1>コロ助 AUDIO ANALYZER</h1><small>JYAMON AUDIO APPS / v1.2</small></div><a href="../../">← ライブラリーへ戻る</a></header>
 
   <!-- 上部ステータス -->
   <div class="statusbar" aria-live="polite">
@@ -210,6 +211,7 @@ body{max-width:1420px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(sa
   </div>
 
   <div class="card"><h2>A/B 音量合わせ（dBFS）</h2><div class="match-grid"><div><span>機材 A</span><strong id="readA">―</strong></div><div><span>機材 B</span><strong id="readB">―</strong></div><div><span>B − A（dB）</span><strong id="deltaAB">―</strong></div></div><div class="rowline"><label for="refSelect">比較基準</label><select id="refSelect"><option value="">目標</option><option value="A">機材 A</option><option value="B">機材 B</option></select><span id="liveDelta">現在との差：―</span></div><div class="controls"><button type="button" id="clearAB">A/B リセット</button><button type="button" id="saveCSV">測定値 CSV 保存</button></div><p class="hint">同じマイク・位置・入力ゲイン・音源で比較してください。0.1 dB刻みの表示は精度を保証しません。</p></div>
+  <div class="card"><h2>FFT MAX HOLD</h2><div class="fft-tools"><label><input type="checkbox" id="fftHoldEnabled" checked>最大値の軌跡を表示</label><button id="fftHoldReset" type="button">FFT MAX リセット</button><span class="fft-live">━ 現在値</span><span class="fft-max">━ 最大値</span><span class="hint">周波数ごとの最大値を保持します。停止後も表示を維持し、専用リセットで消去できます。非表示でも測定中は記録を続けます。</span></div></div>
   <!-- パネル ×3 -->
   <div class="panels">
   <section class="panel" data-panel="0">
@@ -319,6 +321,8 @@ var measuring = false;
 
 var FFT_SIZE = 4096;
 var freqFloat = new Float32Array(FFT_SIZE/2);
+var fftMax = new Float32Array(FFT_SIZE/2); fftMax.fill(-Infinity);
+var fftMaxHasData = false;
 var freqByte  = new Uint8Array(FFT_SIZE/2);
 var timeFloat = new Float32Array(FFT_SIZE);
 var timeByte = new Uint8Array(FFT_SIZE);
@@ -577,49 +581,49 @@ function drawFFT(p){
   var s = fitCanvas(p); if (!s) return;
   var ctx = p.ctx, W=s.W, H=s.H, dpr=s.dpr;
   ctx.fillStyle = '#05080a'; ctx.fillRect(0,0,W,H);
-  var labelH = 20*dpr, plotH = H - labelH, topPad = 24*dpr;
-  var fMin = 20, fMax = 20000;
-  var lo = Math.log(fMin), hi = Math.log(fMax);
-  function xOf(f){ return (Math.log(f)-lo)/(hi-lo)*W; }
-  // グリッドと軸ラベル
-  var grid = [31.5,63,125,250,500,1000,2000,4000,8000,16000];
-  var glab = ['31.5','63','125','250','500','1k','2k','4k','8k','16k'];
-  ctx.font = (11*dpr)+'px sans-serif'; ctx.textAlign='center';
-  for (var g=0;g<grid.length;g++){
-    var gx = xOf(grid[g]);
-    ctx.strokeStyle = 'rgba(255,255,255,.06)';
-    ctx.beginPath(); ctx.moveTo(gx, topPad-6*dpr); ctx.lineTo(gx, plotH); ctx.stroke();
-    ctx.fillStyle = '#9aa7ae';
-    ctx.fillText(glab[g], gx, H-5*dpr);
+  var left=35*dpr,right=W-14*dpr,topPad=22*dpr,plotH=H-24*dpr;
+  var fMin=20,fMax=20000,dbMin=-100,dbMax=0;
+  var lo=Math.log(fMin),hi=Math.log(fMax);
+  function xOf(f){return left+(Math.log(f)-lo)/(hi-lo)*(right-left);}
+  function yOf(db){return topPad+(1-clamp((db-dbMin)/(dbMax-dbMin),0,1))*(plotH-topPad);}
+  ctx.font=(11*dpr)+'px sans-serif';
+  for(var db=-100;db<=0;db+=20){
+    var gy=yOf(db);ctx.strokeStyle='rgba(255,255,255,.10)';ctx.beginPath();ctx.moveTo(left,gy);ctx.lineTo(right,gy);ctx.stroke();
+    ctx.textAlign='right';ctx.fillStyle='#9aa7ae';ctx.fillText(String(db),left-5*dpr,gy+3*dpr);
   }
-  if (!measuring){
-    ctx.fillStyle = '#9aa7ae'; ctx.font = (15*dpr)+'px sans-serif';
-    ctx.fillText('まだ測定していません', W/2, H/2);
-    return;
+  ctx.textAlign='left';ctx.fillText('dBFS',3*dpr,12*dpr);
+  var grid=[20,31.5,63,125,250,500,1000,2000,4000,8000,16000,20000];
+  var glab=['20','31.5','63','125','250','500','1k','2k','4k','8k','16k','20k'];
+  var prevRight=-Infinity, lastW=ctx.measureText('20k').width;
+  for(var g=0;g<grid.length;g++){
+    var gx=xOf(grid[g]);ctx.strokeStyle='rgba(255,255,255,.08)';ctx.beginPath();ctx.moveTo(gx,topPad);ctx.lineTo(gx,plotH);ctx.stroke();
+    var tw=ctx.measureText(glab[g]).width, lx=g===0?left:g===grid.length-1?right-tw/2:gx;
+    if(g===0)lx=left+tw/2;
+    if(g!==0&&g!==grid.length-1&&(lx-tw/2<prevRight+5*dpr||lx+tw/2>right-lastW-5*dpr))continue;
+    ctx.textAlign='center';ctx.fillStyle='#9aa7ae';ctx.fillText(glab[g],lx,H-7*dpr);prevRight=lx+tw/2;
   }
-  var sr = audioCtx.sampleRate, binHz = sr / FFT_SIZE;
-  var dbMin = -95, dbMax = -25;
-  ctx.beginPath();
-  var started = false;
-  var nBins = freqFloat.length;
-  for (var b=1;b<nBins;b++){
-    var f = b*binHz;
-    if (f < fMin) continue;
-    if (f > fMax) break;
-    var x = xOf(f);
-    var frac = clamp((freqFloat[b]-dbMin)/(dbMax-dbMin), 0, 1);
-    var y = topPad + (1-frac)*(plotH-topPad);
-    if (!started){ ctx.moveTo(x,y); started = true; } else { ctx.lineTo(x,y); }
+  if(!audioCtx||(!measuring&&!(fftMaxHasData&&$('fftHoldEnabled').checked))){
+    ctx.textAlign='center';ctx.fillStyle='#9aa7ae';ctx.font=(15*dpr)+'px sans-serif';ctx.fillText('まだ測定していません',W/2,H/2);return;
   }
-  ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 1.6*dpr; ctx.stroke();
-  ctx.lineTo(xOf(Math.min(fMax, (nBins-1)*binHz)), plotH);
-  ctx.lineTo(xOf(fMin), plotH);
-  ctx.closePath();
-  ctx.fillStyle = 'rgba(74,222,128,.13)'; ctx.fill();
+  var sr=audioCtx.sampleRate,binHz=sr/FFT_SIZE,nBins=freqFloat.length;
+  function trace(data,color,fill){
+    ctx.beginPath();var started=false,firstX=0,lastX=0;
+    for(var b=1;b<nBins;b++){
+      var f=b*binHz;if(f<fMin)continue;if(f>fMax)break;
+      var val=data[b],x=xOf(f),y=yOf(isFinite(val)?val:dbMin);
+      if(!started){ctx.moveTo(x,y);firstX=x;started=true;}else ctx.lineTo(x,y);lastX=x;
+    }
+    if(!started)return;
+    ctx.strokeStyle=color;ctx.lineWidth=1.5*dpr;ctx.stroke();
+    if(fill){ctx.lineTo(lastX,plotH);ctx.lineTo(firstX,plotH);ctx.closePath();ctx.fillStyle=fill;ctx.fill();}
+  }
+  if(measuring)trace(freqFloat,'#4ade80','rgba(74,222,128,.10)');
+  if(fftMaxHasData&&$('fftHoldEnabled').checked)trace(fftMax,'#f59e0b',null);
+  if(!measuring){ctx.textAlign='center';ctx.fillStyle='#f59e0b';ctx.font=(12*dpr)+'px sans-serif';ctx.fillText('MAX HOLD / 測定停止中',W/2,14*dpr);return;}
 
   // ピーク最大4つ
   var peaks = [];
-  var minBin = Math.ceil(30/binHz), maxBin = Math.min(nBins-2, Math.floor(16000/binHz));
+  var minBin = Math.ceil(20/binHz), maxBin = Math.min(nBins-2, Math.floor(20000/binHz));
   for (var i=minBin;i<=maxBin;i++){
     var v = freqFloat[i];
     if (v > -78 && v >= freqFloat[i-1] && v > freqFloat[i+1]) peaks.push({bin:i, db:v});
@@ -637,8 +641,7 @@ function drawFFT(p){
   chosen.forEach(function(pk, idx){
     var f = pk.bin*binHz;
     var x = xOf(f);
-    var frac = clamp((pk.db-dbMin)/(dbMax-dbMin), 0, 1);
-    var y = topPad + (1-frac)*(plotH-topPad);
+    var y = yOf(pk.db);
     ctx.fillStyle = '#f59e0b';
     ctx.beginPath(); ctx.arc(x, y, 3.5*dpr, 0, Math.PI*2); ctx.fill();
     var label = fmtFreq(f);
@@ -804,6 +807,7 @@ function loop(now){
   requestAnimationFrame(loop);
   if (measuring && analyser){
     analyser.getFloatFrequencyData(freqFloat);
+    for(var m=0;m<freqFloat.length;m++){if(isFinite(freqFloat[m])){if(freqFloat[m]>fftMax[m])fftMax[m]=freqFloat[m];fftMaxHasData=true;}}
     analyser.getByteFrequencyData(freqByte);
     if (typeof analyser.getFloatTimeDomainData === "function") analyser.getFloatTimeDomainData(timeFloat);
     else { analyser.getByteTimeDomainData(timeByte); for(var t=0;t<timeByte.length;t++) timeFloat[t]=(timeByte[t]-128)/128; }
@@ -937,6 +941,7 @@ function stopMeasure(){
 }
 btnStop.addEventListener('click', stopMeasure);
 
+$('fftHoldReset').addEventListener('click',function(){fftMax.fill(-Infinity);fftMaxHasData=false;});
 $('peakReset').addEventListener('click', function(){
   peakHoldDb = null;
   stPeak.textContent = '―';
