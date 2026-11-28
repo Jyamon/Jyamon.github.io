@@ -162,7 +162,7 @@ body{max-width:1420px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(sa
 .fft-tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin:10px 0}.fft-tools label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:700}.fft-tools input{width:20px;height:20px;accent-color:var(--orange-t)}.fft-live{color:#4ade80}.fft-max{color:#f59e0b}.fft-tools .hint{flex:1 1 100%}
 </style>
 </head>
-<body><header class="app-head"><div><h1>コロ助 AUDIO ANALYZER</h1><small>JYAMON AUDIO APPS / v1.2</small></div><a href="../../">← ライブラリーへ戻る</a></header>
+<body><header class="app-head"><div><h1>コロ助 AUDIO ANALYZER</h1><small>JYAMON AUDIO APPS / v1.3</small></div><a href="../../">← ライブラリーへ戻る</a></header>
 
   <!-- 上部ステータス -->
   <div class="statusbar" aria-live="polite">
@@ -219,7 +219,8 @@ body{max-width:1420px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(sa
       <span class="pname">パネル1</span>
       <select class="panel-select" aria-label="パネル1の表示">
         <option value="spl" selected>SPLメーター（音の大きさ）</option>
-        <option value="rta">RTA（音の高さ別の強さ）</option>
+        <option value="rta">RTA 1/3 oct（31バンド）</option>
+        <option value="rtaOct">RTA 約1 oct（11バンド）</option>
         <option value="spec">スペクトログラム（時間×周波数）</option>
         <option value="fft">FFTスペクトラム</option>
       </select>
@@ -248,7 +249,8 @@ body{max-width:1420px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(sa
       <span class="pname">パネル2</span>
       <select class="panel-select" aria-label="パネル2の表示">
         <option value="spl">SPLメーター（音の大きさ）</option>
-        <option value="rta">RTA（音の高さ別の強さ）</option>
+        <option value="rta">RTA 1/3 oct（31バンド）</option>
+        <option value="rtaOct">RTA 約1 oct（11バンド）</option>
         <option value="spec" selected>スペクトログラム（時間×周波数）</option>
         <option value="fft">FFTスペクトラム</option>
       </select>
@@ -277,7 +279,8 @@ body{max-width:1420px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(sa
       <span class="pname">パネル3</span>
       <select class="panel-select" aria-label="パネル3の表示">
         <option value="spl">SPLメーター（音の大きさ）</option>
-        <option value="rta" selected>RTA（音の高さ別の強さ）</option>
+        <option value="rta" selected>RTA 1/3 oct（31バンド）</option>
+        <option value="rtaOct">RTA 約1 oct（11バンド）</option>
         <option value="spec">スペクトログラム（時間×周波数）</option>
         <option value="fft">FFTスペクトラム</option>
       </select>
@@ -303,6 +306,7 @@ body{max-width:1420px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(sa
   </div>
 
   <div class="notes">
+    <b>RTA：</b>31バンド（1/3オクターブ）または11バンド（約1オクターブ）。20 Hz〜20 kHzを表示します。棒をタップ／クリックすると中心周波数と相対レベルを表示します。灰色はナイキスト周波数などで帯域が一部または全部取得できない場合です。マイクの帯域・端末の処理により、特に20 Hz付近と20 kHz付近は正確に測れないことがあります。<br />
     <b>注意：</b>このページの SPL は <b>dBFS（相対値）</b>で、絶対的な音圧（dB SPL）ではありません。機材どうしの音量の違いを比べるための目安として使ってください。<br />
     マイク音声は<b>端末内で処理し、送信も録音もしません</b>。CSVは操作時の数値のみ保存します。校正なしに異なる端末の値を直接比較しないでください。<br />
     テスト信号を大きな音で長時間流すとスピーカーや耳を痛めることがあります。音量に注意してください。
@@ -320,6 +324,7 @@ var micSource = null;
 var measuring = false;
 
 var FFT_SIZE = 4096;
+var RTA_FFT_SIZE=32768, rtaAnalyser=null, rtaFreq=new Float32Array(RTA_FFT_SIZE/2), rtaLast=-Infinity;
 var freqFloat = new Float32Array(FFT_SIZE/2);
 var fftMax = new Float32Array(FFT_SIZE/2); fftMax.fill(-Infinity);
 var fftMaxHasData = false;
@@ -410,7 +415,7 @@ document.querySelectorAll('.panel').forEach(function(sec){
   octx.fillStyle = '#000'; octx.fillRect(0,0,480,200);
   p.specCtx = octx;
   p.select.addEventListener('change', function(){
-    p.type = p.select.value;
+    p.type = p.select.value;p.rtaSelected=null;
     if (p.type === 'spl'){ p.splView.classList.add('on'); p.canvas.style.display='none'; }
     else { p.splView.classList.remove('on'); p.canvas.style.display='block'; }
   });
@@ -446,6 +451,7 @@ document.querySelectorAll('.panel').forEach(function(sec){
   });
   p.gauge.addEventListener('pointerup', function(){ dragging = false; });
   p.gauge.addEventListener('pointercancel', function(){ dragging = false; });
+  cv.addEventListener('pointerdown',function(e){if((p.type!=='rta'&&p.type!=='rtaOct')||!p.rtaPlot)return;var x=e.clientX-cv.getBoundingClientRect().left;var i=Math.floor((x-p.rtaPlot.left)/p.rtaPlot.slot);if(i>=0&&i<p.rtaPlot.n)p.rtaSelected=i===p.rtaSelected?null:i;});
   panels.push(p);
 });
 
@@ -482,41 +488,64 @@ function fitCanvas(p){
 }
 
 /* ============ 描画：RTA ============ */
-var RTA_BANDS = [31.5,63,125,250,500,1000,2000,4000,8000,16000];
-var RTA_LABELS = ['31.5','63','125','250','500','1k','2k','4k','8k','16k'];
-function drawRTA(p){
-  var s = fitCanvas(p); if (!s) return;
-  var ctx = p.ctx, W=s.W, H=s.H, dpr=s.dpr;
-  ctx.fillStyle = '#05080a'; ctx.fillRect(0,0,W,H);
-  var labelH = 22*dpr, plotH = H - labelH, topPad = 10*dpr;
-  var n = RTA_BANDS.length;
-  var slot = W / n, barW = slot * 0.62;
-  var sr = audioCtx ? audioCtx.sampleRate : 48000;
-  var binHz = sr / FFT_SIZE;
-  for (var i=0;i<n;i++){
-    var fc = RTA_BANDS[i];
-    var lo = Math.max(1, Math.floor((fc/Math.SQRT2)/binHz));
-    var hi = Math.min(freqFloat.length-1, Math.ceil((fc*Math.SQRT2)/binHz));
-    var sum = 0, cnt = 0;
-    if (measuring){
-      for (var b=lo;b<=hi;b++){ if(isFinite(freqFloat[b])) sum += Math.pow(10,freqFloat[b]/10); cnt++; }
+// 公称中心周波数（20 Hz〜20 kHz）。粗い表示は3バンド間隔。
+var RTA_FINE=[20,25,31.5,40,50,63,80,100,125,160,200,250,315,400,500,630,800,1000,1250,1600,2000,2500,3150,4000,5000,6300,8000,10000,12500,16000,20000];
+var RTA_COARSE=RTA_FINE.filter(function(f,i){return i%3===0;});
+var rtaLevelsFine=[],rtaLevelsCoarse=[];
+function rtaLabel(f){return f>=1000?String(f/1000)+'k':String(f);}
+function rtaBandLevels(centers,step,sr){
+  var binHz=sr/RTA_FFT_SIZE,ratio=Math.pow(10,step/20),out=[];
+  for(var i=0;i<centers.length;i++){
+    var fc=1000*Math.pow(10,(-17+i*step)/10);
+    var low=fc/ratio,high=fc*ratio;
+    var first=Math.max(1,Math.floor(low/binHz-.5)),last=Math.min(rtaFreq.length-1,Math.ceil(high/binHz+.5));
+    var sum=0,covered=0;
+    for(var k=first;k<=last;k++){
+      var overlap=Math.max(0,Math.min(high,(k+.5)*binHz)-Math.max(low,(k-.5)*binHz));
+      if(overlap>0){covered+=overlap;if(isFinite(rtaFreq[k]))sum+=Math.pow(10,rtaFreq[k]/10)*overlap/binHz;}
     }
-    var db = cnt && sum>0 ? 10*Math.log10(sum) : -100;
-    var frac = measuring ? clamp((db + 90) / 80, 0, 1) : 0;
-    var bh = frac * (plotH - topPad);
-    var x = i*slot + (slot-barW)/2, y = plotH - bh;
-    ctx.fillStyle = frac > 0.92 ? '#f87171' : (frac > 0.75 ? '#fbbf24' : '#4ade80');
-    if (bh > 1) ctx.fillRect(x, y, barW, bh);
-    ctx.fillStyle = '#5b6a72';
-    ctx.fillRect(i*slot + slot*0.19, plotH-1, barW, 1);
-    ctx.fillStyle = '#9aa7ae';
-    ctx.font = (12*dpr)+'px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(RTA_LABELS[i], i*slot + slot/2, H - 6*dpr);
+    out.push({db:sum>0?10*Math.log10(sum):-Infinity,partial:covered<(high-low)*.995,available:covered>0});
   }
-  if (!measuring){
-    ctx.fillStyle = '#9aa7ae'; ctx.font = (15*dpr)+'px sans-serif'; ctx.textAlign='center';
-    ctx.fillText('まだ測定していません', W/2, H/2);
+  return out;
+}
+function refreshRTA(now){
+  if(!measuring||!rtaAnalyser||now-rtaLast<65)return;
+  if(!panels.some(function(p){return p.type==='rta'||p.type==='rtaOct';}))return;
+  rtaLast=now;rtaAnalyser.getFloatFrequencyData(rtaFreq);
+  rtaLevelsFine=rtaBandLevels(RTA_FINE,1,audioCtx.sampleRate);
+  rtaLevelsCoarse=rtaBandLevels(RTA_COARSE,3,audioCtx.sampleRate);
+}
+function drawRTA(p){
+  var s=fitCanvas(p);if(!s)return;
+  var ctx=p.ctx,W=s.W,H=s.H,dpr=s.dpr;
+  ctx.fillStyle='#05080a';ctx.fillRect(0,0,W,H);
+  var coarse=p.type==='rtaOct',bands=coarse?RTA_COARSE:RTA_FINE,levels=coarse?rtaLevelsCoarse:rtaLevelsFine,n=bands.length;
+  var left=34*dpr,right=W-7*dpr,top=23*dpr,base=H-42*dpr,slot=(right-left)/n,barW=slot*.78;
+  function yOf(db){return top+(1-clamp((db+100)/100,0,1))*(base-top);}
+  ctx.font=(11*dpr)+'px sans-serif';ctx.textAlign='right';
+  for(var db=-100;db<=0;db+=20){var y=yOf(db);ctx.strokeStyle='rgba(255,255,255,.1)';ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(right,y);ctx.stroke();ctx.fillStyle='#9aa7ae';ctx.fillText(String(db),left-4*dpr,y+3*dpr);}
+  ctx.textAlign='left';ctx.font=(10*dpr)+'px sans-serif';ctx.fillStyle='#9aa7ae';ctx.fillText('相対 dB',4*dpr,12*dpr);
+  ctx.textAlign='right';ctx.fillText(coarse?'11 BANDS':'31 BANDS / 1/3 OCT',right,12*dpr);
+  var font=Math.min(11,Math.max(8,slot/dpr*.9))*dpr;
+  for(var i=0;i<n;i++){
+    var cx=left+(i+.5)*slot,x=cx-barW/2,v=levels[i],db=measuring&&v?v.db:-Infinity;
+    if(measuring&&v&&!v.available){ctx.fillStyle='#283139';ctx.fillRect(x,top,barW,base-top);}
+    else if(isFinite(db)){var yy=yOf(db);ctx.fillStyle=v.partial?'#87939b':db>-8?'#f87171':db>-25?'#fbbf24':'#4ade80';ctx.fillRect(x,yy,barW,Math.max(0,base-yy));}
+    ctx.fillStyle='#46525a';ctx.fillRect(x,base-1,barW,1);
+    // 細密表示でも全中心周波数を縦ラベルで表示。狭い画面では端点を優先。
+    var stride=coarse?1:Math.max(1,Math.ceil(8*dpr/slot));
+    if(i===0||i===n-1||(i%stride===0&&i<n-stride)){
+      ctx.save();ctx.translate(cx,base+4*dpr);ctx.rotate(Math.PI/2);ctx.font=font+'px sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle=(i===0||i===n-1)?'#e8ecee':'#9aa7ae';ctx.fillText(rtaLabel(bands[i]),0,0);ctx.restore();
+    }
+  }
+  if(!measuring){ctx.fillStyle='#9aa7ae';ctx.font=(15*dpr)+'px sans-serif';ctx.textAlign='center';ctx.fillText('まだ測定していません',W/2,H/2);}
+  p.rtaPlot={left:left/dpr,slot:slot/dpr,n:n,bands:bands};
+  if(p.rtaSelected!=null&&p.rtaSelected<n){
+    var i=p.rtaSelected,cx=left+(i+.5)*slot,v=levels[i];ctx.strokeStyle='#f59e0b';ctx.strokeRect(cx-slot/2,top,slot,base-top);
+    var label=rtaLabel(bands[i])+' Hz : '+(measuring&&v&&isFinite(v.db)?v.db.toFixed(1)+' dB':'―');
+    if(bands[i]>=1000)label=bands[i]+' Hz : '+(measuring&&v&&isFinite(v.db)?v.db.toFixed(1)+' dB':'―');
+    ctx.font='700 '+(12*dpr)+'px sans-serif';ctx.textAlign='center';var tw=ctx.measureText(label).width,tx=clamp(cx,left+tw/2,right-tw/2);
+    ctx.fillStyle='#0b0e11';ctx.fillRect(tx-tw/2-4*dpr,top+2*dpr,tw+8*dpr,18*dpr);ctx.fillStyle='#f59e0b';ctx.fillText(label,tx,top+15*dpr);
   }
 }
 
@@ -807,6 +836,7 @@ function loop(now){
   requestAnimationFrame(loop);
   if (measuring && analyser){
     analyser.getFloatFrequencyData(freqFloat);
+    refreshRTA(now||0);
     for(var m=0;m<freqFloat.length;m++){if(isFinite(freqFloat[m])){if(freqFloat[m]>fftMax[m])fftMax[m]=freqFloat[m];fftMaxHasData=true;}}
     analyser.getByteFrequencyData(freqByte);
     if (typeof analyser.getFloatTimeDomainData === "function") analyser.getFloatTimeDomainData(timeFloat);
@@ -847,7 +877,7 @@ function loop(now){
   for (var j=0;j<panels.length;j++){
     var p = panels[j];
     if (p.type === 'spl') updateSPL(p);
-    else if (p.type === 'rta') drawRTA(p);
+    else if (p.type === 'rta' || p.type === 'rtaOct') drawRTA(p);
     else if (p.type === 'spec') drawSpec(p, now||0);
     else if (p.type === 'fft') drawFFT(p);
   }
@@ -898,9 +928,11 @@ btnStart.addEventListener('click', async function(){
       analyser = audioCtx.createAnalyser();
       analyser.fftSize = FFT_SIZE;
       analyser.smoothingTimeConstant = 0.55;
+      rtaAnalyser=audioCtx.createAnalyser();rtaAnalyser.fftSize=RTA_FFT_SIZE;rtaAnalyser.smoothingTimeConstant=0.55;
     }
     micSource = audioCtx.createMediaStreamSource(stream);
     micSource.connect(analyser);
+    micSource.connect(rtaAnalyser);rtaLast=-Infinity;rtaLevelsFine=[];rtaLevelsCoarse=[];
     measuring = true;
     levelFast = null; levelSlow = null;
     btnStart.disabled = true;
