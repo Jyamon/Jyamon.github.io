@@ -296,6 +296,15 @@
   }
 
   a { color: var(--accent-light); }
+
+  /* Responsive photographic hero. Keep the original header as fallback until the selected image loads. */
+  header.hero-ready{padding:0;background:#17100b;border-bottom:2px solid #9d703d;}
+  header.hero-ready::before{display:none}
+  header.hero-ready .header-icon,header.hero-ready p,header.hero-ready .header-divider{display:none}
+  header.hero-ready h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+  .site-hero{display:block;max-width:1440px;margin:0 auto;}
+  .site-hero img{display:block;width:100%;height:auto;aspect-ratio:1672/941;object-fit:contain;}
+  @media(max-width:640px){.site-hero img{aspect-ratio:1016/941;}}
 </style>
 </head>
 <body>
@@ -329,7 +338,24 @@
   <h1>コロ助のジャンクオーディオライブラリー</h1>
   <p>Corosuke's Vintage Junk Audio Library &amp; Repair</p>
   <div class="header-divider">― R E P A I R  ・  L I S T E N  ・  E N J O Y ―</div>
+  <picture class="site-hero" hidden>
+    <source media="(max-width: 640px)" srcset="hero-mobile.jpg">
+    <img src="hero-pc.jpg" alt="暖かな照明の屋根裏オーディオルーム。レコード棚とターンテーブル。" width="1672" height="941" fetchpriority="high" decoding="async">
+  </picture>
 </header>
+<script>
+(function(){
+  var p=document.querySelector('.site-hero'), img=p.querySelector('img'), h=p.closest('header');
+  function update(){
+    var ready=img.complete&&img.naturalWidth>0;
+    p.hidden=!ready;
+    h.classList.toggle('hero-ready',ready);
+  }
+  img.addEventListener('load',update);
+  img.addEventListener('error',update);
+  update();
+})();
+</script>
 
 <main>
 
