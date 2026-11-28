@@ -707,6 +707,7 @@ function addLinkedText(el, text) {
   var base='https://'+siteCode+'.goatcounter.com';
   var tracker=document.createElement('script');
   tracker.async=true;tracker.src='https://gc.zgo.at/count.js';tracker.setAttribute('data-goatcounter',base+'/count');
+  tracker.setAttribute('data-goatcounter-settings',JSON.stringify({path:'/'}));
   document.head.appendChild(tracker);
   fetch(base+'/counter/TOTAL.json',{cache:'no-store'}).then(function(r){if(!r.ok)throw Error(r.status);return r.json();}).then(function(j){
     if(j.count===undefined||j.count===null)return;
