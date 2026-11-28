@@ -683,7 +683,8 @@ function addLinkedText(el, text) {
     if(save){try{localStorage.setItem('library-language',lang);}catch(e){}var u=new URL(location.href);u.searchParams.set('lang',lang);history.replaceState(null,'',u);}
     document.getElementById('visitor-note').textContent=en?'Thank you for visiting.':'ご訪問ありがとうございます。';
     var digits=document.getElementById('visitor-digits');
-    digits.setAttribute('aria-label',digits.dataset.count?(en?'Total visits: ':'累計アクセス数：')+digits.dataset.count:(en?'Counter not available yet':'集計準備中'));
+    digits.setAttribute('aria-label',digits.dataset.count?(en?'Total visits: ':'累計アクセス数：')+digits.dataset.count:digits.dataset.fallback==='image'?(en?'Total visits (GoatCounter)':'累計アクセス数（GoatCounter）'):digits.dataset.fallback==='link'?(en?'View total visits':'累計アクセス数を確認'):(en?'Counter not available yet':'集計準備中'));
+    if(digits.dataset.fallback==='link'&&digits.querySelector('a'))digits.querySelector('a').textContent=en?'View total visits':'累計アクセス数を確認';
     document.getElementById('rpm-app-link').href='apps/rpm-meter/?lang='+lang;
     document.getElementById('lab-link').href='sound-lab/?lang='+lang;
     document.getElementById('lab-check-link').href='sound-lab/?lang='+lang+'#sound-check';
@@ -720,13 +721,37 @@ function addLinkedText(el, text) {
   tracker.async=true;tracker.src='https://gc.zgo.at/count.js';tracker.setAttribute('data-goatcounter',base+'/count');
   tracker.setAttribute('data-goatcounter-settings',JSON.stringify({path:'/'}));
   document.head.appendChild(tracker);
-  fetch(base+'/counter/TOTAL.json',{cache:'no-store'}).then(function(r){if(!r.ok)throw Error(r.status);return r.json();}).then(function(j){
-    if(j.count===undefined||j.count===null)return;
-    var raw=String(j.count).replace(/[^0-9]/g,'');if(!raw)return;
-    var digits=document.getElementById('visitor-digits');digits.dataset.count=raw;digits.textContent='';
+  var digits=document.getElementById('visitor-digits');
+  function isEnglish(){return document.documentElement.lang==='en';}
+  function showNumber(raw){
+    digits.dataset.count=raw;delete digits.dataset.fallback;digits.textContent='';
     raw.padStart(6,'0').split('').forEach(function(d){var span=document.createElement('span');span.setAttribute('aria-hidden','true');span.textContent=d;digits.appendChild(span);});
-    digits.setAttribute('aria-label',(document.documentElement.lang==='en'?'Total visits: ':'累計アクセス数：')+raw);
-  }).catch(function(){});
+    digits.setAttribute('aria-label',(isEnglish()?'Total visits: ':'累計アクセス数：')+raw);
+  }
+  function showFallback(){
+    digits.dataset.fallback='image';digits.textContent='';
+    digits.setAttribute('aria-label',isEnglish()?'Total visits (GoatCounter)':'累計アクセス数（GoatCounter）');
+    var img=document.createElement('img');
+    img.alt='GoatCounter total visits';img.width=200;img.height=60;
+    img.style.cssText='max-width:100%;height:auto;display:block';
+    img.onerror=function(){
+      digits.dataset.fallback='link';digits.textContent='';
+      var a=document.createElement('a');a.href=base+'/counter/TOTAL.html';a.target='_blank';a.rel='noopener noreferrer';
+      a.style.color='#e9bd7c';a.textContent=isEnglish()?'View total visits':'累計アクセス数を確認';
+      digits.appendChild(a);digits.setAttribute('aria-label',a.textContent);
+    };
+    var style='#gcvc-border{fill:#1d160f;stroke:#785735} #gcvc{fill:#e9bd7c}';
+    img.src=base+'/counter/TOTAL.svg?no_branding=1&style='+encodeURIComponent(style);
+    digits.appendChild(img);
+  }
+  var controller=typeof AbortController==='function'?new AbortController():null;
+  var timer=controller?setTimeout(function(){controller.abort();},8000):null;
+  var opts={cache:'no-store',credentials:'omit'};if(controller)opts.signal=controller.signal;
+  fetch(base+'/counter/TOTAL.json',opts).then(function(r){if(!r.ok)throw Error(r.status);return r.json();}).then(function(j){
+    if(j.count===undefined||j.count===null)throw Error('Missing count');
+    var raw=String(j.count).replace(/[^0-9]/g,'');if(!raw)throw Error('Invalid count');
+    showNumber(raw);
+  }).catch(showFallback).finally(function(){if(timer!==null)clearTimeout(timer);});
 })();
 </script>
 </body>
