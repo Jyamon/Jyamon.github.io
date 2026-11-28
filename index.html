@@ -464,6 +464,12 @@
       <span style="display:block;color:var(--text-dim);font-size:.9rem;">ピンク／ホワイト／ブラウンノイズ、正弦波、連続スイープ・機材比較</span>
       <strong style="display:block;margin-top:12px;color:var(--accent-light);">アプリを開く →</strong>
     </a>
+      <a id="rpm-app-link" href="apps/rpm-meter/" style="display:block;margin-top:12px;border:1px solid var(--border);background:var(--bg-panel);border-radius:12px;padding:20px;color:var(--text);text-decoration:none;">
+      <strong style="display:block;color:var(--accent-light);font-size:1.2rem;">◉ コロ助 RPM METER</strong>
+      <span style="display:block;margin:8px 0;">ターンテーブル回転数・速度誤差・回転変動</span>
+      <span style="display:block;color:var(--text-dim);font-size:.9rem;">スマートフォンのジャイロセンサーで測定（試作版）</span>
+      <strong style="display:block;margin-top:12px;color:var(--accent-light);">アプリを開く →</strong>
+    </a>
   </section>
 
   <section class="videos-section" id="videos" hidden role="tabpanel" aria-labelledby="tab-videos" tabindex="0">
@@ -652,7 +658,7 @@ function addLinkedText(el, text) {
     t.addEventListener('keydown',function(e){var n=i;if(e.key==='ArrowRight')n=(i+1)%tabs.length;else if(e.key==='ArrowLeft')n=(i+tabs.length-1)%tabs.length;else if(e.key==='Home')n=0;else if(e.key==='End')n=tabs.length-1;else return;e.preventDefault();tabs[n].focus();tabs[n].click();});
   });
   var langButtons={ja:document.getElementById('lang-ja'),en:document.getElementById('lang-en')};
-  var entries=[["header h1","Corosuke’s Vintage Junk Audio Library"],["#repair .section-ja","Repair & Maintenance"],["#repair .empty-panel","Repair and maintenance notes will be published here."],["#audio-apps p","Audio measurement tools for PCs and smartphones."],["#audio-apps a strong:first-child","🎛 COROSUKE AUDIO ANALYZER"],["#audio-apps a span:nth-child(2)","Level matching · FFT · RTA · Spectrogram · Test signal generator"],["#audio-apps a span:nth-child(3)","Pink, white and brown noise · Sine waves · Continuous sweeps · Equipment comparisons"],["#audio-apps a strong:last-child","Open app →"],[".license-note","All tracks are original compositions. Feel free to download them for personal listening."],["#refresh-page span","Refresh"]].map(function(e){var el=document.querySelector(e[0]);return {el:el,ja:el?el.textContent:'',en:e[1]};});
+  var entries=[["header h1","Corosuke’s Vintage Junk Audio Library"],["#repair .section-ja","Repair & Maintenance"],["#repair .empty-panel","Repair and maintenance notes will be published here."],["#audio-apps p","Audio measurement tools for PCs and smartphones."],["#audio-apps a strong:first-child","🎛 COROSUKE AUDIO ANALYZER"],["#audio-apps a span:nth-child(2)","Level matching · FFT · RTA · Spectrogram · Test signal generator"],["#audio-apps a span:nth-child(3)","Pink, white and brown noise · Sine waves · Continuous sweeps · Equipment comparisons"],["#audio-apps a strong:last-child","Open app →"],["#rpm-app-link strong:first-child","◉ COROSUKE RPM METER"],["#rpm-app-link span:nth-child(2)","Turntable RPM · Speed error · Speed variation"],["#rpm-app-link span:nth-child(3)","Smartphone gyroscope measurement (prototype)"],["#rpm-app-link strong:last-child","Open app →"],[".license-note","All tracks are original compositions. Feel free to download them for personal listening."],["#refresh-page span","Refresh"]].map(function(e){var el=document.querySelector(e[0]);return {el:el,ja:el?el.textContent:'',en:e[1]};});
   var about=document.querySelector('#about p'),aboutJa=about.innerHTML,aboutEn="This library is dedicated to bringing vintage audio equipment back to life through simple repairs and maintenance.<br>“I want to be able to do basic repairs myself when my favorite amplifier breaks down.”<br>“I want to find an audio system that suits my taste without spending a fortune.”<br>With these ideas in mind, I share repair notes and sound comparisons before and after restoration.<br>I hope this library inspires others to repair and build their own audio systems.";
   var groups=Array.from(document.querySelectorAll('.music-group-title')),groupJa=groups.map(function(x){return x.textContent;});
   var songs=Array.from(document.querySelectorAll('.track-name')),songJa=songs.map(function(x){return x.textContent;}),songEn=["Far Away, Yet Close","An Unfinished Story","Tabidori (Wandering Bird)","Go Beyond","Bass Check","Stereo Imaging Check","Jazzy Rock – Test Track","Classical – Test Track"];
@@ -678,6 +684,7 @@ function addLinkedText(el, text) {
     document.getElementById('visitor-note').textContent=en?'Thank you for visiting.':'ご訪問ありがとうございます。';
     var digits=document.getElementById('visitor-digits');
     digits.setAttribute('aria-label',digits.dataset.count?(en?'Total visits: ':'累計アクセス数：')+digits.dataset.count:(en?'Counter not available yet':'集計準備中'));
+    document.getElementById('rpm-app-link').href='apps/rpm-meter/?lang='+lang;
     window.loadLibraryNews();
   }
   Object.keys(langButtons).forEach(function(lang){langButtons[lang].addEventListener('click',function(){setLanguage(lang,true);});});
