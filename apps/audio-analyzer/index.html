@@ -211,9 +211,10 @@ body{max-width:1420px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(sa
 .stereo-settings select{min-height:36px;flex:0 1 auto}
 #stereoInfo{font-size:12px;line-height:1.5;color:var(--sub)}
 @media(max-width:480px){.preset-row{grid-template-columns:repeat(2,minmax(0,1fr))}.preset-row button{min-height:36px}.head-actions a{font-size:12px}}
+.preset-head{align-items:center;gap:8px;flex-wrap:wrap}.preset-head h2{margin:0 0 2px}.preset-head #presetMic{white-space:nowrap;flex:none;min-height:40px;padding:6px 12px;font-size:14px;margin-left:auto}.preset-head>div{min-width:0}
 </style>
 </head>
-<body><header class="app-head"><div><h1>コロ助 AUDIO ANALYZER</h1><small>JYAMON AUDIO APPS / v2.7</small></div><div class="head-actions"><a href="../../#audio-apps">← ライブラリーへ戻る</a><button id="refreshApp" type="button" class="btn-small" title="最新版を再読み込み">⟳ 更新</button></div></header>
+<body><header class="app-head"><div><h1>コロ助 AUDIO ANALYZER</h1><small>JYAMON AUDIO APPS / v2.8</small></div><div class="head-actions"><a href="../../#audio-apps">← ライブラリーへ戻る</a><button id="refreshApp" type="button" class="btn-small" title="最新版を再読み込み">⟳ 更新</button></div></header>
 
   <!-- 上部ステータス -->
   <div class="statusbar" aria-live="polite">
@@ -248,7 +249,7 @@ body{max-width:1420px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(sa
 
   <div class="card"><div class="measure-card-head"><h2>FFT / RTA MAX HOLD</h2><button id="measureQuick" class="btn-teal" type="button">🎙 測定開始</button></div><div class="fft-tools"><label><input type="checkbox" id="fftHoldEnabled" checked>最大値の軌跡を表示</label><button id="fftHoldReset" type="button">FFT MAX リセット</button><button id="rtaHoldReset" type="button">RTA MAX リセット</button><span class="fft-live">━ 現在値</span><span class="fft-max">━ 最大値</span></div></div>
   <section class="card" id="measurementPresets">
-    <div class="measure-card-head"><h2>MEASUREMENT PRESET</h2><span class="hint" id="presetStatus">標準配置</span></div>
+    <div class="measure-card-head preset-head"><div><h2>MEASUREMENT PRESET</h2><span class="hint" id="presetStatus">標準配置</span></div><button id="presetMic" class="btn-teal" type="button">🎙 測定開始</button></div>
     <div class="preset-row">
       <button type="button" data-preset="level" aria-pressed="false">音量調整</button>
       <button type="button" data-preset="speaker" aria-pressed="false">スピーカー調整</button>
@@ -1171,9 +1172,9 @@ function stopMeasure(){
 }
 btnStop.addEventListener('click', stopMeasure);
 var measureQuick=$('measureQuick');
-function syncMeasureQuick(){var running=!btnStop.disabled;[measureQuick,$('sweepMic')].forEach(function(b){b.textContent=running?'■ 測定停止':'🎙 測定開始';b.classList.toggle('is-measuring',running);});}
+function syncMeasureQuick(){var running=!btnStop.disabled;[measureQuick,$('sweepMic'),$('presetMic')].forEach(function(b){b.textContent=running?'■ 測定停止':'🎙 測定開始';b.classList.toggle('is-measuring',running);});}
 function quickMeasure(){if(!btnStop.disabled)btnStop.click();else btnStart.click();syncMeasureQuick();}
-measureQuick.addEventListener('click',quickMeasure);$('sweepMic').addEventListener('click',quickMeasure);
+measureQuick.addEventListener('click',quickMeasure);$('sweepMic').addEventListener('click',quickMeasure);$('presetMic').addEventListener('click',quickMeasure);
 var quickObserver=new MutationObserver(syncMeasureQuick);quickObserver.observe(btnStop,{attributes:true,attributeFilter:['disabled']});syncMeasureQuick();
 
 function resetFFTMax(){fftMax.fill(-Infinity);fftMaxHasData=false;}
