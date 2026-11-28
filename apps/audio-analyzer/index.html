@@ -991,10 +991,10 @@ btnPink.addEventListener('click',async function(){
         if(from===to)throw Error('開始と終了周波数を変えてください。');
         src.frequency.exponentialRampToValueAtTime(to,now+seconds);
         pinkGain.gain.setValueAtTime(pinkGainValue(),now+seconds-0.06);pinkGain.gain.linearRampToValueAtTime(0,now+seconds);
-        src.stop(now+seconds);
+        /* schedule stop after start() */
       }
     }else{src=ctx.createBufferSource();src.buffer=makeNoise(ctx,type);src.loop=true;}
-    pinkSrc=src;src.connect(pinkGain);src.onended=function(){if(pinkSrc===src)stopPink();};src.start(now);pinkPlaying=true;
+    pinkSrc=src;src.connect(pinkGain);src.onended=function(){if(pinkSrc===src)stopPink();};src.start(now);if(type==='sweep')src.stop(now+seconds);pinkPlaying=true;
   }catch(e){stopPink();showError('信号を開始できません：'+(e.message||e.name));}
 });
 btnPinkStop.addEventListener('click',stopPink);
