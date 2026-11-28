@@ -162,7 +162,7 @@ body{max-width:1420px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(sa
 .fft-tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin:10px 0}.fft-tools label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:700}.fft-tools input{width:20px;height:20px;accent-color:var(--orange-t)}.fft-live{color:#4ade80}.fft-max{color:#f59e0b}.fft-tools .hint{flex:1 1 100%}
 </style>
 </head>
-<body><header class="app-head"><div><h1>コロ助 AUDIO ANALYZER</h1><small>JYAMON AUDIO APPS / v1.3</small></div><a href="../../">← ライブラリーへ戻る</a></header>
+<body><header class="app-head"><div><h1>コロ助 AUDIO ANALYZER</h1><small>JYAMON AUDIO APPS / v1.4</small></div><a href="../../">← ライブラリーへ戻る</a></header>
 
   <!-- 上部ステータス -->
   <div class="statusbar" aria-live="polite">
@@ -520,24 +520,25 @@ function drawRTA(p){
   var ctx=p.ctx,W=s.W,H=s.H,dpr=s.dpr;
   ctx.fillStyle='#05080a';ctx.fillRect(0,0,W,H);
   var coarse=p.type==='rtaOct',bands=coarse?RTA_COARSE:RTA_FINE,levels=coarse?rtaLevelsCoarse:rtaLevelsFine,n=bands.length;
-  var left=34*dpr,right=W-7*dpr,top=23*dpr,base=H-42*dpr,slot=(right-left)/n,barW=slot*.78;
+  var left=34*dpr,right=W-7*dpr,top=23*dpr,base=H-58*dpr,slot=(right-left)/n,barW=slot*.78;
   function yOf(db){return top+(1-clamp((db+100)/100,0,1))*(base-top);}
   ctx.font=(11*dpr)+'px sans-serif';ctx.textAlign='right';
   for(var db=-100;db<=0;db+=20){var y=yOf(db);ctx.strokeStyle='rgba(255,255,255,.1)';ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(right,y);ctx.stroke();ctx.fillStyle='#9aa7ae';ctx.fillText(String(db),left-4*dpr,y+3*dpr);}
   ctx.textAlign='left';ctx.font=(10*dpr)+'px sans-serif';ctx.fillStyle='#9aa7ae';ctx.fillText('相対 dB',4*dpr,12*dpr);
   ctx.textAlign='right';ctx.fillText(coarse?'11 BANDS':'31 BANDS / 1/3 OCT',right,12*dpr);
-  var font=Math.min(11,Math.max(8,slot/dpr*.9))*dpr;
+  var font=Math.min(11,Math.max(7,slot/dpr*.92))*dpr;
   for(var i=0;i<n;i++){
     var cx=left+(i+.5)*slot,x=cx-barW/2,v=levels[i],db=measuring&&v?v.db:-Infinity;
     if(measuring&&v&&!v.available){ctx.fillStyle='#283139';ctx.fillRect(x,top,barW,base-top);}
     else if(isFinite(db)){var yy=yOf(db);ctx.fillStyle=v.partial?'#87939b':db>-8?'#f87171':db>-25?'#fbbf24':'#4ade80';ctx.fillRect(x,yy,barW,Math.max(0,base-yy));}
     ctx.fillStyle='#46525a';ctx.fillRect(x,base-1,barW,1);
     // 細密表示でも全中心周波数を縦ラベルで表示。狭い画面では端点を優先。
-    var stride=coarse?1:Math.max(1,Math.ceil(8*dpr/slot));
+    var stride=coarse?1:Math.max(1,Math.ceil(font/slot));
     if(i===0||i===n-1||(i%stride===0&&i<n-stride)){
       ctx.save();ctx.translate(cx,base+4*dpr);ctx.rotate(Math.PI/2);ctx.font=font+'px sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle=(i===0||i===n-1)?'#e8ecee':'#9aa7ae';ctx.fillText(rtaLabel(bands[i]),0,0);ctx.restore();
     }
   }
+  ctx.font='700 '+(11*dpr)+'px sans-serif';ctx.textBaseline='alphabetic';ctx.fillStyle='#e8ecee';ctx.textAlign='left';ctx.fillText('20 Hz',left,H-5*dpr);ctx.textAlign='right';ctx.fillText('20 kHz',right,H-5*dpr);
   if(!measuring){ctx.fillStyle='#9aa7ae';ctx.font=(15*dpr)+'px sans-serif';ctx.textAlign='center';ctx.fillText('まだ測定していません',W/2,H/2);}
   p.rtaPlot={left:left/dpr,slot:slot/dpr,n:n,bands:bands};
   if(p.rtaSelected!=null&&p.rtaSelected<n){
@@ -610,7 +611,7 @@ function drawFFT(p){
   var s = fitCanvas(p); if (!s) return;
   var ctx = p.ctx, W=s.W, H=s.H, dpr=s.dpr;
   ctx.fillStyle = '#05080a'; ctx.fillRect(0,0,W,H);
-  var left=35*dpr,right=W-14*dpr,topPad=22*dpr,plotH=H-24*dpr;
+  var left=35*dpr,right=W-10*dpr,topPad=22*dpr,plotH=H-38*dpr;
   var fMin=20,fMax=20000,dbMin=-100,dbMax=0;
   var lo=Math.log(fMin),hi=Math.log(fMax);
   function xOf(f){return left+(Math.log(f)-lo)/(hi-lo)*(right-left);}
@@ -629,8 +630,9 @@ function drawFFT(p){
     var tw=ctx.measureText(glab[g]).width, lx=g===0?left:g===grid.length-1?right-tw/2:gx;
     if(g===0)lx=left+tw/2;
     if(g!==0&&g!==grid.length-1&&(lx-tw/2<prevRight+5*dpr||lx+tw/2>right-lastW-5*dpr))continue;
-    ctx.textAlign='center';ctx.fillStyle='#9aa7ae';ctx.fillText(glab[g],lx,H-7*dpr);prevRight=lx+tw/2;
+    ctx.textAlign='center';ctx.fillStyle='#9aa7ae';ctx.fillText(glab[g],lx,H-22*dpr);prevRight=lx+tw/2;
   }
+  ctx.font='700 '+(11*dpr)+'px sans-serif';ctx.fillStyle='#e8ecee';ctx.textAlign='left';ctx.fillText('20 Hz',left,H-5*dpr);ctx.textAlign='right';ctx.fillText('20 kHz',right,H-5*dpr);
   if(!audioCtx||(!measuring&&!(fftMaxHasData&&$('fftHoldEnabled').checked))){
     ctx.textAlign='center';ctx.fillStyle='#9aa7ae';ctx.font=(15*dpr)+'px sans-serif';ctx.fillText('まだ測定していません',W/2,H/2);return;
   }
