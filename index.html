@@ -305,6 +305,24 @@
   .site-hero{display:block;max-width:1440px;margin:0 auto;}
   .site-hero img{display:block;width:100%;height:auto;aspect-ratio:1672/941;object-fit:contain;}
   @media(max-width:640px){.site-hero img{aspect-ratio:1016/941;}}
+
+  /* Main navigation, immediately below the unchanged hero artwork. */
+  .library-nav{background:#211913;border-bottom:1px solid #4a3627;padding:12px clamp(10px,3vw,30px);position:sticky;top:0;z-index:20}
+  .library-tabs{max-width:1100px;margin:auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+  .library-tabs button{font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:76px;padding:9px 4px;border:1px solid #53402e;border-radius:7px;color:#e9c391;background:linear-gradient(180deg,#30241a,#231a14);cursor:pointer;transition:background .15s,border-color .15s}
+  .library-tabs button svg{width:23px;height:23px;flex:none}
+  .library-tabs .tab-en{font-size:clamp(.66rem,1.2vw,.88rem);letter-spacing:.06em;font-weight:700;line-height:1.2;white-space:nowrap}
+  .library-tabs .tab-ja{font-size:.7rem;line-height:1.3;color:#c9b69f;white-space:nowrap}
+  .library-tabs button[aria-selected="true"]{background:#50351e;border-color:#e1ac69;color:#ffe0a5;box-shadow:inset 0 -3px #dca362}
+  .library-tabs button:focus-visible{outline:2px solid #ffe0a5;outline-offset:2px}
+  @media(hover:hover){.library-tabs button:hover{border-color:#e0ad70;background:#44301f}}
+  #library-content{padding-top:25px;min-height:240px}
+  #library-content>section{margin-bottom:16px;scroll-margin-top:135px}
+  #library-content>section:focus{outline:none}
+  .section-ja{font-size:.85rem;color:var(--text-dim);margin-left:10px;font-weight:400}
+  .empty-panel{border:1px solid var(--border);background:var(--bg-panel);padding:18px;border-radius:8px;color:var(--text-dim)}
+  .track audio{min-width:0;max-width:100%}
+  @media(max-width:640px){.library-nav{padding:8px 10px}.library-tabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.library-tabs button{min-height:55px;padding:5px 3px;gap:2px}.library-tabs button svg{width:17px;height:17px}.library-tabs .tab-en{font-size:.73rem}.library-tabs .tab-ja{font-size:.65rem}.library-tabs button{touch-action:manipulation}#library-content{padding:20px 14px 36px}#library-content>section{scroll-margin-top:140px}.track{padding:12px;gap:8px}.track audio{flex:1 1 100%;width:100%}.track-name{flex:1 1 100%}.videos{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -357,22 +375,31 @@
 })();
 </script>
 
-<main>
+<nav class="library-nav" aria-label="ライブラリーメニュー">
+  <div class="library-tabs" role="tablist" aria-label="コンテンツ">
+    <button type="button" id="tab-news" role="tab" aria-controls="news" aria-selected="false" tabindex="-1" data-panel="news"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4z M8 9h8 M8 13h8 M8 16h5"/></svg><span class="tab-en">NEWS</span><span class="tab-ja">お知らせ</span></button>
+    <button type="button" id="tab-about" role="tab" aria-controls="about" aria-selected="true" tabindex="0" data-panel="about"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 11v6 M12 7h.01 M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0"/></svg><span class="tab-en">ABOUT</span><span class="tab-ja">サイト紹介</span></button>
+    <button type="button" id="tab-repair" role="tab" aria-controls="repair" aria-selected="false" tabindex="-1" data-panel="repair"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 6a5 5 0 0 0-6 6L3 17a2 2 0 0 0 3 3l5-5a5 5 0 0 0 6-6l-3 3-3-3z"/></svg><span class="tab-en">REPAIR</span><span class="tab-ja">修理・整備</span></button>
+    <button type="button" id="tab-videos" role="tab" aria-controls="videos" aria-selected="false" tabindex="-1" data-panel="videos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v14H3z M10 9l5 3-5 3z"/></svg><span class="tab-en">VIDEOS</span><span class="tab-ja">動画</span></button>
+    <button type="button" id="tab-music" role="tab" aria-controls="music" aria-selected="false" tabindex="-1" data-panel="music"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13 M9 8l12-2 M9 18a3 2.5 0 1 1-6 0 3 2.5 0 0 1 6 0 M21 16a3 2.5 0 1 1-6 0 3 2.5 0 0 1 6 0"/></svg><span class="tab-en">MUSIC</span><span class="tab-ja">音楽</span></button>
+    <button type="button" id="tab-audio-apps" role="tab" aria-controls="audio-apps" aria-selected="false" tabindex="-1" data-panel="audio-apps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h3l3-7 4 14 4-10 2 3h2"/></svg><span class="tab-en">AUDIO APPS</span><span class="tab-ja">測定ツール</span></button>
+  </div>
+</nav>
 
-  <section class="news" id="news">
+<main id="library-content">
+
+  <section class="news" id="news" hidden role="tabpanel" aria-labelledby="tab-news" tabindex="0">
     <h2>NEWS</h2>
-    <ul class="news-list" id="news-list"></ul>
+    <ul class="news-list" id="news-list"><li class="news-empty">お知らせはまだありません。</li></ul>
     <button class="news-more" id="news-more" type="button" hidden>もっと見る</button>
   </section>
 
-  <section class="live" id="live" hidden>
-    <h2>LIVE</h2>
-    <ul class="live-list" id="live-list"></ul>
-    <a class="live-btn" id="live-btn" href="#" target="_blank" rel="noopener" hidden>ライブの予約はこちら</a>
-    <p class="live-note" id="live-note" hidden>入口フォームにメールアドレスを入力すると、申込みフォームのURLがメールで届きます。</p>
+  <section id="repair" class="repair" hidden role="tabpanel" aria-labelledby="tab-repair" tabindex="0">
+    <h2>REPAIR <span class="section-ja">修理・メンテナンス</span></h2>
+    <div class="empty-panel">修理・メンテナンスの記録を掲載予定です。</div>
   </section>
 
-  <section class="profile">
+  <section class="profile" id="about" role="tabpanel" aria-labelledby="tab-about" tabindex="0">
     <h2>ABOUT</h2>
     <p>
       ヴィンテージオーディオのジャンク品を、簡単な修理とメンテナンスで蘇らせていくライブラリーです。<br>
@@ -383,18 +410,18 @@
     </p>
   </section>
 
-  <section id="audio-apps" class="audio-apps">
+  <section id="audio-apps" class="audio-apps" hidden role="tabpanel" aria-labelledby="tab-audio-apps" tabindex="0">
     <h2>AUDIO APPS</h2>
     <p style="color:var(--text-dim);margin-bottom:16px;">PC・スマートフォンで使えるオーディオ測定ツール</p>
     <a href="apps/audio-analyzer/" style="display:block;border:1px solid var(--border);background:var(--bg-panel);border-radius:12px;padding:20px;color:var(--text);text-decoration:none;">
       <strong style="display:block;color:var(--accent-light);font-size:1.2rem;">🎛 コロ助 AUDIO ANALYZER</strong>
       <span style="display:block;margin:8px 0;">音量合わせ・FFT・RTA・スペクトログラム・テスト信号発生器</span>
-      <span style="display:block;color:var(--text-dim);font-size:.9rem;">ピンク／ホワイト／ブラウンノイズ、正弦波、対数スイープ</span>
+      <span style="display:block;color:var(--text-dim);font-size:.9rem;">ピンク／ホワイト／ブラウンノイズ、正弦波、連続スイープ・機材比較</span>
       <strong style="display:block;margin-top:12px;color:var(--accent-light);">アプリを開く →</strong>
     </a>
   </section>
 
-  <section class="videos-section">
+  <section class="videos-section" id="videos" hidden role="tabpanel" aria-labelledby="tab-videos" tabindex="0">
     <h2>VIDEOS</h2>
     <div class="videos">
       <div class="video-card">
@@ -406,7 +433,7 @@
     </div>
   </section>
 
-  <section class="music">
+  <section class="music" id="music" hidden role="tabpanel" aria-labelledby="tab-music" tabindex="0">
     <h2>MUSIC</h2>
 
     <div class="music-group-title">― 作品 ―</div>
@@ -551,61 +578,25 @@ function addLinkedText(el, text) {
   fetch(url, { cache: 'no-store' })
     .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
     .then(render)
-    .catch(function () { if (section) section.hidden = true; });
+    .catch(function () { list.textContent='お知らせを読み込めませんでした。'; });
 })();
 
-(function () {
-  var section = document.getElementById('live');
-  var list = document.getElementById('live-list');
-  var btn = document.getElementById('live-btn');
-  var note = document.getElementById('live-note');
-  if (!section || !list) return;
-
-  function render(text) {
-    var reserveUrl = '';
-    var items = [];
-    text.split(/\r?\n/).forEach(function (raw) {
-      var l = raw.trim();
-      if (!l || l.charAt(0) === '#') return;
-      var i = l.indexOf('|');
-      if (i === -1) { items.push({ date: '', text: l }); return; }
-      var head = l.slice(0, i).trim();
-      var rest = l.slice(i + 1).trim();
-      if (head === '予約URL') { reserveUrl = rest; return; }
-      items.push({ date: head, text: rest });
-    });
-
-    list.innerHTML = '';
-    items.forEach(function (it) {
-      var li = document.createElement('li');
-      if (it.date) {
-        var d = document.createElement('span');
-        d.className = 'news-date';
-        d.textContent = it.date;
-        li.appendChild(d);
-      }
-      var t = document.createElement('span');
-      t.className = 'news-text';
-      addLinkedText(t, it.text);
-      li.appendChild(t);
-      list.appendChild(li);
-    });
-
-    // https:// で始まるURLだけをボタンにする
-    if (/^https:\/\//.test(reserveUrl)) {
-      btn.href = reserveUrl;
-      btn.hidden = false;
-      note.hidden = false;
-    }
-
-    if (items.length || !btn.hidden) section.hidden = false;
+(function(){
+  var tabs=Array.from(document.querySelectorAll('.library-tabs [role="tab"]'));
+  var panels=tabs.map(function(t){return document.getElementById(t.dataset.panel);});
+  var nav=document.querySelector('.library-nav');
+  function activate(id,scroll){
+    var index=tabs.findIndex(function(t){return t.dataset.panel===id;});
+    if(index<0)index=1;
+    tabs.forEach(function(t,i){var active=i===index;t.setAttribute('aria-selected',String(active));t.tabIndex=active?0:-1;panels[i].hidden=!active;});
+    if(scroll){var rect=nav.getBoundingClientRect();if(rect.bottom>window.innerHeight-100)nav.scrollIntoView({block:'start',behavior:'auto'});else if(rect.top<=1)window.scrollTo({top:nav.offsetTop,behavior:'auto'});}
   }
-
-  var url = 'live.txt?t=' + Math.floor(Date.now() / 60000);
-  fetch(url, { cache: 'no-store' })
-    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
-    .then(render)
-    .catch(function () { section.hidden = true; });
+  function fromHash(){activate(location.hash.slice(1),false);}
+  tabs.forEach(function(t,i){
+    t.addEventListener('click',function(){if(location.hash!=='#'+t.dataset.panel)history.pushState(null,'','#'+t.dataset.panel);activate(t.dataset.panel,true);});
+    t.addEventListener('keydown',function(e){var n=i;if(e.key==='ArrowRight')n=(i+1)%tabs.length;else if(e.key==='ArrowLeft')n=(i+tabs.length-1)%tabs.length;else if(e.key==='Home')n=0;else if(e.key==='End')n=tabs.length-1;else return;e.preventDefault();tabs[n].focus();tabs[n].click();});
+  });
+  window.addEventListener('popstate',fromHash);window.addEventListener('hashchange',fromHash);fromHash();
 })();
 </script>
 
