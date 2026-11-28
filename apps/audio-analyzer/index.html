@@ -184,9 +184,21 @@ body{max-width:1420px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(sa
 #deviceCount{flex:0 0 72px;width:72px;min-width:64px}
 .slot-grid{grid-template-columns:repeat(min(2,var(--visible-slots,4)),minmax(0,1fr))}
 @media(min-width:1000px){.slot-grid{grid-template-columns:repeat(var(--visible-slots,4),minmax(0,1fr))}}
+
+/* Compact equipment cards: four across on desktop, two across on phones. */
+.slot-grid{grid-template-columns:repeat(var(--mobile-slots,2),minmax(0,1fr));gap:6px;margin:8px 0}
+.slot-card{padding:6px;border-radius:8px}
+.slot-card .slot-top{gap:5px}
+.slot-card input[type=text]{min-height:32px;padding:4px 6px;font-size:14px;border-radius:5px}
+.slot-card .slot-level{font-size:12px;margin:4px 0;line-height:1.3}
+.slot-card .slot-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.slot-card .slot-actions button,.slot-card .slot-sweep-reset{min-width:0;min-height:34px;padding:4px 2px;font-size:11px;line-height:1.2;white-space:normal;border-radius:5px}
+@media(min-width:760px){.slot-grid{grid-template-columns:repeat(var(--visible-slots,4),minmax(0,1fr))}}
+@media(min-width:1150px){.slot-card .slot-actions{grid-template-columns:repeat(4,minmax(0,1fr))}.slot-card .slot-actions button{font-size:11px}}
+@media(max-width:639px){.slot-card input[type=text]{font-size:16px;min-height:36px}.slot-card .slot-actions button,.slot-card .slot-sweep-reset{min-height:44px;font-size:12px}}
 </style>
 </head>
-<body><header class="app-head"><div><h1>コロ助 AUDIO ANALYZER</h1><small>JYAMON AUDIO APPS / v2.4</small></div><a href="../../">← ライブラリーへ戻る</a></header>
+<body><header class="app-head"><div><h1>コロ助 AUDIO ANALYZER</h1><small>JYAMON AUDIO APPS / v2.5</small></div><a href="../../">← ライブラリーへ戻る</a></header>
 
   <!-- 上部ステータス -->
   <div class="statusbar" aria-live="polite">
@@ -1119,7 +1131,7 @@ function saveLevel(i){
   refreshRefOptions();renderSlotLevels();persistSlots();
 }
 function renderSlots(){
-  var grid=$('slotGrid');grid.replaceChildren();slotNodes=[];grid.style.setProperty('--visible-slots',String(Math.min(4,deviceCount)));$('deviceCount').value=String(deviceCount);$('sweepTitle').textContent='SWEEP / 機材比較（'+deviceCount+'機材）';
+  var grid=$('slotGrid');grid.replaceChildren();slotNodes=[];grid.style.setProperty('--visible-slots',String(Math.min(4,deviceCount)));grid.style.setProperty('--mobile-slots',String(Math.min(2,deviceCount)));$('deviceCount').value=String(deviceCount);$('sweepTitle').textContent='SWEEP / 機材比較（'+deviceCount+'機材）';
   slots.slice(0,deviceCount).forEach(function(o,i){
     var div=document.createElement('div');div.className='slot-card';div.style.borderTop='3px solid '+slotColors[i];
     var top=document.createElement('div');top.className='slot-top';
@@ -1133,7 +1145,7 @@ function renderSlots(){
     var mem=document.createElement('button');mem.type='button';mem.textContent='音量保存';mem.addEventListener('click',function(){$('slotSelect').value=String(i);saveLevel(i);});
     var pick=document.createElement('button');pick.type='button';pick.textContent='測定先';pick.addEventListener('click',function(){$('slotSelect').value=String(i);});
     var del=document.createElement('button');del.type='button';del.textContent='全消去';del.addEventListener('click',function(){if((o.curve||o.level!==null)&&!confirm(o.name+' の測定値を消去しますか？'))return;o.level=null;o.curve=null;if(activeRef===i)activeRef=null;refreshRefOptions();renderSlotLevels();persistSlots();drawSweep();});
-    var sweepReset=document.createElement('button');sweepReset.type='button';sweepReset.className='slot-sweep-reset';sweepReset.textContent='スイープ リセット';sweepReset.setAttribute('aria-label','機材 '+(i+1)+' のスイープ結果をリセット');sweepReset.addEventListener('click',function(){if(sweepJob||sweepPending||!o.curve)return;o.curve=null;renderSlotLevels();persistSlots();drawSweep();});
+    var sweepReset=document.createElement('button');sweepReset.type='button';sweepReset.className='slot-sweep-reset';sweepReset.textContent='SWリセット';sweepReset.title='この機材のスイープ結果だけをリセット';sweepReset.setAttribute('aria-label','機材 '+(i+1)+' のスイープ結果をリセット');sweepReset.addEventListener('click',function(){if(sweepJob||sweepPending||!o.curve)return;o.curve=null;renderSlotLevels();persistSlots();drawSweep();});
     actions.append(mem,pick,del,sweepReset);div.appendChild(actions);grid.appendChild(div);slotNodes.push({name:name,level:level,del:del,mem:mem,pick:pick,sweepReset:sweepReset});
   });refreshRefOptions();renderSlotLevels();
 }
