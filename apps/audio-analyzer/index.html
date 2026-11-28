@@ -196,9 +196,24 @@ body{max-width:1420px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(sa
 @media(min-width:760px){.slot-grid{grid-template-columns:repeat(var(--visible-slots,4),minmax(0,1fr))}}
 @media(min-width:1150px){.slot-card .slot-actions{grid-template-columns:repeat(4,minmax(0,1fr))}.slot-card .slot-actions button{font-size:11px}}
 @media(max-width:639px){.slot-card input[type=text]{font-size:16px;min-height:36px}.slot-card .slot-actions button,.slot-card .slot-sweep-reset{min-height:44px;font-size:12px}}
+
+.head-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#refreshApp{border-color:var(--teal);color:#a7f3d0;white-space:nowrap}
+.preset-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.preset-row button{font-size:13px;padding:6px 5px;min-height:40px}
+.preset-row button[aria-pressed=true]{background:var(--teal-d);border-color:var(--teal)}
+.preset-extra{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px}
+.preset-extra button{font-size:12px;padding:5px 9px;min-height:34px}
+.stereo-settings{margin-top:8px;font-size:13px;color:var(--sub)}
+.stereo-settings summary{cursor:pointer;font-weight:700}
+.stereo-settings .rowline{margin:8px 0}
+.stereo-settings input[type=number]{min-height:36px;width:95px}
+.stereo-settings select{min-height:36px;flex:0 1 auto}
+#stereoInfo{font-size:12px;line-height:1.5;color:var(--sub)}
+@media(max-width:480px){.preset-row{grid-template-columns:repeat(2,minmax(0,1fr))}.preset-row button{min-height:36px}.head-actions a{font-size:12px}}
 </style>
 </head>
-<body><header class="app-head"><div><h1>コロ助 AUDIO ANALYZER</h1><small>JYAMON AUDIO APPS / v2.6</small></div><a href="../../">← ライブラリーへ戻る</a></header>
+<body><header class="app-head"><div><h1>コロ助 AUDIO ANALYZER</h1><small>JYAMON AUDIO APPS / v2.7</small></div><div class="head-actions"><a href="../../#audio-apps">← ライブラリーへ戻る</a><button id="refreshApp" type="button" class="btn-small" title="最新版を再読み込み">⟳ 更新</button></div></header>
 
   <!-- 上部ステータス -->
   <div class="statusbar" aria-live="polite">
@@ -232,6 +247,22 @@ body{max-width:1420px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(sa
   </section>
 
   <div class="card"><div class="measure-card-head"><h2>FFT / RTA MAX HOLD</h2><button id="measureQuick" class="btn-teal" type="button">🎙 測定開始</button></div><div class="fft-tools"><label><input type="checkbox" id="fftHoldEnabled" checked>最大値の軌跡を表示</label><button id="fftHoldReset" type="button">FFT MAX リセット</button><button id="rtaHoldReset" type="button">RTA MAX リセット</button><span class="fft-live">━ 現在値</span><span class="fft-max">━ 最大値</span></div></div>
+  <section class="card" id="measurementPresets">
+    <div class="measure-card-head"><h2>MEASUREMENT PRESET</h2><span class="hint" id="presetStatus">標準配置</span></div>
+    <div class="preset-row">
+      <button type="button" data-preset="level" aria-pressed="false">音量調整</button>
+      <button type="button" data-preset="speaker" aria-pressed="false">スピーカー調整</button>
+      <button type="button" data-preset="amp" aria-pressed="false">アンプ評価</button>
+      <button type="button" data-preset="stereo" aria-pressed="false">ステレオ評価</button>
+    </div>
+    <div class="preset-extra"><button type="button" id="savePreset">現在の配置を保存</button><button type="button" id="loadPreset">マイプリセット</button><span class="hint">各パネルは自由に変更できます</span></div>
+    <details class="stereo-settings"><summary>位相・極性・ステレオ測定設定</summary>
+      <div class="rowline"><label for="phaseHz">位相測定周波数</label><input type="number" id="phaseHz" min="20" max="20000" step="1" value="1000"> Hz <label for="scopeMs">オシロ時間幅</label><select id="scopeMs"><option value="2">2 ms</option><option value="5">5 ms</option><option value="10" selected>10 ms</option><option value="20">20 ms</option><option value="50">50 ms</option><option value="100">100 ms</option></select></div>
+      <label><input type="checkbox" id="polarityReference"> CH1・CH2に同一の既知の広帯域信号を入力中（相対極性測定）</label>
+      <p class="hint">位相はCH1基準、CH2進み＋／遅れ−。正弦波は両入力に同じ周波数を入力。相対極性は既知の同一広帯域信号が必要（±5 ms以内の遅延を補正）。絶対極性の判定ではありません。USBオーディオインターフェース等の独立2入力を推奨。1入力ではオシロのみ使用できます。</p>
+      <div id="stereoInfo">未測定</div>
+    </details>
+  </section>
   <!-- パネル ×3 -->
   <div class="panels">
   <section class="panel" data-panel="0">
@@ -243,6 +274,11 @@ body{max-width:1420px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(sa
         <option value="rtaOct">RTA 約1 oct（11バンド）</option>
         <option value="spec">スペクトログラム（時間×周波数）</option>
         <option value="fft">FFTスペクトラム</option>
+        <option value="phase">位相差（Phase）</option>
+        <option value="polarity">相対極性（Polarity）</option>
+        <option value="correlation">相関（Correlation）</option>
+        <option value="scope">オシロスコープ</option>
+        <option value="xy">XYベクトルスコープ</option>
       </select>
     </div>
     <div class="panel-body">
@@ -273,6 +309,11 @@ body{max-width:1420px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(sa
         <option value="rtaOct">RTA 約1 oct（11バンド）</option>
         <option value="spec" selected>スペクトログラム（時間×周波数）</option>
         <option value="fft">FFTスペクトラム</option>
+        <option value="phase">位相差（Phase）</option>
+        <option value="polarity">相対極性（Polarity）</option>
+        <option value="correlation">相関（Correlation）</option>
+        <option value="scope">オシロスコープ</option>
+        <option value="xy">XYベクトルスコープ</option>
       </select>
     </div>
     <div class="panel-body">
@@ -303,6 +344,11 @@ body{max-width:1420px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(sa
         <option value="rtaOct">RTA 約1 oct（11バンド）</option>
         <option value="spec">スペクトログラム（時間×周波数）</option>
         <option value="fft">FFTスペクトラム</option>
+        <option value="phase">位相差（Phase）</option>
+        <option value="polarity">相対極性（Polarity）</option>
+        <option value="correlation">相関（Correlation）</option>
+        <option value="scope">オシロスコープ</option>
+        <option value="xy">XYベクトルスコープ</option>
       </select>
     </div>
     <div class="panel-body">
@@ -366,6 +412,10 @@ var freqByte  = new Uint8Array(FFT_SIZE/2);
 var timeFloat = new Float32Array(FFT_SIZE);
 var timeByte = new Uint8Array(FFT_SIZE);
 var starting=false, startGeneration=0;
+var stereoSplitter=null,stereoMerger=null,stereoProcessor=null,stereoSilent=null,stereoAvailable=false,stereoReady=false,stereoAt=0;
+var STEREO_N=8192,stereoL=new Float32Array(STEREO_N),stereoR=new Float32Array(STEREO_N);
+var stereoStats=null,stereoStatsAt=-Infinity,stereoLastFrame=0;
+var presetApplying=false;
 
 var peakHoldDb = null;      // PEAK（ホールド）
 var peakFreqHz = null;      // 主なピーク周波数
@@ -459,6 +509,7 @@ document.querySelectorAll('.panel').forEach(function(sec){
     p.type = p.select.value;p.rtaSelected=null;syncReset();
     if (p.type === 'spl'){ p.splView.classList.add('on'); p.canvas.style.display='none'; }
     else { p.splView.classList.remove('on'); p.canvas.style.display='block'; }
+    if(!presetApplying)savePanelLayout();
   });
   // 円の中の数値入力：表示中の基準（目標／A／B）を編集する
   if (p.targetNum){
@@ -492,6 +543,28 @@ document.querySelectorAll('.panel').forEach(function(sec){
   p.gauge.addEventListener('pointercancel', function(){ dragging = false; });
   cv.addEventListener('pointerdown',function(e){if((p.type!=='rta'&&p.type!=='rtaOct')||!p.rtaPlot)return;var x=e.clientX-cv.getBoundingClientRect().left;var i=Math.floor((x-p.rtaPlot.left)/p.rtaPlot.slot);if(i>=0&&i<p.rtaPlot.n)p.rtaSelected=i===p.rtaSelected?null:i;});
   panels.push(p);
+});
+var presetMap={level:['spl','rta','fft'],speaker:['phase','polarity','correlation'],amp:['scope','fft','phase'],stereo:['xy','correlation','phase']};
+var presetNames={level:'音量調整',speaker:'スピーカー調整',amp:'アンプ評価',stereo:'ステレオ評価'};
+function validLayout(v){return Array.isArray(v)&&v.length===3&&v.every(function(x,i){return Array.from(panels[i].select.options).some(function(o){return o.value===x;});});}
+function currentLayout(){return panels.map(function(p){return p.type;});}
+function readLayout(key){try{var v=JSON.parse(localStorage.getItem(key)||'null');return validLayout(v)?v:null;}catch(e){return null;}}
+function syncPresets(){
+  var v=currentLayout(),found=Object.keys(presetMap).find(function(k){return presetMap[k].every(function(t,i){return t===v[i];});});
+  document.querySelectorAll('[data-preset]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.preset===found));});
+  $('presetStatus').textContent=found?presetNames[found]:'CUSTOM';
+  $('loadPreset').disabled=!readLayout('jyamon-analyzer-custom-v1');
+}
+function savePanelLayout(){try{localStorage.setItem('jyamon-analyzer-layout-v1',JSON.stringify(currentLayout()));}catch(e){}syncPresets();}
+function applyLayout(v){if(!validLayout(v))return;presetApplying=true;try{panels.forEach(function(p,i){p.select.value=v[i];p.select.dispatchEvent(new Event('change'));});}finally{presetApplying=false;}savePanelLayout();}
+document.querySelectorAll('[data-preset]').forEach(function(b){b.addEventListener('click',function(){applyLayout(presetMap[b.dataset.preset]);});});
+$('savePreset').addEventListener('click',function(){try{localStorage.setItem('jyamon-analyzer-custom-v1',JSON.stringify(currentLayout()));syncPresets();$('presetStatus').textContent='保存しました';}catch(e){showError('配置を端末に保存できませんでした。');}});
+$('loadPreset').addEventListener('click',function(){applyLayout(readLayout('jyamon-analyzer-custom-v1'));});
+var savedLayout=readLayout('jyamon-analyzer-layout-v1');if(savedLayout)applyLayout(savedLayout);else syncPresets();
+$('refreshApp').addEventListener('click',function(){
+  if((measuring||starting||pinkPlaying||sweepJob||sweepPending)&&!confirm('測定・信号再生を停止して最新版を読み込みますか？未保存の測定は失われます。'))return;
+  savePanelLayout();stopPink();stopMeasure();
+  var u=new URL(location.href);u.searchParams.set('_refresh',String(Date.now()));location.replace(u.toString());
 });
 
 /* ゲージ上の指の位置 → dB値（中心付近と外周の外は無視） */
@@ -915,10 +988,97 @@ function loop(now){
     else if (p.type === 'rta' || p.type === 'rtaOct') drawRTA(p);
     else if (p.type === 'spec') drawSpec(p, now||0);
     else if (p.type === 'fft') drawFFT(p);
+    else drawExtraPanel(p,now||0);
   }
   updateMatch();
 }
 requestAnimationFrame(loop);
+
+
+/* ============ 同期2ch入力と時間・位相測定 ============ */
+function disconnectStereo(){
+  if(stereoProcessor){stereoProcessor.onaudioprocess=null;}
+  [stereoSplitter,stereoMerger,stereoProcessor,stereoSilent].forEach(function(n){if(n)try{n.disconnect();}catch(e){}});
+  if(micSource&&stereoSplitter)try{micSource.disconnect(stereoSplitter);}catch(e){}
+  stereoSplitter=stereoMerger=stereoProcessor=stereoSilent=null;stereoAvailable=false;stereoReady=false;stereoStats=null;stereoStatsAt=-Infinity;stereoAt=0;stereoLastFrame=0;
+}
+function setupStereo(ctx,settings){
+  disconnectStereo();
+  if(!(settings.channelCount>=2)){ $('stereoInfo').textContent='独立した2ch入力を確認できません。位相・相関・相対極性・XYは測定不可。';return; }
+  try{
+    stereoSplitter=ctx.createChannelSplitter(2);stereoMerger=ctx.createChannelMerger(2);
+    stereoProcessor=ctx.createScriptProcessor(STEREO_N,2,1);stereoSilent=ctx.createGain();stereoSilent.gain.value=0;
+    micSource.connect(stereoSplitter);stereoSplitter.connect(stereoMerger,0,0);stereoSplitter.connect(stereoMerger,1,1);stereoMerger.connect(stereoProcessor);stereoProcessor.connect(stereoSilent);stereoSilent.connect(ctx.destination);
+    stereoAvailable=true;
+    stereoProcessor.onaudioprocess=function(e){
+      if(!measuring||e.inputBuffer.numberOfChannels<2)return;
+      stereoL.set(e.inputBuffer.getChannelData(0));stereoR.set(e.inputBuffer.getChannelData(1));stereoReady=true;stereoAt=performance.now();stereoLastFrame++;
+    };
+    $('stereoInfo').textContent='2ch入力確認済み：CH1 / CH2（入力機器の実際の配線を確認してください）';
+  }catch(e){disconnectStereo();$('stereoInfo').textContent='同期2ch測定を開始できません。このブラウザではオシロのみ利用可能です。';}
+}
+function stereoFresh(){return measuring&&stereoAvailable&&stereoReady&&performance.now()-stereoAt<1000;}
+function channelStats(a,b){
+  var n=a.length,sa=0,sb=0,saa=0,sbb=0,sab=0;
+  for(var i=0;i<n;i++){var x=a[i],y=b[i];sa+=x;sb+=y;saa+=x*x;sbb+=y*y;sab+=x*y;}
+  var aa=Math.max(0,saa-sa*sa/n),bb=Math.max(0,sbb-sb*sb/n),den=Math.sqrt(aa*bb),rmsA=Math.sqrt(aa/n),rmsB=Math.sqrt(bb/n);
+  return {rmsA:rmsA,rmsB:rmsB,corr:rmsA>0.00032&&rmsB>0.00032&&den>0?clamp((sab-sa*sb/n)/den,-1,1):null};
+}
+function tonePhase(a,b,sr,f){
+  if(!Number.isFinite(f)||f<20||f>=sr*.45||a.length*f/sr<2.5)return null;
+  var n=a.length,ar=0,ai=0,br=0,bi=0,pa=0,pb=0,ws=0,ma=0,mb=0;
+  for(var i=0;i<n;i++){ma+=a[i];mb+=b[i];}ma/=n;mb/=n;
+  for(var i=0;i<n;i++){var w=.5-.5*Math.cos(2*Math.PI*i/(n-1)),t=2*Math.PI*f*i/sr,x=a[i]-ma,y=b[i]-mb,c=Math.cos(t),q=-Math.sin(t);ar+=x*w*c;ai+=x*w*q;br+=y*w*c;bi+=y*w*q;pa+=x*x*w;pb+=y*y*w;ws+=w;}
+  var ap=2*(ar*ar+ai*ai)/(ws*Math.max(pa,1e-15)),bp=2*(br*br+bi*bi)/(ws*Math.max(pb,1e-15));
+  if(pa/ws<1e-7||pb/ws<1e-7||ap<.5||bp<.5)return null;
+  var deg=(Math.atan2(bi,br)-Math.atan2(ai,ar))*180/Math.PI;
+  return ((deg+540)%360)-180;
+}
+function relativePolarity(a,b,sr){
+  // Search delays +/-5 ms, using one common sample window; reject ambiguous peaks.
+  var maxLag=Math.min(Math.round(sr*.005),Math.floor(a.length/8)),step=4,lo=maxLag,hi=a.length-maxLag;
+  function corr(lag,stride){var n=0,sx=0,sy=0,xx=0,yy=0,xy=0;for(var i=lo;i<hi;i+=stride){var x=a[i],y=b[i+lag];n++;sx+=x;sy+=y;xx+=x*x;yy+=y*y;xy+=x*y;}var vx=xx-sx*sx/n,vy=yy-sy*sy/n;return vx/n>1e-7&&vy/n>1e-7?clamp((xy-sx*sy/n)/Math.sqrt(vx*vy),-1,1):0;}
+  // Low-rate search can miss narrow peaks; examine every lag with a strided window.
+  var candidates=[],best={lag:0,v:0};
+  for(var k=-maxLag;k<=maxLag;k++){var c=corr(k,step*2);candidates.push({lag:k,v:c});if(Math.abs(c)>Math.abs(best.v))best={lag:k,v:c};}
+  var coarse=best.lag;for(var k=Math.max(-maxLag,coarse-5);k<=Math.min(maxLag,coarse+5);k++){var c=corr(k,1);if(k===Math.max(-maxLag,coarse-5)||Math.abs(c)>Math.abs(best.v))best={lag:k,v:c};}
+  var other=0;for(var i=0;i<candidates.length;i++){var q=candidates[i];if(Math.abs(q.lag-best.lag)>Math.max(2,Math.round(sr*.0002)))other=Math.max(other,Math.abs(q.v));}
+  if(Math.abs(best.v)<.75||other>Math.abs(best.v)*.94||Math.abs(best.lag)>=maxLag)return null;
+  return best;
+}
+function readStereo(now){
+  if(!stereoFresh())return null;
+  var f=Number($('phaseHz').value),pol=$('polarityReference').checked,wantPhase=panels.some(function(p){return p.type==='phase';}),wantPol=pol&&panels.some(function(p){return p.type==='polarity';});
+  if(stereoStats&&now-stereoStatsAt<180&&stereoStats.f===f&&stereoStats.wantPhase===wantPhase&&stereoStats.wantPol===wantPol)return stereoStats;
+  var m=channelStats(stereoL,stereoR);m.f=f;m.wantPhase=wantPhase;m.wantPol=wantPol;m.phase=wantPhase&&m.corr!==null?tonePhase(stereoL,stereoR,audioCtx.sampleRate,f):null;m.polarity=wantPol&&m.corr!==null?relativePolarity(stereoL,stereoR,audioCtx.sampleRate):null;
+  stereoStats=m;stereoStatsAt=now;return m;
+}
+function drawExtraPanel(p,now){
+  var size=fitCanvas(p);if(!size)return;var c=p.ctx,W=size.W,H=size.H,d=size.dpr,w=W/d,h=H/d;
+  c.setTransform(d,0,0,d,0,0);c.fillStyle='#0e1216';c.fillRect(0,0,w,h);c.textAlign='center';c.textBaseline='middle';
+  function text(t,x,y,font,color){c.font=font;c.fillStyle=color||'#e8ecee';c.fillText(t,x,y,Math.max(1,w-16));}
+  function empty(t,sub){text(t,w/2,h*.42,'bold 19px sans-serif','#9aa7ae');text(sub,w/2,h*.67,'12px sans-serif','#9aa7ae');}
+  function grid(L,T,R,B){c.lineWidth=1;c.strokeStyle='#28343a';for(var i=0;i<=8;i++){var x=L+(R-L)*i/8;c.beginPath();c.moveTo(x,T);c.lineTo(x,B);c.stroke();}for(var i=0;i<=4;i++){var y=T+(B-T)*i/4;c.beginPath();c.moveTo(L,y);c.lineTo(R,y);c.stroke();}}
+  function line(x1,y1,x2,y2,col){c.strokeStyle=col;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();}
+  function meter(v,min,max,left,right){var x0=18,x1=w-18,y=h*.72,bw=x1-x0;c.fillStyle='#38434a';c.fillRect(x0,y,bw,12);line((x0+x1)/2,y-5,(x0+x1)/2,y+17,'#c7d1d6');if(v!==null){var x=x0+clamp((v-min)/(max-min),0,1)*bw;c.fillStyle=v<0?'#f59e0b':'#4ade80';c.fillRect(Math.min(x,(x0+x1)/2),y,Math.abs(x-(x0+x1)/2),12);c.fillStyle='#f3f5f6';c.fillRect(x-2,y-3,4,18);}c.textAlign='left';text(left,x0,y+25,'11px sans-serif','#9aa7ae');c.textAlign='right';text(right,x1,y+25,'11px sans-serif','#9aa7ae');c.textAlign='center';text('0',w/2,y+25,'11px sans-serif','#9aa7ae');}
+  var m=readStereo(now),dual=!!m;
+  if(!measuring){empty('―','測定開始を押してください');return;}
+  if(p.type==='scope'){
+    var a=dual?stereoL:timeFloat,b=dual?stereoR:null,sr=audioCtx.sampleRate,n=Math.min(a.length,Math.max(32,Math.round(sr*Number($('scopeMs').value)/1000))),start=Math.max(0,a.length-n);
+    // Rising zero-crossing trigger, same sample indices for both channels.
+    for(var k=Math.max(1,start-Math.min(Math.round(sr*.02),start-1));k<=start;k++){if(a[k-1]<=0&&a[k]>0){start=k;break;}}
+    var L=30,R=w-8,T=22,B=h-25,mid=(T+B)/2,peak=.01;for(var i=0;i<n;i++)peak=Math.max(peak,Math.abs(a[start+i]),b?Math.abs(b[start+i]):0);var scale=Math.min(1,Math.pow(10,Math.ceil(Math.log10(peak)*2)/2));scale=Math.max(.01,scale);
+    grid(L,T,R,B);line(L,mid,R,mid,'#64757b');function trace(v,col){c.beginPath();c.strokeStyle=col;c.lineWidth=1.5;for(var i=0;i<n;i++){var x=L+(R-L)*i/(n-1),y=mid-clamp(v[start+i]/scale,-1,1)*(B-T)/2;if(i)c.lineTo(x,y);else c.moveTo(x,y);}c.stroke();}
+    trace(a,'#4ade80');if(b)trace(b,'#f59e0b');text(dual?'CH1 緑 / CH2 橙':'MONO INPUT',w/2,10,'11px sans-serif','#9aa7ae');text((n/sr*1000).toFixed(1)+' ms  /  ±'+scale.toFixed(2)+' FS',w/2,h-10,'11px sans-serif','#9aa7ae');return;
+  }
+  if(!dual){empty('2ch入力が必要','独立した2入力を接続してください');return;}
+  if(p.type==='phase'){
+    var v=m.phase;text(v===null?'―':(v>=0?'+':'−')+Math.abs(v).toFixed(1)+'°',w/2,h*.3,'bold '+Math.min(42,w*.15)+'px sans-serif',v===null?'#9aa7ae':v<0?'#f59e0b':'#4ade80');text(v===null?'指定周波数の正弦波を両入力へ':fmtFreq(m.f)+' / CH2 '+(v>=0?'進み':'遅れ'),w/2,h*.51,'12px sans-serif','#9aa7ae');meter(v,-180,180,'−180°','+180°');return;
+  }
+  if(p.type==='correlation'){var v=m.corr;text(v===null?'―':(v>=0?'+':'−')+Math.abs(v).toFixed(3),w/2,h*.3,'bold '+Math.min(42,w*.15)+'px sans-serif',v===null?'#9aa7ae':v<0?'#f59e0b':'#4ade80');text(v===null?'両入力の信号レベル不足':'CH1 / CH2 相関係数',w/2,h*.51,'12px sans-serif','#9aa7ae');meter(v,-1,1,'−1','+1');return;}
+  if(p.type==='polarity'){var q=m.polarity;if(!$('polarityReference').checked){empty('基準信号を指定','設定で既知の広帯域信号を確認');return;}if(!q){empty('判定保留','信号不足・相関ピーク不明瞭');return;}text(q.v>0?'＋ 同極性':'− 逆極性',w/2,h*.35,'bold '+Math.min(36,w*.12)+'px sans-serif',q.v>0?'#4ade80':'#f59e0b');text('CH1基準 / 相関 '+q.v.toFixed(3),w/2,h*.59,'13px sans-serif','#9aa7ae');text('CH2 遅延 '+(q.lag/audioCtx.sampleRate*1000).toFixed(2)+' ms',w/2,h*.78,'12px sans-serif','#9aa7ae');return;}
+  if(p.type==='xy'){if(m.corr===null){empty('―','両入力の信号レベル不足');return;}var side=Math.max(20,Math.min(w-30,h-32)),cx=w/2,cy=h/2,half=side/2;grid(cx-half,cy-half,cx+half,cy+half);line(cx-half,cy,cx+half,cy,'#64757b');line(cx,cy-half,cx,cy+half,'#64757b');var peak=.01;for(var i=0;i<stereoL.length;i++)peak=Math.max(peak,Math.abs(stereoL[i]),Math.abs(stereoR[i]));c.strokeStyle='#4ade80';c.globalAlpha=.7;c.lineWidth=.8;c.beginPath();for(var i=0;i<stereoL.length;i+=2){var x=cx+stereoL[i]/peak*half,y=cy-stereoR[i]/peak*half;if(i)c.lineTo(x,y);else c.moveTo(x,y);}c.stroke();c.globalAlpha=1;text('X: CH1   Y: CH2 / AUTO SCALE',w/2,h-8,'10px sans-serif','#9aa7ae');}
+}
 
 /* ============ AudioContext ============ */
 function ensureCtx(){
@@ -953,7 +1113,7 @@ btnStart.addEventListener('click', async function(){
   }
   var ticket=++startGeneration;starting=true;btnStart.disabled=true;btnStop.disabled=false;$('micSelect').disabled=true;
   try{var ctx=ensureCtx();await ctx.resume();
-    var constraints={echoCancellation:false,noiseSuppression:false,autoGainControl:false};
+    var constraints={echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:{ideal:2}};
     if($('micSelect').value)constraints.deviceId={exact:$('micSelect').value};
     var stream=await navigator.mediaDevices.getUserMedia({audio:constraints});
     if(ticket!==startGeneration){stream.getTracks().forEach(function(t){t.stop();});return;}
@@ -973,7 +1133,8 @@ btnStart.addEventListener('click', async function(){
     btnStart.disabled = true;
     btnStop.disabled = false;
     var track=stream.getAudioTracks()[0], settings=track.getSettings?track.getSettings():{};
-    $('micInfo').textContent=(track.label||'既定入力')+' / '+audioCtx.sampleRate+' Hz / 自動ゲイン: '+(settings.autoGainControl===false?'OFF':settings.autoGainControl===true?'ON':'不明');
+    $('micInfo').textContent=(track.label||'既定入力')+' / '+audioCtx.sampleRate+' Hz / '+(settings.channelCount||'?')+' ch / 自動ゲイン: '+(settings.autoGainControl===false?'OFF':settings.autoGainControl===true?'ON':'不明');
+    setupStereo(ctx,settings);
     track.addEventListener('ended',stopMeasure,{once:true});refreshMic();
   }catch(e){
     if(ticket!==startGeneration)return;
@@ -998,6 +1159,7 @@ function stopMeasure(){
   startGeneration++;starting=false;$('micSelect').disabled=false;$('micInfo').textContent='測定停止中';
   measuring = false;
   hasSound = false;
+  disconnectStereo();$('stereoInfo').textContent='測定停止中';
   if (micSource){ try{ micSource.disconnect(); }catch(e){} micSource = null; }
   if (micStream){
     micStream.getTracks().forEach(function(t){ t.stop(); });
