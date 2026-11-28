@@ -162,16 +162,18 @@ body{max-width:1420px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(sa
 .fft-tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin:10px 0}.fft-tools label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:700}.fft-tools input{width:20px;height:20px;accent-color:var(--orange-t)}.fft-live{color:#4ade80}.fft-max{color:#f59e0b}.fft-tools .hint{flex:1 1 100%}
 .fft-local-reset{width:100%;margin-top:8px;min-height:44px;color:var(--orange-t);border-color:var(--orange-t);font-size:14px}
 .measure-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.measure-card-head h2{margin:0}.measure-card-head button{min-width:126px;min-height:44px}.measure-card-head button.is-measuring{background:#9b3434;border-color:#f87171}.fft-tools{margin-bottom:0}
+.slot-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.slot-card{border:1px solid var(--line);border-radius:10px;background:var(--panel2);padding:10px;min-width:0}.slot-card input[type=text]{width:100%;min-width:0;background:#232b31;color:var(--text);border:1px solid var(--line);border-radius:7px;font:inherit;font-size:16px;padding:7px;min-height:40px}.slot-card .slot-top{display:flex;align-items:center;gap:6px}.slot-card .slot-top input[type=checkbox]{width:20px;height:20px;flex:0 0 auto}.slot-card .slot-level{font-variant-numeric:tabular-nums;font-weight:700;margin:6px 0;font-size:13px}.slot-card .slot-actions{display:flex;gap:5px;flex-wrap:wrap}.slot-card button{flex:1;font-size:12px;padding:7px;min-height:40px}.sweep-chart{width:100%;height:auto;aspect-ratio:16/9;background:#05080a;border:1px solid var(--line);border-radius:8px;display:block}.sweep-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}.sweep-controls label{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.sweep-controls select{flex:auto}.sweep-controls input[type=checkbox]{width:20px;height:20px}.sweep-controls input[type=text]{font:inherit;font-size:16px;background:#232b31;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;min-width:0;flex:1}.sweep-chart-wrap{margin-top:12px}.sweep-progress{width:100%;height:12px;accent-color:var(--teal);margin:8px 0}.quick-jump{display:inline-flex;gap:6px;align-items:center;color:var(--orange-t);font-weight:700;padding:10px 0}.sweep-small{font-size:13px;color:var(--sub);margin:6px 0}.sweep-name{font-size:13px;font-weight:bold}.sweep-legend{display:flex;flex-wrap:wrap;gap:8px 14px;margin:8px 0;font-size:12px}.sweep-legend span{white-space:normal;overflow-wrap:anywhere}.sweep-status{color:var(--orange-t);font-weight:bold;font-size:14px}.sweep-measure{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.sweep-measure button{flex:1 1 140px}.sweep-title{font-size:16px;font-weight:bold}.sweep-csv-controls{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.sweep-csv-controls button{flex:1 1 125px}
+@media(min-width:1000px){.slot-grid{grid-template-columns:repeat(4,minmax(0,1fr));}}
+@media(max-width:390px){.slot-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.slot-card{padding:6px}.slot-card button{font-size:11px}}
 </style>
 </head>
-<body><header class="app-head"><div><h1>コロ助 AUDIO ANALYZER</h1><small>JYAMON AUDIO APPS / v1.9</small></div><a href="../../">← ライブラリーへ戻る</a></header>
+<body><header class="app-head"><div><h1>コロ助 AUDIO ANALYZER</h1><small>JYAMON AUDIO APPS / v2.0</small></div><a href="../../">← ライブラリーへ戻る</a></header>
 
   <!-- 上部ステータス -->
   <div class="statusbar" aria-live="polite">
     <span><span class="lab">PEAK</span><span id="stPeak">―</span></span>
     <span><span class="lab">主なピーク</span><span id="stFreq">―</span></span>
-    <span class="a"><span class="lab" style="color:var(--a-color)">A:</span><span id="stA">―</span></span>
-    <span class="b"><span class="lab" style="color:var(--b-color)">B:</span><span id="stB">―</span></span>
+    <span class="a"><span class="lab">基準</span><span id="stRef">目標 −30.0</span></span>
     <span class="spacer"></span>
     <button type="button" class="btn-small" id="peakReset">PEAK リセット</button>
   </div>
@@ -183,7 +185,7 @@ body{max-width:1420px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(sa
   </div>
 
   <div class="steps">
-    手順：①「🎙 測定開始」→ ② 信号を選んで「▶ 信号再生」→ ③ 数字を見ながらボリュームを合わせ、「今の音量を A として覚える」を押す。機材を B に替えて同じことをすると、A との差が自動で表示されます。
+    ① 測定開始 → ② 信号再生 → ③ 機材スロットに音量を保存。<br><a class="quick-jump" href="#sweepCompare">↓ スイープ測定・機材比較・YouTube用画像保存</a>
   </div>
 
   <div class="card"><h2>測定入力</h2><div class="rowline"><label for="micSelect">マイク</label><select id="micSelect"><option value="">端末の既定入力</option></select><button id="refreshMic" type="button">更新</button></div><p class="hint" id="micInfo">iPhoneではOSが入力を管理する場合があります。</p></div>
@@ -197,7 +199,7 @@ body{max-width:1420px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(sa
 
   <div class="card">
     <h2>テスト信号ジェネレーター</h2>
-    <div class="rowline"><label for="signalType">信号</label><select id="signalType"><option value="pink">ピンクノイズ</option><option value="white">ホワイトノイズ</option><option value="brown">ブラウンノイズ</option><option value="sine">正弦波</option><option value="sweep">対数スイープ</option></select></div>
+    <div class="rowline"><label for="signalType">信号</label><select id="signalType"><option value="pink">ピンクノイズ</option><option value="white">ホワイトノイズ</option><option value="brown">ブラウンノイズ</option><option value="sine">正弦波</option><option value="sweep">連続対数スイープ</option></select></div>
     <div id="toneSettings" hidden><div class="rowline" style="margin-top:8px"><label for="toneHz">周波数</label><input id="toneHz" type="number" min="20" max="20000" step="1" value="1000" inputmode="numeric"> Hz</div><div class="adj-btns"><button type="button" data-hz="50">50 Hz</button><button type="button" data-hz="100">100 Hz</button><button type="button" data-hz="1000">1 kHz</button><button type="button" data-hz="10000">10 kHz</button></div></div>
     <div id="sweepSettings" hidden><div class="rowline" style="margin-top:8px"><label>開始 Hz <input id="sweepStart" type="number" min="20" max="20000" value="20"></label><label>終了 Hz <input id="sweepEnd" type="number" min="20" max="20000" value="20000"></label><label>秒 <input id="sweepTime" type="number" min="1" max="60" value="10"></label></div><p class="hint">周波数を対数的に変化させ、設定時間で自動停止します。周波数特性の定量測定には別途校正が必要です。</p></div>
     <div class="rowline" style="margin-top:12px"><span style="font-weight:700">信号の出力ゲイン</span>
@@ -207,12 +209,20 @@ body{max-width:1420px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(sa
     <div class="hint">信号は端末内で生成します。アンプの音量を十分下げてから再生し、徐々に調整してください。表示は相対出力ゲインです。信号や周波数の変更時には停止します。連続正弦波は短時間に限ってください。</div>
   </div>
 
-  <div class="controls">
-    <button type="button" id="btnMemA">今の音量を A として覚える</button>
-    <button type="button" id="btnMemB">今の音量を B として覚える</button>
-  </div>
-
-  <div class="card"><h2>A/B 音量合わせ（dBFS）</h2><div class="match-grid"><div><span>機材 A</span><strong id="readA">―</strong></div><div><span>機材 B</span><strong id="readB">―</strong></div><div><span>B − A（dB）</span><strong id="deltaAB">―</strong></div></div><div class="rowline"><label for="refSelect">比較基準</label><select id="refSelect"><option value="">目標</option><option value="A">機材 A</option><option value="B">機材 B</option></select><span id="liveDelta">現在との差：―</span></div><div class="controls"><button type="button" id="clearAB">A/B リセット</button><button type="button" id="saveCSV">測定値 CSV 保存</button></div><p class="hint">同じマイク・位置・入力ゲイン・音源で比較してください。0.1 dB刻みの表示は精度を保証しません。</p></div>
+  <section class="card" id="sweepCompare">
+    <div class="measure-card-head"><h2 class="sweep-title">SWEEP / 機材比較（8機材）</h2><button id="sweepMic" class="btn-teal" type="button">🎙 測定開始</button></div>
+    <div class="sweep-controls"><label for="slotSelect">保存先</label><select id="slotSelect"></select><label for="refSelect">音量基準</label><select id="refSelect"><option value="">目標</option></select><button id="saveLevel" type="button">現在の音量を保存</button><span id="liveDelta">現在 − 基準：―</span></div>
+    <div id="slotGrid" class="slot-grid"></div>
+    <div class="sweep-controls"><label for="sweepPoints">測定密度</label><select id="sweepPoints"><option value="61">61点（約43秒）</option><option value="121">121点（約85秒）</option></select><span class="sweep-small">20 Hz → 20 kHz / 段階式正弦波</span></div>
+    <div class="sweep-measure"><button id="runSweep" class="btn-orange" type="button">▶ スイープ測定開始</button><button id="cancelSweep" type="button" disabled>■ 中止</button></div>
+    <progress class="sweep-progress" id="sweepProgress" max="100" value="0"></progress><div id="sweepStatus" class="sweep-status" aria-live="polite">未測定</div>
+    <p class="sweep-small">上の出力ゲイン（初期 −30 dB）を使用。マイクとスピーカーを固定して比較してください。測定中は画面を開いたままにしてください。</p>
+    <div class="sweep-controls"><label for="chartNormalize"><input id="chartNormalize" type="checkbox" checked>1 kHz基準</label><label for="chartSmooth">平滑化</label><select id="chartSmooth"><option value="0">なし</option><option value="12">1/12 oct</option><option value="6">1/6 oct</option><option value="3">1/3 oct</option></select><label for="chartTheme">背景</label><select id="chartTheme"><option value="dark">黒</option><option value="light">白</option></select><label for="chartRange">縦軸</label><select id="chartRange"><option value="auto">自動</option><option value="24">24 dB幅</option><option value="48">48 dB幅</option><option value="100">100 dB幅</option></select></div>
+    <div class="sweep-controls"><label for="chartTitle">タイトル</label><input id="chartTitle" type="text" maxlength="100" value="Frequency Response Comparison"></div>
+    <div class="sweep-chart-wrap"><canvas id="sweepChart" class="sweep-chart" width="1920" height="1080" aria-label="スイープ測定比較グラフ"></canvas><div id="sweepLegend" class="sweep-legend"></div></div>
+    <div class="sweep-csv-controls"><button id="savePNG" class="btn-teal" type="button">PNG画像保存（16:9）</button><button id="saveSweepCSV" type="button">周波数データ CSV</button><button id="saveCSV" type="button">音量データ CSV</button><button id="clearSlots" type="button">全機材クリア</button></div>
+    <p class="sweep-small">測定結果はこのブラウザ内に保存。別のPCやiPhoneとは自動同期しません。PNG・CSVは動画制作やバックアップに使用できます。音響経路全体の相対測定であり、機器単体の電気特性ではありません。</p>
+  </section>
   <div class="card"><div class="measure-card-head"><h2>FFT / RTA MAX HOLD</h2><button id="measureQuick" class="btn-teal" type="button">🎙 測定開始</button></div><div class="fft-tools"><label><input type="checkbox" id="fftHoldEnabled" checked>最大値の軌跡を表示</label><button id="fftHoldReset" type="button">FFT MAX リセット</button><button id="rtaHoldReset" type="button">RTA MAX リセット</button><span class="fft-live">━ 現在値</span><span class="fft-max">━ 最大値</span></div></div>
   <!-- パネル ×3 -->
   <div class="panels">
@@ -341,8 +351,11 @@ var levelFast = null;       // 表示用レベル（速い平滑）
 var levelSlow = null;       // A/B記録・音量合わせ用レベル（遅い平滑）
 var hasSound = false;       // 音が来ているか
 
-var refA = null, refB = null;
-var activeRef = null;       // 'A' | 'B' | null（nullなら目標と比較）
+var activeRef = null;
+var slots=[],slotColors=['#e69f00','#56b4e9','#009e73','#cc79a7','#f0e442','#0072b2','#d55e00','#9c86ff'];
+var sweepJob=null,sweepPending=false,sweepToken=0,sweepWave=new Float32Array(32768),slotNodes=[];
+for(var si=0;si<8;si++)slots.push({name:'機材 '+(si+1),level:null,curve:null,show:true});
+try{var stored=JSON.parse(localStorage.getItem('jyamon-sweep-slots-v2')||'null');if(Array.isArray(stored)&&stored.length===8){stored.forEach(function(o,i){if(o&&typeof o.name==='string'){slots[i]={name:o.name.slice(0,40)||'機材 '+(i+1),level:Number.isFinite(o.level)?o.level:null,curve:o.curve&&Array.isArray(o.curve.points)?o.curve:null,show:o.show!==false};}});}}catch(e){}
 var targetDb = -30;
 
 var pinkSrc = null, pinkGain = null, pinkPlaying = false;
@@ -350,7 +363,7 @@ var pinkDb = -30;
 
 /* ============ DOM ============ */
 function $(id){ return document.getElementById(id); }
-var stPeak=$('stPeak'), stFreq=$('stFreq'), stA=$('stA'), stB=$('stB');
+var stPeak=$('stPeak'), stFreq=$('stFreq'), stRef=$('stRef');
 var errBox=$('errBox'), errText=$('errText');
 var btnStart=$('btnStart'), btnStop=$('btnStop');
 var btnPink=$('btnPink'), btnPinkStop=$('btnPinkStop');
@@ -430,9 +443,7 @@ document.querySelectorAll('.panel').forEach(function(sec){
       var v = parseFloat(p.targetNum.value);
       if (!isFinite(v)){ syncTargetInputs(); return; }
       v = clamp(Math.round(v*2)/2, -60, 0);
-      if (activeRef === 'A' && refA !== null){ refA = v; updateMatch(); }
-      else if (activeRef === 'B' && refB !== null){ refB = v; updateMatch(); }
-      else { setTarget(v); }
+      activeRef=null;setTarget(v);
       syncTargetInputs();
     };
     p.targetNum.addEventListener('change', commitTargetNum);
@@ -477,9 +488,7 @@ function applyGaugeDrag(p, e){
   var rect = p.gauge.getBoundingClientRect();
   var db = gaugeDbFromPoint(p, e.clientX - rect.left, e.clientY - rect.top);
   if (db === null) return false;
-  if (activeRef === 'A' && refA !== null){ refA = db; updateMatch(); }
-  else if (activeRef === 'B' && refB !== null){ refB = db; updateMatch(); }
-  else { setTarget(db); }
+  activeRef=null;setTarget(db);
   return true;
 }
 
@@ -804,19 +813,14 @@ function drawGauge(p){
   // キャンバス側では重ならないよう文字は描かない。
 
   // AとBの両方を覚えているときだけ、その数値を小さく併記
-  if (refA !== null && refB !== null){
-    var abLine = 'A ' + fmtDbPlain(refA) + '   B ' + fmtDbPlain(refB);
-    ctx.fillStyle = '#c7d0d6';
-    ctx.font = '700 ' + Math.max(12*dpr, R*0.09) + 'px sans-serif';
-    ctx.fillText(abLine, cx, cy + R*0.78);
-  }
+  if(activeRef!==null&&slots[activeRef]&&slots[activeRef].level!==null){ctx.fillStyle='#c7d0d6';ctx.font='700 '+Math.max(12*dpr,R*.09)+'px sans-serif';ctx.fillText(slots[activeRef].name.slice(0,14),cx,cy+R*.78);}
 }
 
 function updateSPL(p){
   if (p.type !== 'spl') return;
   drawGauge(p);
   var ref = currentRefValue();
-  var t = (activeRef ? '基準 ' + activeRef : '目標') + ' ' + fmtDbPlain(ref.value) + ' dBFS';
+  var t = (activeRef!==null ? '基準 '+slots[activeRef].name : '目標') + ' ' + fmtDbPlain(ref.value) + ' dBFS';
   if (measuring && hasSound && levelSlow !== null){
     t += ' ／ 差 ' + fmtDb(levelSlow - ref.value) + ' dB';
   }
@@ -828,20 +832,13 @@ function updateSPL(p){
 
 /* ============ 基準値まわりの表示同期 ============ */
 function currentRefValue(){
-  if (activeRef === 'A' && refA !== null) return { label:'基準 A', value: refA };
-  if (activeRef === 'B' && refB !== null) return { label:'基準 B', value: refB };
-  return { label:'目標', value: targetDb };
+  if(activeRef!==null&&slots[activeRef]&&slots[activeRef].level!==null)return {label:'基準 '+slots[activeRef].name,value:slots[activeRef].level};
+  return {label:'目標',value:targetDb};
 }
 function updateMatch(){
-  // 目標・差分・A/B の値は円ゲージの中に描画される。ここでは上部ステータスの
-  // A/B 表示と、円の中の数値入力欄の同期だけを行う。
-  stA.textContent = refA===null ? '―' : fmtDbPlain(refA);
-  stB.textContent = refB===null ? '―' : fmtDbPlain(refB);
-  $('readA').textContent=fmtDbPlain(refA);
-  $('readB').textContent=fmtDbPlain(refB);
-  $('deltaAB').textContent=refA!==null && refB!==null ? fmtDb(refB-refA) : '―';
-  $('liveDelta').textContent='現在 − 基準：'+(measuring && hasSound && levelSlow!==null ? fmtDb(levelSlow-currentRefValue().value,'dB') : '―');
-  $('refSelect').value=activeRef || '';
+  var ref=currentRefValue();stRef.textContent=ref.label+' '+fmtDbPlain(ref.value);
+  $('liveDelta').textContent='現在 − 基準：'+(measuring&&hasSound&&levelSlow!==null?fmtDb(levelSlow-ref.value,'dB'):'―');
+  $('refSelect').value=activeRef===null?'':String(activeRef);
   syncTargetInputs();
 }
 
@@ -851,6 +848,7 @@ function loop(now){
   if (measuring && analyser){
     analyser.getFloatFrequencyData(freqFloat);
     refreshRTA(now||0);
+    tickSweep();
     for(var m=0;m<freqFloat.length;m++){if(isFinite(freqFloat[m])){if(freqFloat[m]>fftMax[m])fftMax[m]=freqFloat[m];fftMaxHasData=true;}}
     analyser.getByteFrequencyData(freqByte);
     if (typeof analyser.getFloatTimeDomainData === "function") analyser.getFloatTimeDomainData(timeFloat);
@@ -973,6 +971,7 @@ btnStart.addEventListener('click', async function(){
 });
 
 function stopMeasure(){
+  if(sweepJob||sweepPending)abortSweep('測定を中止しました');
   startGeneration++;starting=false;$('micSelect').disabled=false;$('micInfo').textContent='測定停止中';
   measuring = false;
   hasSound = false;
@@ -987,8 +986,9 @@ function stopMeasure(){
 }
 btnStop.addEventListener('click', stopMeasure);
 var measureQuick=$('measureQuick');
-function syncMeasureQuick(){var running=!btnStop.disabled;measureQuick.textContent=running?'■ 測定停止':'🎙 測定開始';measureQuick.classList.toggle('is-measuring',running);}
-measureQuick.addEventListener('click',function(){if(!btnStop.disabled)btnStop.click();else btnStart.click();syncMeasureQuick();});
+function syncMeasureQuick(){var running=!btnStop.disabled;[measureQuick,$('sweepMic')].forEach(function(b){b.textContent=running?'■ 測定停止':'🎙 測定開始';b.classList.toggle('is-measuring',running);});}
+function quickMeasure(){if(!btnStop.disabled)btnStop.click();else btnStart.click();syncMeasureQuick();}
+measureQuick.addEventListener('click',quickMeasure);$('sweepMic').addEventListener('click',quickMeasure);
 var quickObserver=new MutationObserver(syncMeasureQuick);quickObserver.observe(btnStop,{attributes:true,attributeFilter:['disabled']});syncMeasureQuick();
 
 function resetFFTMax(){fftMax.fill(-Infinity);fftMaxHasData=false;}
@@ -1029,13 +1029,14 @@ function makeNoise(ctx,type){
 }
 var signalTicket=0;
 function stopPink(){
+  if(sweepJob||sweepPending)abortSweep('スイープを中止しました');
   signalTicket++;
   if(pinkSrc){var src=pinkSrc;pinkSrc=null;try{src.stop();}catch(e){}try{src.disconnect();}catch(e){}}
   pinkPlaying=false;btnPink.disabled=false;btnPinkStop.disabled=true;
 }
 function hz(id){return clamp(Number($(id).value)||1000,20,Math.min(20000,audioCtx.sampleRate/2-1));}
 btnPink.addEventListener('click',async function(){
-  if(pinkPlaying)return;hideError();
+  if(pinkPlaying||sweepJob||sweepPending)return;hideError();
   var ticket=++signalTicket;btnPink.disabled=true;btnPinkStop.disabled=false;
   try{var ctx=ensureCtx();await ctx.resume();if(ticket!==signalTicket)return;
     var type=$('signalType').value,now=ctx.currentTime,src;
@@ -1067,18 +1068,6 @@ pinkVol.addEventListener('input', function(){
 });
 
 /* ============ A/B 記録 ============ */
-function memorize(which){
-  if (!measuring || !hasSound || levelSlow === null){
-    showError('音が来ている状態で押してください。先に「🎙 測定開始」を押し、ピンクノイズなどを流してから押すと正確に覚えられます。');
-    return;
-  }
-  hideError();
-  if (which === 'A'){ refA = levelSlow; activeRef = 'A'; }
-  else { refB = levelSlow; activeRef = refA!==null?'A':'B'; }
-  updateMatch();
-}
-$('btnMemA').addEventListener('click', function(){ memorize('A'); });
-$('btnMemB').addEventListener('click', function(){ memorize('B'); });
 /* ============ 目標レベル調整（ゲージのドラッグ＋円の中の数値入力） ============ */
 function setTarget(v){
   if (!isFinite(v)) return;
@@ -1088,7 +1077,7 @@ function setTarget(v){
 /* 円の中の数値入力欄を、表示中の基準（目標／A／B）の値に合わせる */
 function syncTargetInputs(){
   var ref = currentRefValue();
-  var label = activeRef ? activeRef : '目標';
+  var label = activeRef!==null ? String(activeRef+1) : '目標';
   for (var i=0;i<panels.length;i++){
     var p = panels[i];
     if (!p.targetNum) continue;
@@ -1101,15 +1090,151 @@ function syncTargetInputs(){
   }
 }
 
-$('refSelect').addEventListener('change',function(){var v=this.value;activeRef=(v==='A'&&refA!==null)||(v==='B'&&refB!==null)?v:null;updateMatch();});
-$('clearAB').addEventListener('click',function(){refA=null;refB=null;activeRef=null;updateMatch();});
-$('saveCSV').addEventListener('click',function(){
-  if(!measuring&&refA===null&&refB===null){showError('先に測定するかA/Bを記録してください。');return;}
-  var n=function(v){return v===null||!isFinite(v)?'':v.toFixed(3);};
-  var rows=[['timestamp','rms_dbfs','peak_dbfs','peak_hz','A_dbfs','B_dbfs','B_minus_A_db','sample_rate_hz'],[new Date().toISOString(),n(measuring&&hasSound?levelSlow:null),n(peakHoldDb),n(peakFreqHz),n(refA),n(refB),n(refA!==null&&refB!==null?refB-refA:null),audioCtx?audioCtx.sampleRate:'']];
-  var url=URL.createObjectURL(new Blob(['\uFEFF'+rows.map(function(row){return row.join(',');}).join('\r\n')],{type:'text/csv;charset=utf-8;'}));
-  var a=document.createElement('a');a.href=url;a.download='jyamon-measurement-'+Date.now()+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},30000);
+/* ============ 8 slots / stepped-sine sweep ============ */
+function persistSlots(){try{localStorage.setItem('jyamon-sweep-slots-v2',JSON.stringify(slots));}catch(e){$('sweepStatus').textContent+=' / 端末内保存に失敗。CSVを保存してください。';}}
+function refreshRefOptions(){
+  var ref=$('refSelect'),dest=$('slotSelect'),old=dest.value;ref.replaceChildren(new Option('目標',''));dest.replaceChildren();
+  slots.forEach(function(o,i){dest.add(new Option((i+1)+' · '+o.name,String(i)));if(o.level!==null)ref.add(new Option(o.name,String(i)));});
+  dest.value=old||'0';if(activeRef!==null&&slots[activeRef].level===null)activeRef=null;updateMatch();
+}
+function renderSlotLevels(){
+  var reference=currentRefValue().value;
+  slots.forEach(function(o,i){var n=slotNodes[i];if(!n)return;n.level.textContent=(o.level===null?'音量 ―':fmtDbPlain(o.level)+' dBFS / 差 '+fmtDb(o.level-reference,'dB'))+(o.curve?' · '+o.curve.points.filter(function(p){return p[1]!==null;}).length+'点':'');n.name.disabled=!!sweepJob||sweepPending;n.del.disabled=!!sweepJob||sweepPending;n.mem.disabled=!!sweepJob||sweepPending;});
+}
+function saveLevel(i){
+  if(sweepJob||sweepPending)return;
+  if(!measuring||!hasSound||!Number.isFinite(levelSlow)){showError('先に測定を開始してください。');return;}
+  slots[i].level=levelSlow;if(activeRef===null)activeRef=i;
+  refreshRefOptions();renderSlotLevels();persistSlots();
+}
+function renderSlots(){
+  var grid=$('slotGrid');grid.replaceChildren();slotNodes=[];
+  slots.forEach(function(o,i){
+    var div=document.createElement('div');div.className='slot-card';div.style.borderTop='3px solid '+slotColors[i];
+    var top=document.createElement('div');top.className='slot-top';
+    var check=document.createElement('input');check.type='checkbox';check.checked=o.show;check.setAttribute('aria-label','機材 '+(i+1)+' を表示');
+    check.addEventListener('change',function(){o.show=this.checked;persistSlots();drawSweep();});
+    var name=document.createElement('input');name.type='text';name.maxLength=40;name.value=o.name;name.setAttribute('aria-label','機材 '+(i+1)+' の名前');
+    name.addEventListener('change',function(){o.name=this.value.trim()||'機材 '+(i+1);this.value=o.name;refreshRefOptions();persistSlots();drawSweep();});
+    top.append(check,name);div.appendChild(top);
+    var level=document.createElement('div');level.className='slot-level';div.appendChild(level);
+    var actions=document.createElement('div');actions.className='slot-actions';
+    var mem=document.createElement('button');mem.type='button';mem.textContent='音量保存';mem.addEventListener('click',function(){$('slotSelect').value=String(i);saveLevel(i);});
+    var pick=document.createElement('button');pick.type='button';pick.textContent='測定先';pick.addEventListener('click',function(){$('slotSelect').value=String(i);});
+    var del=document.createElement('button');del.type='button';del.textContent='消去';del.addEventListener('click',function(){if((o.curve||o.level!==null)&&!confirm(o.name+' の測定値を消去しますか？'))return;o.level=null;o.curve=null;if(activeRef===i)activeRef=null;refreshRefOptions();renderSlotLevels();persistSlots();drawSweep();});
+    actions.append(mem,pick,del);div.appendChild(actions);grid.appendChild(div);slotNodes.push({name:name,level:level,del:del,mem:mem});
+  });refreshRefOptions();renderSlotLevels();
+}
+function setSweepControls(busy){
+  ['runSweep','slotSelect','sweepPoints','pinkVol','signalType','toneHz','sweepStart','sweepEnd','sweepTime','saveLevel','clearSlots','btnPink'].forEach(function(id){$(id).disabled=busy;});
+  $('cancelSweep').disabled=!busy;$('btnPinkStop').disabled=!busy&&!pinkPlaying;
+  renderSlotLevels();
+}
+function abortSweep(msg){
+  sweepToken++;sweepPending=false;var job=sweepJob;sweepJob=null;
+  if(job){try{job.osc.stop();}catch(e){}try{job.osc.disconnect();job.gain.disconnect();}catch(e){}}
+  setSweepControls(false);$('sweepStatus').textContent=msg||'中止（保存済みの結果は維持）';drawSweep();
+}
+function finishSweep(){
+  var job=sweepJob;if(!job)return;sweepJob=null;
+  try{job.osc.disconnect();job.gain.disconnect();}catch(e){}
+  var count=job.points.filter(function(p){return p[1]!==null;}).length;
+  if(count<Math.ceil(job.points.length*.85)){$('sweepStatus').textContent='測定点不足（'+count+'/'+job.points.length+'）。再測定してください。';setSweepControls(false);drawSweep();return;}
+  var slot=slots[job.slot];slot.curve={points:job.points,at:new Date().toISOString(),gain:job.gainDb,sampleRate:audioCtx.sampleRate,method:'stepped sine',dwell:job.dwell};slot.show=true;
+  setSweepControls(false);$('sweepProgress').value=100;$('sweepStatus').textContent=slot.name+' 保存完了（'+count+'/'+job.points.length+'点）';renderSlots();persistSlots();drawSweep();
+}
+async function beginSweep(){
+  if(sweepJob||sweepPending)return;
+  if(!measuring||!rtaAnalyser){$('sweepStatus').textContent='先に上の「測定開始」でマイクを有効にしてください。';return;}
+  var slot=Number($('slotSelect').value)||0;
+  if(slots[slot].curve&&!confirm(slots[slot].name+' のスイープ結果を上書きしますか？'))return;
+  if(audioCtx.sampleRate/2<=20000){$('sweepStatus').textContent='入力のサンプルレートが低く、20 kHzまで測定できません。';return;}
+  stopPink();hideError();
+  var token=++sweepToken;sweepPending=true;setSweepControls(true);
+  var osc=null,gain=null;
+  try{
+    var ctx=audioCtx;await ctx.resume();if(token!==sweepToken)return;if(!measuring)throw Error('マイク測定が停止しました');
+    var n=Number($('sweepPoints').value)===121?121:61,dwell=.7,t0=ctx.currentTime+.12,points=[];
+    osc=ctx.createOscillator();gain=ctx.createGain();osc.type='sine';osc.connect(gain);gain.connect(ctx.destination);
+    var amp=Math.pow(10,pinkDb/20);gain.gain.setValueAtTime(0,t0);gain.gain.linearRampToValueAtTime(amp,t0+.04);
+    for(var i=0;i<n;i++){var f=20*Math.pow(1000,i/(n-1));points.push([f,null]);osc.frequency.setValueAtTime(f,t0+i*dwell);}
+    gain.gain.setValueAtTime(amp,t0+n*dwell-.04);gain.gain.linearRampToValueAtTime(0,t0+n*dwell);
+    osc.start(t0);osc.stop(t0+n*dwell);sweepJob={slot:slot,points:points,t0:t0,dwell:dwell,osc:osc,gain:gain,gainDb:pinkDb,last:-1};
+    sweepPending=false;resetFFTMax();resetRTAMax();$('sweepProgress').value=0;$('sweepStatus').textContent='測定開始：'+slots[slot].name;
+    setSweepControls(true);drawSweep();
+  }catch(e){if(osc){try{osc.stop();osc.disconnect();}catch(err){}}if(gain)try{gain.disconnect();}catch(err){}abortSweep('スイープ開始エラー：'+(e.message||e.name));}
+}
+function tickSweep(){
+  var j=sweepJob;if(!j)return;
+  if(!measuring||!audioCtx||audioCtx.state!=='running'){abortSweep('音声入力が中断されました');return;}
+  var t=audioCtx.currentTime-j.t0;if(t<0)return;
+  var idx=Math.floor(t/j.dwell);if(idx>=j.points.length){finishSweep();return;}
+  var phase=t-idx*j.dwell;if(idx===j.last||phase<.53||phase>.66)return;
+  j.last=idx;
+  if(typeof rtaAnalyser.getFloatTimeDomainData!=='function'){abortSweep('このブラウザはスイープ測定に対応していません');return;}
+  rtaAnalyser.getFloatTimeDomainData(sweepWave);
+  var sr=audioCtx.sampleRate,f=j.points[idx][0],N=Math.min(sweepWave.length,Math.round(sr*.20)),start=sweepWave.length-N;
+  var c=0,q=0,wSum=0,clip=false,omega=2*Math.PI*f/sr;
+  for(var k=0;k<N;k++){var v=sweepWave[start+k],w=.5-.5*Math.cos(2*Math.PI*k/(N-1));if(Math.abs(v)>.995)clip=true;c+=v*w*Math.cos(omega*k);q+=v*w*Math.sin(omega*k);wSum+=w;}
+  var rms=Math.SQRT2*Math.hypot(c,q)/wSum,db=20*Math.log10(rms);
+  j.points[idx][1]=!clip&&Number.isFinite(db)&&db>-125?db:null;
+  $('sweepProgress').value=100*(idx+1)/j.points.length;
+  $('sweepStatus').textContent=slots[j.slot].name+'：'+fmtFreq(f)+'（'+(idx+1)+'/'+j.points.length+'）'+(clip?' / 入力クリップ':'');
+  drawSweep();
+}
+function csvText(x){var t=String(x==null?'':x);if(/^[=+@-]/.test(t)&&!/^[-+]?[0-9]+(?:\.[0-9]+)?$/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"';}
+function downloadBlob(blob,name){var url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},60000);}
+function downloadCSV(rows,name){downloadBlob(new Blob(['\uFEFF'+rows.map(function(row){return row.map(csvText).join(',');}).join('\r\n')],{type:'text/csv;charset=utf-8;'}),name);}
+function normalOffset(points){
+  if(!$('chartNormalize').checked)return 0;
+  for(var i=1;i<points.length;i++){var a=points[i-1],b=points[i];if(a[0]<=1000&&b[0]>=1000&&Number.isFinite(a[1])&&Number.isFinite(b[1]))return a[1]+(b[1]-a[1])*Math.log(1000/a[0])/Math.log(b[0]/a[0]);}
+  return null;
+}
+function processed(points){
+  var d=Number($('chartSmooth').value),offset=normalOffset(points);if(offset===null)return [];
+  return points.map(function(p,i){if(!Number.isFinite(p[1]))return [p[0],null];if(!d)return [p[0],p[1]-offset];var sum=0,cnt=0;for(var k=0;k<points.length;k++){var x=points[k];if(Number.isFinite(x[1])&&Math.abs(Math.log2(x[0]/p[0]))<=.5/d+1e-9){sum+=x[1];cnt++;}}return [p[0],sum/cnt-offset];});
+}
+function drawSweep(){
+  var cv=$('sweepChart'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height,light=$('chartTheme').value==='light';
+  var bg=light?'#ffffff':'#0b0e11',fg=light?'#202934':'#e8ecee',muted=light?'#48535d':'#aab5bc',grid=light?'#d5dce1':'#303b43';
+  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);cv.style.background=bg;
+  var traces=[];slots.forEach(function(o,i){if(o.curve&&o.show){var data=processed(o.curve.points);if(data.length)traces.push({name:o.name,color:slotColors[i],points:data,meta:o.curve});}});
+  if(sweepJob){var data=processed(sweepJob.points);if(data.length)traces.push({name:slots[sweepJob.slot].name+' (測定中)',color:slotColors[sweepJob.slot],points:data,live:true});}
+  var values=[];traces.forEach(function(t){t.points.forEach(function(p){if(Number.isFinite(p[1]))values.push(p[1]);});});
+  var norm=$('chartNormalize').checked,range=$('chartRange').value,min,max;
+  if(range==='auto'){min=values.length?Math.floor(Math.min.apply(null,values)/10)*10:-100;max=values.length?Math.ceil(Math.max.apply(null,values)/10)*10:0;if(norm){min=Math.min(min,-10);max=Math.max(max,10);}if(max-min<20){min-=10;max+=10;}}
+  else{var width=Number(range);if(norm){max=width/2;min=-width/2;}else{max=values.length?Math.ceil(Math.max.apply(null,values)/5)*5:0;min=max-width;}}
+  var L=135,R=W-75,T=155,B=H-185,step=(max-min<=30)?6:(max-min<=60)?10:20;
+  function x(f){return L+Math.log(f/20)/Math.log(1000)*(R-L);}
+  function y(d){return B-(d-min)/(max-min)*(B-T);}
+  ctx.fillStyle=fg;ctx.font='bold 50px sans-serif';ctx.textAlign='center';ctx.fillText($('chartTitle').value||'Frequency Response Comparison',W/2,70,W-100);
+  ctx.font='28px sans-serif';ctx.fillStyle=muted;ctx.fillText('KOROSUKE AUDIO LAB  /  20 Hz – 20 kHz  /  '+(norm?'1 kHz = 0 dB':'Relative input dBFS'),W/2,113);
+  ctx.lineWidth=1.5;ctx.font='26px sans-serif';
+  for(var db=Math.ceil(min/step)*step;db<=max+1e-8;db+=step){var yy=y(db);ctx.strokeStyle=db===0?(light?'#9aa4ad':'#65717b'):grid;ctx.beginPath();ctx.moveTo(L,yy);ctx.lineTo(R,yy);ctx.stroke();ctx.textAlign='right';ctx.fillStyle=muted;ctx.fillText((db>0?'+':'')+db,L-18,yy+9);}
+  var ticks=[20,50,100,200,500,1000,2000,5000,10000,20000];
+  ticks.forEach(function(f){var xx=x(f);ctx.strokeStyle=grid;ctx.beginPath();ctx.moveTo(xx,T);ctx.lineTo(xx,B);ctx.stroke();ctx.textAlign='center';ctx.fillStyle=muted;ctx.fillText(f>=1000?(f/1000)+'k':String(f),xx,B+43);});
+  ctx.strokeStyle=muted;ctx.strokeRect(L,T,R-L,B-T);ctx.font='28px sans-serif';ctx.fillStyle=fg;ctx.textAlign='center';ctx.fillText('Frequency (Hz)',(L+R)/2,B+87);ctx.save();ctx.translate(43,(T+B)/2);ctx.rotate(-Math.PI/2);ctx.fillText(norm?'Relative level (dB)':'Input level (dBFS)',0,0);ctx.restore();
+  ctx.save();ctx.beginPath();ctx.rect(L,T,R-L,B-T);ctx.clip();
+  traces.forEach(function(t){ctx.beginPath();var started=false;for(var i=0;i<t.points.length;i++){var p=t.points[i];if(!Number.isFinite(p[1])){started=false;continue;}var xx=x(p[0]),yy=y(p[1]);if(!started){ctx.moveTo(xx,yy);started=true;}else ctx.lineTo(xx,yy);}ctx.lineWidth=4;ctx.strokeStyle=t.color;ctx.setLineDash(t.live?[12,8]:[]);ctx.stroke();});ctx.restore();ctx.setLineDash([]);
+  if(!values.length){ctx.textAlign='center';ctx.fillStyle=muted;ctx.font='36px sans-serif';ctx.fillText(sweepJob?'Measuring…':'No sweep data',W/2,(T+B)/2);}
+  var cols=4,cell=(R-L)/cols;traces.slice(0,8).forEach(function(t,i){var xx=L+(i%cols)*cell,yy=B+116+Math.floor(i/cols)*35;ctx.strokeStyle=t.color;ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(xx,yy);ctx.lineTo(xx+45,yy);ctx.stroke();ctx.font='25px sans-serif';ctx.fillStyle=fg;ctx.textAlign='left';ctx.fillText(t.name,xx+57,yy+8,cell-65);});
+  var leg=$('sweepLegend');leg.replaceChildren();slots.forEach(function(o,i){if(o.curve&&o.show){var el=document.createElement('span');el.style.color=slotColors[i];el.textContent='━ '+o.name+(norm&&normalOffset(o.curve.points)===null?'（1 kHz付近データ不足）':'');leg.appendChild(el);}});
+}
+$('refSelect').addEventListener('change',function(){activeRef=this.value===''?null:Number(this.value);updateMatch();renderSlotLevels();});
+$('saveLevel').addEventListener('click',function(){saveLevel(Number($('slotSelect').value)||0);});
+$('runSweep').addEventListener('click',beginSweep);$('cancelSweep').addEventListener('click',function(){abortSweep();});
+$('clearSlots').addEventListener('click',function(){if(!confirm('全機材の測定値を消去しますか？'))return;slots.forEach(function(o){o.level=null;o.curve=null;});activeRef=null;renderSlots();persistSlots();drawSweep();});
+['chartNormalize','chartSmooth','chartTheme','chartRange','chartTitle'].forEach(function(id){$(id).addEventListener('input',drawSweep);});
+$('savePNG').addEventListener('click',function(){if(!slots.some(function(o){return o.curve&&o.show;})||sweepJob){$('sweepStatus').textContent='測定を完了し、表示する機材を選んでください。';return;}drawSweep();$('sweepChart').toBlob(function(blob){if(blob)downloadBlob(blob,'jyamon-frequency-response-'+Date.now()+'.png');},'image/png');});
+$('saveSweepCSV').addEventListener('click',function(){
+  var curves=slots.filter(function(o){return o.curve;});if(!curves.length){$('sweepStatus').textContent='先にスイープを測定してください。';return;}
+  var all=new Set(),maps=curves.map(function(o){var m=new Map();o.curve.points.forEach(function(p){var key=p[0].toFixed(5);all.add(key);m.set(key,p[1]);});return m;});
+  var rows=[['frequency_hz'].concat(curves.map(function(o){return o.name+' raw dBFS';}))];
+  Array.from(all).sort(function(a,b){return Number(a)-Number(b);}).forEach(function(f){rows.push([f].concat(maps.map(function(m){var v=m.get(f);return Number.isFinite(v)?v.toFixed(3):'';})));});
+  downloadCSV(rows,'jyamon-sweep-'+Date.now()+'.csv');
 });
+$('saveCSV').addEventListener('click',function(){var rows=[['timestamp','equipment','rms_dbfs','difference_from_reference_db','reference','peak_dbfs','peak_hz','sample_rate_hz']];var n=function(v){return Number.isFinite(v)?v.toFixed(3):'';},ref=currentRefValue();slots.forEach(function(o){if(o.level!==null)rows.push([new Date().toISOString(),o.name,n(o.level),n(o.level-ref.value),ref.label,'','','']);});if(measuring&&hasSound)rows.push([new Date().toISOString(),'LIVE',n(levelSlow),n(levelSlow-ref.value),ref.label,n(peakHoldDb),n(peakFreqHz),audioCtx.sampleRate]);if(rows.length===1){showError('先に測定値を保存してください。');return;}downloadCSV(rows,'jyamon-levels-'+Date.now()+'.csv');});
+renderSlots();drawSweep();
 window.addEventListener('pagehide',function(){stopPink();stopMeasure();});
 document.addEventListener('visibilitychange',function(){if(document.hidden)stopPink();});
 updateMatch();
