@@ -163,7 +163,7 @@ body{max-width:1420px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(sa
 .fft-local-reset{width:100%;margin-top:8px;min-height:44px;color:var(--orange-t);border-color:var(--orange-t);font-size:14px}
 </style>
 </head>
-<body><header class="app-head"><div><h1>コロ助 AUDIO ANALYZER</h1><small>JYAMON AUDIO APPS / v1.6</small></div><a href="../../">← ライブラリーへ戻る</a></header>
+<body><header class="app-head"><div><h1>コロ助 AUDIO ANALYZER</h1><small>JYAMON AUDIO APPS / v1.7</small></div><a href="../../">← ライブラリーへ戻る</a></header>
 
   <!-- 上部ステータス -->
   <div class="statusbar" aria-live="polite">
@@ -212,7 +212,7 @@ body{max-width:1420px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(sa
   </div>
 
   <div class="card"><h2>A/B 音量合わせ（dBFS）</h2><div class="match-grid"><div><span>機材 A</span><strong id="readA">―</strong></div><div><span>機材 B</span><strong id="readB">―</strong></div><div><span>B − A（dB）</span><strong id="deltaAB">―</strong></div></div><div class="rowline"><label for="refSelect">比較基準</label><select id="refSelect"><option value="">目標</option><option value="A">機材 A</option><option value="B">機材 B</option></select><span id="liveDelta">現在との差：―</span></div><div class="controls"><button type="button" id="clearAB">A/B リセット</button><button type="button" id="saveCSV">測定値 CSV 保存</button></div><p class="hint">同じマイク・位置・入力ゲイン・音源で比較してください。0.1 dB刻みの表示は精度を保証しません。</p></div>
-  <div class="card"><h2>FFT MAX HOLD</h2><div class="fft-tools"><label><input type="checkbox" id="fftHoldEnabled" checked>最大値の軌跡を表示</label><button id="fftHoldReset" type="button">MAX HOLD リセット</button><span class="fft-live">━ 現在値</span><span class="fft-max">━ 最大値</span><span class="hint">リセット：それまでの最大値を消去します。測定中は停止せず、その時点から最大値を記録し直します。表示チェックは表示だけを切り替えます。</span></div></div>
+  <div class="card"><h2>FFT / RTA MAX HOLD</h2><div class="fft-tools"><label><input type="checkbox" id="fftHoldEnabled" checked>最大値の軌跡を表示</label><button id="fftHoldReset" type="button">FFT MAX リセット</button><button id="rtaHoldReset" type="button">RTA MAX リセット</button><span class="fft-live">━ 現在値</span><span class="fft-max">━ 最大値</span><span class="hint">リセット：それまでの最大値を消去します。測定中は停止せず、その時点から最大値を記録し直します。表示チェックはFFTの表示だけを切り替えます。RTAはオレンジ線で最大値を保持します。</span></div></div>
   <!-- パネル ×3 -->
   <div class="panels">
   <section class="panel" data-panel="0">
@@ -232,7 +232,7 @@ body{max-width:1420px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(sa
           <canvas class="spl-gauge"></canvas>
           <div class="target-input-row">
             <span class="target-input-label">目標</span>
-            <input type="number" class="target-num" min="-60" max="0" step="0.5" value="-18" inputmode="decimal" aria-label="目標レベルを数値で入力（dBFS）" />
+            <input type="number" class="target-num" min="-60" max="0" step="0.5" value="-30" inputmode="decimal" aria-label="目標レベルを数値で入力（dBFS）" />
             <span class="target-input-unit">dBFS</span>
           </div>
         </div>
@@ -262,7 +262,7 @@ body{max-width:1420px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(sa
           <canvas class="spl-gauge"></canvas>
           <div class="target-input-row">
             <span class="target-input-label">目標</span>
-            <input type="number" class="target-num" min="-60" max="0" step="0.5" value="-18" inputmode="decimal" aria-label="目標レベルを数値で入力（dBFS）" />
+            <input type="number" class="target-num" min="-60" max="0" step="0.5" value="-30" inputmode="decimal" aria-label="目標レベルを数値で入力（dBFS）" />
             <span class="target-input-unit">dBFS</span>
           </div>
         </div>
@@ -292,7 +292,7 @@ body{max-width:1420px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(sa
           <canvas class="spl-gauge"></canvas>
           <div class="target-input-row">
             <span class="target-input-label">目標</span>
-            <input type="number" class="target-num" min="-60" max="0" step="0.5" value="-18" inputmode="decimal" aria-label="目標レベルを数値で入力（dBFS）" />
+            <input type="number" class="target-num" min="-60" max="0" step="0.5" value="-30" inputmode="decimal" aria-label="目標レベルを数値で入力（dBFS）" />
             <span class="target-input-unit">dBFS</span>
           </div>
         </div>
@@ -342,7 +342,7 @@ var hasSound = false;       // 音が来ているか
 
 var refA = null, refB = null;
 var activeRef = null;       // 'A' | 'B' | null（nullなら目標と比較）
-var targetDb = -18;
+var targetDb = -30;
 
 var pinkSrc = null, pinkGain = null, pinkPlaying = false;
 var pinkDb = -30;
@@ -411,13 +411,15 @@ document.querySelectorAll('.panel').forEach(function(sec){
     specOff: document.createElement('canvas'),
     specLast: 0
   };
-  var resetBtn=document.createElement('button');resetBtn.type='button';resetBtn.className='fft-local-reset';resetBtn.textContent='MAX HOLD リセット';resetBtn.hidden=p.type!=='fft';resetBtn.addEventListener('click',resetFFTMax);sec.appendChild(resetBtn);
+  var resetBtn=document.createElement('button');resetBtn.type='button';resetBtn.className='fft-local-reset';
+  function syncReset(){var isRTA=p.type==='rta'||p.type==='rtaOct';resetBtn.hidden=p.type!=='fft'&&!isRTA;resetBtn.textContent=(isRTA?'RTA':'FFT')+' MAX HOLD リセット';}
+  resetBtn.addEventListener('click',function(){if(p.type==='fft')resetFFTMax();else if(p.type==='rta'||p.type==='rtaOct')resetRTAMax();});sec.appendChild(resetBtn);syncReset();
   p.specOff.width = 480; p.specOff.height = 200;
   var octx = p.specOff.getContext('2d');
   octx.fillStyle = '#000'; octx.fillRect(0,0,480,200);
   p.specCtx = octx;
   p.select.addEventListener('change', function(){
-    p.type = p.select.value;p.rtaSelected=null;resetBtn.hidden=p.type!=='fft';
+    p.type = p.select.value;p.rtaSelected=null;syncReset();
     if (p.type === 'spl'){ p.splView.classList.add('on'); p.canvas.style.display='none'; }
     else { p.splView.classList.remove('on'); p.canvas.style.display='block'; }
   });
@@ -494,6 +496,9 @@ function fitCanvas(p){
 var RTA_FINE=[20,25,31.5,40,50,63,80,100,125,160,200,250,315,400,500,630,800,1000,1250,1600,2000,2500,3150,4000,5000,6300,8000,10000,12500,16000,20000];
 var RTA_COARSE=RTA_FINE.filter(function(f,i){return i%3===0;});
 var rtaLevelsFine=[],rtaLevelsCoarse=[];
+var rtaMaxFine=new Float32Array(RTA_FINE.length),rtaMaxCoarse=new Float32Array(RTA_COARSE.length);
+function resetRTAMax(){rtaMaxFine.fill(-Infinity);rtaMaxCoarse.fill(-Infinity);}
+resetRTAMax();
 function rtaLabel(f){return f>=1000?String(f/1000)+'k':String(f);}
 function rtaBandLevels(centers,step,sr){
   var binHz=sr/RTA_FFT_SIZE,ratio=Math.pow(10,step/20),out=[];
@@ -512,10 +517,11 @@ function rtaBandLevels(centers,step,sr){
 }
 function refreshRTA(now){
   if(!measuring||!rtaAnalyser||now-rtaLast<65)return;
-  if(!panels.some(function(p){return p.type==='rta'||p.type==='rtaOct';}))return;
   rtaLast=now;rtaAnalyser.getFloatFrequencyData(rtaFreq);
   rtaLevelsFine=rtaBandLevels(RTA_FINE,1,audioCtx.sampleRate);
   rtaLevelsCoarse=rtaBandLevels(RTA_COARSE,3,audioCtx.sampleRate);
+  function hold(levels,max){for(var i=0;i<levels.length;i++){if(levels[i].available&&isFinite(levels[i].db)&&levels[i].db>max[i])max[i]=levels[i].db;}}
+  hold(rtaLevelsFine,rtaMaxFine);hold(rtaLevelsCoarse,rtaMaxCoarse);
 }
 function drawRTA(p){
   var s=fitCanvas(p);if(!s)return;
@@ -540,8 +546,13 @@ function drawRTA(p){
       ctx.save();ctx.translate(cx,base+4*dpr);ctx.rotate(Math.PI/2);ctx.font=font+'px sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle=(i===0||i===n-1)?'#e8ecee':'#9aa7ae';ctx.fillText(rtaLabel(bands[i]),0,0);ctx.restore();
     }
   }
+  var max=coarse?rtaMaxCoarse:rtaMaxFine,hasMax=false;
+  ctx.beginPath();var started=false;for(var k=0;k<n;k++){if(!isFinite(max[k])){started=false;continue;}hasMax=true;var mx=left+(k+.5)*slot,my=yOf(max[k]);if(!started){ctx.moveTo(mx,my);started=true;}else ctx.lineTo(mx,my);}
+  ctx.strokeStyle='#f59e0b';ctx.lineWidth=1.6*dpr;ctx.stroke();
+  for(var k=0;k<n;k++){if(!isFinite(max[k]))continue;var mx=left+(k+.5)*slot,my=yOf(max[k]);ctx.fillStyle='#f59e0b';ctx.fillRect(mx-barW/2,my-dpr/2,barW,dpr);}
   ctx.font='700 '+(11*dpr)+'px sans-serif';ctx.textBaseline='alphabetic';ctx.fillStyle='#e8ecee';ctx.textAlign='left';ctx.fillText('20 Hz',left,H-5*dpr);ctx.textAlign='right';ctx.fillText('20 kHz',right,H-5*dpr);
-  if(!measuring){ctx.fillStyle='#9aa7ae';ctx.font=(15*dpr)+'px sans-serif';ctx.textAlign='center';ctx.fillText('まだ測定していません',W/2,H/2);}
+  if(!measuring&&!hasMax){ctx.fillStyle='#9aa7ae';ctx.font=(15*dpr)+'px sans-serif';ctx.textAlign='center';ctx.fillText('まだ測定していません',W/2,H/2);}
+  else if(!measuring){ctx.font=(11*dpr)+'px sans-serif';ctx.fillStyle='#f59e0b';ctx.textAlign='center';ctx.fillText('MAX HOLD / 停止中',W/2,top+14*dpr);}
   p.rtaPlot={left:left/dpr,slot:slot/dpr,n:n,bands:bands};
   if(p.rtaSelected!=null&&p.rtaSelected<n){
     var i=p.rtaSelected,cx=left+(i+.5)*slot,v=levels[i];ctx.strokeStyle='#f59e0b';ctx.strokeRect(cx-slot/2,top,slot,base-top);
@@ -979,6 +990,7 @@ btnStop.addEventListener('click', stopMeasure);
 
 function resetFFTMax(){fftMax.fill(-Infinity);fftMaxHasData=false;}
 $('fftHoldReset').addEventListener('click',resetFFTMax);
+$('rtaHoldReset').addEventListener('click',resetRTAMax);
 $('peakReset').addEventListener('click', function(){
   peakHoldDb = null;
   stPeak.textContent = '―';
