@@ -366,6 +366,16 @@
   .meter-digits{display:flex;justify-content:center;gap:4px;flex-wrap:wrap}
   .meter-digits span{display:grid;place-items:center;width:clamp(26px,6vw,34px);height:42px;border:1px solid #785735;border-radius:4px;background:linear-gradient(#1d160f,#100d09);color:#e9bd7c;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:1.65rem;line-height:1;font-variant-numeric:tabular-nums;box-shadow:inset 0 1px 3px #0009,0 1px 2px #0005;text-shadow:0 0 7px #d6a15c44}
   .meter-note{font-size:.75rem;color:#bda68a;letter-spacing:.025em}
+  .library-tabs{grid-template-columns:repeat(7,minmax(0,1fr))}
+  .lab-card{display:block;border:1px solid #805b36;background:linear-gradient(135deg,#332519,#241d18);border-radius:10px;padding:20px;color:var(--text);text-decoration:none;margin:18px 0}
+  .lab-card strong{display:block;color:var(--accent-light);font-size:1.16rem}
+  .lab-card span{display:block;margin-top:8px;color:var(--text-dim)}
+  .lab-card .lab-go{color:var(--accent-light);font-weight:bold}
+  .lab-features{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;margin:16px 0}
+  .lab-features article{border:1px solid var(--border);border-radius:8px;background:var(--bg-panel);padding:14px}
+  .lab-features h3{font-size:1rem;color:var(--accent-light)}
+  .lab-features p{font-size:.9rem;color:var(--text-dim)}
+  @media(max-width:640px){.library-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}.library-tabs #tab-sound-lab{grid-column:span 2}.library-tabs .tab-en{font-size:clamp(.61rem,2.5vw,.73rem)}html[lang="en"] .library-tabs .tab-en{font-size:clamp(.61rem,2.5vw,.76rem)}}
 </style>
 </head>
 <body>
@@ -428,6 +438,7 @@
     <button type="button" id="tab-videos" role="tab" aria-controls="videos" aria-selected="false" tabindex="-1" data-panel="videos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v14H3z M10 9l5 3-5 3z"/></svg><span class="tab-en">VIDEOS</span><span class="tab-ja">動画</span></button>
     <button type="button" id="tab-music" role="tab" aria-controls="music" aria-selected="false" tabindex="-1" data-panel="music"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13 M9 8l12-2 M9 18a3 2.5 0 1 1-6 0 3 2.5 0 0 1 6 0 M21 16a3 2.5 0 1 1-6 0 3 2.5 0 0 1 6 0"/></svg><span class="tab-en">MUSIC</span><span class="tab-ja">音楽</span></button>
     <button type="button" id="tab-audio-apps" role="tab" aria-controls="audio-apps" aria-selected="false" tabindex="-1" data-panel="audio-apps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h3l3-7 4 14 4-10 2 3h2"/></svg><span class="tab-en">AUDIO APPS</span><span class="tab-ja">測定ツール</span></button>
+    <button type="button" id="tab-sound-lab" role="tab" aria-controls="sound-lab" aria-selected="false" tabindex="-1" data-panel="sound-lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14v-2a9 9 0 0 1 18 0v2 M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M21 14h-3a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2z"/></svg><span class="tab-en">SOUND LAB</span><span class="tab-ja">音質比較</span></button>
   </div>
 </nav>
 
@@ -453,6 +464,18 @@
       そんな想いで、修理の記録や、修理前後の音の比較などをお届けしています。<br>
       誰かのオーディオ修理やシステム構築のヒントになれば嬉しいです。
     </p>
+    <a class="lab-card" id="about-lab-link" href="sound-lab/"><strong>SOUND LAB</strong><span id="about-lab-description">音の実験室：オペアンプ比較音源・WAV配布・A/B・ABX試聴</span><span class="lab-go" id="about-lab-open">音の実験室へ →</span></a>
+  </section>
+
+  <section id="sound-lab" hidden role="tabpanel" aria-labelledby="tab-sound-lab" tabindex="0">
+    <h2>SOUND LAB <span class="section-ja" id="lab-sub">音の実験室</span></h2>
+    <p id="lab-intro" style="color:var(--text-dim)">YouTubeの音声だけでなく、同一条件で録音した非圧縮WAVを、ご自身のオーディオ環境で聴き比べるための実験室です。</p>
+    <a class="lab-card" id="lab-link" href="sound-lab/"><strong>OP AMP SOUND LIBRARY</strong><span id="lab-description">オペアンプの音質比較・WAV音源・A/B・ブラインドABX試聴</span><span class="lab-go" id="lab-open">SOUND LABを開く →</span></a>
+    <div class="lab-features">
+      <article><h3>WAV DOWNLOAD</h3><p id="lab-wav">検証済みの比較音源を順次公開予定。ご自身の機材で試聴できます。</p></article>
+      <article><h3>A/B &amp; ABX</h3><p id="lab-abx">2つの音源を同じ再生位置で切り替え。手元の音声ファイルでも比較できます。</p></article>
+      <article><h3>RECORDING DATA</h3><p id="lab-data">収録条件を公開し、同じ条件での比較を目指します。</p></article>
+    </div>
   </section>
 
   <section id="audio-apps" class="audio-apps" hidden role="tabpanel" aria-labelledby="tab-audio-apps" tabindex="0">
@@ -658,7 +681,7 @@ function addLinkedText(el, text) {
     t.addEventListener('keydown',function(e){var n=i;if(e.key==='ArrowRight')n=(i+1)%tabs.length;else if(e.key==='ArrowLeft')n=(i+tabs.length-1)%tabs.length;else if(e.key==='Home')n=0;else if(e.key==='End')n=tabs.length-1;else return;e.preventDefault();tabs[n].focus();tabs[n].click();});
   });
   var langButtons={ja:document.getElementById('lang-ja'),en:document.getElementById('lang-en')};
-  var entries=[["header h1","Corosuke’s Vintage Junk Audio Library"],["#repair .section-ja","Repair & Maintenance"],["#repair .empty-panel","Repair and maintenance notes will be published here."],["#audio-apps p","Audio measurement tools for PCs and smartphones."],["#audio-apps a strong:first-child","🎛 COROSUKE AUDIO ANALYZER"],["#audio-apps a span:nth-child(2)","Level matching · FFT · RTA · Spectrogram · Test signal generator"],["#audio-apps a span:nth-child(3)","Pink, white and brown noise · Sine waves · Continuous sweeps · Equipment comparisons"],["#audio-apps a strong:last-child","Open app →"],["#rpm-app-link strong:first-child","◉ COROSUKE RPM METER"],["#rpm-app-link span:nth-child(2)","Turntable RPM · Speed error · Speed variation"],["#rpm-app-link span:nth-child(3)","Smartphone gyroscope measurement (prototype)"],["#rpm-app-link strong:last-child","Open app →"],[".license-note","All tracks are original compositions. Feel free to download them for personal listening."],["#refresh-page span","Refresh"]].map(function(e){var el=document.querySelector(e[0]);return {el:el,ja:el?el.textContent:'',en:e[1]};});
+  var entries=[["#lab-sub","Listening laboratory"],["#lab-intro","Compare lossless WAV recordings made under consistent conditions on your own audio system, beyond YouTube audio."],["#lab-description","Op-amp comparisons · WAV recordings · A/B and blind ABX listening"],["#lab-open","Open SOUND LAB →"],["#lab-wav","Verified comparison recordings will be published as they become available. Listen on your own equipment."],["#lab-abx","Switch between two recordings at the same playback position, including local files."],["#lab-data","Recording conditions will be published to support consistent comparisons."],["#about-lab-description","Listening laboratory: op-amp comparisons, WAV downloads, A/B and ABX listening"],["#about-lab-open","Open SOUND LAB →"],["header h1","Corosuke’s Vintage Junk Audio Library"],["#repair .section-ja","Repair & Maintenance"],["#repair .empty-panel","Repair and maintenance notes will be published here."],["#audio-apps p","Audio measurement tools for PCs and smartphones."],["#audio-apps a strong:first-child","🎛 COROSUKE AUDIO ANALYZER"],["#audio-apps a span:nth-child(2)","Level matching · FFT · RTA · Spectrogram · Test signal generator"],["#audio-apps a span:nth-child(3)","Pink, white and brown noise · Sine waves · Continuous sweeps · Equipment comparisons"],["#audio-apps a strong:last-child","Open app →"],["#rpm-app-link strong:first-child","◉ COROSUKE RPM METER"],["#rpm-app-link span:nth-child(2)","Turntable RPM · Speed error · Speed variation"],["#rpm-app-link span:nth-child(3)","Smartphone gyroscope measurement (prototype)"],["#rpm-app-link strong:last-child","Open app →"],[".license-note","All tracks are original compositions. Feel free to download them for personal listening."],["#refresh-page span","Refresh"]].map(function(e){var el=document.querySelector(e[0]);return {el:el,ja:el?el.textContent:'',en:e[1]};});
   var about=document.querySelector('#about p'),aboutJa=about.innerHTML,aboutEn="This library is dedicated to bringing vintage audio equipment back to life through simple repairs and maintenance.<br>“I want to be able to do basic repairs myself when my favorite amplifier breaks down.”<br>“I want to find an audio system that suits my taste without spending a fortune.”<br>With these ideas in mind, I share repair notes and sound comparisons before and after restoration.<br>I hope this library inspires others to repair and build their own audio systems.";
   var groups=Array.from(document.querySelectorAll('.music-group-title')),groupJa=groups.map(function(x){return x.textContent;});
   var songs=Array.from(document.querySelectorAll('.track-name')),songJa=songs.map(function(x){return x.textContent;}),songEn=["Far Away, Yet Close","An Unfinished Story","Tabidori (Wandering Bird)","Go Beyond","Bass Check","Stereo Imaging Check","Jazzy Rock – Test Track","Classical – Test Track"];
@@ -685,6 +708,8 @@ function addLinkedText(el, text) {
     var digits=document.getElementById('visitor-digits');
     digits.setAttribute('aria-label',digits.dataset.count?(en?'Total visits: ':'累計アクセス数：')+digits.dataset.count:(en?'Counter not available yet':'集計準備中'));
     document.getElementById('rpm-app-link').href='apps/rpm-meter/?lang='+lang;
+    document.getElementById('lab-link').href='sound-lab/?lang='+lang;
+    document.getElementById('about-lab-link').href='sound-lab/?lang='+lang;
     window.loadLibraryNews();
   }
   Object.keys(langButtons).forEach(function(lang){langButtons[lang].addEventListener('click',function(){setLanguage(lang,true);});});
