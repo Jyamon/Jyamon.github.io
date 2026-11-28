@@ -1,0 +1,4 @@
+{
+  "recordings": [],
+  "notes": "Add entries with id, name, url, session, format, notesJa, notesEn. Optional downloadUrl, size, duration. Only publish recordings cleared for distribution. Use the same session for comparable recordings."
+}
