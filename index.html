@@ -323,6 +323,15 @@
   .empty-panel{border:1px solid var(--border);background:var(--bg-panel);padding:18px;border-radius:8px;color:var(--text-dim)}
   .track audio{min-width:0;max-width:100%}
   @media(max-width:640px){.library-nav{padding:8px 10px}.library-tabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.library-tabs button{min-height:55px;padding:5px 3px;gap:2px}.library-tabs button svg{width:17px;height:17px}.library-tabs .tab-en{font-size:.73rem}.library-tabs .tab-ja{font-size:.65rem}.library-tabs button{touch-action:manipulation}#library-content{padding:20px 14px 36px}#library-content>section{scroll-margin-top:140px}.track{padding:12px;gap:8px}.track audio{flex:1 1 100%;width:100%}.track-name{flex:1 1 100%}.videos{grid-template-columns:minmax(0,1fr)}}
+  .mobile-nav-tools{display:none}
+  @media(max-width:640px){
+    .mobile-nav-tools{display:flex;align-items:center;justify-content:space-between;margin:0 0 5px;color:#bda68a;font-size:.72rem;letter-spacing:.15em;font-weight:700}
+    #refresh-page{display:inline-flex;align-items:center;gap:5px;justify-content:center;min-height:36px;min-width:76px;padding:4px 10px;border:1px solid #705335;border-radius:6px;color:#f1ce9a;background:#30241a;font:inherit;font-size:.8rem;letter-spacing:0;cursor:pointer;touch-action:manipulation}
+    #refresh-page svg{width:17px;height:17px}
+    #refresh-page:disabled{opacity:.6}
+    #refresh-page:focus-visible{outline:2px solid #ffe0a5;outline-offset:2px}
+    #library-content>section{scroll-margin-top:185px}
+  }
 </style>
 </head>
 <body>
@@ -376,6 +385,7 @@
 </script>
 
 <nav class="library-nav" aria-label="ライブラリーメニュー">
+  <div class="mobile-nav-tools"><span>MENU</span><button type="button" id="refresh-page" aria-label="ページを更新" title="最新版を読み込む"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 5v6h-6 M20 11a8 8 0 1 0-1 7"/></svg><span>更新</span></button></div>
   <div class="library-tabs" role="tablist" aria-label="コンテンツ">
     <button type="button" id="tab-news" role="tab" aria-controls="news" aria-selected="false" tabindex="-1" data-panel="news"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4z M8 9h8 M8 13h8 M8 16h5"/></svg><span class="tab-en">NEWS</span><span class="tab-ja">お知らせ</span></button>
     <button type="button" id="tab-about" role="tab" aria-controls="about" aria-selected="true" tabindex="0" data-panel="about"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 11v6 M12 7h.01 M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0"/></svg><span class="tab-en">ABOUT</span><span class="tab-ja">サイト紹介</span></button>
@@ -595,6 +605,16 @@ function addLinkedText(el, text) {
   tabs.forEach(function(t,i){
     t.addEventListener('click',function(){if(location.hash!=='#'+t.dataset.panel)history.pushState(null,'','#'+t.dataset.panel);activate(t.dataset.panel,true);});
     t.addEventListener('keydown',function(e){var n=i;if(e.key==='ArrowRight')n=(i+1)%tabs.length;else if(e.key==='ArrowLeft')n=(i+tabs.length-1)%tabs.length;else if(e.key==='Home')n=0;else if(e.key==='End')n=tabs.length-1;else return;e.preventDefault();tabs[n].focus();tabs[n].click();});
+  });
+  var refresh=document.getElementById('refresh-page');
+  refresh.addEventListener('click',function(){
+    var current=tabs.find(function(t){return t.getAttribute('aria-selected')==='true';});
+    var url=new URL(location.href);
+    url.searchParams.set('_refresh',String(Date.now()));
+    if(current)url.hash=current.dataset.panel;
+    refresh.disabled=true;
+    refresh.querySelector('span').textContent='更新中';
+    location.replace(url.toString());
   });
   window.addEventListener('popstate',fromHash);window.addEventListener('hashchange',fromHash);fromHash();
 })();
