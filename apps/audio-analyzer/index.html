@@ -167,7 +167,7 @@ body{max-width:1420px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(sa
 @media(max-width:390px){.slot-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.slot-card{padding:6px}.slot-card button{font-size:11px}}
 </style>
 </head>
-<body><header class="app-head"><div><h1>コロ助 AUDIO ANALYZER</h1><small>JYAMON AUDIO APPS / v2.0</small></div><a href="../../">← ライブラリーへ戻る</a></header>
+<body><header class="app-head"><div><h1>コロ助 AUDIO ANALYZER</h1><small>JYAMON AUDIO APPS / v2.1</small></div><a href="../../">← ライブラリーへ戻る</a></header>
 
   <!-- 上部ステータス -->
   <div class="statusbar" aria-live="polite">
@@ -199,7 +199,7 @@ body{max-width:1420px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(sa
 
   <div class="card">
     <h2>テスト信号ジェネレーター</h2>
-    <div class="rowline"><label for="signalType">信号</label><select id="signalType"><option value="pink">ピンクノイズ</option><option value="white">ホワイトノイズ</option><option value="brown">ブラウンノイズ</option><option value="sine">正弦波</option><option value="sweep">連続対数スイープ</option></select></div>
+    <div class="rowline"><label for="signalType">信号</label><select id="signalType"><option value="pink">ピンクノイズ</option><option value="white">ホワイトノイズ</option><option value="brown">ブラウンノイズ</option><option value="sine">正弦波</option><option value="sweep">連続対数スイープ</option><option value="linear">連続リニアスイープ</option></select></div>
     <div id="toneSettings" hidden><div class="rowline" style="margin-top:8px"><label for="toneHz">周波数</label><input id="toneHz" type="number" min="20" max="20000" step="1" value="1000" inputmode="numeric"> Hz</div><div class="adj-btns"><button type="button" data-hz="50">50 Hz</button><button type="button" data-hz="100">100 Hz</button><button type="button" data-hz="1000">1 kHz</button><button type="button" data-hz="10000">10 kHz</button></div></div>
     <div id="sweepSettings" hidden><div class="rowline" style="margin-top:8px"><label>開始 Hz <input id="sweepStart" type="number" min="20" max="20000" value="20"></label><label>終了 Hz <input id="sweepEnd" type="number" min="20" max="20000" value="20000"></label><label>秒 <input id="sweepTime" type="number" min="1" max="60" value="10"></label></div><p class="hint">周波数を対数的に変化させ、設定時間で自動停止します。周波数特性の定量測定には別途校正が必要です。</p></div>
     <div class="rowline" style="margin-top:12px"><span style="font-weight:700">信号の出力ゲイン</span>
@@ -213,7 +213,7 @@ body{max-width:1420px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(sa
     <div class="measure-card-head"><h2 class="sweep-title">SWEEP / 機材比較（8機材）</h2><button id="sweepMic" class="btn-teal" type="button">🎙 測定開始</button></div>
     <div class="sweep-controls"><label for="slotSelect">保存先</label><select id="slotSelect"></select><label for="refSelect">音量基準</label><select id="refSelect"><option value="">目標</option></select><button id="saveLevel" type="button">現在の音量を保存</button><span id="liveDelta">現在 − 基準：―</span></div>
     <div id="slotGrid" class="slot-grid"></div>
-    <div class="sweep-controls"><label for="sweepPoints">測定密度</label><select id="sweepPoints"><option value="61">61点（約43秒）</option><option value="121">121点（約85秒）</option></select><span class="sweep-small">20 Hz → 20 kHz / 段階式正弦波</span></div>
+    <div class="sweep-controls"><label for="sweepMode">スイープ方式</label><select id="sweepMode"><option value="log">連続対数（推奨）</option><option value="linear">連続リニア</option><option value="step">段階式</option></select><label for="sweepDuration" id="sweepDurationLabel">時間 <select id="sweepDuration"><option value="10">10秒</option><option value="20" selected>20秒</option><option value="30">30秒</option><option value="60">60秒</option></select></label><label for="sweepPoints">測定点数</label><select id="sweepPoints"><option value="61">61点</option><option value="121" selected>121点</option></select><span class="sweep-small">20 Hz → 20 kHz</span></div><div id="sweepModeHint" class="sweep-small">対数スイープは低域も測定しやすくなります。</div>
     <div class="sweep-measure"><button id="runSweep" class="btn-orange" type="button">▶ スイープ測定開始</button><button id="cancelSweep" type="button" disabled>■ 中止</button></div>
     <progress class="sweep-progress" id="sweepProgress" max="100" value="0"></progress><div id="sweepStatus" class="sweep-status" aria-live="polite">未測定</div>
     <p class="sweep-small">上の出力ゲイン（初期 −30 dB）を使用。マイクとスピーカーを固定して比較してください。測定中は画面を開いたままにしてください。</p>
@@ -1042,21 +1042,21 @@ btnPink.addEventListener('click',async function(){
     var type=$('signalType').value,now=ctx.currentTime,src;
     if(!pinkGain){pinkGain=ctx.createGain();pinkGain.connect(ctx.destination);}
     pinkGain.gain.cancelScheduledValues(now);pinkGain.gain.setValueAtTime(0,now);pinkGain.gain.linearRampToValueAtTime(pinkGainValue(),now+0.06);
-    if(type==='sine'||type==='sweep'){
+    if(type==='sine'||type==='sweep'||type==='linear'){
       src=ctx.createOscillator();src.type='sine';
       var from=type==='sine'?hz('toneHz'):hz('sweepStart');src.frequency.setValueAtTime(from,now);
-      if(type==='sweep'){var to=hz('sweepEnd'),seconds=clamp(Number($('sweepTime').value)||10,1,60);
+      if(type==='sweep'||type==='linear'){var to=hz('sweepEnd'),seconds=clamp(Number($('sweepTime').value)||10,1,60);
         if(from===to)throw Error('開始と終了周波数を変えてください。');
-        src.frequency.exponentialRampToValueAtTime(to,now+seconds);
+        if(type==='linear')src.frequency.linearRampToValueAtTime(to,now+seconds);else src.frequency.exponentialRampToValueAtTime(to,now+seconds);
         pinkGain.gain.setValueAtTime(pinkGainValue(),now+seconds-0.06);pinkGain.gain.linearRampToValueAtTime(0,now+seconds);
         /* schedule stop after start() */
       }
     }else{src=ctx.createBufferSource();src.buffer=makeNoise(ctx,type);src.loop=true;}
-    pinkSrc=src;src.connect(pinkGain);src.onended=function(){if(pinkSrc===src)stopPink();};src.start(now);if(type==='sweep')src.stop(now+seconds);pinkPlaying=true;
+    pinkSrc=src;src.connect(pinkGain);src.onended=function(){if(pinkSrc===src)stopPink();};src.start(now);if(type==='sweep'||type==='linear')src.stop(now+seconds);pinkPlaying=true;
   }catch(e){stopPink();showError('信号を開始できません：'+(e.message||e.name));}
 });
 btnPinkStop.addEventListener('click',stopPink);
-$('signalType').addEventListener('change',function(){stopPink();$('toneSettings').hidden=this.value!=='sine';$('sweepSettings').hidden=this.value!=='sweep';});
+$('signalType').addEventListener('change',function(){stopPink();$('toneSettings').hidden=this.value!=='sine';$('sweepSettings').hidden=this.value!=='sweep'&&this.value!=='linear';});
 ['toneHz','sweepStart','sweepEnd','sweepTime'].forEach(function(id){$(id).addEventListener('change',stopPink);});
 document.querySelectorAll('[data-hz]').forEach(function(b){b.addEventListener('click',function(){stopPink();$('toneHz').value=this.dataset.hz;});});
 
@@ -1064,7 +1064,7 @@ var pinkVol = $('pinkVol'), pinkVal = $('pinkVal');
 pinkVol.addEventListener('input', function(){
   pinkDb = parseFloat(pinkVol.value);
   pinkVal.textContent = (pinkDb<0?'−':(pinkDb>0?'+':'')) + Math.abs(pinkDb).toFixed(1) + ' dB';
-  if (pinkPlaying && $('signalType').value==='sweep'){stopPink();}else if (pinkGain && pinkPlaying) {pinkGain.gain.cancelScheduledValues(audioCtx.currentTime);pinkGain.gain.setTargetAtTime(pinkGainValue(), audioCtx.currentTime, 0.03);}
+  if (pinkPlaying && ['sweep','linear'].includes($('signalType').value)){stopPink();}else if (pinkGain && pinkPlaying) {pinkGain.gain.cancelScheduledValues(audioCtx.currentTime);pinkGain.gain.setTargetAtTime(pinkGainValue(), audioCtx.currentTime, 0.03);}
 });
 
 /* ============ A/B 記録 ============ */
@@ -1126,21 +1126,21 @@ function renderSlots(){
   });refreshRefOptions();renderSlotLevels();
 }
 function setSweepControls(busy){
-  ['runSweep','slotSelect','sweepPoints','pinkVol','signalType','toneHz','sweepStart','sweepEnd','sweepTime','saveLevel','clearSlots','btnPink'].forEach(function(id){$(id).disabled=busy;});
+  ['runSweep','slotSelect','sweepPoints','sweepMode','sweepDuration','pinkVol','signalType','toneHz','sweepStart','sweepEnd','sweepTime','saveLevel','clearSlots','btnPink'].forEach(function(id){$(id).disabled=busy;});
   $('cancelSweep').disabled=!busy;$('btnPinkStop').disabled=!busy&&!pinkPlaying;
   renderSlotLevels();
 }
 function abortSweep(msg){
   sweepToken++;sweepPending=false;var job=sweepJob;sweepJob=null;
-  if(job){try{job.osc.stop();}catch(e){}try{job.osc.disconnect();job.gain.disconnect();}catch(e){}}
+  if(job){try{job.osc.stop();}catch(e){}try{job.osc.disconnect();job.gain.disconnect();}catch(e){}disconnectCapture(job);}
   setSweepControls(false);$('sweepStatus').textContent=msg||'中止（保存済みの結果は維持）';drawSweep();
 }
 function finishSweep(){
   var job=sweepJob;if(!job)return;sweepJob=null;
-  try{job.osc.disconnect();job.gain.disconnect();}catch(e){}
+  try{job.osc.disconnect();job.gain.disconnect();}catch(e){}disconnectCapture(job);
   var count=job.points.filter(function(p){return p[1]!==null;}).length;
   if(count<Math.ceil(job.points.length*.85)){$('sweepStatus').textContent='測定点不足（'+count+'/'+job.points.length+'）。再測定してください。';setSweepControls(false);drawSweep();return;}
-  var slot=slots[job.slot];slot.curve={points:job.points,at:new Date().toISOString(),gain:job.gainDb,sampleRate:audioCtx.sampleRate,method:'stepped sine',dwell:job.dwell};slot.show=true;
+  var slot=slots[job.slot];slot.curve={points:job.points,at:new Date().toISOString(),gain:job.gainDb,sampleRate:audioCtx.sampleRate,method:job.mode||'step',dwell:job.dwell,duration:job.duration||job.points.length*job.dwell};slot.show=true;
   setSweepControls(false);$('sweepProgress').value=100;$('sweepStatus').textContent=slot.name+' 保存完了（'+count+'/'+job.points.length+'点）';renderSlots();persistSlots();drawSweep();
 }
 async function beginSweep(){
@@ -1154,7 +1154,8 @@ async function beginSweep(){
   var osc=null,gain=null;
   try{
     var ctx=audioCtx;await ctx.resume();if(token!==sweepToken)return;if(!measuring)throw Error('マイク測定が停止しました');
-    var n=Number($('sweepPoints').value)===121?121:61,dwell=.7,t0=ctx.currentTime+.12,points=[];
+    var n=Number($('sweepPoints').value)===121?121:61,dwell=.7,t0=ctx.currentTime+.12,points=[],mode=$('sweepMode').value;
+    if(mode!=='step'){startContinuousSweep(ctx,slot,n,mode);return;}
     osc=ctx.createOscillator();gain=ctx.createGain();osc.type='sine';osc.connect(gain);gain.connect(ctx.destination);
     var amp=Math.pow(10,pinkDb/20);gain.gain.setValueAtTime(0,t0);gain.gain.linearRampToValueAtTime(amp,t0+.04);
     for(var i=0;i<n;i++){var f=20*Math.pow(1000,i/(n-1));points.push([f,null]);osc.frequency.setValueAtTime(f,t0+i*dwell);}
@@ -1167,6 +1168,7 @@ async function beginSweep(){
 function tickSweep(){
   var j=sweepJob;if(!j)return;
   if(!measuring||!audioCtx||audioCtx.state!=='running'){abortSweep('音声入力が中断されました');return;}
+  if(j.mode&&j.mode!=='step'){tickContinuous(j);return;}
   var t=audioCtx.currentTime-j.t0;if(t<0)return;
   var idx=Math.floor(t/j.dwell);if(idx>=j.points.length){finishSweep();return;}
   var phase=t-idx*j.dwell;if(idx===j.last||phase<.53||phase>.66)return;
@@ -1182,6 +1184,90 @@ function tickSweep(){
   $('sweepStatus').textContent=slots[j.slot].name+'：'+fmtFreq(f)+'（'+(idx+1)+'/'+j.points.length+'）'+(clip?' / 入力クリップ':'');
   drawSweep();
 }
+/* Continuous sweep: capture the actual excitation and microphone in a shared audio clock.
+   The magnitude ratio is independent of a fixed propagation delay when the response tail is captured. */
+function disconnectCapture(j){
+  if(!j||!j.processor)return;
+  j.processor.onaudioprocess=null;
+  try{if(j.source)j.source.disconnect(j.merger,0,0);}catch(e){}
+  try{j.merger.disconnect();j.processor.disconnect();j.silent.disconnect();}catch(e){}
+  j.processor=null;
+}
+function startContinuousSweep(ctx,slot,n,mode){
+  if(!ctx.createScriptProcessor)throw Error('連続測定に必要な音声処理に対応していません。段階式を使用してください。');
+  var duration=Number($('sweepDuration').value),sr=ctx.sampleRate,amp=Math.pow(10,pinkDb/20);
+  var cap=Math.ceil((duration+4)*sr/4096)*4096;
+  var j={slot:slot,mode:mode,duration:duration,points:[],gainDb:pinkDb,dwell:null,source:micSource,used:0,clip:0,started:false,ended:false,firstReference:false,lastReference:0,mic:new Float32Array(cap),ref:new Float32Array(cap),t0:Infinity};
+  for(var i=0;i<n;i++)j.points.push([20*Math.pow(1000,i/(n-1)),null]);
+  try{
+    j.osc=ctx.createOscillator();j.gain=ctx.createGain();j.merger=ctx.createChannelMerger(2);j.processor=ctx.createScriptProcessor(4096,2,1);j.silent=ctx.createGain();j.silent.gain.value=0;j.gain.gain.value=0;
+    j.osc.type='sine';j.osc.connect(j.gain);j.gain.connect(ctx.destination);
+    micSource.connect(j.merger,0,0);j.gain.connect(j.merger,0,1);j.merger.connect(j.processor);j.processor.connect(j.silent);j.silent.connect(ctx.destination);
+    sweepJob=j;sweepPending=false;
+    j.processor.onaudioprocess=function(e){
+      if(sweepJob!==j)return;
+      var m=e.inputBuffer.getChannelData(0),r=e.inputBuffer.getChannelData(1),len=Math.min(m.length,j.mic.length-j.used);
+      if(len<=0){j.ended=true;return;}
+      j.mic.set(m.subarray(0,len),j.used);j.ref.set(r.subarray(0,len),j.used);
+      for(var k=0;k<len;k++){if(Math.abs(m[k])>=.995)j.clip++;if(Math.abs(r[k])>amp*.01){j.firstReference=true;j.lastReference=j.used+k;}}
+      j.used+=len;
+      if(!j.started){
+        j.started=true;j.t0=ctx.currentTime+.35;
+        var end=j.t0+duration;
+        j.osc.frequency.setValueAtTime(20,j.t0);
+        if(mode==='linear')j.osc.frequency.linearRampToValueAtTime(20000,end);else j.osc.frequency.exponentialRampToValueAtTime(20000,end);
+        j.gain.gain.setValueAtTime(0,j.t0);j.gain.gain.linearRampToValueAtTime(amp,j.t0+.005);j.gain.gain.setValueAtTime(amp,end-.005);j.gain.gain.linearRampToValueAtTime(0,end);
+        j.osc.start(j.t0);j.osc.stop(end);
+      }
+      if(j.firstReference&&ctx.currentTime>j.t0+duration+1.25&&j.used-j.lastReference>sr*.75)j.ended=true;
+    };
+    j.readyAt=ctx.currentTime;
+    resetFFTMax();resetRTAMax();$('sweepProgress').value=0;$('sweepStatus').textContent='連続スイープ準備中：'+slots[slot].name;setSweepControls(true);drawSweep();
+  }catch(e){try{if(j.osc){j.osc.stop();j.osc.disconnect();}}catch(err){}try{if(j.gain)j.gain.disconnect();}catch(err){}disconnectCapture(j);sweepJob=null;throw e;}
+}
+function fftComplex(re,im){
+  var n=re.length;
+  for(var i=1,j=0;i<n;i++){var bit=n>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;if(i<j){var t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t;}}
+  for(var len=2;len<=n;len*=2){var half=len/2,angle=-2*Math.PI/len,wr0=Math.cos(angle),wi0=Math.sin(angle);
+    for(var start=0;start<n;start+=len){var wr=1,wi=0;
+      for(var k=0;k<half;k++){var p=start+k,q=p+half,vr=re[q]*wr-im[q]*wi,vi=re[q]*wi+im[q]*wr,ur=re[p],ui=im[p];re[p]=ur+vr;im[p]=ui+vi;re[q]=ur-vr;im[q]=ui-vi;var nr=wr*wr0-wi*wi0;wi=wr*wi0+wi*wr0;wr=nr;}
+    }
+  }
+}
+function analyseContinuous(j){
+  var sr=audioCtx.sampleRate,n=1;while(n<j.used)n*=2;
+  var re=new Float32Array(n),im=new Float32Array(n);re.set(j.mic.subarray(0,j.used));im.set(j.ref.subarray(0,j.used));j.mic=null;j.ref=null;
+  // Smooth only the capture boundaries, not the sweep itself.
+  var taper=Math.min(Math.round(sr*.04),Math.floor(j.used/2));
+  for(var k=0;k<taper;k++){var w=.5-.5*Math.cos(Math.PI*k/taper),q=j.used-1-k;re[k]*=w;im[k]*=w;re[q]*=w;im[q]*=w;}
+  fftComplex(re,im);
+  var binHz=sr/n,ratio=Math.pow(1000,1/(j.points.length-1)/2),amp=Math.pow(10,j.gainDb/20)/Math.SQRT2;
+  for(var i=0;i<j.points.length;i++){
+    var f=j.points[i][0],lo=Math.max(20,f/ratio),hi=Math.min(20000,f*ratio),a=Math.max(1,Math.ceil(lo/binHz)),b=Math.min(n/2-1,Math.floor(hi/binHz));
+    var p=0,q=0;
+    for(var k=a;k<=b;k++){var k2=n-k,ar=(re[k]+re[k2])*.5,ai=(im[k]-im[k2])*.5,br=(im[k]+im[k2])*.5,bi=(re[k2]-re[k])*.5;p+=ar*ar+ai*ai;q+=br*br+bi*bi;}
+    var db=q>1e-8&&p>0?10*Math.log10(p/q)+20*Math.log10(amp):NaN;
+    j.points[i][1]=Number.isFinite(db)?db:null;
+  }
+}
+function tickContinuous(j){
+  if(!j.started){if(audioCtx.currentTime-j.readyAt>4)abortSweep('音声の取り込みを開始できません。段階式をお試しください。');return;}
+  var elapsed=audioCtx.currentTime-j.t0;
+  if(j.ended){
+    if(j.processing)return;
+    if(!j.firstReference||j.clip>0||j.used<audioCtx.sampleRate*j.duration){abortSweep(j.clip?'入力がクリップしました。音量を下げて再測定してください。':'信号の取り込みが不足しました。再測定してください。');return;}
+    j.processing=true;disconnectCapture(j);$('sweepProgress').value=99;$('sweepStatus').textContent='周波数特性を解析中…';
+    setTimeout(function(){if(sweepJob!==j)return;try{analyseContinuous(j);finishSweep();}catch(e){abortSweep('解析に失敗しました：'+(e.message||e.name));}},30);return;
+  }
+  if(elapsed>j.duration+4){abortSweep('音声の取り込みが中断されました。');return;}
+  if(elapsed>=0){
+    $('sweepProgress').value=Math.min(98,elapsed/j.duration*98);
+    var frac=clamp(elapsed/j.duration,0,1),f=j.mode==='linear'?20+19980*frac:20*Math.pow(1000,frac);
+    $('sweepStatus').textContent=slots[j.slot].name+'：'+fmtFreq(f)+' / '+Math.min(j.duration,elapsed).toFixed(1)+'秒';
+  }
+}
+$('sweepMode').addEventListener('change',function(){var m=this.value;$('sweepDurationLabel').hidden=m==='step';$('sweepModeHint').textContent=m==='linear'?'一定速度で周波数が上昇。低域の測定には長めの時間または対数方式を推奨。':m==='step'?'各周波数を0.7秒ずつ再生します。':'対数スイープは低域も測定しやすくなります。';});
+
 function csvText(x){var t=String(x==null?'':x);if(/^[=+@-]/.test(t)&&!/^[-+]?[0-9]+(?:\.[0-9]+)?$/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"';}
 function downloadBlob(blob,name){var url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},60000);}
 function downloadCSV(rows,name){downloadBlob(new Blob(['\uFEFF'+rows.map(function(row){return row.map(csvText).join(',');}).join('\r\n')],{type:'text/csv;charset=utf-8;'}),name);}
@@ -1218,7 +1304,7 @@ function drawSweep(){
   traces.forEach(function(t){ctx.beginPath();var started=false;for(var i=0;i<t.points.length;i++){var p=t.points[i];if(!Number.isFinite(p[1])){started=false;continue;}var xx=x(p[0]),yy=y(p[1]);if(!started){ctx.moveTo(xx,yy);started=true;}else ctx.lineTo(xx,yy);}ctx.lineWidth=4;ctx.strokeStyle=t.color;ctx.setLineDash(t.live?[12,8]:[]);ctx.stroke();});ctx.restore();ctx.setLineDash([]);
   if(!values.length){ctx.textAlign='center';ctx.fillStyle=muted;ctx.font='36px sans-serif';ctx.fillText(sweepJob?'Measuring…':'No sweep data',W/2,(T+B)/2);}
   var cols=4,cell=(R-L)/cols;traces.slice(0,8).forEach(function(t,i){var xx=L+(i%cols)*cell,yy=B+116+Math.floor(i/cols)*35;ctx.strokeStyle=t.color;ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(xx,yy);ctx.lineTo(xx+45,yy);ctx.stroke();ctx.font='25px sans-serif';ctx.fillStyle=fg;ctx.textAlign='left';ctx.fillText(t.name,xx+57,yy+8,cell-65);});
-  var leg=$('sweepLegend');leg.replaceChildren();slots.forEach(function(o,i){if(o.curve&&o.show){var el=document.createElement('span');el.style.color=slotColors[i];el.textContent='━ '+o.name+(norm&&normalOffset(o.curve.points)===null?'（1 kHz付近データ不足）':'');leg.appendChild(el);}});
+  var leg=$('sweepLegend');leg.replaceChildren();slots.forEach(function(o,i){if(o.curve&&o.show){var el=document.createElement('span');el.style.color=slotColors[i];el.textContent='━ '+o.name+' ['+(o.curve.method==='linear'?'リニア':o.curve.method==='log'?'対数':'段階式')+']'+(norm&&normalOffset(o.curve.points)===null?'（1 kHz付近データ不足）':'');leg.appendChild(el);}});
 }
 $('refSelect').addEventListener('change',function(){activeRef=this.value===''?null:Number(this.value);updateMatch();renderSlotLevels();});
 $('saveLevel').addEventListener('click',function(){saveLevel(Number($('slotSelect').value)||0);});
@@ -1229,7 +1315,7 @@ $('savePNG').addEventListener('click',function(){if(!slots.some(function(o){retu
 $('saveSweepCSV').addEventListener('click',function(){
   var curves=slots.filter(function(o){return o.curve;});if(!curves.length){$('sweepStatus').textContent='先にスイープを測定してください。';return;}
   var all=new Set(),maps=curves.map(function(o){var m=new Map();o.curve.points.forEach(function(p){var key=p[0].toFixed(5);all.add(key);m.set(key,p[1]);});return m;});
-  var rows=[['frequency_hz'].concat(curves.map(function(o){return o.name+' raw dBFS';}))];
+  var rows=[['frequency_hz'].concat(curves.map(function(o){return o.name+' raw dBFS ('+(o.curve.method||'step')+')';}))];
   Array.from(all).sort(function(a,b){return Number(a)-Number(b);}).forEach(function(f){rows.push([f].concat(maps.map(function(m){var v=m.get(f);return Number.isFinite(v)?v.toFixed(3):'';})));});
   downloadCSV(rows,'jyamon-sweep-'+Date.now()+'.csv');
 });
