@@ -332,6 +332,18 @@
     #refresh-page:focus-visible{outline:2px solid #ffe0a5;outline-offset:2px}
     #library-content>section{scroll-margin-top:185px}
   }
+  .mobile-nav-tools{display:flex;align-items:center;justify-content:space-between;max-width:1100px;margin:0 auto 7px;color:#bda68a;font-size:.72rem;letter-spacing:.15em;font-weight:700}
+  .nav-tools{display:flex;gap:8px;align-items:center;margin-left:auto}
+  .language-switch{display:flex;gap:0;border:1px solid #705335;border-radius:7px;overflow:hidden}
+  .language-switch button{font:inherit;letter-spacing:0;min-height:34px;padding:4px 13px;background:#30241a;border:0;color:#e9c391;cursor:pointer;font-size:.8rem;touch-action:manipulation}
+  .language-switch button+button{border-left:1px solid #705335}
+  .language-switch button[aria-pressed="true"]{background:#694827;color:#fff0d0}
+  .language-switch button:focus-visible{outline:2px solid #ffe0a5;outline-offset:-3px}
+  #refresh-page{display:none}
+  .english-brand{position:relative;color:#edca92;font-family:Georgia,serif;font-size:clamp(1rem,2vw,1.5rem);font-weight:600;letter-spacing:.04em;padding:7px 12px;background:#211913}
+  html[lang="en"] .tab-ja{display:none}
+  html[lang="en"] .library-tabs .tab-en{font-size:clamp(.72rem,1.4vw,1rem)}
+  @media(max-width:640px){.mobile-nav-tools{margin:0 auto 5px}.language-switch button{min-height:36px;padding:4px 10px}#refresh-page{display:inline-flex}html[lang="en"] .library-tabs .tab-en{font-size:.76rem}}
 </style>
 </head>
 <body>
@@ -369,6 +381,7 @@
     <source media="(max-width: 640px)" srcset="hero-mobile.jpg">
     <img src="hero-pc.jpg" alt="暖かな照明の屋根裏オーディオルーム。レコード棚とターンテーブル。" width="1672" height="941" fetchpriority="high" decoding="async">
   </picture>
+  <div class="english-brand" lang="en" hidden>Corosuke’s Vintage Junk Audio Library</div>
 </header>
 <script>
 (function(){
@@ -385,7 +398,7 @@
 </script>
 
 <nav class="library-nav" aria-label="ライブラリーメニュー">
-  <div class="mobile-nav-tools"><span>MENU</span><button type="button" id="refresh-page" aria-label="ページを更新" title="最新版を読み込む"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 5v6h-6 M20 11a8 8 0 1 0-1 7"/></svg><span>更新</span></button></div>
+  <div class="mobile-nav-tools"><span class="menu-caption">MENU</span><div class="nav-tools"><div class="language-switch" role="group" aria-label="Language / 言語"><button type="button" id="lang-ja" lang="ja" aria-pressed="true">日本語</button><button type="button" id="lang-en" lang="en" aria-pressed="false">English</button></div><button type="button" id="refresh-page" aria-label="ページを更新" title="最新版を読み込む"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 5v6h-6 M20 11a8 8 0 1 0-1 7"/></svg><span>更新</span></button></div></div>
   <div class="library-tabs" role="tablist" aria-label="コンテンツ">
     <button type="button" id="tab-news" role="tab" aria-controls="news" aria-selected="false" tabindex="-1" data-panel="news"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4z M8 9h8 M8 13h8 M8 16h5"/></svg><span class="tab-en">NEWS</span><span class="tab-ja">お知らせ</span></button>
     <button type="button" id="tab-about" role="tab" aria-controls="about" aria-selected="true" tabindex="0" data-panel="about"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 11v6 M12 7h.01 M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0"/></svg><span class="tab-en">ABOUT</span><span class="tab-ja">サイト紹介</span></button>
@@ -520,7 +533,7 @@ function addLinkedText(el, text) {
     a.href = m[0];
     a.target = '_blank';
     a.rel = 'noopener';
-    a.textContent = '地図・リンクを開く';
+    a.textContent = document.documentElement.lang==='en'?'Open link':'地図・リンクを開く';
     el.appendChild(a);
     last = m.index + m[0].length;
   }
@@ -537,6 +550,7 @@ function addLinkedText(el, text) {
   if (!list) return;
 
   function render(text) {
+    more.hidden=true;
     var items = text.split(/\r?\n/)
       .map(function (l) { return l.trim(); })
       .filter(function (l) { return l && l.charAt(0) !== '#'; })
@@ -551,7 +565,7 @@ function addLinkedText(el, text) {
     if (!items.length) {
       var empty = document.createElement('li');
       empty.className = 'news-empty';
-      empty.textContent = 'お知らせはまだありません。';
+      empty.textContent = document.documentElement.lang==='en'?'No announcements yet.':'お知らせはまだありません。';
       list.appendChild(empty);
       return;
     }
@@ -574,7 +588,7 @@ function addLinkedText(el, text) {
 
     if (items.length > LIMIT) {
       more.hidden = false;
-      more.textContent = 'もっと見る (' + (items.length - LIMIT) + '件)';
+      more.textContent = document.documentElement.lang==='en'?'Show more ('+(items.length-LIMIT)+')':'もっと見る (' + (items.length - LIMIT) + '件)';
       more.onclick = function () {
         var rest = list.querySelectorAll('li[hidden]');
         for (var k = 0; k < rest.length; k++) rest[k].hidden = false;
@@ -583,12 +597,16 @@ function addLinkedText(el, text) {
     }
   }
 
-  // 1分ごとに別のURLとして読み込み、古い表示が残らないようにする
-  var url = 'news.txt?t=' + Math.floor(Date.now() / 60000);
-  fetch(url, { cache: 'no-store' })
-    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
-    .then(render)
-    .catch(function () { list.textContent='お知らせを読み込めませんでした。'; });
+  var newsRequest=0;
+  window.loadLibraryNews=function(){
+    var request=++newsRequest, en=document.documentElement.lang==='en';
+    var url=(en?'news-en.txt':'news.txt')+'?t='+Date.now();
+    list.textContent=en?'Loading…':'読み込み中…';more.hidden=true;
+    fetch(url,{cache:'no-store'})
+      .then(function(r){if(!r.ok)throw Error(r.status);return r.text();})
+      .then(function(t){if(request===newsRequest)render(t);})
+      .catch(function(){if(request===newsRequest){list.textContent=en?'No announcements in English yet.':'お知らせを読み込めませんでした。';}});
+  };
 })();
 
 (function(){
@@ -606,6 +624,36 @@ function addLinkedText(el, text) {
     t.addEventListener('click',function(){if(location.hash!=='#'+t.dataset.panel)history.pushState(null,'','#'+t.dataset.panel);activate(t.dataset.panel,true);});
     t.addEventListener('keydown',function(e){var n=i;if(e.key==='ArrowRight')n=(i+1)%tabs.length;else if(e.key==='ArrowLeft')n=(i+tabs.length-1)%tabs.length;else if(e.key==='Home')n=0;else if(e.key==='End')n=tabs.length-1;else return;e.preventDefault();tabs[n].focus();tabs[n].click();});
   });
+  var langButtons={ja:document.getElementById('lang-ja'),en:document.getElementById('lang-en')};
+  var entries=[["header h1","Corosuke’s Vintage Junk Audio Library"],["#repair .section-ja","Repair & Maintenance"],["#repair .empty-panel","Repair and maintenance notes will be published here."],["#audio-apps p","Audio measurement tools for PCs and smartphones."],["#audio-apps a strong:first-child","🎛 COROSUKE AUDIO ANALYZER"],["#audio-apps a span:nth-child(2)","Level matching · FFT · RTA · Spectrogram · Test signal generator"],["#audio-apps a span:nth-child(3)","Pink, white and brown noise · Sine waves · Continuous sweeps · Equipment comparisons"],["#audio-apps a strong:last-child","Open app →"],[".license-note","All tracks are original compositions. Feel free to download them for personal listening."],["#refresh-page span","Refresh"]].map(function(e){var el=document.querySelector(e[0]);return {el:el,ja:el?el.textContent:'',en:e[1]};});
+  var about=document.querySelector('#about p'),aboutJa=about.innerHTML,aboutEn="This library is dedicated to bringing vintage audio equipment back to life through simple repairs and maintenance.<br>“I want to be able to do basic repairs myself when my favorite amplifier breaks down.”<br>“I want to find an audio system that suits my taste without spending a fortune.”<br>With these ideas in mind, I share repair notes and sound comparisons before and after restoration.<br>I hope this library inspires others to repair and build their own audio systems.";
+  var groups=Array.from(document.querySelectorAll('.music-group-title')),groupJa=groups.map(function(x){return x.textContent;});
+  var songs=Array.from(document.querySelectorAll('.track-name')),songJa=songs.map(function(x){return x.textContent;}),songEn=["Far Away, Yet Close","An Unfinished Story","Tabidori (Wandering Bird)","Go Beyond","Bass Check","Stereo Imaging Check","Jazzy Rock – Test Track","Classical – Test Track"];
+  var downloads=Array.from(document.querySelectorAll('.track-dl'));
+  var jaTitle=document.title,hero=document.querySelector('.site-hero img'),heroAlt=hero.alt;
+  function setLanguage(lang,save){
+    lang=lang==='en'?'en':'ja';var en=lang==='en';
+    document.documentElement.lang=lang;
+    document.title=en?'Corosuke’s Vintage Junk Audio Library':jaTitle;
+    langButtons.ja.setAttribute('aria-pressed',String(!en));langButtons.en.setAttribute('aria-pressed',String(en));
+    entries.forEach(function(e){if(e.el)e.el.textContent=en?e.en:e.ja;});
+    about.innerHTML=en?aboutEn:aboutJa;
+    groups.forEach(function(g,i){g.textContent=en?['― Original Music ―','― Sound Check (Instrumental) ―'][i]:groupJa[i];});
+    songs.forEach(function(g,i){g.textContent=en?songEn[i]:songJa[i];});
+    downloads.forEach(function(g){g.textContent=en?'Download':'ダウンロード';});
+    document.querySelector('.english-brand').hidden=!en;
+    hero.alt=en?'A warmly lit attic audio room with vinyl record shelves and a turntable.':heroAlt;
+    nav.setAttribute('aria-label',en?'Library menu':'ライブラリーメニュー');
+    document.querySelector('.library-tabs').setAttribute('aria-label',en?'Content':'コンテンツ');
+    var refresh=document.getElementById('refresh-page');
+    refresh.setAttribute('aria-label',en?'Refresh page':'ページを更新');refresh.title=en?'Load latest version':'最新版を読み込む';
+    if(save){try{localStorage.setItem('library-language',lang);}catch(e){}var u=new URL(location.href);u.searchParams.set('lang',lang);history.replaceState(null,'',u);}
+    window.loadLibraryNews();
+  }
+  Object.keys(langButtons).forEach(function(lang){langButtons[lang].addEventListener('click',function(){setLanguage(lang,true);});});
+  var initialLang=new URL(location.href).searchParams.get('lang');
+  if(initialLang!=='ja'&&initialLang!=='en'){try{initialLang=localStorage.getItem('library-language');}catch(e){}}
+  setLanguage(initialLang,false);
   var refresh=document.getElementById('refresh-page');
   refresh.addEventListener('click',function(){
     var current=tabs.find(function(t){return t.getAttribute('aria-selected')==='true';});
@@ -613,10 +661,10 @@ function addLinkedText(el, text) {
     url.searchParams.set('_refresh',String(Date.now()));
     if(current)url.hash=current.dataset.panel;
     refresh.disabled=true;
-    refresh.querySelector('span').textContent='更新中';
+    refresh.querySelector('span').textContent=document.documentElement.lang==='en'?'Refreshing…':'更新中';
     location.replace(url.toString());
   });
-  window.addEventListener('popstate',fromHash);window.addEventListener('hashchange',fromHash);fromHash();
+  window.addEventListener('popstate',function(){var l=new URL(location.href).searchParams.get('lang');if((l==='en'||l==='ja')&&l!==document.documentElement.lang)setLanguage(l,false);fromHash();});window.addEventListener('hashchange',fromHash);fromHash();
 })();
 </script>
 
