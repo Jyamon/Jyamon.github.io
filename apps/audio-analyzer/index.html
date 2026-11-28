@@ -165,9 +165,10 @@ body{max-width:1420px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(sa
 .slot-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.slot-card{border:1px solid var(--line);border-radius:10px;background:var(--panel2);padding:10px;min-width:0}.slot-card input[type=text]{width:100%;min-width:0;background:#232b31;color:var(--text);border:1px solid var(--line);border-radius:7px;font:inherit;font-size:16px;padding:7px;min-height:40px}.slot-card .slot-top{display:flex;align-items:center;gap:6px}.slot-card .slot-top input[type=checkbox]{width:20px;height:20px;flex:0 0 auto}.slot-card .slot-level{font-variant-numeric:tabular-nums;font-weight:700;margin:6px 0;font-size:13px}.slot-card .slot-actions{display:flex;gap:5px;flex-wrap:wrap}.slot-card button{flex:1;font-size:12px;padding:7px;min-height:40px}.sweep-chart{width:100%;height:auto;aspect-ratio:16/9;background:#05080a;border:1px solid var(--line);border-radius:8px;display:block}.sweep-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}.sweep-controls label{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.sweep-controls select{flex:auto}.sweep-controls input[type=checkbox]{width:20px;height:20px}.sweep-controls input[type=text]{font:inherit;font-size:16px;background:#232b31;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;min-width:0;flex:1}.sweep-chart-wrap{margin-top:12px}.sweep-progress{width:100%;height:12px;accent-color:var(--teal);margin:8px 0}.quick-jump{display:inline-flex;gap:6px;align-items:center;color:var(--orange-t);font-weight:700;padding:10px 0}.sweep-small{font-size:13px;color:var(--sub);margin:6px 0}.sweep-name{font-size:13px;font-weight:bold}.sweep-legend{display:flex;flex-wrap:wrap;gap:8px 14px;margin:8px 0;font-size:12px}.sweep-legend span{white-space:normal;overflow-wrap:anywhere}.sweep-status{color:var(--orange-t);font-weight:bold;font-size:14px}.sweep-measure{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.sweep-measure button{flex:1 1 140px}.sweep-title{font-size:16px;font-weight:bold}.sweep-csv-controls{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.sweep-csv-controls button{flex:1 1 125px}
 @media(min-width:1000px){.slot-grid{grid-template-columns:repeat(4,minmax(0,1fr));}}
 @media(max-width:390px){.slot-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.slot-card{padding:6px}.slot-card button{font-size:11px}}
+.slot-card .slot-sweep-reset{flex:1 0 100%;color:var(--orange-t);border-color:var(--orange-t);min-height:44px;font-size:13px}.slot-card .slot-sweep-reset:disabled{opacity:.4;cursor:default}
 </style>
 </head>
-<body><header class="app-head"><div><h1>コロ助 AUDIO ANALYZER</h1><small>JYAMON AUDIO APPS / v2.1</small></div><a href="../../">← ライブラリーへ戻る</a></header>
+<body><header class="app-head"><div><h1>コロ助 AUDIO ANALYZER</h1><small>JYAMON AUDIO APPS / v2.2</small></div><a href="../../">← ライブラリーへ戻る</a></header>
 
   <!-- 上部ステータス -->
   <div class="statusbar" aria-live="polite">
@@ -1099,7 +1100,7 @@ function refreshRefOptions(){
 }
 function renderSlotLevels(){
   var reference=currentRefValue().value;
-  slots.forEach(function(o,i){var n=slotNodes[i];if(!n)return;n.level.textContent=(o.level===null?'音量 ―':fmtDbPlain(o.level)+' dBFS / 差 '+fmtDb(o.level-reference,'dB'))+(o.curve?' · '+o.curve.points.filter(function(p){return p[1]!==null;}).length+'点':'');n.name.disabled=!!sweepJob||sweepPending;n.del.disabled=!!sweepJob||sweepPending;n.mem.disabled=!!sweepJob||sweepPending;});
+  slots.forEach(function(o,i){var n=slotNodes[i];if(!n)return;n.level.textContent=(o.level===null?'音量 ―':fmtDbPlain(o.level)+' dBFS / 差 '+fmtDb(o.level-reference,'dB'))+(o.curve?' · '+o.curve.points.filter(function(p){return p[1]!==null;}).length+'点':'');n.name.disabled=!!sweepJob||sweepPending;n.del.disabled=!!sweepJob||sweepPending;n.mem.disabled=!!sweepJob||sweepPending;n.sweepReset.disabled=!!sweepJob||sweepPending||!o.curve;n.pick.disabled=!!sweepJob||sweepPending;});
 }
 function saveLevel(i){
   if(sweepJob||sweepPending)return;
@@ -1121,8 +1122,9 @@ function renderSlots(){
     var actions=document.createElement('div');actions.className='slot-actions';
     var mem=document.createElement('button');mem.type='button';mem.textContent='音量保存';mem.addEventListener('click',function(){$('slotSelect').value=String(i);saveLevel(i);});
     var pick=document.createElement('button');pick.type='button';pick.textContent='測定先';pick.addEventListener('click',function(){$('slotSelect').value=String(i);});
-    var del=document.createElement('button');del.type='button';del.textContent='消去';del.addEventListener('click',function(){if((o.curve||o.level!==null)&&!confirm(o.name+' の測定値を消去しますか？'))return;o.level=null;o.curve=null;if(activeRef===i)activeRef=null;refreshRefOptions();renderSlotLevels();persistSlots();drawSweep();});
-    actions.append(mem,pick,del);div.appendChild(actions);grid.appendChild(div);slotNodes.push({name:name,level:level,del:del,mem:mem});
+    var del=document.createElement('button');del.type='button';del.textContent='全消去';del.addEventListener('click',function(){if((o.curve||o.level!==null)&&!confirm(o.name+' の測定値を消去しますか？'))return;o.level=null;o.curve=null;if(activeRef===i)activeRef=null;refreshRefOptions();renderSlotLevels();persistSlots();drawSweep();});
+    var sweepReset=document.createElement('button');sweepReset.type='button';sweepReset.className='slot-sweep-reset';sweepReset.textContent='スイープ リセット';sweepReset.setAttribute('aria-label','機材 '+(i+1)+' のスイープ結果をリセット');sweepReset.addEventListener('click',function(){if(sweepJob||sweepPending||!o.curve)return;o.curve=null;renderSlotLevels();persistSlots();drawSweep();});
+    actions.append(mem,pick,del,sweepReset);div.appendChild(actions);grid.appendChild(div);slotNodes.push({name:name,level:level,del:del,mem:mem,pick:pick,sweepReset:sweepReset});
   });refreshRefOptions();renderSlotLevels();
 }
 function setSweepControls(busy){
