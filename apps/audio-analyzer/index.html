@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
 <link rel="icon" href="data:," />
-<title>コロ助 AUDIO ANALYZER</title><meta name="theme-color" content="#0b0e11"><link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<title>C-VAL AUDIO ANALYZER</title><meta name="theme-color" content="#0b0e11"><link rel="apple-touch-icon" href="../../apple-touch-icon.png">
 <style>
   :root{
     --bg:#0b0e11; --panel:#151a1f; --panel2:#0e1216; --line:#2a3238;
@@ -228,7 +228,7 @@ body{max-width:1420px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(sa
 .ac-note{color:var(--sub);font-size:11px;line-height:1.55;margin:0}
 </style>
 </head>
-<body><header class="app-head"><div><h1>コロ助 AUDIO ANALYZER</h1><small>JYAMON AUDIO APPS / v2.9</small></div><div class="head-actions"><a href="../../#audio-apps">← ライブラリーへ戻る</a><button id="refreshApp" type="button" class="btn-small" title="最新版を再読み込み">⟳ 更新</button></div></header>
+<body><header class="app-head"><div><h1>C-VAL AUDIO ANALYZER</h1><small>C-VAL AUDIO APPS / v2.9</small></div><div class="head-actions"><a href="../../#audio-apps">← ライブラリーへ戻る</a><button id="refreshApp" type="button" class="btn-small" title="最新版を再読み込み">⟳ 更新</button></div></header>
 
   <!-- 上部ステータス -->
   <div class="statusbar" aria-live="polite">
@@ -1510,7 +1510,7 @@ function drawSweep(){
   function x(f){return L+Math.log(f/20)/Math.log(1000)*(R-L);}
   function y(d){return B-(d-min)/(max-min)*(B-T);}
   ctx.fillStyle=fg;ctx.font='bold 50px sans-serif';ctx.textAlign='center';ctx.fillText($('chartTitle').value||'Frequency Response Comparison',W/2,70,W-100);
-  ctx.font='28px sans-serif';ctx.fillStyle=muted;ctx.fillText('KOROSUKE AUDIO LAB  /  20 Hz – 20 kHz  /  '+(norm?'1 kHz = 0 dB':'Relative input dBFS'),W/2,113);
+  ctx.font='28px sans-serif';ctx.fillStyle=muted;ctx.fillText('C-VAL AUDIO LAB  /  20 Hz – 20 kHz  /  '+(norm?'1 kHz = 0 dB':'Relative input dBFS'),W/2,113);
   ctx.lineWidth=1.5;ctx.font='26px sans-serif';
   for(var db=Math.ceil(min/step)*step;db<=max+1e-8;db+=step){var yy=y(db);ctx.strokeStyle=db===0?(light?'#9aa4ad':'#65717b'):grid;ctx.beginPath();ctx.moveTo(L,yy);ctx.lineTo(R,yy);ctx.stroke();ctx.textAlign='right';ctx.fillStyle=muted;ctx.fillText((db>0?'+':'')+db,L-18,yy+9);}
   var ticks=[20,50,100,200,500,1000,2000,5000,10000,20000];
