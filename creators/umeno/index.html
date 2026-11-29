@@ -61,7 +61,7 @@ main{max-width:1080px;padding:20px 18px 60px}section{border-radius:20px;border:1
 
 /* Actual stage photograph, with a translucent plum overlay for readability. */
 .real-stage{min-height:0;overflow:hidden;background:#4a163d}
-.real-stage .real-stage-image{position:absolute;inset:0;z-index:-1;background-image:linear-gradient(90deg,rgba(45,13,39,.88) 0%,rgba(75,20,54,.68) 29%,rgba(94,38,65,.20) 53%,rgba(89,27,61,.12) 100%),linear-gradient(0deg,rgba(40,10,32,.67),transparent 37%),url("https://assets.st-note.com/img/1670911242423-T8C5Ps8Oid.png?width=1200");background-size:cover;background-position:center 64%;background-repeat:no-repeat}
+.real-stage .real-stage-image{position:absolute;inset:0;z-index:-1;background-image:linear-gradient(90deg,rgba(45,13,39,.77) 0%,rgba(75,20,54,.50) 29%,rgba(94,38,65,.24) 53%,rgba(89,27,61,.35) 100%),linear-gradient(0deg,rgba(40,10,32,.67),transparent 37%),url("https://assets.st-note.com/img/1670911242423-T8C5Ps8Oid.png?width=1200");background-size:cover;background-position:center 64%;background-repeat:no-repeat}
 .real-stage .stage-lighting{z-index:-1;opacity:.25;background:radial-gradient(ellipse at 75% 7%,#ffcf9860,transparent 40%)}.real-stage .stage-lighting::before,.real-stage .stage-lighting::after{opacity:.34}
 .real-stage .hero-inner{min-height:clamp(460px,55vw,640px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;padding:clamp(40px,7vw,90px) clamp(24px,5vw,68px) 40px}
 .real-stage .hero-copy{position:relative;max-width:570px}.real-stage h1{font-size:clamp(3rem,6.8vw,5.6rem);text-shadow:0 3px 24px #290b29bb}.real-stage .hero-lead{color:#fff7e9}.real-stage .hero-role,.real-stage .roman,.real-stage .overline{color:#ffe7c7}
@@ -70,12 +70,29 @@ main{max-width:1080px;padding:20px 18px 60px}section{border-radius:20px;border:1
 .real-stage .hero-marquee{background:#40132fe8;position:relative}
 @media(max-width:760px){.real-stage .real-stage-image{background-image:linear-gradient(180deg,rgba(91,33,64,.10) 0%,rgba(91,33,64,.10) 34%,rgba(65,17,50,.70) 48%,#4a163d 66%),url("https://assets.st-note.com/img/1670911242423-T8C5Ps8Oid.png?width=1200");background-size:100% 100%,auto 59%;background-position:center top,57% top}
 .real-stage .hero-inner{grid-template-columns:1fr;min-height:0;padding:clamp(205px,58vw,340px) 18px 22px;gap:12px}.real-stage .hero-copy{max-width:none;text-align:center}.real-stage h1{font-size:clamp(2.7rem,11vw,4.5rem)}.real-stage .stage-side{width:min(100%,360px);justify-self:center}.stage-credit{text-align:center;font-size:.65rem;padding-bottom:12px}.real-stage .stage-lighting{opacity:.15}}
+
+/* Dual photograph layout: actual live stage behind the original artist portrait. */
+.real-stage .stage-side{align-self:center;justify-self:end;width:min(100%,380px)}
+.real-stage .restored-portrait{margin:0;width:100%;max-width:none}
+.real-stage .restored-portrait .photo-frame{aspect-ratio:1/1.05;border-radius:48% 48% 14px 14px;border:2px solid #ffe4c0;box-shadow:0 0 0 6px #ffdab527,0 18px 60px #22091f65;max-height:400px}
+.real-stage .restored-portrait .photo-frame img{object-fit:cover;object-position:50% 50%}
+.real-stage .restored-portrait figcaption{color:#fff0d9;text-align:center;font-size:.65rem;text-shadow:0 2px 7px #301020}
+.real-stage .stage-side .stage-live-link{margin-top:10px}
+@media(max-width:760px){
+.real-stage .real-stage-image{background-image:linear-gradient(180deg,rgba(72,17,48,.12) 0%,rgba(72,17,48,.22) 26%,rgba(65,17,50,.78) 58%,#4a163d 92%),url("https://assets.st-note.com/img/1670911242423-T8C5Ps8Oid.png?width=1200");background-size:100% 100%,auto 78%;background-position:center top,57% top}
+.real-stage .hero-inner{grid-template-columns:1fr;min-height:0;padding:22px 18px 24px;gap:18px}
+.real-stage .stage-side{grid-row:1;width:min(100%,285px);justify-self:center}
+.real-stage .restored-portrait{width:min(100%,255px);margin:auto}
+.real-stage .restored-portrait .photo-frame{aspect-ratio:1/1;max-height:255px;border-radius:44% 44% 12px 12px}
+.real-stage .stage-side .stage-live-link{margin-top:10px}
+.real-stage .hero-copy{grid-row:2}
+}
 </style></head><body>
 <div class="draft" data-ja="C-VALによる非公式応援サイト・ご本人確認前の試作版" data-en="Unofficial C-VAL fan-site prototype · awaiting artist review">C-VALによる非公式応援サイト・ご本人確認前の試作版</div>
 <header class="hero stage-hero real-stage"><div class="real-stage-image" aria-hidden="true"></div><div class="stage-lighting" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
 <div class="hero-inner">
   <div class="hero-copy"><div class="overline artist-brand"><img class="ume-logo" src="ume-mark.svg" alt="" width="48" height="48">C-VAL CREATORS / ARTIST</div><p class="roman">UMENO KOMAI</p><h1>古舞 梅乃</h1><p class="hero-role">SINGER-SONGWRITER <span> / </span> GUITAR &amp; VOCAL</p><p class="hero-lead" data-ja="歌とギターで、笑顔をつなぐ。" data-en="Connecting smiles through music.">歌とギターで、笑顔をつなぐ。</p><div class="hero-actions"><a class="hero-btn insta" href="https://www.instagram.com/komaiumeno/" target="_blank" rel="noopener noreferrer">Instagram <span>↗</span></a><a class="hero-btn muchu" href="https://muchulive.com/web-profile/55" target="_blank" rel="noopener noreferrer">MuchU LIVE <span>↗</span></a></div><div class="hero-shortcuts"><a href="#songs" data-ja="オリジナル曲を聴く →" data-en="Discover original songs →">オリジナル曲を聴く →</a><a href="#mv" data-ja="ライブ映像を見る →" data-en="Watch live performance →">ライブ映像を見る →</a></div></div>
-  <div class="stage-side"><a class="stage-live-link" href="#mv"><span class="stage-play" aria-hidden="true">▶</span><span><strong>LIVE ON STAGE</strong><small data-ja="ライブ演奏を聴く" data-en="Watch the live performance">ライブ演奏を聴く</small></span><span aria-hidden="true">↗</span></a></div>
+  <div class="stage-side"><figure class="hero-photo restored-portrait"><div class="photo-frame"><img src="https://pbs.twimg.com/profile_images/1841074863848767489/wd6xAr5g.jpg" alt="古舞梅乃さんの公開アーティスト写真" width="512" height="512" fetchpriority="high" referrerpolicy="no-referrer" onerror="this.hidden=true;this.parentElement.classList.add('image-unavailable')"><div class="photo-fallback" aria-hidden="true">UMENO<br>KOMAI</div></div><figcaption><a href="https://x.com/komaiumeno" target="_blank" rel="noopener noreferrer" data-ja="写真：ご本人の公開Xプロフィール（仮掲載）" data-en="Photo: artist's public X profile (provisional)">写真：ご本人の公開Xプロフィール（仮掲載）</a></figcaption></figure><a class="stage-live-link" href="#mv"><span class="stage-play" aria-hidden="true">▶</span><span><strong>LIVE ON STAGE</strong><small data-ja="ライブ演奏を聴く" data-en="Watch the live performance">ライブ演奏を聴く</small></span><span aria-hidden="true">↗</span></a></div>
 </div><div class="stage-credit"><a href="https://note.com/muchulive/n/nbd3d6e5024f2" target="_blank" rel="noopener noreferrer" data-ja="写真：MuchU LIVE公式｜マボロシフェス2022 in OKINAWA（仮掲載）" data-en="Photo: MuchU LIVE · Maboroshi Fes 2022 in OKINAWA (provisional)">写真：MuchU LIVE公式｜マボロシフェス2022 in OKINAWA（仮掲載）</a></div><div class="hero-marquee" aria-hidden="true">MUSIC &nbsp; <img class="ume-inline" src="ume-mark.svg" alt="" width="16" height="16"> &nbsp; SMILE &nbsp; <img class="ume-inline" src="ume-mark.svg" alt="" width="16" height="16"> &nbsp; LIVE &nbsp; <img class="ume-inline" src="ume-mark.svg" alt="" width="16" height="16"> &nbsp; MUSIC &nbsp; <img class="ume-inline" src="ume-mark.svg" alt="" width="16" height="16"> &nbsp; SMILE &nbsp; <img class="ume-inline" src="ume-mark.svg" alt="" width="16" height="16"> &nbsp; LIVE</div></header>
 <div class="tools"><a href="../../#creators">← C-VAL</a><button id="ja" aria-pressed="true">日本語</button><button id="en" aria-pressed="false">English</button><a href="#app" data-ja="スマホにアイコンを置く" data-en="Add to home screen">スマホにアイコンを置く</a></div>
 <main>
