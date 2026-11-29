@@ -388,6 +388,19 @@
   .cval-brand-letters small{display:block;color:var(--text-dim);font-size:clamp(.62rem,1.5vw,.78rem);line-height:1.5}
   .profile .cval-brand-message{margin:12px 0 0;color:#e8c9a2;font-size:clamp(.77rem,1.8vw,1rem)}
 
+
+  .cval-meaning{text-align:left;border-top:1px solid #514337;margin-top:16px;padding-top:13px;--meaning-color:#78b9ee}
+  .cval-audio{--meaning-color:#dbb16b}
+  .cval-philosophy{--meaning-color:#e17e83}
+  .cval-meaning h3{font-size:.85rem;color:var(--text-dim);margin:0 0 10px;font-weight:600;letter-spacing:.04em}
+  .cval-meaning b{color:var(--meaning-color);font-size:1.18em;font-weight:800}
+  .cval-wordmark{font-size:clamp(1rem,2.8vw,1.4rem);font-weight:650;line-height:1.6;overflow-wrap:anywhere}
+  .cval-description,.cval-meaning-grid small{display:block;font-size:.78rem;color:var(--text-dim);line-height:1.5}
+  .cval-meaning-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px}
+  .cval-meaning-grid strong{display:block;font-size:clamp(.9rem,2.1vw,1.08rem);font-weight:600;line-height:1.5;overflow-wrap:anywhere}
+  .cval-philosophy .cval-meaning-grid{grid-template-columns:1fr}
+  @media(min-width:680px){.cval-philosophy .cval-meaning-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 </style>
 </head>
 <body>
@@ -479,12 +492,28 @@
     </p>
     <div id="cval-brand" class="cval-brand" role="region" aria-label="C-VAL">
   <div class="cval-brand-title">C-VAL <span id="cval-reading" style="font-size:.46em;font-style:normal;letter-spacing:.04em">（シーバル）</span></div>
-  <div class="cval-brand-origin">Corosuke Vintage Audio Library</div>
-  <div class="cval-brand-letters">
-    <div><b>C</b><strong>Compact Disc</strong><small id="cval-c">CD</small></div>
-    <div><b>V</b><strong>Vinyl</strong><small id="cval-v">アナログレコード</small></div>
-    <div><b>A</b><strong>Amplifier</strong><small id="cval-a">アンプ</small></div>
-    <div><b>L</b><strong>Listening</strong><small id="cval-l">聴く喜び</small></div>
+  <div class="cval-meaning cval-origin">
+    <h3 id="cval-heading1">01 — ブランドの原点</h3>
+    <div class="cval-wordmark"><b>C</b>orosuke <b>V</b>intage <b>A</b>udio <b>L</b>ibrary</div>
+    <div class="cval-description" id="cval-origin-ja">コロ助ヴィンテージオーディオライブラリー</div>
+  </div>
+  <div class="cval-meaning cval-audio">
+    <h3 id="cval-heading2">02 — オーディオの世界</h3>
+    <div class="cval-meaning-grid">
+      <div><strong><b>C</b>ompact Disc</strong><small id="cval-c">CD</small></div>
+      <div><strong><b>V</b>inyl</strong><small id="cval-v">アナログレコード</small></div>
+      <div><strong><b>A</b>mplifier</strong><small id="cval-a">アンプ</small></div>
+      <div><strong><b>L</b>istening</strong><small id="cval-l">聴く喜び</small></div>
+    </div>
+  </div>
+  <div class="cval-meaning cval-philosophy">
+    <h3 id="cval-heading3">03 — 理念</h3>
+    <div class="cval-meaning-grid">
+      <div><strong><b>C</b>onnect Through Sound</strong><small id="cval-pc">音を通じてつながる</small></div>
+      <div><strong><b>V</b>ibe with Music</strong><small id="cval-pv">音楽に共鳴する</small></div>
+      <div><strong><b>A</b>dvance the Craft</strong><small id="cval-pa">技術を磨く</small></div>
+      <div><strong><b>L</b>ift Each Other Up</strong><small id="cval-pl">互いに高め合い、応援する</small></div>
+    </div>
   </div>
   <p class="cval-brand-message" id="cval-message">機器や技術は、音楽を楽しむためにある。</p>
 </div>
@@ -709,7 +738,7 @@ function addLinkedText(el, text) {
     t.addEventListener('keydown',function(e){var n=i;if(e.key==='ArrowRight')n=(i+1)%tabs.length;else if(e.key==='ArrowLeft')n=(i+tabs.length-1)%tabs.length;else if(e.key==='Home')n=0;else if(e.key==='End')n=tabs.length-1;else return;e.preventDefault();tabs[n].focus();tabs[n].click();});
   });
   var langButtons={ja:document.getElementById('lang-ja'),en:document.getElementById('lang-en')};
-  var entries=[["#cval-reading","(See-val)"],["#cval-c","Digital audio"],["#cval-v","Analog records"],["#cval-a","Amplifiers"],["#cval-l","The joy of listening"],["#cval-message","Audio equipment and technology exist to help us enjoy music."],["#creator-umeno-desc","Singer-songwriter | Instagram, MuchU LIVE and music"],["#creator-umeno-open","View fan-site prototype →"],["#creators-heading1","A place to discover wonderful works."],["#creators-heading2","A place to connect with creators."],["#creators-tagline","Discover the joy of supporting creators through their work."],["#creators-intro","We are preparing a space to introduce and support the creators we have met along the way."],["#creators-lift","Support one another."],["#creators-status","Coming soon"],["#music-check-text","Sound-check tracks have moved to SOUND LAB →"],["#lab-check-title","Sound-check tracks"],["#lab-check-text","Bass, stereo imaging, Jazzy Rock and classical test tracks. Listen or download MP3 files →"],["#lab-sub","Listening laboratory"],["#lab-intro","Compare lossless WAV recordings made under consistent conditions on your own audio system, beyond YouTube audio."],["#lab-description","Op-amp comparisons · WAV recordings · A/B and blind ABX listening"],["#lab-open","Open SOUND LAB →"],["#lab-wav","Verified comparison recordings will be published as they become available. Listen on your own equipment."],["#lab-abx","Switch between two recordings at the same playback position, including local files."],["#lab-data","Recording conditions will be published to support consistent comparisons."],["#about-lab-description","Listening laboratory: op-amp comparisons, WAV downloads, A/B and ABX listening"],["#about-lab-open","Open SOUND LAB →"],["header h1","Corosuke’s Vintage Junk Audio Library"],["#repair .section-ja","Repair & Maintenance"],["#repair .empty-panel","Repair and maintenance notes will be published here."],["#audio-apps p","Audio measurement tools for PCs and smartphones."],["#audio-apps a strong:first-child","🎛 C-VAL AUDIO ANALYZER"],["#audio-apps a span:nth-child(2)","Level matching · FFT · RTA · Spectrogram · Test signal generator"],["#audio-apps a span:nth-child(3)","Pink, white and brown noise · Sine waves · Continuous sweeps · Equipment comparisons"],["#audio-apps a strong:last-child","Open app →"],["#rpm-app-link strong:first-child","◉ C-VAL RPM METER"],["#rpm-app-link span:nth-child(2)","Turntable RPM · Speed error · Speed variation"],["#rpm-app-link span:nth-child(3)","Smartphone gyroscope measurement (prototype)"],["#rpm-app-link strong:last-child","Open app →"],["#sound-profile-link strong:first-child","♫ C-VAL SOUND PROFILE ANALYZER"],["#sound-profile-link span:nth-child(2)","Whole-track analysis · Frequency distribution · Sound preferences · Suno prompts"],["#sound-profile-link span:nth-child(3)","Compare tracks and translate sound profiles into music production targets"],["#sound-profile-link strong:last-child","Open app →"],[".license-note","All tracks are original compositions. Feel free to download them for personal listening."],["#refresh-page span","Refresh"]].map(function(e){var el=document.querySelector(e[0]);return {el:el,ja:el?el.textContent:'',en:e[1]};});
+  var entries=[["#cval-heading1","01 — Brand origins"],["#cval-heading2","02 — The world of audio"],["#cval-heading3","03 — Philosophy"],["#cval-origin-ja","Corosuke’s vintage audio library"],["#cval-pc","Connecting through sound"],["#cval-pv","Resonating with music"],["#cval-pa","Refining our skills"],["#cval-pl","Supporting and inspiring one another"],["#cval-reading","(See-val)"],["#cval-c","Digital audio"],["#cval-v","Analog records"],["#cval-a","Amplifiers"],["#cval-l","The joy of listening"],["#cval-message","Audio equipment and technology exist to help us enjoy music."],["#creator-umeno-desc","Singer-songwriter | Instagram, MuchU LIVE and music"],["#creator-umeno-open","View fan-site prototype →"],["#creators-heading1","A place to discover wonderful works."],["#creators-heading2","A place to connect with creators."],["#creators-tagline","Discover the joy of supporting creators through their work."],["#creators-intro","We are preparing a space to introduce and support the creators we have met along the way."],["#creators-lift","Support one another."],["#creators-status","Coming soon"],["#music-check-text","Sound-check tracks have moved to SOUND LAB →"],["#lab-check-title","Sound-check tracks"],["#lab-check-text","Bass, stereo imaging, Jazzy Rock and classical test tracks. Listen or download MP3 files →"],["#lab-sub","Listening laboratory"],["#lab-intro","Compare lossless WAV recordings made under consistent conditions on your own audio system, beyond YouTube audio."],["#lab-description","Op-amp comparisons · WAV recordings · A/B and blind ABX listening"],["#lab-open","Open SOUND LAB →"],["#lab-wav","Verified comparison recordings will be published as they become available. Listen on your own equipment."],["#lab-abx","Switch between two recordings at the same playback position, including local files."],["#lab-data","Recording conditions will be published to support consistent comparisons."],["#about-lab-description","Listening laboratory: op-amp comparisons, WAV downloads, A/B and ABX listening"],["#about-lab-open","Open SOUND LAB →"],["header h1","Corosuke’s Vintage Junk Audio Library"],["#repair .section-ja","Repair & Maintenance"],["#repair .empty-panel","Repair and maintenance notes will be published here."],["#audio-apps p","Audio measurement tools for PCs and smartphones."],["#audio-apps a strong:first-child","🎛 C-VAL AUDIO ANALYZER"],["#audio-apps a span:nth-child(2)","Level matching · FFT · RTA · Spectrogram · Test signal generator"],["#audio-apps a span:nth-child(3)","Pink, white and brown noise · Sine waves · Continuous sweeps · Equipment comparisons"],["#audio-apps a strong:last-child","Open app →"],["#rpm-app-link strong:first-child","◉ C-VAL RPM METER"],["#rpm-app-link span:nth-child(2)","Turntable RPM · Speed error · Speed variation"],["#rpm-app-link span:nth-child(3)","Smartphone gyroscope measurement (prototype)"],["#rpm-app-link strong:last-child","Open app →"],["#sound-profile-link strong:first-child","♫ C-VAL SOUND PROFILE ANALYZER"],["#sound-profile-link span:nth-child(2)","Whole-track analysis · Frequency distribution · Sound preferences · Suno prompts"],["#sound-profile-link span:nth-child(3)","Compare tracks and translate sound profiles into music production targets"],["#sound-profile-link strong:last-child","Open app →"],[".license-note","All tracks are original compositions. Feel free to download them for personal listening."],["#refresh-page span","Refresh"]].map(function(e){var el=document.querySelector(e[0]);return {el:el,ja:el?el.textContent:'',en:e[1]};});
   var about=document.querySelector('#about p'),aboutJa=about.innerHTML,aboutEn="This library is dedicated to bringing vintage audio equipment back to life through simple repairs and maintenance.<br>“I want to be able to do basic repairs myself when my favorite amplifier breaks down.”<br>“I want to find an audio system that suits my taste without spending a fortune.”<br>With these ideas in mind, I share repair notes and sound comparisons before and after restoration.<br>I hope this library inspires others to repair and build their own audio systems.";
   var groups=Array.from(document.querySelectorAll('.music-group-title')),groupJa=groups.map(function(x){return x.textContent;});
   var songs=Array.from(document.querySelectorAll('.track-name')),songJa=songs.map(function(x){return x.textContent;}),songEn=["Far Away, Yet Close","An Unfinished Story","Tabidori (Wandering Bird)","Go Beyond"];
