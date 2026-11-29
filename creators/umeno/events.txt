@@ -1,2 +1,6 @@
-# 日付(YYYY-MM-DD)|時間|タイトル|メモ|リンク|チラシ画像|英語タイトル|英語メモ
-# 確認済みイベントを1行ずつ追加します。現時点では掲載情報なし。
+# 日付|開演時間|タイトル|メモ|公式詳細・予約リンク|画像|英語タイトル|英語メモ|配信リンク|アーカイブ販売期限
+# 2026-11-29確認。公式主催者・会場・販売ページに基づく。
+2026-11-21|18:00|古舞梅乃 presents SlowBird A diary vol.2|大阪・東心斎橋 SlowBird。開場17:30。公演終了。配信アーカイブ2,500円（手数料別）。|https://premier.twitcasting.tv/slowbird0501/shopcart/463304||SlowBird A diary vol.2|SlowBird, Osaka. Doors 17:30. Past show; archive ¥2,500 plus fees.||2026-12-05
+2026-11-29||MuchU MUSIC FES. Vol.8|MuchU LIVE公式フェス。会場詳細は当選者への案内のみ。第2次抽選受付は11月23日に終了。出演時刻は未確認。|https://note.com/muchulive/n/n2bbca4c0fde2||MuchU MUSIC FES. Vol.8|Official MuchU LIVE festival. Venue details sent to selected attendees only; lottery closed Nov 23. Artist time unconfirmed.||
+2026-12-10|18:45|Soul Picnic ～special 3-man Live～|東京・真昼の月 夜の太陽。開場18:15。前売2,800円／当日3,000円（ドリンク別）。来場予約は出演者へ。配信2,500円。共演：yuriya、つだみさこ、オオヒラハルナ（OA）。|https://mahiru-yoru.com/schedule/20261210-2/||Soul Picnic – special 3-man Live|Mahiru no Tsuki Yoru no Taiyo, Tokyo. Doors 18:15. Advance ¥2,800 / door ¥3,000 plus drink; contact artist for in-person tickets. Stream ¥2,500.|https://premier.twitcasting.tv/mahiru20101106/shopcart/458052|2026-12-24
+2027-01-17|18:00|霧愛が逢いたい人 vol.20 ～ライブ＆トークショー～|東京・中目黒OOPS!。開場17:30。4,000円＋1ドリンク700円。出演：霧愛、KoUSaGui、古舞梅乃。予約ページの開催日欄は2027年1月17日（本文の年表記に相違があるため主催者情報を要確認）。|https://tiget.net/events/540734||Mua's Live & Talk Show vol.20|Nakameguro OOPS!, Tokyo. Doors 17:30. ¥4,000 plus ¥700 drink. Event header says Jan 17, 2027; body has a conflicting year, so confirm with organizer.||
