@@ -87,6 +87,46 @@ main{max-width:1080px;padding:20px 18px 60px}section{border-radius:20px;border:1
 .real-stage .stage-side .stage-live-link{margin-top:10px}
 .real-stage .hero-copy{grid-row:2}
 }
+
+/* Clear-stage edition: keep the live photo unobstructed, without fog or heavy tint. */
+.real-stage{--stage-height:clamp(240px,34vw,410px);background:linear-gradient(145deg,#412039,#71324d 65%,#53243d)}
+.real-stage .real-stage-image{inset:0 0 auto;height:calc(var(--stage-height) + 58px);background:radial-gradient(ellipse at 50% 40%,#815266,#47223c 80%);isolation:isolate}
+.real-stage .real-stage-image::before{content:"";position:absolute;inset:0;background-image:url("https://assets.st-note.com/img/1670911242423-T8C5Ps8Oid.png?width=1200");background-repeat:no-repeat;background-size:contain;background-position:center top;filter:brightness(1.12) contrast(1.14) saturate(1.18)}
+.real-stage .real-stage-image::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 0%,transparent 73%,rgba(83,36,61,.12) 85%,#53243d 100%);pointer-events:none}
+.real-stage .stage-lighting{display:none}
+.real-stage .hero-inner{min-height:0;padding-top:var(--stage-height);padding-bottom:22px;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);align-items:center;gap:24px}
+.real-stage .hero-copy{padding:16px 0 0;max-width:620px}
+.real-stage .stage-side{width:min(100%,260px);align-self:center;justify-self:end}
+.real-stage .restored-portrait .photo-frame{max-height:250px;aspect-ratio:1.1/1;border-radius:46% 46% 14px 14px;border:2px solid #f8d8ab;box-shadow:0 10px 24px #260e243d}
+.real-stage .stage-side .stage-live-link{backdrop-filter:none;background:#452038}
+.real-stage .hero-copy h1{font-size:clamp(2.7rem,5.7vw,4.8rem)}
+.real-stage .hero-lead{margin:14px 0 18px}
+.real-stage .stage-credit a{background:none}
+@media(max-width:760px){
+.real-stage{--stage-height:clamp(160px,53vw,300px)}
+.real-stage .real-stage-image{height:calc(var(--stage-height) + 32px)}
+.real-stage .hero-inner{grid-template-columns:minmax(0,1fr) minmax(0,.70fr);padding:var(--stage-height) 15px 18px;gap:12px;align-items:center}
+.real-stage .hero-copy{grid-row:1;grid-column:1;text-align:left;padding:8px 0 0;min-width:0}
+.real-stage .stage-side{grid-row:1;grid-column:2;width:100%;min-width:0;justify-self:end}
+.real-stage .restored-portrait{width:100%;max-width:185px}
+.real-stage .restored-portrait .photo-frame{aspect-ratio:1/1;max-height:185px;border-radius:44% 44% 10px 10px}
+.real-stage .artist-brand{justify-content:flex-start;font-size:.56rem;gap:5px;letter-spacing:.075em;margin-bottom:6px}
+.real-stage .ume-logo{width:24px}
+.real-stage .hero-copy h1{font-size:clamp(1.7rem,6.5vw,3rem);letter-spacing:.025em;white-space:normal;margin:4px 0}
+.real-stage .roman{font-size:.66rem;letter-spacing:.15em}
+.real-stage .hero-role{font-size:.54rem;letter-spacing:.04em;line-height:1.5}
+.real-stage .hero-lead{font-size:.86rem;letter-spacing:0;margin:8px 0 10px}
+.real-stage .hero-actions,.real-stage .hero-shortcuts{justify-content:flex-start;gap:6px}
+.real-stage .hero-btn{padding:6px 10px;gap:7px;min-height:35px;font-size:.72rem}
+.real-stage .hero-shortcuts{margin-top:10px}
+.real-stage .hero-shortcuts a{font-size:.69rem}
+.real-stage .stage-live-link{gap:5px;padding:7px;font-size:.7rem}
+.real-stage .stage-live-link strong{font-size:.61rem;letter-spacing:.04em}
+.real-stage .stage-live-link small{font-size:.62rem}
+.real-stage .stage-play{width:25px;height:25px;font-size:.65rem}
+.real-stage .restored-portrait figcaption{font-size:.52rem;line-height:1.4}
+.real-stage .stage-credit{font-size:.58rem}
+}
 </style></head><body>
 <div class="draft" data-ja="C-VALによる非公式応援サイト・ご本人確認前の試作版" data-en="Unofficial C-VAL fan-site prototype · awaiting artist review">C-VALによる非公式応援サイト・ご本人確認前の試作版</div>
 <header class="hero stage-hero real-stage"><div class="real-stage-image" aria-hidden="true"></div><div class="stage-lighting" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
