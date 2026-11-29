@@ -1,0 +1,255 @@
+{
+  "status": "draft",
+  "songs": [
+    {
+      "artist": "椎名林檎",
+      "title": "丸ノ内サディスティック",
+      "spotify": "https://open.spotify.com/search/%E6%A4%8E%E5%90%8D%E6%9E%97%E6%AA%8E%20%E4%B8%B8%E3%83%8E%E5%86%85%E3%82%B5%E3%83%87%E3%82%A3%E3%82%B9%E3%83%86%E3%82%A3%E3%83%83%E3%82%AF"
+    },
+    {
+      "artist": "椎名林檎",
+      "title": "歌舞伎町の女王",
+      "spotify": "https://open.spotify.com/search/%E6%A4%8E%E5%90%8D%E6%9E%97%E6%AA%8E%20%E6%AD%8C%E8%88%9E%E4%BC%8E%E7%94%BA%E3%81%AE%E5%A5%B3%E7%8E%8B"
+    },
+    {
+      "artist": "椎名林檎",
+      "title": "ここでキスして。",
+      "spotify": "https://open.spotify.com/search/%E6%A4%8E%E5%90%8D%E6%9E%97%E6%AA%8E%20%E3%81%93%E3%81%93%E3%81%A7%E3%82%AD%E3%82%B9%E3%81%97%E3%81%A6%E3%80%82"
+    },
+    {
+      "artist": "椎名林檎",
+      "title": "本能",
+      "spotify": "https://open.spotify.com/search/%E6%A4%8E%E5%90%8D%E6%9E%97%E6%AA%8E%20%E6%9C%AC%E8%83%BD"
+    },
+    {
+      "artist": "椎名林檎",
+      "title": "ギブス",
+      "spotify": "https://open.spotify.com/search/%E6%A4%8E%E5%90%8D%E6%9E%97%E6%AA%8E%20%E3%82%AE%E3%83%96%E3%82%B9"
+    },
+    {
+      "artist": "椎名林檎",
+      "title": "罪と罰",
+      "spotify": "https://open.spotify.com/search/%E6%A4%8E%E5%90%8D%E6%9E%97%E6%AA%8E%20%E7%BD%AA%E3%81%A8%E7%BD%B0"
+    },
+    {
+      "artist": "椎名林檎",
+      "title": "茎 (STEM)",
+      "spotify": "https://open.spotify.com/search/%E6%A4%8E%E5%90%8D%E6%9E%97%E6%AA%8E%20%E8%8C%8E%20(STEM)"
+    },
+    {
+      "artist": "椎名林檎",
+      "title": "長く短い祭",
+      "spotify": "https://open.spotify.com/search/%E6%A4%8E%E5%90%8D%E6%9E%97%E6%AA%8E%20%E9%95%B7%E3%81%8F%E7%9F%AD%E3%81%84%E7%A5%AD"
+    },
+    {
+      "artist": "竹内まりや",
+      "title": "駅",
+      "spotify": "https://open.spotify.com/search/%E7%AB%B9%E5%86%85%E3%81%BE%E3%82%8A%E3%82%84%20%E9%A7%85"
+    },
+    {
+      "artist": "竹内まりや",
+      "title": "プラスティック・ラブ",
+      "spotify": "https://open.spotify.com/search/%E7%AB%B9%E5%86%85%E3%81%BE%E3%82%8A%E3%82%84%20%E3%83%97%E3%83%A9%E3%82%B9%E3%83%86%E3%82%A3%E3%83%83%E3%82%AF%E3%83%BB%E3%83%A9%E3%83%96"
+    },
+    {
+      "artist": "竹内まりや",
+      "title": "元気を出して",
+      "spotify": "https://open.spotify.com/search/%E7%AB%B9%E5%86%85%E3%81%BE%E3%82%8A%E3%82%84%20%E5%85%83%E6%B0%97%E3%82%92%E5%87%BA%E3%81%97%E3%81%A6"
+    },
+    {
+      "artist": "竹内まりや",
+      "title": "シングル・アゲイン",
+      "spotify": "https://open.spotify.com/search/%E7%AB%B9%E5%86%85%E3%81%BE%E3%82%8A%E3%82%84%20%E3%82%B7%E3%83%B3%E3%82%B0%E3%83%AB%E3%83%BB%E3%82%A2%E3%82%B2%E3%82%A4%E3%83%B3"
+    },
+    {
+      "artist": "竹内まりや",
+      "title": "告白",
+      "spotify": "https://open.spotify.com/search/%E7%AB%B9%E5%86%85%E3%81%BE%E3%82%8A%E3%82%84%20%E5%91%8A%E7%99%BD"
+    },
+    {
+      "artist": "竹内まりや",
+      "title": "カムフラージュ",
+      "spotify": "https://open.spotify.com/search/%E7%AB%B9%E5%86%85%E3%81%BE%E3%82%8A%E3%82%84%20%E3%82%AB%E3%83%A0%E3%83%95%E3%83%A9%E3%83%BC%E3%82%B8%E3%83%A5"
+    },
+    {
+      "artist": "竹内まりや",
+      "title": "いのちの歌",
+      "spotify": "https://open.spotify.com/search/%E7%AB%B9%E5%86%85%E3%81%BE%E3%82%8A%E3%82%84%20%E3%81%84%E3%81%AE%E3%81%A1%E3%81%AE%E6%AD%8C"
+    },
+    {
+      "artist": "今井美樹",
+      "title": "PRIDE",
+      "spotify": "https://open.spotify.com/search/%E4%BB%8A%E4%BA%95%E7%BE%8E%E6%A8%B9%20PRIDE"
+    },
+    {
+      "artist": "今井美樹",
+      "title": "PIECE OF MY WISH",
+      "spotify": "https://open.spotify.com/search/%E4%BB%8A%E4%BA%95%E7%BE%8E%E6%A8%B9%20PIECE%20OF%20MY%20WISH"
+    },
+    {
+      "artist": "今井美樹",
+      "title": "瞳がほほえむから",
+      "spotify": "https://open.spotify.com/search/%E4%BB%8A%E4%BA%95%E7%BE%8E%E6%A8%B9%20%E7%9E%B3%E3%81%8C%E3%81%BB%E3%81%BB%E3%81%88%E3%82%80%E3%81%8B%E3%82%89"
+    },
+    {
+      "artist": "今井美樹",
+      "title": "Miss You",
+      "spotify": "https://open.spotify.com/search/%E4%BB%8A%E4%BA%95%E7%BE%8E%E6%A8%B9%20Miss%20You"
+    },
+    {
+      "artist": "今井美樹",
+      "title": "Goodbye Yesterday",
+      "spotify": "https://open.spotify.com/search/%E4%BB%8A%E4%BA%95%E7%BE%8E%E6%A8%B9%20Goodbye%20Yesterday"
+    },
+    {
+      "artist": "あいみょん",
+      "title": "マリーゴールド",
+      "spotify": "https://open.spotify.com/search/%E3%81%82%E3%81%84%E3%81%BF%E3%82%87%E3%82%93%20%E3%83%9E%E3%83%AA%E3%83%BC%E3%82%B4%E3%83%BC%E3%83%AB%E3%83%89"
+    },
+    {
+      "artist": "あいみょん",
+      "title": "裸の心",
+      "spotify": "https://open.spotify.com/search/%E3%81%82%E3%81%84%E3%81%BF%E3%82%87%E3%82%93%20%E8%A3%B8%E3%81%AE%E5%BF%83"
+    },
+    {
+      "artist": "あいみょん",
+      "title": "君はロックを聴かない",
+      "spotify": "https://open.spotify.com/search/%E3%81%82%E3%81%84%E3%81%BF%E3%82%87%E3%82%93%20%E5%90%9B%E3%81%AF%E3%83%AD%E3%83%83%E3%82%AF%E3%82%92%E8%81%B4%E3%81%8B%E3%81%AA%E3%81%84"
+    },
+    {
+      "artist": "あいみょん",
+      "title": "ハルノヒ",
+      "spotify": "https://open.spotify.com/search/%E3%81%82%E3%81%84%E3%81%BF%E3%82%87%E3%82%93%20%E3%83%8F%E3%83%AB%E3%83%8E%E3%83%92"
+    },
+    {
+      "artist": "あいみょん",
+      "title": "愛を伝えたいだとか",
+      "spotify": "https://open.spotify.com/search/%E3%81%82%E3%81%84%E3%81%BF%E3%82%87%E3%82%93%20%E6%84%9B%E3%82%92%E4%BC%9D%E3%81%88%E3%81%9F%E3%81%84%E3%81%A0%E3%81%A8%E3%81%8B"
+    },
+    {
+      "artist": "YUI",
+      "title": "CHE.R.RY",
+      "spotify": "https://open.spotify.com/search/YUI%20CHE.R.RY"
+    },
+    {
+      "artist": "YUI",
+      "title": "Good-bye days",
+      "spotify": "https://open.spotify.com/search/YUI%20Good-bye%20days"
+    },
+    {
+      "artist": "YUI",
+      "title": "TOKYO",
+      "spotify": "https://open.spotify.com/search/YUI%20TOKYO"
+    },
+    {
+      "artist": "YUI",
+      "title": "SUMMER SONG",
+      "spotify": "https://open.spotify.com/search/YUI%20SUMMER%20SONG"
+    },
+    {
+      "artist": "aiko",
+      "title": "カブトムシ",
+      "spotify": "https://open.spotify.com/search/aiko%20%E3%82%AB%E3%83%96%E3%83%88%E3%83%A0%E3%82%B7"
+    },
+    {
+      "artist": "aiko",
+      "title": "花火",
+      "spotify": "https://open.spotify.com/search/aiko%20%E8%8A%B1%E7%81%AB"
+    },
+    {
+      "artist": "aiko",
+      "title": "ボーイフレンド",
+      "spotify": "https://open.spotify.com/search/aiko%20%E3%83%9C%E3%83%BC%E3%82%A4%E3%83%95%E3%83%AC%E3%83%B3%E3%83%89"
+    },
+    {
+      "artist": "絢香",
+      "title": "三日月",
+      "spotify": "https://open.spotify.com/search/%E7%B5%A2%E9%A6%99%20%E4%B8%89%E6%97%A5%E6%9C%88"
+    },
+    {
+      "artist": "絢香",
+      "title": "I believe",
+      "spotify": "https://open.spotify.com/search/%E7%B5%A2%E9%A6%99%20I%20believe"
+    },
+    {
+      "artist": "絢香",
+      "title": "にじいろ",
+      "spotify": "https://open.spotify.com/search/%E7%B5%A2%E9%A6%99%20%E3%81%AB%E3%81%98%E3%81%84%E3%82%8D"
+    },
+    {
+      "artist": "宇多田ヒカル",
+      "title": "First Love",
+      "spotify": "https://open.spotify.com/search/%E5%AE%87%E5%A4%9A%E7%94%B0%E3%83%92%E3%82%AB%E3%83%AB%20First%20Love"
+    },
+    {
+      "artist": "宇多田ヒカル",
+      "title": "Automatic",
+      "spotify": "https://open.spotify.com/search/%E5%AE%87%E5%A4%9A%E7%94%B0%E3%83%92%E3%82%AB%E3%83%AB%20Automatic"
+    },
+    {
+      "artist": "スピッツ",
+      "title": "チェリー",
+      "spotify": "https://open.spotify.com/search/%E3%82%B9%E3%83%94%E3%83%83%E3%83%84%20%E3%83%81%E3%82%A7%E3%83%AA%E3%83%BC"
+    },
+    {
+      "artist": "スピッツ",
+      "title": "空も飛べるはず",
+      "spotify": "https://open.spotify.com/search/%E3%82%B9%E3%83%94%E3%83%83%E3%83%84%20%E7%A9%BA%E3%82%82%E9%A3%9B%E3%81%B9%E3%82%8B%E3%81%AF%E3%81%9A"
+    },
+    {
+      "artist": "スピッツ",
+      "title": "楓",
+      "spotify": "https://open.spotify.com/search/%E3%82%B9%E3%83%94%E3%83%83%E3%83%84%20%E6%A5%93"
+    },
+    {
+      "artist": "秦基博",
+      "title": "ひまわりの約束",
+      "spotify": "https://open.spotify.com/search/%E7%A7%A6%E5%9F%BA%E5%8D%9A%20%E3%81%B2%E3%81%BE%E3%82%8F%E3%82%8A%E3%81%AE%E7%B4%84%E6%9D%9F"
+    },
+    {
+      "artist": "秦基博",
+      "title": "鱗（うろこ）",
+      "spotify": "https://open.spotify.com/search/%E7%A7%A6%E5%9F%BA%E5%8D%9A%20%E9%B1%97%EF%BC%88%E3%81%86%E3%82%8D%E3%81%93%EF%BC%89"
+    },
+    {
+      "artist": "斉藤和義",
+      "title": "歌うたいのバラッド",
+      "spotify": "https://open.spotify.com/search/%E6%96%89%E8%97%A4%E5%92%8C%E7%BE%A9%20%E6%AD%8C%E3%81%86%E3%81%9F%E3%81%84%E3%81%AE%E3%83%90%E3%83%A9%E3%83%83%E3%83%89"
+    },
+    {
+      "artist": "斉藤和義",
+      "title": "ずっと好きだった",
+      "spotify": "https://open.spotify.com/search/%E6%96%89%E8%97%A4%E5%92%8C%E7%BE%A9%20%E3%81%9A%E3%81%A3%E3%81%A8%E5%A5%BD%E3%81%8D%E3%81%A0%E3%81%A3%E3%81%9F"
+    },
+    {
+      "artist": "優里",
+      "title": "ドライフラワー",
+      "spotify": "https://open.spotify.com/search/%E5%84%AA%E9%87%8C%20%E3%83%89%E3%83%A9%E3%82%A4%E3%83%95%E3%83%A9%E3%83%AF%E3%83%BC"
+    },
+    {
+      "artist": "優里",
+      "title": "ベテルギウス",
+      "spotify": "https://open.spotify.com/search/%E5%84%AA%E9%87%8C%20%E3%83%99%E3%83%86%E3%83%AB%E3%82%AE%E3%82%A6%E3%82%B9"
+    },
+    {
+      "artist": "一青窈",
+      "title": "ハナミズキ",
+      "spotify": "https://open.spotify.com/search/%E4%B8%80%E9%9D%92%E7%AA%88%20%E3%83%8F%E3%83%8A%E3%83%9F%E3%82%BA%E3%82%AD"
+    },
+    {
+      "artist": "中島みゆき",
+      "title": "糸",
+      "spotify": "https://open.spotify.com/search/%E4%B8%AD%E5%B3%B6%E3%81%BF%E3%82%86%E3%81%8D%20%E7%B3%B8"
+    },
+    {
+      "artist": "中島みゆき",
+      "title": "時代",
+      "spotify": "https://open.spotify.com/search/%E4%B8%AD%E5%B3%B6%E3%81%BF%E3%82%86%E3%81%8D%20%E6%99%82%E4%BB%A3"
+    },
+    {
+      "artist": "荒井由実",
+      "title": "やさしさに包まれたなら",
+      "spotify": "https://open.spotify.com/search/%E8%8D%92%E4%BA%95%E7%94%B1%E5%AE%9F%20%E3%82%84%E3%81%95%E3%81%97%E3%81%95%E3%81%AB%E5%8C%85%E3%81%BE%E3%82%8C%E3%81%9F%E3%81%AA%E3%82%89"
+    }
+  ]
+}
