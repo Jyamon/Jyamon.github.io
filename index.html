@@ -377,20 +377,26 @@
   .lab-features p{font-size:.9rem;color:var(--text-dim)}
   @media(max-width:640px){.library-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}.library-tabs .tab-en{font-size:clamp(.61rem,2.5vw,.73rem)}html[lang="en"] .library-tabs .tab-en{font-size:clamp(.61rem,2.5vw,.76rem)}}
 .lab-shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 20px}.lab-shortcut{display:flex;flex-direction:column;align-items:center;text-align:center;justify-content:center;gap:5px;min-height:100px;padding:10px 5px;border:1px solid #805b36;border-radius:9px;background:linear-gradient(135deg,#332519,#241d18);color:#e4a86d;text-decoration:none}.lab-shortcut svg{width:24px;height:24px}.lab-shortcut strong{font-size:clamp(.68rem,1.3vw,.93rem);line-height:1.3;overflow-wrap:anywhere}.lab-shortcut span{font-size:.78rem;line-height:1.45;color:#e4d5c6}.lab-shortcut:hover,.lab-shortcut:focus-visible{background:#4b3523;border-color:#e4a86d}.lab-shortcut:focus-visible{outline:2px solid #e4a86d;outline-offset:2px}@media(max-width:640px){.lab-shortcuts{grid-template-columns:repeat(3,minmax(0,1fr))}.lab-shortcut{min-height:84px}}.lab-shortcut strong{font-size:clamp(.82rem,1.8vw,1.12rem);line-height:1.5;color:#f0ddc5}.lab-shortcut span{font-size:clamp(.58rem,1.1vw,.78rem);color:#e4a86d}.lab-shortcut{min-height:110px}@media(max-width:400px){.lab-shortcut{padding:9px 4px;min-height:95px}.lab-shortcut strong{font-size:.78rem}.lab-shortcut span{font-size:.62rem;overflow-wrap:anywhere}} .lab-shortcuts + p{margin-top:8px}
-  .cval-brand{max-width:100%;margin:24px 0;padding:26px clamp(14px,4vw,36px) 22px;text-align:center;background:radial-gradient(ellipse at 18% 0%,#192b47 0%,transparent 55%),linear-gradient(145deg,#111d30,#090f1b);border:1px solid #665438;border-radius:12px;color:#f4eee4}
-  .cval-brand-title{font-family:Arial,sans-serif;font-size:clamp(2.6rem,8vw,4.4rem);font-weight:900;font-style:italic;letter-spacing:.1em;color:#eac58e;line-height:1.12}
-  .cval-reading{color:#eac58e;font-size:.8rem;letter-spacing:.25em;margin-top:4px}
-  .cval-motto{font-size:clamp(.56rem,1.6vw,.78rem);letter-spacing:.14em;color:#b8b6b4;margin:10px 0 20px}
-  .cval-key{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;border-top:1px solid #78674b66;padding:12px 0;font-size:.75rem}
-  .cval-key span:nth-child(1),.cval-origin-word b{color:#78b9ee}
-  .cval-key span:nth-child(2),.cval-audio-word b{color:#dbb16b}
-  .cval-key span:nth-child(3),.cval-philosophy-word b{color:#e17e83}
-  .cval-row{display:grid;grid-template-columns:clamp(52px,16vw,105px) minmax(0,1fr);gap:clamp(10px,3vw,24px);align-items:center;text-align:left;padding:14px 0;border-top:1px solid #78674b55}
-  .cval-monogram{font-family:Arial,sans-serif;font-weight:800;font-size:clamp(3.3rem,14vw,6.4rem);line-height:1;color:#eac58e;text-align:center}
-  .cval-row-meanings{display:grid;gap:5px;min-width:0;font-size:clamp(.94rem,2.5vw,1.16rem);font-weight:500;line-height:1.45;overflow-wrap:anywhere}
-  .cval-row-meanings b{font-weight:800}
-  .cval-row-meanings small{display:block;color:#b6bec9;font-size:.73em;font-weight:400;line-height:1.45}
-  .profile .cval-brand-message{border-top:1px solid #78674b55;margin:0;padding-top:16px;color:#eac58e;font-size:clamp(.77rem,1.8vw,1rem)}
+  .cval-brand{margin:24px 0;max-width:100%}
+  .cval-cover{background:#151b24;border-radius:clamp(12px,3vw,24px);padding:clamp(22px,6vw,54px) clamp(14px,4vw,36px) clamp(18px,4vw,36px);text-align:center}
+  .cval-brand-title{font-family:Arial,Helvetica,sans-serif;font-size:clamp(3.2rem,13.8vw,8rem);font-weight:900;font-style:normal;letter-spacing:-.035em;line-height:1.05;color:#dfb46b;background:linear-gradient(180deg,#f3d79b,#dfb46b 47%,#ad7c38);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;white-space:nowrap}
+  .cval-reading{color:#dfb46b;font-size:clamp(.78rem,2.8vw,1.3rem);letter-spacing:.35em;margin-top:12px}
+  .cval-blue{--cval-color:#78b9ee}.cval-gold{--cval-color:#dbb16b}.cval-rose{--cval-color:#e17e83}
+  .cval-key{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,2.8vw,24px);border-top:1px solid #444953;margin-top:clamp(24px,6vw,54px);padding-top:clamp(17px,4vw,32px)}
+  .cval-key a{display:block;text-decoration:none;min-width:0;color:var(--cval-color);padding-top:0}
+  .cval-key a::before{content:"";display:block;height:clamp(4px,1.1vw,8px);border-radius:999px;background:var(--cval-color);margin-bottom:clamp(9px,2.2vw,18px)}
+  .cval-key strong{display:block;font-family:Arial,Helvetica,sans-serif;font-size:clamp(1.05rem,4.3vw,2.6rem);font-weight:700;line-height:1.2;white-space:nowrap}
+  .cval-key span{display:block;font-size:clamp(.67rem,2.2vw,1rem);color:#b6bbc3;margin-top:6px;line-height:1.5}
+  .cval-details{background:#151b24;border-radius:12px;margin-top:12px;padding:4px clamp(14px,4vw,30px) 20px;color:#f4eee4}
+  .cval-detail{padding:18px 0 18px 12px;border-left:3px solid var(--cval-color);margin:20px 0;scroll-margin-top:230px}
+  .cval-detail h3{font-size:.85rem;letter-spacing:.06em;color:var(--cval-color);margin:0 0 8px}
+  .cval-detail b{color:var(--cval-color);font-weight:800;font-size:1.12em}
+  .cval-origin-name{font-size:clamp(.94rem,2.8vw,1.3rem);font-weight:600;line-height:1.5}
+  .cval-detail small{display:block;color:#b6bec9;font-size:.78rem;line-height:1.5;margin-top:2px}
+  .cval-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px}
+  .cval-detail-grid strong{font-size:clamp(.85rem,2.4vw,1.05rem);line-height:1.45;overflow-wrap:anywhere}
+  @media(max-width:560px){.cval-rose .cval-detail-grid{grid-template-columns:1fr}}
+  .profile .cval-brand-message{border-top:1px solid #444953;margin:0;padding-top:16px;text-align:center;color:#eac58e;font-size:clamp(.77rem,1.8vw,1rem)}
 </style>
 </head>
 <body>
@@ -481,31 +487,41 @@
       誰かのオーディオ修理やシステム構築のヒントになれば嬉しいです。
     </p>
     <div id="cval-brand" class="cval-brand" role="region" aria-label="C-VAL">
-  <div class="cval-brand-title">C-VAL</div>
-  <div id="cval-reading" class="cval-reading">シーバル</div>
-  <div class="cval-motto">THREE MEANINGS. ONE PASSION.</div>
-  <div class="cval-key"><span id="cval-heading1">原点</span><span id="cval-heading2">オーディオ</span><span id="cval-heading3">理念</span></div>
-  <div class="cval-row"><div class="cval-monogram" aria-hidden="true">C</div><div class="cval-row-meanings">
-    <div class="cval-origin-word"><b>C</b>orosuke</div>
-    <div class="cval-audio-word"><b>C</b>ompact Disc<small id="cval-c">CD</small></div>
-    <div class="cval-philosophy-word"><b>C</b>onnect Through Sound<small id="cval-pc">音を通じてつながる</small></div>
-  </div></div>
-  <div class="cval-row"><div class="cval-monogram" aria-hidden="true">V</div><div class="cval-row-meanings">
-    <div class="cval-origin-word"><b>V</b>intage</div>
-    <div class="cval-audio-word"><b>V</b>inyl<small id="cval-v">アナログレコード</small></div>
-    <div class="cval-philosophy-word"><b>V</b>ibe with Music<small id="cval-pv">音楽に共鳴する</small></div>
-  </div></div>
-  <div class="cval-row"><div class="cval-monogram" aria-hidden="true">A</div><div class="cval-row-meanings">
-    <div class="cval-origin-word"><b>A</b>udio</div>
-    <div class="cval-audio-word"><b>A</b>mplifier<small id="cval-a">アンプ</small></div>
-    <div class="cval-philosophy-word"><b>A</b>dvance the Craft<small id="cval-pa">技術を磨く</small></div>
-  </div></div>
-  <div class="cval-row"><div class="cval-monogram" aria-hidden="true">L</div><div class="cval-row-meanings">
-    <div class="cval-origin-word"><b>L</b>ibrary</div>
-    <div class="cval-audio-word"><b>L</b>istening<small id="cval-l">聴く喜び</small></div>
-    <div class="cval-philosophy-word"><b>L</b>ift Each Other Up<small id="cval-pl">互いに高め合い、応援する</small></div>
-  </div></div>
-  <p class="cval-brand-message" id="cval-message">機器や技術は、音楽を楽しむためにある。</p>
+  <div class="cval-cover">
+    <div class="cval-brand-title">C-VAL</div>
+    <div id="cval-reading" class="cval-reading">シーバル</div>
+    <div class="cval-key">
+      <a href="#cval-origin" class="cval-blue"><strong>C-VAL</strong><span id="cval-heading1">原点</span></a>
+      <a href="#cval-audio" class="cval-gold"><strong>C-VAL</strong><span id="cval-heading2">オーディオ</span></a>
+      <a href="#cval-philosophy" class="cval-rose"><strong>C-VAL</strong><span id="cval-heading3">理念</span></a>
+    </div>
+  </div>
+  <div class="cval-details">
+    <div id="cval-origin" class="cval-detail cval-blue">
+      <h3 id="cval-detail-heading1">原点</h3>
+      <div class="cval-origin-name"><b>C</b>orosuke <b>V</b>intage <b>A</b>udio <b>L</b>ibrary</div>
+      <small id="cval-origin-ja">コロ助ヴィンテージオーディオライブラリー</small>
+    </div>
+    <div id="cval-audio" class="cval-detail cval-gold">
+      <h3 id="cval-detail-heading2">オーディオ</h3>
+      <div class="cval-detail-grid">
+        <div><strong><b>C</b>ompact Disc</strong><small id="cval-c">CD</small></div>
+        <div><strong><b>V</b>inyl</strong><small id="cval-v">アナログレコード</small></div>
+        <div><strong><b>A</b>mplifier</strong><small id="cval-a">アンプ</small></div>
+        <div><strong><b>L</b>istening</strong><small id="cval-l">聴く喜び</small></div>
+      </div>
+    </div>
+    <div id="cval-philosophy" class="cval-detail cval-rose">
+      <h3 id="cval-detail-heading3">理念</h3>
+      <div class="cval-detail-grid">
+        <div><strong><b>C</b>onnect Through Sound</strong><small id="cval-pc">音を通じてつながる</small></div>
+        <div><strong><b>V</b>ibe with Music</strong><small id="cval-pv">音楽に共鳴する</small></div>
+        <div><strong><b>A</b>dvance the Craft</strong><small id="cval-pa">技術を磨く</small></div>
+        <div><strong><b>L</b>ift Each Other Up</strong><small id="cval-pl">互いに高め合い、応援する</small></div>
+      </div>
+    </div>
+    <p class="cval-brand-message" id="cval-message">機器や技術は、音楽を楽しむためにある。</p>
+  </div>
 </div>
     <a class="lab-card" id="about-lab-link" href="sound-lab/"><strong>SOUND LAB</strong><span id="about-lab-description">音の実験室：オペアンプ比較音源・WAV配布・A/B・ABX試聴</span><span class="lab-go" id="about-lab-open">音の実験室へ →</span></a>
   </section>
@@ -728,7 +744,7 @@ function addLinkedText(el, text) {
     t.addEventListener('keydown',function(e){var n=i;if(e.key==='ArrowRight')n=(i+1)%tabs.length;else if(e.key==='ArrowLeft')n=(i+tabs.length-1)%tabs.length;else if(e.key==='Home')n=0;else if(e.key==='End')n=tabs.length-1;else return;e.preventDefault();tabs[n].focus();tabs[n].click();});
   });
   var langButtons={ja:document.getElementById('lang-ja'),en:document.getElementById('lang-en')};
-  var entries=[["#cval-heading1","Origins"],["#cval-heading2","Audio"],["#cval-heading3","Philosophy"],["#cval-pc","Connecting through sound"],["#cval-pv","Resonating with music"],["#cval-pa","Refining our skills"],["#cval-pl","Supporting and inspiring one another"],["#cval-reading","(See-val)"],["#cval-c","Digital audio"],["#cval-v","Analog records"],["#cval-a","Amplifiers"],["#cval-l","The joy of listening"],["#cval-message","Audio equipment and technology exist to help us enjoy music."],["#creator-umeno-desc","Singer-songwriter | Instagram, MuchU LIVE and music"],["#creator-umeno-open","View fan-site prototype →"],["#creators-heading1","A place to discover wonderful works."],["#creators-heading2","A place to connect with creators."],["#creators-tagline","Discover the joy of supporting creators through their work."],["#creators-intro","We are preparing a space to introduce and support the creators we have met along the way."],["#creators-lift","Support one another."],["#creators-status","Coming soon"],["#music-check-text","Sound-check tracks have moved to SOUND LAB →"],["#lab-check-title","Sound-check tracks"],["#lab-check-text","Bass, stereo imaging, Jazzy Rock and classical test tracks. Listen or download MP3 files →"],["#lab-sub","Listening laboratory"],["#lab-intro","Compare lossless WAV recordings made under consistent conditions on your own audio system, beyond YouTube audio."],["#lab-description","Op-amp comparisons · WAV recordings · A/B and blind ABX listening"],["#lab-open","Open SOUND LAB →"],["#lab-wav","Verified comparison recordings will be published as they become available. Listen on your own equipment."],["#lab-abx","Switch between two recordings at the same playback position, including local files."],["#lab-data","Recording conditions will be published to support consistent comparisons."],["#about-lab-description","Listening laboratory: op-amp comparisons, WAV downloads, A/B and ABX listening"],["#about-lab-open","Open SOUND LAB →"],["header h1","Corosuke’s Vintage Junk Audio Library"],["#repair .section-ja","Repair & Maintenance"],["#repair .empty-panel","Repair and maintenance notes will be published here."],["#audio-apps p","Audio measurement tools for PCs and smartphones."],["#audio-apps a strong:first-child","🎛 C-VAL AUDIO ANALYZER"],["#audio-apps a span:nth-child(2)","Level matching · FFT · RTA · Spectrogram · Test signal generator"],["#audio-apps a span:nth-child(3)","Pink, white and brown noise · Sine waves · Continuous sweeps · Equipment comparisons"],["#audio-apps a strong:last-child","Open app →"],["#rpm-app-link strong:first-child","◉ C-VAL RPM METER"],["#rpm-app-link span:nth-child(2)","Turntable RPM · Speed error · Speed variation"],["#rpm-app-link span:nth-child(3)","Smartphone gyroscope measurement (prototype)"],["#rpm-app-link strong:last-child","Open app →"],["#sound-profile-link strong:first-child","♫ C-VAL SOUND PROFILE ANALYZER"],["#sound-profile-link span:nth-child(2)","Whole-track analysis · Frequency distribution · Sound preferences · Suno prompts"],["#sound-profile-link span:nth-child(3)","Compare tracks and translate sound profiles into music production targets"],["#sound-profile-link strong:last-child","Open app →"],[".license-note","All tracks are original compositions. Feel free to download them for personal listening."],["#refresh-page span","Refresh"]].map(function(e){var el=document.querySelector(e[0]);return {el:el,ja:el?el.textContent:'',en:e[1]};});
+  var entries=[["#cval-detail-heading1","Origins"],["#cval-detail-heading2","Audio"],["#cval-detail-heading3","Philosophy"],["#cval-origin-ja","Corosuke’s vintage audio library"],["#cval-heading1","Origins"],["#cval-heading2","Audio"],["#cval-heading3","Philosophy"],["#cval-pc","Connecting through sound"],["#cval-pv","Resonating with music"],["#cval-pa","Refining our skills"],["#cval-pl","Supporting and inspiring one another"],["#cval-reading","(See-val)"],["#cval-c","Digital audio"],["#cval-v","Analog records"],["#cval-a","Amplifiers"],["#cval-l","The joy of listening"],["#cval-message","Audio equipment and technology exist to help us enjoy music."],["#creator-umeno-desc","Singer-songwriter | Instagram, MuchU LIVE and music"],["#creator-umeno-open","View fan-site prototype →"],["#creators-heading1","A place to discover wonderful works."],["#creators-heading2","A place to connect with creators."],["#creators-tagline","Discover the joy of supporting creators through their work."],["#creators-intro","We are preparing a space to introduce and support the creators we have met along the way."],["#creators-lift","Support one another."],["#creators-status","Coming soon"],["#music-check-text","Sound-check tracks have moved to SOUND LAB →"],["#lab-check-title","Sound-check tracks"],["#lab-check-text","Bass, stereo imaging, Jazzy Rock and classical test tracks. Listen or download MP3 files →"],["#lab-sub","Listening laboratory"],["#lab-intro","Compare lossless WAV recordings made under consistent conditions on your own audio system, beyond YouTube audio."],["#lab-description","Op-amp comparisons · WAV recordings · A/B and blind ABX listening"],["#lab-open","Open SOUND LAB →"],["#lab-wav","Verified comparison recordings will be published as they become available. Listen on your own equipment."],["#lab-abx","Switch between two recordings at the same playback position, including local files."],["#lab-data","Recording conditions will be published to support consistent comparisons."],["#about-lab-description","Listening laboratory: op-amp comparisons, WAV downloads, A/B and ABX listening"],["#about-lab-open","Open SOUND LAB →"],["header h1","Corosuke’s Vintage Junk Audio Library"],["#repair .section-ja","Repair & Maintenance"],["#repair .empty-panel","Repair and maintenance notes will be published here."],["#audio-apps p","Audio measurement tools for PCs and smartphones."],["#audio-apps a strong:first-child","🎛 C-VAL AUDIO ANALYZER"],["#audio-apps a span:nth-child(2)","Level matching · FFT · RTA · Spectrogram · Test signal generator"],["#audio-apps a span:nth-child(3)","Pink, white and brown noise · Sine waves · Continuous sweeps · Equipment comparisons"],["#audio-apps a strong:last-child","Open app →"],["#rpm-app-link strong:first-child","◉ C-VAL RPM METER"],["#rpm-app-link span:nth-child(2)","Turntable RPM · Speed error · Speed variation"],["#rpm-app-link span:nth-child(3)","Smartphone gyroscope measurement (prototype)"],["#rpm-app-link strong:last-child","Open app →"],["#sound-profile-link strong:first-child","♫ C-VAL SOUND PROFILE ANALYZER"],["#sound-profile-link span:nth-child(2)","Whole-track analysis · Frequency distribution · Sound preferences · Suno prompts"],["#sound-profile-link span:nth-child(3)","Compare tracks and translate sound profiles into music production targets"],["#sound-profile-link strong:last-child","Open app →"],[".license-note","All tracks are original compositions. Feel free to download them for personal listening."],["#refresh-page span","Refresh"]].map(function(e){var el=document.querySelector(e[0]);return {el:el,ja:el?el.textContent:'',en:e[1]};});
   var about=document.querySelector('#about p'),aboutJa=about.innerHTML,aboutEn="This library is dedicated to bringing vintage audio equipment back to life through simple repairs and maintenance.<br>“I want to be able to do basic repairs myself when my favorite amplifier breaks down.”<br>“I want to find an audio system that suits my taste without spending a fortune.”<br>With these ideas in mind, I share repair notes and sound comparisons before and after restoration.<br>I hope this library inspires others to repair and build their own audio systems.";
   var groups=Array.from(document.querySelectorAll('.music-group-title')),groupJa=groups.map(function(x){return x.textContent;});
   var songs=Array.from(document.querySelectorAll('.track-name')),songJa=songs.map(function(x){return x.textContent;}),songEn=["Far Away, Yet Close","An Unfinished Story","Tabidori (Wandering Bird)","Go Beyond"];
