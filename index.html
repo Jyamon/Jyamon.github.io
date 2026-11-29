@@ -377,7 +377,7 @@
   .lab-features p{font-size:.9rem;color:var(--text-dim)}
   @media(max-width:640px){.library-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}.library-tabs .tab-en{font-size:clamp(.61rem,2.5vw,.73rem)}html[lang="en"] .library-tabs .tab-en{font-size:clamp(.61rem,2.5vw,.76rem)}}
 .lab-shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 20px}.lab-shortcut{display:flex;flex-direction:column;align-items:center;text-align:center;justify-content:center;gap:5px;min-height:100px;padding:10px 5px;border:1px solid #805b36;border-radius:9px;background:linear-gradient(135deg,#332519,#241d18);color:#e4a86d;text-decoration:none}.lab-shortcut svg{width:24px;height:24px}.lab-shortcut strong{font-size:clamp(.68rem,1.3vw,.93rem);line-height:1.3;overflow-wrap:anywhere}.lab-shortcut span{font-size:.78rem;line-height:1.45;color:#e4d5c6}.lab-shortcut:hover,.lab-shortcut:focus-visible{background:#4b3523;border-color:#e4a86d}.lab-shortcut:focus-visible{outline:2px solid #e4a86d;outline-offset:2px}@media(max-width:640px){.lab-shortcuts{grid-template-columns:repeat(3,minmax(0,1fr))}.lab-shortcut{min-height:84px}}.lab-shortcut strong{font-size:clamp(.82rem,1.8vw,1.12rem);line-height:1.5;color:#f0ddc5}.lab-shortcut span{font-size:clamp(.58rem,1.1vw,.78rem);color:#e4a86d}.lab-shortcut{min-height:110px}@media(max-width:400px){.lab-shortcut{padding:9px 4px;min-height:95px}.lab-shortcut strong{font-size:.78rem}.lab-shortcut span{font-size:.62rem;overflow-wrap:anywhere}} .lab-shortcuts + p{margin-top:8px}
-  .cval-brand{max-width:1440px;margin:0 auto;padding:16px 18px 18px;text-align:center;background:linear-gradient(115deg,#211810,#2b2118,#211810);border-bottom:1px solid #715136}
+  .cval-brand{max-width:100%;margin:24px 0;padding:16px 18px 18px;text-align:center;background:linear-gradient(115deg,#211810,#2b2118,#211810);border:1px solid #715136;border-radius:10px}
   .cval-brand-title{font-family:Arial,sans-serif;font-size:clamp(1.65rem,4.2vw,2.45rem);font-weight:800;font-style:italic;letter-spacing:.12em;color:#edca92;line-height:1.15}
   .cval-brand-origin{font-size:clamp(.68rem,1.4vw,.85rem);letter-spacing:.075em;color:var(--text-dim);margin:4px 0 12px}
   .cval-brand-letters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));max-width:720px;margin:0 auto;gap:5px}
@@ -386,7 +386,7 @@
   .cval-brand-letters b{display:block;font-size:1.25rem;line-height:1.15;color:#edca92}
   .cval-brand-letters strong{display:block;color:#f0e6d8;font-size:clamp(.67rem,1.7vw,.96rem);line-height:1.5}
   .cval-brand-letters small{display:block;color:var(--text-dim);font-size:clamp(.62rem,1.5vw,.78rem);line-height:1.5}
-  .cval-brand-message{margin:12px 0 0;color:#e8c9a2;font-size:clamp(.77rem,1.8vw,1rem)}
+  .profile .cval-brand-message{margin:12px 0 0;color:#e8c9a2;font-size:clamp(.77rem,1.8vw,1rem)}
 
 </style>
 </head>
@@ -442,18 +442,6 @@
 })();
 </script>
 
-<div id="cval-brand" class="cval-brand" role="region" aria-label="C-VAL">
-  <div class="cval-brand-title">C-VAL <span id="cval-reading" style="font-size:.46em;font-style:normal;letter-spacing:.04em">（シーバル）</span></div>
-  <div class="cval-brand-origin">Corosuke Vintage Audio Library</div>
-  <div class="cval-brand-letters">
-    <div><b>C</b><strong>Compact Disc</strong><small id="cval-c">CD</small></div>
-    <div><b>V</b><strong>Vinyl</strong><small id="cval-v">アナログレコード</small></div>
-    <div><b>A</b><strong>Amplifier</strong><small id="cval-a">アンプ</small></div>
-    <div><b>L</b><strong>Listening</strong><small id="cval-l">聴く喜び</small></div>
-  </div>
-  <p class="cval-brand-message" id="cval-message">機器や技術は、音楽を楽しむためにある。</p>
-</div>
-
 <nav class="library-nav" aria-label="ライブラリーメニュー">
   <div class="library-tabs" role="tablist" aria-label="コンテンツ">
     <button type="button" id="tab-news" role="tab" aria-controls="news" aria-selected="false" tabindex="-1" data-panel="news"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4z M8 9h8 M8 13h8 M8 16h5"/></svg><span class="tab-en">NEWS</span><span class="tab-ja">お知らせ</span></button>
@@ -489,6 +477,17 @@
       そんな想いで、修理の記録や、修理前後の音の比較などをお届けしています。<br>
       誰かのオーディオ修理やシステム構築のヒントになれば嬉しいです。
     </p>
+    <div id="cval-brand" class="cval-brand" role="region" aria-label="C-VAL">
+  <div class="cval-brand-title">C-VAL <span id="cval-reading" style="font-size:.46em;font-style:normal;letter-spacing:.04em">（シーバル）</span></div>
+  <div class="cval-brand-origin">Corosuke Vintage Audio Library</div>
+  <div class="cval-brand-letters">
+    <div><b>C</b><strong>Compact Disc</strong><small id="cval-c">CD</small></div>
+    <div><b>V</b><strong>Vinyl</strong><small id="cval-v">アナログレコード</small></div>
+    <div><b>A</b><strong>Amplifier</strong><small id="cval-a">アンプ</small></div>
+    <div><b>L</b><strong>Listening</strong><small id="cval-l">聴く喜び</small></div>
+  </div>
+  <p class="cval-brand-message" id="cval-message">機器や技術は、音楽を楽しむためにある。</p>
+</div>
     <a class="lab-card" id="about-lab-link" href="sound-lab/"><strong>SOUND LAB</strong><span id="about-lab-description">音の実験室：オペアンプ比較音源・WAV配布・A/B・ABX試聴</span><span class="lab-go" id="about-lab-open">音の実験室へ →</span></a>
   </section>
 
