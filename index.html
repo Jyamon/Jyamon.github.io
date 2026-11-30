@@ -475,7 +475,7 @@ html[lang="en"] #music .collection-name{display:none}
 #music .music-search-help,#music .music-search-status{font-size:.76rem;color:var(--text-dim);margin:6px 0 0;line-height:1.5}
 #music .music-search-status:empty{display:none}
 #music .music-filter-hidden{display:none!important}
-#music .music-search-spotify{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin-top:9px;padding:8px 14px;border:1px solid #1db954;border-radius:8px;color:#62de94;font-size:.85rem;font-weight:700;text-decoration:none}#music .music-search-spotify[hidden]{display:none!important}#music .music-search-spotify:hover,#music .music-search-spotify:focus-visible{background:#1db954;color:#102419}#music .music-search-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}#music #music-search-submit,#music .music-search-actions .music-search-spotify{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;margin:0;padding:8px 5px;border-radius:8px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;text-decoration:none}#music #music-search-submit{background:var(--accent);color:#1a1512;border:1px solid var(--accent)}#music .music-search-actions .music-search-spotify{background:#1db954;border:1px solid #1db954;color:#102419}#music .music-search-actions .music-search-spotify:focus-visible,#music #music-search-submit:focus-visible{outline:2px solid var(--accent-light);outline-offset:2px}</style>
+#music .music-search-spotify{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin-top:9px;padding:8px 14px;border:1px solid #1db954;border-radius:8px;color:#62de94;font-size:.85rem;font-weight:700;text-decoration:none}#music .music-search-spotify[hidden]{display:none!important}#music .music-search-spotify:hover,#music .music-search-spotify:focus-visible{background:#1db954;color:#102419}#music .music-search-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}#music #music-search-submit,#music .music-search-actions .music-search-spotify{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;margin:0;padding:8px 5px;border-radius:8px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;text-decoration:none}#music #music-search-submit{background:var(--accent);color:#1a1512;border:1px solid var(--accent)}#music .music-search-actions .music-search-spotify{background:#1db954;border:1px solid #1db954;color:#102419}#music .music-search-actions .music-search-spotify:focus-visible,#music #music-search-submit:focus-visible{outline:2px solid var(--accent-light);outline-offset:2px}#music .music-collection.music-filter-hidden,#music .music-genre.music-filter-hidden{display:block!important}</style>
 </head>
 <body>
 
@@ -1065,16 +1065,28 @@ document.querySelectorAll('#music .track-compact').forEach(function(track){
       searching=false;status.textContent='';spotify.href='https://open.spotify.com/search';return;
     }
     searching=true;
-    var visible=new Set(),count=0;
+    var visible=new Set(),hits=new Set(),count=0;
     leaves.forEach(function(el){
       var hay=leafText(el),hit=q.every(function(t){return hay.includes(t);});
-      el.classList.toggle(hiddenClass,!hit);
-      if(!hit){if(el.matches('.track-compact')&&el.open)el.open=false;return;}
-      count++;
+      if(!hit)return;
+      hits.add(el);count++;
       for(var p=el.parentElement;p&&p!==root;p=p.parentElement)if(p.matches('.music-collection,.music-genre,.classical-period,.jazz-artist'))visible.add(p);
     });
-    containers.forEach(function(el){var show=visible.has(el);el.classList.toggle(hiddenClass,!show);if(show&&!el.open)el.open=true;});
-    status.textContent=lang()?(count?count+' matching works':'Not in the C-VAL library. You can search Spotify instead.'):(count?count+'作品が見つかりました':'C-VALライブラリーに該当作品がありません。Spotifyでも探せます。');
+    // Keep both collection headings and every genre accessible, even with zero matches.
+    // A genre without matches remains browsable, rather than appearing to be deleted.
+    containers.forEach(function(el){
+      var genre=el.closest('.music-genre'),show=visible.has(el);
+      var keep=el.matches('.music-collection,.music-genre')||!genre||!visible.has(genre)||show;
+      el.classList.toggle(hiddenClass,!keep);
+      if(show&&!el.open)el.open=true;
+      else if(!show&&el.open)el.open=false;
+    });
+    leaves.forEach(function(el){
+      var genre=el.closest('.music-genre'),keep=!genre||!visible.has(genre)||hits.has(el);
+      el.classList.toggle(hiddenClass,!keep);
+      if(!keep&&el.matches('.track-compact')&&el.open)el.open=false;
+    });
+    status.textContent=lang()?(count?count+' matching works':'No matches in the C-VAL library. Search Spotify or browse the library below.'):(count?count+'作品が見つかりました':'C-VALライブラリーに該当作品がありません。Spotifyで検索できます（ライブラリーは下に表示しています）。');
     spotify.href='https://open.spotify.com/search/'+encodeURIComponent(input.value.trim());
     
   }
