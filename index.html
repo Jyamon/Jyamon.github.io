@@ -475,7 +475,7 @@ html[lang="en"] #music .collection-name{display:none}
 #music .music-search-help,#music .music-search-status{font-size:.76rem;color:var(--text-dim);margin:6px 0 0;line-height:1.5}
 #music .music-search-status:empty{display:none}
 #music .music-filter-hidden{display:none!important}
-</style>
+#music .music-search-spotify{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin-top:9px;padding:8px 14px;border:1px solid #1db954;border-radius:8px;color:#62de94;font-size:.85rem;font-weight:700;text-decoration:none}#music .music-search-spotify[hidden]{display:none!important}#music .music-search-spotify:hover,#music .music-search-spotify:focus-visible{background:#1db954;color:#102419}</style>
 </head>
 <body>
 
@@ -667,6 +667,7 @@ html[lang="en"] #music .collection-name{display:none}
       <div class="music-search-row"><input id="music-search" type="search" autocomplete="off" placeholder="曲名・演奏者・作曲家・楽器・ジャンル"><button id="music-search-clear" type="button" aria-label="検索をクリア"><span class="jazz-ja">クリア</span><span class="jazz-en">Clear</span></button></div>
       <p class="music-search-help" id="music-search-hint"><span class="jazz-ja">例：グラナドス、Waltz、ピアノ、寺久保、ジャズ</span><span class="jazz-en">Try: Granados, Waltz, piano, Terakubo, jazz</span></p>
       <p class="music-search-status" id="music-search-status" role="status" aria-live="polite"></p>
+      <a id="music-search-spotify" class="music-search-spotify" href="https://open.spotify.com/search" target="_blank" rel="noopener noreferrer" hidden><span class="jazz-ja">Spotifyで検索する ↗</span><span class="jazz-en">Search on Spotify ↗</span></a>
     </div>
 
     <a class="lab-card" href="creators/umeno/rhythm/" style="margin:12px 0;border-color:#d9ad8c;background:linear-gradient(135deg,#422a40,#2c2337);color:#ffe9ef"><span style="font-size:.72rem;letter-spacing:.12em;color:#ffd6a1">SPECIAL EDITION · MUSIC VIDEO × RHYTHM GAME</span><strong style="display:flex;gap:9px;align-items:center;color:#ffdfad"><img src="creators/umeno/ume-mark.svg" width="28" height="28" alt=""> UMENO RHYTHM LIVE</strong><span>古舞梅乃「笑顔のバトン」公式MVでライブ音ゲーを体験 / Try the special MV rhythm game</span><span class="lab-go" style="color:#ffceaa">▶ MVスペシャルで遊ぶ →</span></a>
@@ -1032,7 +1033,7 @@ document.querySelectorAll('#music .track-compact').forEach(function(track){
 </script>
 <script>
 (function(){
-  var root=document.getElementById('music'),input=document.getElementById('music-search'),clear=document.getElementById('music-search-clear'),status=document.getElementById('music-search-status');
+  var root=document.getElementById('music'),input=document.getElementById('music-search'),clear=document.getElementById('music-search-clear'),status=document.getElementById('music-search-status'),spotify=document.getElementById('music-search-spotify');
   if(!root||!input||!clear||!status)return;
   var containers=Array.from(root.querySelectorAll('.music-collection,.music-genre,.classical-period,.jazz-artist'));
   var leaves=Array.from(root.querySelectorAll('.track-compact,.jazz-song')).map(function(el){return el.classList.contains('classical-song')?el.closest('.classical-work'):el;});
@@ -1061,7 +1062,7 @@ document.querySelectorAll('#music .track-compact').forEach(function(track){
     if(!q.length){
       leaves.concat(containers).forEach(function(el){el.classList.remove(hiddenClass);});
       if(searching){containers.slice().reverse().forEach(function(el){el.open=false;});root.querySelectorAll('.track-compact[open]').forEach(function(el){el.open=false;});}
-      searching=false;status.textContent='';return;
+      searching=false;status.textContent='';spotify.hidden=true;return;
     }
     searching=true;
     var visible=new Set(),count=0;
@@ -1073,7 +1074,9 @@ document.querySelectorAll('#music .track-compact').forEach(function(track){
       for(var p=el.parentElement;p&&p!==root;p=p.parentElement)if(p.matches('.music-collection,.music-genre,.classical-period,.jazz-artist'))visible.add(p);
     });
     containers.forEach(function(el){var show=visible.has(el);el.classList.toggle(hiddenClass,!show);if(show&&!el.open)el.open=true;});
-    status.textContent=lang()?(count?count+' matching works':'No matching works. Try another name or title.'):(count?count+'作品が見つかりました':'該当作品がありません。別の曲名・名前でお試しください。');
+    status.textContent=lang()?(count?count+' matching works':'Not in the C-VAL library. You can search Spotify instead.'):(count?count+'作品が見つかりました':'C-VALライブラリーに該当作品がありません。Spotifyでも探せます。');
+    spotify.href='https://open.spotify.com/search/'+encodeURIComponent(input.value.trim());
+    spotify.hidden=count!==0;
   }
   input.addEventListener('input',search);
   input.addEventListener('keydown',function(e){if(e.key==='Escape'){input.value='';search();}});
