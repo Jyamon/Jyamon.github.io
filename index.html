@@ -475,7 +475,7 @@ html[lang="en"] #music .collection-name{display:none}
 #music .music-search-help,#music .music-search-status{font-size:.76rem;color:var(--text-dim);margin:6px 0 0;line-height:1.5}
 #music .music-search-status:empty{display:none}
 #music .music-filter-hidden{display:none!important}
-#music .music-search-spotify{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin-top:9px;padding:8px 14px;border:1px solid #1db954;border-radius:8px;color:#62de94;font-size:.85rem;font-weight:700;text-decoration:none}#music .music-search-spotify[hidden]{display:none!important}#music .music-search-spotify:hover,#music .music-search-spotify:focus-visible{background:#1db954;color:#102419}#music .music-search-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}#music #music-search-submit,#music .music-search-actions .music-search-spotify{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;margin:0;padding:8px 5px;border-radius:8px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;text-decoration:none}#music #music-search-submit{background:var(--accent);color:#1a1512;border:1px solid var(--accent)}#music .music-search-actions .music-search-spotify{background:#1db954;border:1px solid #1db954;color:#102419}#music .music-search-actions .music-search-spotify:focus-visible,#music #music-search-submit:focus-visible{outline:2px solid var(--accent-light);outline-offset:2px}#music .music-collection.music-filter-hidden,#music .music-genre.music-filter-hidden{display:block!important}</style>
+#music .music-search-spotify{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin-top:9px;padding:8px 14px;border:1px solid #1db954;border-radius:8px;color:#62de94;font-size:.85rem;font-weight:700;text-decoration:none}#music .music-search-spotify[hidden]{display:none!important}#music .music-search-spotify:hover,#music .music-search-spotify:focus-visible{background:#1db954;color:#102419}#music .music-search-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}#music #music-search-submit,#music .music-search-actions .music-search-spotify{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;margin:0;padding:8px 5px;border-radius:8px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;text-decoration:none}#music #music-search-submit{background:var(--accent);color:#1a1512;border:1px solid var(--accent)}#music .music-search-actions .music-search-spotify{background:#1db954;border:1px solid #1db954;color:#102419}#music .music-search-actions .music-search-spotify:focus-visible,#music #music-search-submit:focus-visible{outline:2px solid var(--accent-light);outline-offset:2px}#music .music-collection.music-filter-hidden,#music .music-genre.music-filter-hidden{display:block!important}#music .music-search-status.no-results{display:block;white-space:pre-line;margin-top:10px;padding:10px 12px;border:1px solid #dc9c67;border-left:4px solid #dc9c67;border-radius:7px;background:#dc9c6714;color:#f0c69e;font-size:.87rem;font-weight:600;line-height:1.65;overflow-wrap:anywhere}#music .music-search-status.has-results{font-weight:600;color:var(--accent-light);font-size:.85rem}</style>
 </head>
 <body>
 
@@ -1062,7 +1062,7 @@ document.querySelectorAll('#music .track-compact').forEach(function(track){
     if(!q.length){
       leaves.concat(containers).forEach(function(el){el.classList.remove(hiddenClass);});
       if(searching){containers.slice().reverse().forEach(function(el){el.open=false;});root.querySelectorAll('.track-compact[open]').forEach(function(el){el.open=false;});}
-      searching=false;status.textContent='';spotify.href='https://open.spotify.com/search';return;
+      searching=false;status.textContent='';status.classList.remove('no-results','has-results');spotify.href='https://open.spotify.com/search';return;
     }
     searching=true;
     var visible=new Set(),hits=new Set(),count=0;
@@ -1086,7 +1086,10 @@ document.querySelectorAll('#music .track-compact').forEach(function(track){
       el.classList.toggle(hiddenClass,!keep);
       if(!keep&&el.matches('.track-compact')&&el.open)el.open=false;
     });
-    status.textContent=lang()?(count?count+' matching works':'No matches in the C-VAL library. Search Spotify or browse the library below.'):(count?count+'作品が見つかりました':'C-VALライブラリーに該当作品がありません。Spotifyで検索できます（ライブラリーは下に表示しています）。');
+    status.classList.toggle('no-results',count===0);
+    status.classList.toggle('has-results',count>0);
+    var query=input.value.trim();
+    status.textContent=lang()?(count?'Search results: '+count+' works':'0 results — “'+query+'” was not found in the C-VAL library. Use the green Spotify search button to look for it.'):(count?'検索結果：'+count+'作品':'検索結果：0件。\n「'+query+'」はC-VALライブラリーに登録されていません。\n緑色の「Spotifyで検索」ボタンからお探しください。');
     spotify.href='https://open.spotify.com/search/'+encodeURIComponent(input.value.trim());
     
   }
