@@ -465,7 +465,17 @@ html[lang="en"] #music .jazz-en{display:inline}
 html[lang="en"] #music .collection-name{display:none}
 #music .collection-count{font-size:.78rem;color:var(--text-dim);flex:none}
 #music .collection-inner{padding:0 10px 12px}
-#music .classical-period{border:1px solid var(--border);border-radius:8px;margin:8px 0;overflow:hidden}#music .classical-period>summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;padding:10px 8px;color:var(--accent-light);font-weight:600;min-height:42px}#music .classical-period>summary::-webkit-details-marker{display:none}#music .classical-period>summary::before{content:"▸";font-size:.8rem}#music .classical-period[open]>summary::before{content:"▾"}#music .classical-period-body{padding:0 8px 4px}#music .classical-work{border-bottom:1px solid var(--border);padding-bottom:7px}#music .classical-work:last-child{border:0}#music .classical-work .jazz-song{border:0;padding-bottom:3px}#music .classical-other{font-size:.72rem;color:var(--text-dim);text-decoration:none}#music .classical-other:hover{color:var(--accent-light)}</style>
+#music .classical-period{border:1px solid var(--border);border-radius:8px;margin:8px 0;overflow:hidden}#music .classical-period>summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;padding:10px 8px;color:var(--accent-light);font-weight:600;min-height:42px}#music .classical-period>summary::-webkit-details-marker{display:none}#music .classical-period>summary::before{content:"▸";font-size:.8rem}#music .classical-period[open]>summary::before{content:"▾"}#music .classical-period-body{padding:0 8px 4px}#music .classical-work{border-bottom:1px solid var(--border);padding-bottom:7px}#music .classical-work:last-child{border:0}#music .classical-work .jazz-song{border:0;padding-bottom:3px}#music .classical-other{font-size:.72rem;color:var(--text-dim);text-decoration:none}#music .classical-other:hover{color:var(--accent-light)}
+#music .music-search-box{padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--bg-panel);margin:12px 0 16px}
+#music .music-search-box label{display:block;font-size:.86rem;font-weight:700;color:var(--accent-light);margin-bottom:7px}
+#music .music-search-row{display:flex;gap:7px;align-items:center}
+#music #music-search{flex:1;min-width:0;width:100%;min-height:44px;font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--border);border-radius:7px;color:var(--text);background:var(--bg)}
+#music #music-search-clear{min-height:44px;padding:8px 10px;white-space:nowrap;border:1px solid var(--border);background:transparent;color:var(--accent-light);font:inherit;font-size:.8rem;border-radius:7px;cursor:pointer}
+#music #music-search:focus-visible,#music #music-search-clear:focus-visible{outline:2px solid var(--accent-light)}
+#music .music-search-help,#music .music-search-status{font-size:.76rem;color:var(--text-dim);margin:6px 0 0;line-height:1.5}
+#music .music-search-status:empty{display:none}
+#music .music-filter-hidden{display:none!important}
+</style>
 </head>
 <body>
 
@@ -652,6 +662,12 @@ html[lang="en"] #music .collection-name{display:none}
 
   <section class="music" id="music" hidden role="tabpanel" aria-labelledby="tab-music" tabindex="0">
     <h2>MUSIC</h2>
+    <div class="music-search-box" role="search" aria-label="Music library search">
+      <label for="music-search"><span class="jazz-ja">音楽ライブラリーを検索</span><span class="jazz-en">Search the music library</span></label>
+      <div class="music-search-row"><input id="music-search" type="search" autocomplete="off" placeholder="曲名・演奏者・作曲家・楽器・ジャンル"><button id="music-search-clear" type="button" aria-label="検索をクリア"><span class="jazz-ja">クリア</span><span class="jazz-en">Clear</span></button></div>
+      <p class="music-search-help" id="music-search-hint"><span class="jazz-ja">例：グラナドス、Waltz、ピアノ、寺久保、ジャズ</span><span class="jazz-en">Try: Granados, Waltz, piano, Terakubo, jazz</span></p>
+      <p class="music-search-status" id="music-search-status" role="status" aria-live="polite"></p>
+    </div>
 
     <a class="lab-card" href="creators/umeno/rhythm/" style="margin:12px 0;border-color:#d9ad8c;background:linear-gradient(135deg,#422a40,#2c2337);color:#ffe9ef"><span style="font-size:.72rem;letter-spacing:.12em;color:#ffd6a1">SPECIAL EDITION · MUSIC VIDEO × RHYTHM GAME</span><strong style="display:flex;gap:9px;align-items:center;color:#ffdfad"><img src="creators/umeno/ume-mark.svg" width="28" height="28" alt=""> UMENO RHYTHM LIVE</strong><span>古舞梅乃「笑顔のバトン」公式MVでライブ音ゲーを体験 / Try the special MV rhythm game</span><span class="lab-go" style="color:#ffceaa">▶ MVスペシャルで遊ぶ →</span></a>
     <a class="lab-card" href="apps/rhythm-studio/" style="margin:12px 0"><strong>♫ RHYTHM STUDIO</strong><span>自作楽曲やMVからリズムゲームを制作 / Create rhythm games from your music</span><span class="lab-go">制作ソフトを開く →</span></a>
@@ -659,7 +675,7 @@ html[lang="en"] #music .collection-name{display:none}
 <details class="music-collection"><summary><span><strong>ORIGINAL MUSIC</strong><span class="collection-name">オリジナル作品</span></span><span class="collection-count">4</span></summary><div class="collection-inner"><p class="jazz-note"><span class="jazz-ja">C-VALの自作楽曲。ジャンル別に試聴・ダウンロードできます。</span><span class="jazz-en">Original C-VAL compositions, organized by genre for listening and downloading.</span></p><div class="music-genre-list">
 <details class="music-genre"><summary><span class="genre-name" data-en="J-POP / Pop">J-POP・ポップス</span><span class="genre-count">4</span></summary><div class="genre-tracks">
 <details class="track track-compact" name="music-works">
-      <summary><span class="track-name" data-en="Far Away, Yet Close">遠くて近い その場所の君と</span></summary>
+      <summary><span class="track-name" data-en="Far Away, Yet Close" data-ja="遠くて近い その場所の君と">遠くて近い その場所の君と</span></summary>
       <div class="track-body">
       <audio controls preload="none" src="02-tookute-chikai.mp3"></audio>
       <a class="track-dl" href="02-tookute-chikai.mp3" download>ダウンロード</a>
@@ -668,7 +684,7 @@ html[lang="en"] #music .collection-name{display:none}
       </div>
     </details>
 <details class="track track-compact" name="music-works">
-      <summary><span class="track-name" data-en="An Unfinished Story">描きかけのストーリー</span></summary>
+      <summary><span class="track-name" data-en="An Unfinished Story" data-ja="描きかけのストーリー">描きかけのストーリー</span></summary>
       <div class="track-body">
       <audio controls preload="none" src="03-egakikake-no-story.mp3"></audio>
       <a class="track-dl" href="03-egakikake-no-story.mp3" download>ダウンロード</a>
@@ -679,7 +695,7 @@ html[lang="en"] #music .collection-name{display:none}
 
 
 <details class="track track-compact" name="music-works">
-      <summary><span class="track-name" data-en="Tabidori (Wandering Bird)">旅鳥 (Tabidori)</span></summary>
+      <summary><span class="track-name" data-en="Tabidori (Wandering Bird)" data-ja="旅鳥 (Tabidori)">旅鳥 (Tabidori)</span></summary>
       <div class="track-body">
       <audio controls preload="none" src="04-tabidori.mp3"></audio>
       <a class="track-dl" href="04-tabidori.mp3" download>ダウンロード</a>
@@ -688,7 +704,7 @@ html[lang="en"] #music .collection-name{display:none}
       </div>
     </details>
 <details class="track track-compact" name="music-works">
-      <summary><span class="track-name" data-en="Go Beyond">越えてゆけ (Go Beyond)</span></summary>
+      <summary><span class="track-name" data-en="Go Beyond" data-ja="越えてゆけ (Go Beyond)">越えてゆけ (Go Beyond)</span></summary>
       <div class="track-body">
       <audio controls preload="none" src="01-koete-yuke.mp3"></audio>
       <a class="track-dl" href="01-koete-yuke.mp3" download>ダウンロード</a>
@@ -1013,5 +1029,57 @@ document.querySelectorAll('#music .track-compact').forEach(function(track){
     document.querySelectorAll('#music .track-compact[open]').forEach(function(other){if(other!==track)other.open=false;});
   });
 });
+</script>
+<script>
+(function(){
+  var root=document.getElementById('music'),input=document.getElementById('music-search'),clear=document.getElementById('music-search-clear'),status=document.getElementById('music-search-status');
+  if(!root||!input||!clear||!status)return;
+  var containers=Array.from(root.querySelectorAll('.music-collection,.music-genre,.classical-period,.jazz-artist'));
+  var leaves=Array.from(root.querySelectorAll('.track-compact,.jazz-song')).map(function(el){return el.classList.contains('classical-song')?el.closest('.classical-work'):el;});
+  var hiddenClass='music-filter-hidden',searching=false;
+  function normalize(v){return String(v||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[\u30a1-\u30f6]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-96);}).replace(/[\s\p{P}\p{S}]+/gu,'');}
+  function terms(v){return String(v||'').trim().split(/[\s　]+/).map(normalize).filter(Boolean);}
+  function content(el){return el?el.textContent+' '+Array.from(el.querySelectorAll('[data-en],[data-ja]')).map(function(n){return (n.dataset.en||'')+' '+(n.dataset.ja||'');}).join(' '):'';}
+  function ownSummary(el){return Array.from(el.children).find(function(n){return n.tagName==='SUMMARY';});}
+  function leafText(el){
+    var title=el.matches('.track-compact')?el.querySelector('.track-name'):el.querySelector('.jazz-title');
+    var value=content(title),parent=el.parentElement;
+    while(parent&&parent!==root){
+      if(parent.matches('.music-collection,.music-genre,.classical-period,.jazz-artist')){
+        value+=' '+content(ownSummary(parent));
+        if(parent.matches('.jazz-artist'))value+=' '+content(parent.querySelector('.jazz-instrument'));
+      }
+      parent=parent.parentElement;
+    }
+    return normalize(value);
+  }
+  function lang(){return document.documentElement.lang==='en';}
+  function language(){input.placeholder=lang()?'Song, performer, composer, instrument, genre':'曲名・演奏者・作曲家・楽器・ジャンル';input.setAttribute('aria-label',lang()?'Search music library':'音楽ライブラリーを検索');clear.setAttribute('aria-label',lang()?'Clear search':'検索をクリア');}
+  function search(){
+    var q=terms(input.value);
+    language();
+    if(!q.length){
+      leaves.concat(containers).forEach(function(el){el.classList.remove(hiddenClass);});
+      if(searching){containers.slice().reverse().forEach(function(el){el.open=false;});root.querySelectorAll('.track-compact[open]').forEach(function(el){el.open=false;});}
+      searching=false;status.textContent='';return;
+    }
+    searching=true;
+    var visible=new Set(),count=0;
+    leaves.forEach(function(el){
+      var hay=leafText(el),hit=q.every(function(t){return hay.includes(t);});
+      el.classList.toggle(hiddenClass,!hit);
+      if(!hit){if(el.matches('.track-compact')&&el.open)el.open=false;return;}
+      count++;
+      for(var p=el.parentElement;p&&p!==root;p=p.parentElement)if(p.matches('.music-collection,.music-genre,.classical-period,.jazz-artist'))visible.add(p);
+    });
+    containers.forEach(function(el){var show=visible.has(el);el.classList.toggle(hiddenClass,!show);if(show&&!el.open)el.open=true;});
+    status.textContent=lang()?(count?count+' matching works':'No matching works. Try another name or title.'):(count?count+'作品が見つかりました':'該当作品がありません。別の曲名・名前でお試しください。');
+  }
+  input.addEventListener('input',search);
+  input.addEventListener('keydown',function(e){if(e.key==='Escape'){input.value='';search();}});
+  clear.addEventListener('click',function(){input.value='';search();input.focus();});
+  new MutationObserver(function(){search();}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  language();
+})();
 </script></body>
 </html>
