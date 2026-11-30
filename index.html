@@ -475,7 +475,7 @@ html[lang="en"] #music .collection-name{display:none}
 #music .music-search-help,#music .music-search-status{font-size:.76rem;color:var(--text-dim);margin:6px 0 0;line-height:1.5}
 #music .music-search-status:empty{display:none}
 #music .music-filter-hidden{display:none!important}
-#music .music-search-spotify{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin-top:9px;padding:8px 14px;border:1px solid #1db954;border-radius:8px;color:#62de94;font-size:.85rem;font-weight:700;text-decoration:none}#music .music-search-spotify[hidden]{display:none!important}#music .music-search-spotify:hover,#music .music-search-spotify:focus-visible{background:#1db954;color:#102419}</style>
+#music .music-search-spotify{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin-top:9px;padding:8px 14px;border:1px solid #1db954;border-radius:8px;color:#62de94;font-size:.85rem;font-weight:700;text-decoration:none}#music .music-search-spotify[hidden]{display:none!important}#music .music-search-spotify:hover,#music .music-search-spotify:focus-visible{background:#1db954;color:#102419}#music .music-search-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}#music #music-search-submit,#music .music-search-actions .music-search-spotify{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;margin:0;padding:8px 5px;border-radius:8px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;text-decoration:none}#music #music-search-submit{background:var(--accent);color:#1a1512;border:1px solid var(--accent)}#music .music-search-actions .music-search-spotify{background:#1db954;border:1px solid #1db954;color:#102419}#music .music-search-actions .music-search-spotify:focus-visible,#music #music-search-submit:focus-visible{outline:2px solid var(--accent-light);outline-offset:2px}</style>
 </head>
 <body>
 
@@ -664,10 +664,10 @@ html[lang="en"] #music .collection-name{display:none}
     <h2>MUSIC</h2>
     <div class="music-search-box" role="search" aria-label="Music library search">
       <label for="music-search"><span class="jazz-ja">音楽ライブラリーを検索</span><span class="jazz-en">Search the music library</span></label>
-      <div class="music-search-row"><input id="music-search" type="search" autocomplete="off" placeholder="曲名・演奏者・作曲家・楽器・ジャンル"><button id="music-search-clear" type="button" aria-label="検索をクリア"><span class="jazz-ja">クリア</span><span class="jazz-en">Clear</span></button></div>
+      <div class="music-search-row"><input id="music-search" type="search" autocomplete="off" enterkeyhint="search" placeholder="曲名・演奏者・作曲家・楽器・ジャンル"><button id="music-search-clear" type="button" aria-label="検索をクリア"><span class="jazz-ja">クリア</span><span class="jazz-en">Clear</span></button></div><div class="music-search-actions"><button id="music-search-submit" type="button"><span class="jazz-ja">ライブラリー検索</span><span class="jazz-en">Search library</span></button><a id="music-search-spotify" class="music-search-spotify" href="https://open.spotify.com/search"><span class="jazz-ja">Spotifyで検索 ↗</span><span class="jazz-en">Search Spotify ↗</span></a></div>
       <p class="music-search-help" id="music-search-hint"><span class="jazz-ja">例：グラナドス、Waltz、ピアノ、寺久保、ジャズ</span><span class="jazz-en">Try: Granados, Waltz, piano, Terakubo, jazz</span></p>
       <p class="music-search-status" id="music-search-status" role="status" aria-live="polite"></p>
-      <a id="music-search-spotify" class="music-search-spotify" href="https://open.spotify.com/search" target="_blank" rel="noopener noreferrer" hidden><span class="jazz-ja">Spotifyで検索する ↗</span><span class="jazz-en">Search on Spotify ↗</span></a>
+      
     </div>
 
     <a class="lab-card" href="creators/umeno/rhythm/" style="margin:12px 0;border-color:#d9ad8c;background:linear-gradient(135deg,#422a40,#2c2337);color:#ffe9ef"><span style="font-size:.72rem;letter-spacing:.12em;color:#ffd6a1">SPECIAL EDITION · MUSIC VIDEO × RHYTHM GAME</span><strong style="display:flex;gap:9px;align-items:center;color:#ffdfad"><img src="creators/umeno/ume-mark.svg" width="28" height="28" alt=""> UMENO RHYTHM LIVE</strong><span>古舞梅乃「笑顔のバトン」公式MVでライブ音ゲーを体験 / Try the special MV rhythm game</span><span class="lab-go" style="color:#ffceaa">▶ MVスペシャルで遊ぶ →</span></a>
@@ -1062,7 +1062,7 @@ document.querySelectorAll('#music .track-compact').forEach(function(track){
     if(!q.length){
       leaves.concat(containers).forEach(function(el){el.classList.remove(hiddenClass);});
       if(searching){containers.slice().reverse().forEach(function(el){el.open=false;});root.querySelectorAll('.track-compact[open]').forEach(function(el){el.open=false;});}
-      searching=false;status.textContent='';spotify.hidden=true;return;
+      searching=false;status.textContent='';spotify.href='https://open.spotify.com/search';return;
     }
     searching=true;
     var visible=new Set(),count=0;
@@ -1076,10 +1076,12 @@ document.querySelectorAll('#music .track-compact').forEach(function(track){
     containers.forEach(function(el){var show=visible.has(el);el.classList.toggle(hiddenClass,!show);if(show&&!el.open)el.open=true;});
     status.textContent=lang()?(count?count+' matching works':'Not in the C-VAL library. You can search Spotify instead.'):(count?count+'作品が見つかりました':'C-VALライブラリーに該当作品がありません。Spotifyでも探せます。');
     spotify.href='https://open.spotify.com/search/'+encodeURIComponent(input.value.trim());
-    spotify.hidden=count!==0;
+    
   }
   input.addEventListener('input',search);
-  input.addEventListener('keydown',function(e){if(e.key==='Escape'){input.value='';search();}});
+  input.addEventListener('keydown',function(e){if(e.isComposing)return;if(e.key==='Escape'){input.value='';search();}else if(e.key==='Enter'){e.preventDefault();search();input.blur();}});
+  document.getElementById('music-search-submit').addEventListener('click',function(){search();input.blur();});
+  spotify.addEventListener('click',function(){var query=input.value.trim();spotify.href='https://open.spotify.com/search'+(query?'/'+encodeURIComponent(query):'');});
   clear.addEventListener('click',function(){input.value='';search();input.focus();});
   new MutationObserver(function(){search();}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   language();
