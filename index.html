@@ -397,6 +397,17 @@
   .cval-detail-grid strong{font-size:clamp(.85rem,2.4vw,1.05rem);line-height:1.45;overflow-wrap:anywhere}
   @media(max-width:560px){.cval-rose .cval-detail-grid{grid-template-columns:1fr}}
   .profile .cval-brand-message{border-top:1px solid #444953;margin:0;padding-top:16px;text-align:center;color:#eac58e;font-size:clamp(.77rem,1.8vw,1rem)}
+
+  #music .track-compact{display:block;margin:0;border-radius:0;padding:0;border:0;border-bottom:1px solid var(--border);background:transparent}
+  #music .track-compact summary{display:flex;align-items:center;gap:10px;list-style:none;cursor:pointer;padding:11px 8px;min-height:42px}
+  #music .track-compact summary::-webkit-details-marker{display:none}
+  #music .track-compact summary::before{content:"▸";color:var(--accent-light);font-size:.8rem;flex:none}
+  #music .track-compact[open] summary::before{content:"▾"}
+  #music .track-compact summary:focus-visible{outline:2px solid var(--accent-light);outline-offset:-2px}
+  #music .track-compact .track-name{flex:1;min-width:0;font-size:.95rem;overflow-wrap:anywhere}
+  #music .track-body{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:0 8px 12px 24px}
+  #music .track-body audio{flex:1 1 100%;width:100%;min-width:0;height:34px}
+  #music .track-body .track-dl{font-size:.8rem;padding:6px 10px;white-space:normal}
 </style>
 </head>
 <body>
@@ -589,33 +600,45 @@
     <a class="lab-card" href="apps/rhythm-studio/" style="margin:12px 0"><strong>♫ RHYTHM STUDIO</strong><span>自作楽曲やMVからリズムゲームを制作 / Create rhythm games from your music</span><span class="lab-go">制作ソフトを開く →</span></a>
     <div class="music-group-title">― 作品 ―</div>
 
-    <div class="track">
-      <div class="track-name">遠くて近い その場所の君と</div>
-      <audio controls src="02-tookute-chikai.mp3"></audio>
+    <details class="track track-compact" name="music-works">
+      <summary><span class="track-name">遠くて近い その場所の君と</span></summary>
+      <div class="track-body">
+      <audio controls preload="none" src="02-tookute-chikai.mp3"></audio>
       <a class="track-dl" href="02-tookute-chikai.mp3" download>ダウンロード</a>
-      <a class="track-dl" style="margin-left:10px" href="apps/rhythm-studio/?song=02-tookute-chikai.mp3">♫ この曲でゲーム制作</a>
-    </div>
+      <a class="track-dl" href="apps/rhythm-studio/?song=02-tookute-chikai.mp3">♫ この曲でゲーム制作</a>
+    
+      </div>
+    </details>
 
-    <div class="track">
-      <div class="track-name">描きかけのストーリー</div>
-      <audio controls src="03-egakikake-no-story.mp3"></audio>
+    <details class="track track-compact" name="music-works">
+      <summary><span class="track-name">描きかけのストーリー</span></summary>
+      <div class="track-body">
+      <audio controls preload="none" src="03-egakikake-no-story.mp3"></audio>
       <a class="track-dl" href="03-egakikake-no-story.mp3" download>ダウンロード</a>
-      <a class="track-dl" style="margin-left:10px" href="apps/rhythm-studio/?song=03-egakikake-no-story.mp3">♫ この曲でゲーム制作</a>
-    </div>
+      <a class="track-dl" href="apps/rhythm-studio/?song=03-egakikake-no-story.mp3">♫ この曲でゲーム制作</a>
+    
+      </div>
+    </details>
 
-    <div class="track">
-      <div class="track-name">旅鳥 (Tabidori)</div>
-      <audio controls src="04-tabidori.mp3"></audio>
+    <details class="track track-compact" name="music-works">
+      <summary><span class="track-name">旅鳥 (Tabidori)</span></summary>
+      <div class="track-body">
+      <audio controls preload="none" src="04-tabidori.mp3"></audio>
       <a class="track-dl" href="04-tabidori.mp3" download>ダウンロード</a>
-      <a class="track-dl" style="margin-left:10px" href="apps/rhythm-studio/?song=04-tabidori.mp3">♫ この曲でゲーム制作</a>
-    </div>
+      <a class="track-dl" href="apps/rhythm-studio/?song=04-tabidori.mp3">♫ この曲でゲーム制作</a>
+    
+      </div>
+    </details>
 
-    <div class="track">
-      <div class="track-name">越えてゆけ (Go Beyond)</div>
-      <audio controls src="01-koete-yuke.mp3"></audio>
+    <details class="track track-compact" name="music-works">
+      <summary><span class="track-name">越えてゆけ (Go Beyond)</span></summary>
+      <div class="track-body">
+      <audio controls preload="none" src="01-koete-yuke.mp3"></audio>
       <a class="track-dl" href="01-koete-yuke.mp3" download>ダウンロード</a>
-      <a class="track-dl" style="margin-left:10px" href="apps/rhythm-studio/?song=01-koete-yuke.mp3">♫ この曲でゲーム制作</a>
-    </div>
+      <a class="track-dl" href="apps/rhythm-studio/?song=01-koete-yuke.mp3">♫ この曲でゲーム制作</a>
+    
+      </div>
+    </details>
 
     <p style="margin:18px 0"><a id="music-check-link" href="sound-lab/#sound-check"><span id="music-check-text">サウンドチェック用音源は SOUND LAB へ移動しました →</span></a></p>
 
@@ -769,9 +792,9 @@ function addLinkedText(el, text) {
     langButtons.ja.setAttribute('aria-pressed',String(!en));langButtons.en.setAttribute('aria-pressed',String(en));
     entries.forEach(function(e){if(e.el)e.el.textContent=en?e.en:e.ja;});
     about.innerHTML=en?aboutEn:aboutJa;
-    groups.forEach(function(g,i){g.textContent=en?['― Original Music ―'][i]:groupJa[i];});
-    songs.forEach(function(g,i){g.textContent=en?songEn[i]:songJa[i];});
-    downloads.forEach(function(g){g.textContent=en?'Download':'ダウンロード';});
+    groups.forEach(function(g,i){g.textContent=en?(['― Original Music ―'][i]||groupJa[i]):groupJa[i];});
+    songs.forEach(function(g,i){g.textContent=en?(songEn[i]||songJa[i]):songJa[i];});
+    downloads.forEach(function(g){var game=!g.hasAttribute('download');g.textContent=game?(en?'♫ Create rhythm game':'♫ この曲でゲーム制作'):(en?'Download':'ダウンロード');});
     document.querySelector('.english-brand').hidden=!en;
     hero.alt=en?'A warmly lit attic audio room with vinyl record shelves and a turntable.':heroAlt;
     nav.setAttribute('aria-label',en?'Library menu':'ライブラリーメニュー');
@@ -859,5 +882,12 @@ function addLinkedText(el, text) {
   }).catch(showFallback).finally(function(){if(timer!==null)clearTimeout(timer);});
 })();
 </script>
-</body>
+<script>
+document.querySelectorAll('#music .track-compact').forEach(function(track){
+  track.addEventListener('toggle',function(){
+    if(!track.open){track.querySelectorAll('audio').forEach(function(a){a.pause();});return;}
+    document.querySelectorAll('#music .track-compact[open]').forEach(function(other){if(other!==track)other.open=false;});
+  });
+});
+</script></body>
 </html>
