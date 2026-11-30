@@ -70,9 +70,9 @@ function estimateShift(a,b,rate){
  const maxSamples=Math.round(2*rate),center=lag*hop,span=Math.round(.035*rate),stride=Math.max(1,Math.round(rate/6000)),win=Math.round(.16*rate);
  const starts=[.25,.5,.75].map(q=>Math.round(lo*hop+q*((hi-lo)*hop-win)));
  function fine(d,skip){let xy=0,xx=0,yy=0;for(const p of starts){for(let j=p;j<p+win;j+=skip){if(j<0||j>=a.length||j+d<0||j+d>=b.length)continue;const u=a[j],v=b[j+d];xy+=u*v;xx+=u*u;yy+=v*v;}}return xx*yy>1e-20?xy/Math.sqrt(xx*yy):-1;}
- let dBest=center,fBest=-2;for(let d=Math.max(-maxSamples,center-span);d<=Math.min(maxSamples,center+span);d+=stride){let v=fine(d,stride);if(v>fBest){fBest=v;dBest=d;}}
- let fineCenter=dBest;for(let d=Math.max(-maxSamples,fineCenter-stride);d<=Math.min(maxSamples,fineCenter+stride);d++){let v=fine(d,stride);if(v>fBest){fBest=v;dBest=d;}}
- return {samples:dBest,score:fBest,envelope:best,ambiguous:best-other<.04};
+ let dBest=center,fBest=-2;const fineScores=[];for(let d=Math.max(-maxSamples,center-span);d<=Math.min(maxSamples,center+span);d++){let v=fine(d,stride);fineScores.push([d,v]);if(v>fBest){fBest=v;dBest=d;}}
+ const rival=Math.max(-1,...fineScores.filter(q=>Math.abs(q[0]-dBest)>Math.round(.002*rate)).map(q=>q[1]));
+ return {samples:dBest,score:fBest,envelope:best,ambiguous:fBest-rival<.035||(best-other<.04&&fBest<.85)};
 }
 function renderSegments(p,bs,fadeMs,continuous){
  const rate=bs[0].sampleRate,channels=bs[0].numberOfChannels;
