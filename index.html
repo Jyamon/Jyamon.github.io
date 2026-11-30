@@ -418,7 +418,7 @@
 #music .genre-count{margin-left:auto;color:var(--text-dim);font-size:.8rem;font-weight:400}
 #music .genre-tracks{padding:0 12px 4px 20px;border-top:1px solid var(--border)}
 #music .genre-tracks .track-compact:last-child{border-bottom:0}
-</style>
+#music .genre-tracks:empty::before{content:"作品追加予定";display:block;padding:10px 4px;color:var(--text-dim);font-size:.8rem}html[lang="en"] #music .genre-tracks:empty::before{content:"More music coming soon"}</style>
 </head>
 <body>
 
@@ -631,6 +631,11 @@
       </div>
     </details>
 </div></details>
+<details class="music-genre"><summary><span class="genre-name" data-en="Jazz">ジャズ</span><span class="genre-count">0</span></summary><div class="genre-tracks"></div></details>
+<details class="music-genre"><summary><span class="genre-name" data-en="Rock">ロック</span><span class="genre-count">0</span></summary><div class="genre-tracks"></div></details>
+<details class="music-genre"><summary><span class="genre-name" data-en="Reggae">レゲエ</span><span class="genre-count">0</span></summary><div class="genre-tracks"></div></details>
+<details class="music-genre"><summary><span class="genre-name" data-en="Hip-hop">ヒップホップ</span><span class="genre-count">0</span></summary><div class="genre-tracks"></div></details>
+<details class="music-genre"><summary><span class="genre-name" data-en="Instrumental">インストゥルメンタル</span><span class="genre-count">0</span></summary><div class="genre-tracks"></div></details>
 <details class="music-genre"><summary><span class="genre-name" data-en="Unclassified">未分類</span><span class="genre-count">2</span></summary><div class="genre-tracks">
 <details class="track track-compact" name="music-works">
       <summary><span class="track-name" data-en="Far Away, Yet Close">遠くて近い その場所の君と</span></summary>
