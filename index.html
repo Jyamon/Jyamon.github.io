@@ -408,6 +408,16 @@
   #music .track-body{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:0 8px 12px 24px}
   #music .track-body audio{flex:1 1 100%;width:100%;min-width:0;height:34px}
   #music .track-body .track-dl{font-size:.8rem;padding:6px 10px;white-space:normal}
+
+#music .music-genre-list{display:grid;gap:8px}
+#music .music-genre{border:1px solid var(--border);border-radius:8px;background:var(--bg-panel);overflow:hidden}
+#music .music-genre>summary{display:flex;align-items:center;gap:10px;min-height:44px;padding:9px 12px;cursor:pointer;list-style:none;font-weight:600;color:var(--accent-light)}
+#music .music-genre>summary::-webkit-details-marker{display:none}
+#music .music-genre>summary::before{content:"▸";font-size:.85rem}
+#music .music-genre[open]>summary::before{content:"▾"}
+#music .genre-count{margin-left:auto;color:var(--text-dim);font-size:.8rem;font-weight:400}
+#music .genre-tracks{padding:0 12px 4px 20px;border-top:1px solid var(--border)}
+#music .genre-tracks .track-compact:last-child{border-bottom:0}
 </style>
 </head>
 <body>
@@ -600,28 +610,10 @@
     <a class="lab-card" href="apps/rhythm-studio/" style="margin:12px 0"><strong>♫ RHYTHM STUDIO</strong><span>自作楽曲やMVからリズムゲームを制作 / Create rhythm games from your music</span><span class="lab-go">制作ソフトを開く →</span></a>
     <div class="music-group-title">― 作品 ―</div>
 
-    <details class="track track-compact" name="music-works">
-      <summary><span class="track-name">遠くて近い その場所の君と</span></summary>
-      <div class="track-body">
-      <audio controls preload="none" src="02-tookute-chikai.mp3"></audio>
-      <a class="track-dl" href="02-tookute-chikai.mp3" download>ダウンロード</a>
-      <a class="track-dl" href="apps/rhythm-studio/?song=02-tookute-chikai.mp3">♫ この曲でゲーム制作</a>
-    
-      </div>
-    </details>
-
-    <details class="track track-compact" name="music-works">
-      <summary><span class="track-name">描きかけのストーリー</span></summary>
-      <div class="track-body">
-      <audio controls preload="none" src="03-egakikake-no-story.mp3"></audio>
-      <a class="track-dl" href="03-egakikake-no-story.mp3" download>ダウンロード</a>
-      <a class="track-dl" href="apps/rhythm-studio/?song=03-egakikake-no-story.mp3">♫ この曲でゲーム制作</a>
-    
-      </div>
-    </details>
-
-    <details class="track track-compact" name="music-works">
-      <summary><span class="track-name">旅鳥 (Tabidori)</span></summary>
+    <div class="music-genre-list">
+<details class="music-genre"><summary><span class="genre-name" data-en="J-POP / Pop">J-POP・ポップス</span><span class="genre-count">2</span></summary><div class="genre-tracks">
+<details class="track track-compact" name="music-works">
+      <summary><span class="track-name" data-en="Tabidori (Wandering Bird)">旅鳥 (Tabidori)</span></summary>
       <div class="track-body">
       <audio controls preload="none" src="04-tabidori.mp3"></audio>
       <a class="track-dl" href="04-tabidori.mp3" download>ダウンロード</a>
@@ -629,9 +621,8 @@
     
       </div>
     </details>
-
-    <details class="track track-compact" name="music-works">
-      <summary><span class="track-name">越えてゆけ (Go Beyond)</span></summary>
+<details class="track track-compact" name="music-works">
+      <summary><span class="track-name" data-en="Go Beyond">越えてゆけ (Go Beyond)</span></summary>
       <div class="track-body">
       <audio controls preload="none" src="01-koete-yuke.mp3"></audio>
       <a class="track-dl" href="01-koete-yuke.mp3" download>ダウンロード</a>
@@ -639,6 +630,28 @@
     
       </div>
     </details>
+</div></details>
+<details class="music-genre"><summary><span class="genre-name" data-en="Unclassified">未分類</span><span class="genre-count">2</span></summary><div class="genre-tracks">
+<details class="track track-compact" name="music-works">
+      <summary><span class="track-name" data-en="Far Away, Yet Close">遠くて近い その場所の君と</span></summary>
+      <div class="track-body">
+      <audio controls preload="none" src="02-tookute-chikai.mp3"></audio>
+      <a class="track-dl" href="02-tookute-chikai.mp3" download>ダウンロード</a>
+      <a class="track-dl" href="apps/rhythm-studio/?song=02-tookute-chikai.mp3">♫ この曲でゲーム制作</a>
+    
+      </div>
+    </details>
+<details class="track track-compact" name="music-works">
+      <summary><span class="track-name" data-en="An Unfinished Story">描きかけのストーリー</span></summary>
+      <div class="track-body">
+      <audio controls preload="none" src="03-egakikake-no-story.mp3"></audio>
+      <a class="track-dl" href="03-egakikake-no-story.mp3" download>ダウンロード</a>
+      <a class="track-dl" href="apps/rhythm-studio/?song=03-egakikake-no-story.mp3">♫ この曲でゲーム制作</a>
+    
+      </div>
+    </details>
+</div></details>
+</div>
 
     <p style="margin:18px 0"><a id="music-check-link" href="sound-lab/#sound-check"><span id="music-check-text">サウンドチェック用音源は SOUND LAB へ移動しました →</span></a></p>
 
@@ -782,7 +795,8 @@ function addLinkedText(el, text) {
   var entries=[["#cval-detail-heading1","Origins"],["#cval-detail-heading2","Audio"],["#cval-detail-heading3","Philosophy"],["#cval-origin-ja","Corosuke’s vintage audio library"],["#cval-heading1","Origins"],["#cval-heading2","Audio"],["#cval-heading3","Philosophy"],["#cval-pc","Connecting through sound"],["#cval-pv","Resonating with music"],["#cval-pa","Refining our skills"],["#cval-pl","Supporting and inspiring one another"],["#cval-reading","(See-val)"],["#cval-c","Digital audio"],["#cval-v","Analog records"],["#cval-a","Amplifiers"],["#cval-l","The joy of listening"],["#cval-message","Audio equipment and technology exist to help us enjoy music."],["#creator-umeno-desc","Singer-songwriter | Instagram, MuchU LIVE and music"],["#creator-umeno-open","View fan-site prototype →"],["#creators-heading1","A place to discover wonderful works."],["#creators-heading2","A place to connect with creators."],["#creators-tagline","Discover the joy of supporting creators through their work."],["#creators-intro","We are preparing a space to introduce and support the creators we have met along the way."],["#creators-lift","Support one another."],["#creators-status","Coming soon"],["#music-check-text","Sound-check tracks have moved to SOUND LAB →"],["#lab-check-title","Sound-check tracks"],["#lab-check-text","Bass, stereo imaging, Jazzy Rock and classical test tracks. Listen or download MP3 files →"],["#lab-sub","Listening laboratory"],["#lab-intro","Compare lossless WAV recordings made under consistent conditions on your own audio system, beyond YouTube audio."],["#lab-description","Op-amp comparisons · WAV recordings · A/B and blind ABX listening"],["#lab-open","Open SOUND LAB →"],["#lab-wav","Verified comparison recordings will be published as they become available. Listen on your own equipment."],["#lab-abx","Switch between two recordings at the same playback position, including local files."],["#lab-data","Recording conditions will be published to support consistent comparisons."],["#about-lab-description","Listening laboratory: op-amp comparisons, WAV downloads, A/B and ABX listening"],["#about-lab-open","Open SOUND LAB →"],["header h1","Corosuke’s Vintage Junk Audio Library"],["#repair .section-ja","Repair & Maintenance"],["#repair .empty-panel","Repair and maintenance notes will be published here."],["#audio-apps p","Audio measurement tools for PCs and smartphones."],["#audio-apps a strong:first-child","🎛 AUDIO ANALYZER"],["#audio-apps a span:nth-child(2)","Level matching · FFT · RTA · Spectrogram · Test signal generator"],["#audio-apps a span:nth-child(3)","Pink, white and brown noise · Sine waves · Continuous sweeps · Equipment comparisons"],["#audio-apps a strong:last-child","Open app →"],["#rpm-app-link strong:first-child","◉ RPM METER"],["#rpm-app-link span:nth-child(2)","Turntable RPM · Speed error · Speed variation"],["#rpm-app-link span:nth-child(3)","Smartphone gyroscope measurement (prototype)"],["#rpm-app-link strong:last-child","Open app →"],["#speaker-setup-link strong:first-child","◈ SPEAKER SETUP"],["#speaker-setup-link span:nth-child(2)","Speaker placement · Listening position · Room acoustics"],["#speaker-setup-link span:nth-child(3)","Simulate placement using room dimensions and measured distances"],["#speaker-setup-link strong:last-child","Open app →"],["#sound-profile-link strong:first-child","♫ SOUND PROFILE ANALYZER"],["#sound-profile-link span:nth-child(2)","Whole-track analysis · Frequency distribution · Sound preferences · Suno prompts"],["#sound-profile-link span:nth-child(3)","Compare tracks and translate sound profiles into music production targets"],["#sound-profile-link strong:last-child","Open app →"],[".license-note","All tracks are original compositions. Feel free to download them for personal listening."],["#refresh-page span","Refresh"]].map(function(e){var el=document.querySelector(e[0]);return {el:el,ja:el?el.textContent:'',en:e[1]};});
   var about=document.querySelector('#about p'),aboutJa=about.innerHTML,aboutEn="This library is dedicated to bringing vintage audio equipment back to life through simple repairs and maintenance.<br>“I want to be able to do basic repairs myself when my favorite amplifier breaks down.”<br>“I want to find an audio system that suits my taste without spending a fortune.”<br>With these ideas in mind, I share repair notes and sound comparisons before and after restoration.<br>I hope this library inspires others to repair and build their own audio systems.";
   var groups=Array.from(document.querySelectorAll('.music-group-title')),groupJa=groups.map(function(x){return x.textContent;});
-  var songs=Array.from(document.querySelectorAll('.track-name')),songJa=songs.map(function(x){return x.textContent;}),songEn=["Far Away, Yet Close","An Unfinished Story","Tabidori (Wandering Bird)","Go Beyond"];
+  var songs=Array.from(document.querySelectorAll('.track-name')),songJa=songs.map(function(x){return x.textContent;}),songEn=songs.map(function(x){return x.dataset.en||x.textContent;});
+  var genres=Array.from(document.querySelectorAll('.genre-name')),genreJa=genres.map(function(x){return x.textContent;});
   var downloads=Array.from(document.querySelectorAll('.track-dl'));
   var jaTitle=document.title,hero=document.querySelector('.site-hero img'),heroAlt=hero.alt;
   function setLanguage(lang,save){
@@ -794,6 +808,7 @@ function addLinkedText(el, text) {
     about.innerHTML=en?aboutEn:aboutJa;
     groups.forEach(function(g,i){g.textContent=en?(['― Original Music ―'][i]||groupJa[i]):groupJa[i];});
     songs.forEach(function(g,i){g.textContent=en?(songEn[i]||songJa[i]):songJa[i];});
+    genres.forEach(function(g,i){g.textContent=en?(g.dataset.en||genreJa[i]):genreJa[i];});
     downloads.forEach(function(g){var game=!g.hasAttribute('download');g.textContent=game?(en?'♫ Create rhythm game':'♫ この曲でゲーム制作'):(en?'Download':'ダウンロード');});
     document.querySelector('.english-brand').hidden=!en;
     hero.alt=en?'A warmly lit attic audio room with vinyl record shelves and a turntable.':heroAlt;
@@ -883,6 +898,7 @@ function addLinkedText(el, text) {
 })();
 </script>
 <script>
+document.querySelectorAll('#music .music-genre').forEach(function(genre){genre.querySelector('.genre-count').textContent=genre.querySelectorAll('.track-compact').length;genre.addEventListener('toggle',function(){if(!genre.open){genre.querySelectorAll('.track-compact[open]').forEach(function(track){track.open=false;});genre.querySelectorAll('audio').forEach(function(a){a.pause();});}});});
 document.querySelectorAll('#music .track-compact').forEach(function(track){
   track.addEventListener('toggle',function(){
     if(!track.open){track.querySelectorAll('audio').forEach(function(a){a.pause();});return;}
