@@ -275,4 +275,4 @@ var platforms=document.querySelector('#songs .original-platforms');if(platforms)
 var list=document.getElementById('songList');function decorate(){if(!list)return;list.querySelectorAll('li').forEach(function(li){if(li.querySelector('.stream-links'))return;var a=li.querySelector('.spotify-link'),t=li.querySelector('.rep-song strong'),artist=li.querySelector('.rep-song small');if(!a||!t||!artist)return;var box=group();a.before(box);box.append(a);addLinks(box,artist.textContent+' '+t.textContent);});}
 if(list){decorate();new MutationObserver(decorate).observe(list,{childList:true});}
 })();
-</script><script src="hanasaki.js?v=20261203-3" defer></script></body></html>
+</script><script src="hanasaki.js?v=20261203-4" defer></script></body></html>
