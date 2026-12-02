@@ -220,9 +220,10 @@ function updatePlayback(index,uri,state){
   const advanced=state.isBuffering?0:playbackDelta(sample,next);
   seconds=Math.min(PREVIEW_SECONDS,seconds+advanced);
   sample=active?next:null;
-  const reachedPreviewEnd=!active&&!state.isBuffering&&next.media>=PREVIEW_SECONDS*1000
-    && seconds>=PREVIEW_SECONDS-.5;
-  if(seconds>=PREVIEW_SECONDS||reachedPreviewEnd){unlockPowder(d);sample=null;render()}
+  // Spotify can stop reporting positions just before the end of its short preview.
+  if(seconds>=PREVIEW_SECONDS-1&&next.media>=(PREVIEW_SECONDS-1)*1000){
+    unlockPowder(d);sample=null;render();
+  }
   else renderProgress();
 }
 $('hg-powder').onclick=()=>{
