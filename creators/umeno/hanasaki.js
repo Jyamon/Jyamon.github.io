@@ -14,7 +14,7 @@ const spotifyTracks=[
 ];
 const spotifyUrl=index=>'https://open.spotify.com/track/'+spotifyTracks[index];
 const colors=['#f3a3bb','#fff6e5','#d98eac','#f4b482','#e4b9ec','#e6d5a5','#bda3d8','#b7c9e6','#f8ccd7','#f08c9f','#fff0cc','#aa6c91','#e9c5a8','#e4b1cf','#eead8d'];
-const BLOOM=15, CREDIT='cval.hanasaki.listened.';
+const BLOOM=15, PREVIEW_SECONDS=29, CREDIT='cval.hanasaki.listened.';
 let storageOK=true;
 function load(){
   try {
@@ -169,7 +169,7 @@ function render(){
   $('hg-mascot').setAttribute('aria-label',tr('花咲の粉をまく','Scatter flower dust'));
   $('hg-tomorrow').textContent=tr('明日の曲：','Tomorrow: ')+songs[todaySong(d+1)];
   $('hg-theme').textContent=tr('梅ちゃんをタップして粉をまき、「今日の曲を聴く」で再生します。','Tap the mascot to scatter flower dust, then choose “Listen to today’s song”.');
-  $('hg-guide').textContent=tr('今日の曲をこの小窓で60秒再生すると、その曲の梅が1段階育ちます。日本時間で1日1回。15回で満開です。お休みしても育成の続きから再開できます。','Play today’s song here for 60 seconds to grow its plum once per day (JST). It blooms after 15 listening days. Progress carries over.');
+  $('hg-guide').textContent=tr('今日の曲のSpotify試聴を約29秒聴くと、その曲の梅が1段階育ちます。日本時間で1日1回。15回で満開です。お休みしても育成の続きから再開できます。','Listen to about 29 seconds of today’s Spotify preview to grow its plum once per day (JST). It blooms after 15 listening days. Progress carries over.');
   $('hg-collection-title').textContent=tr('花図鑑・私の梅園','Flower collection & garden')+' '+bloomed+' / '+songs.length;
   $('hg-collection').innerHTML=songs.map((v,i)=>{
     const n=counts[i];
@@ -180,9 +180,9 @@ function render(){
   $('hg-storage').textContent=storageOK?tr('記録はこのブラウザに保存します。端末変更・データ消去で失われることがあります。','Saved in this browser. Changing devices or clearing site data may erase records.'):tr('保存できない環境です。閉じると記録が失われる可能性があります。','Storage unavailable; progress may be lost.');
 }
 function renderProgress(){
-  const progress=listened.has(sessionDay)?60:seconds;
-  $('hg-meter').style.width=(progress/60*100)+'%';
-  $('hg-progress').textContent=tr('今日の再生 ','Playback today ')+Math.floor(progress)+' / 60 '+tr('秒','sec');
+  const progress=listened.has(sessionDay)?PREVIEW_SECONDS:seconds;
+  $('hg-meter').style.width=(progress/PREVIEW_SECONDS*100)+'%';
+  $('hg-progress').textContent=tr('今日の再生 ','Playback today ')+Math.floor(progress)+' / '+PREVIEW_SECONDS+' '+tr('秒','sec');
 }
 let sparkleTimeout=null;
 function sprinkle(){const box=$('hg-sparkles'),mascot=$('hg-mascot');if(sparkleTimeout!==null)clearTimeout(sparkleTimeout);box.replaceChildren();mascot.classList.remove('hg-throw');void mascot.offsetWidth;mascot.classList.add('hg-throw');const w=box.clientWidth,h=box.clientHeight;for(let i=0;i<24;i++){const p=document.createElement('i'),x=w*(.20+Math.random()*.43),y=-h*(.16+Math.random()*.43);p.className='hg-spark';p.style.setProperty('--dx',x*.7+'px');p.style.setProperty('--dy',y+'px');p.style.setProperty('--dx2',x+'px');p.style.setProperty('--dy2',y+h*.48+'px');p.style.setProperty('--delay',i*.022+'s');box.append(p)}sparkleTimeout=setTimeout(()=>{box.replaceChildren();mascot.classList.remove('hg-throw');sparkleTimeout=null},1800)}
@@ -191,7 +191,7 @@ function playbackDelta(previous,current){
   if(!previous)return 0;
   const elapsed=current.wall-previous.wall,moved=current.media-previous.media;
   if(elapsed<=0||elapsed>5000||moved<=0||moved>elapsed+180)return 0;
-  return Math.min(elapsed,moved)/1000;
+  return moved/1000;
 }
 function updatePlayback(index,uri,state){
   const d=day();
@@ -206,9 +206,13 @@ function updatePlayback(index,uri,state){
   const next={wall:performance.now(),media:state.position};
   if(cursor!==null&&next.media+350<cursor)seconds=0;
   cursor=next.media;
-  if(!active){sample=null;renderProgress();return}
-  seconds=Math.min(60,seconds+playbackDelta(sample,next));sample=next;
-  if(seconds>=60){credit(d);sample=null;render();sprinkle()}
+  // The final Spotify event can report the clip endpoint and pause together.
+  const advanced=state.isBuffering?0:playbackDelta(sample,next);
+  seconds=Math.min(PREVIEW_SECONDS,seconds+advanced);
+  sample=active?next:null;
+  const reachedPreviewEnd=!active&&!state.isBuffering&&next.media>=PREVIEW_SECONDS*1000
+    && seconds>=PREVIEW_SECONDS-.5;
+  if(seconds>=PREVIEW_SECONDS||reachedPreviewEnd){credit(d);sample=null;render();sprinkle()}
   else renderProgress();
 }
 $('hg-mascot').onclick=sprinkle;
