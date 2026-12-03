@@ -1,4 +1,4 @@
 {
   "recordings": [],
-  "notes": "Add entries with id, opamp (exact model name from OP AMP DATABASE), name, url, session, format, notesJa, notesEn. Optional downloadUrl, size, duration. Recordings with matching opamp appear automatically on its detail panel; all entries with valid URLs also appear in the SOUND LAB library and A/B / ABX player. Use the same session for comparable recordings. Only publish recordings cleared for distribution."
+  "notes": "Add only online listening excerpts cleared for publication. Keep master WAVs outside the public repository and catalog. Fields: id, opamp (exact model name), name, url, session, format, notesJa, notesEn; optional size and duration. Use the same session and aligned excerpts for comparisons."
 }
