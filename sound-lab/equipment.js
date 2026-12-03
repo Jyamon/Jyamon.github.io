@@ -17,7 +17,7 @@ const categories = {
   speaker: ['スピーカー', 'Speakers'], opamp: ['オペアンプ', 'Op amps'], other: ['その他', 'Other']
 };
 const myView = params.get('view') === 'my';
-const type = Object.hasOwn(categories, params.get('type')) ? params.get('type') : myView ? 'cd' : 'other';
+let type = Object.hasOwn(categories, params.get('type')) ? params.get('type') : myView ? '' : 'other';
 const modelKey = (brand, model) => JSON.stringify([brand.trim().toLowerCase(), model.trim().toLowerCase()]);
 const fieldsByType = {
   opamp: [['入力方式','Input architecture'], ['回路数','Channels'], ['電源電圧','Supply voltage'],
@@ -30,7 +30,8 @@ const fieldsByType = {
   speaker: [['公称インピーダンス（Ω）','Nominal impedance (Ω)'],['感度（dB・測定条件）','Sensitivity (dB and test conditions)']]
 };
 fieldsByType.integrated = fieldsByType.power;
-const fields = [...(fieldsByType[type] || []), ['周波数特性・測定条件','Frequency response and test conditions'], ['機能・備考','Features and notes']];
+const fieldsFor = key => [...(fieldsByType[key] || []), ['周波数特性・測定条件','Frequency response and test conditions'], ['機能・備考','Features and notes']];
+let fields = fieldsFor(type);
 const labels = {
   'category-label':['登録する機器の種類','Equipment type'],
   export:['マイ機材を書き出す（JSON）','Export My Equipment (JSON)'],
@@ -47,11 +48,11 @@ const labels = {
   'compare-title':['STEP 3　スペックを比較','STEP 3 — Compare specifications']
 };
 for (const [id, words] of Object.entries(labels)) $(id).textContent = tr(...words);
-$('heading').textContent = tr('STEP 2　機種を選ぶ','STEP 2 — Choose models') + ' · ' + tr(...categories[type]);
+$('heading').textContent = tr('STEP 2　機種を選ぶ','STEP 2 — Choose models') + ' · ' + tr(...(categories[type] || categories.other));
 $('back').href = './?lang=' + tr('ja', 'en') + '#comparison-categories';
 const form = $('add');
 const publicModels = new Map();
-const personalModels = new Map(Array.isArray(saved[type]) ? saved[type].map(model => [model.key, model]) : []);
+let personalModels = new Map(Array.isArray(saved[type]) ? saved[type].map(model => [model.key, model]) : []);
 const temporaryModels = new Map();
 const chosen = new Set();
 if (type === 'opamp' && !myView) {
@@ -65,17 +66,27 @@ if (type === 'opamp' && !myView) {
 }
 if (myView) {
   $('my-options').hidden = false;
+  $('model-list').before($('my-options'));
   $('heading').textContent = tr('マイ機材登録','My Equipment registration');
   $('add-panel').open = true;
   $('add-title').textContent = tr('写真で機材を登録','Register from a photo');
-  $('model-list').before($('add-panel'));
+  $('my-options').before($('add-panel'));
   $('temporary').hidden = true;
   $('remember').textContent = tr('保存して次の機材へ','Save and register another');
   const order = ['cd','lp','dac','preamp','power','integrated','opamp','speaker','other'];
-  $('category').replaceChildren(...order.map(key => new Option(tr(...categories[key]), key, false, key === type)));
-  $('category').onchange = () => {
-    params.set('type', $('category').value);
-    location.search = params.toString();
+  $('category-control').hidden = false;
+  const category = $('category');
+  category.required = true;
+  category.replaceChildren(new Option(tr('機器の種類を選ぶ','Choose equipment type'), ''), ...order.map(key => new Option(tr(...categories[key]), key)));
+  category.value = type;
+  category.onchange = () => {
+    type = category.value;
+    fields = fieldsFor(type);
+    personalModels = new Map(Array.isArray(saved[type]) ? saved[type].map(model => [model.key, model]) : []);
+    temporaryModels.clear();
+    chosen.clear();
+    renderSpecFields();
+    render();
   };
   $('export').onclick = () => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(saved, null, 2)], {type:'application/json'}));
@@ -91,15 +102,19 @@ if (myView) {
 function listedModels() {
   return new Map([...publicModels, ...personalModels, ...temporaryModels]);
 }
-for (const [i, words] of fields.entries()) {
-  const label = document.createElement('label');
-  label.textContent = tr(...words);
-  const input = document.createElement('input');
-  input.name = 'spec' + i;
-  input.maxLength = 240;
-  label.append(input);
-  $('specs').append(label);
+function renderSpecFields() {
+  $('specs').replaceChildren();
+  for (const [i, words] of fields.entries()) {
+    const label = document.createElement('label');
+    label.textContent = tr(...words);
+    const input = document.createElement('input');
+    input.name = 'spec' + i;
+    input.maxLength = 240;
+    label.append(input);
+    $('specs').append(label);
+  }
 }
+renderSpecFields();
 function render() {
   const models = listedModels();
   $('export').disabled = !Object.values(saved).some(list => Array.isArray(list) && list.length);
@@ -111,7 +126,8 @@ function render() {
   const query = $('search').value.trim().toLowerCase();
   const visible = [...models.values()].filter(model => (!maker.value || maker.value === model.brand) && (model.brand + ' ' + model.model).toLowerCase().includes(query));
   $('models').replaceChildren();
-  if (!visible.length) $('models').textContent = models.size ? tr('条件に一致する機種がありません。','No models match.') : tr('機種一覧は準備中です。下から機種を追加できます。','The catalog is in preparation. You can add your own models below.');
+  if (!type) $('models').textContent = tr('機器の種類を選ぶと登録済みの機材を表示します。','Choose an equipment type to see saved models.');
+  else if (!visible.length) $('models').textContent = models.size ? tr('条件に一致する機種がありません。','No models match.') : tr('機種一覧は準備中です。下から機種を追加できます。','The catalog is in preparation. You can add your own models below.');
   for (const model of visible) {
     const label = document.createElement('label');
     const check = document.createElement('input');
@@ -181,7 +197,7 @@ form.onsubmit = event => {
   event.preventDefault();
   const data = new FormData(form);
   const brand = data.get('brand').trim(), model = data.get('model').trim();
-  if (!brand || !model) return;
+  if (!brand || !model || !type) return;
   const key = modelKey(brand, model);
   const entry = {key, brand, model, source:data.get('source').trim(), specs:fields.map((_, i) => data.get('spec'+i).trim())};
   temporaryModels.set(key, entry);
@@ -197,6 +213,7 @@ form.onsubmit = event => {
       if (myView) {
         savedThisSession++;
         form.reset();
+        $('category').value = type;
         $('photo-text').hidden = true;
         $('photo-candidates').replaceChildren();
         $('photo-candidates').hidden = true;

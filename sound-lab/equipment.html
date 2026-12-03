@@ -22,7 +22,6 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 <a id="back" href="./#comparison-categories">← 機器の種類へ</a>
 <h1 id="heading"></h1>
 <section id="my-options" hidden>
-  <label><span id="category-label"></span><select id="category"></select></label>
   <div class="row" style="margin-top:8px"><button id="export" type="button"></button></div>
 </section>
 <section id="model-list" aria-labelledby="choose-title">
@@ -46,14 +45,16 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
     <div id="photo-session" role="status"></div>
     <div id="photo-status" role="status"></div>
     <div id="photo-candidates" class="row" hidden></div>
-    <div id="photo-text" hidden>
-      <p id="photo-hint"></p>
-      <label><span id="photo-result-label"></span><textarea id="read-text" rows="3" readonly></textarea></label>
-    </div>
     <div class="fields">
       <label><span id="brand-label"></span><input name="brand" required maxlength="80"></label>
       <label><span id="model-label"></span><input name="model" required maxlength="100"></label>
+      <label id="category-control" hidden><span id="category-label"></span><select id="category"></select></label>
     </div>
+    <details id="photo-text" hidden>
+      <summary id="photo-result-label"></summary>
+      <p id="photo-hint"></p>
+      <textarea id="read-text" aria-labelledby="photo-result-label" rows="3" readonly></textarea>
+    </details>
     <details class="extra-specs">
       <summary id="specs-title"></summary>
       <div class="fields">
@@ -71,5 +72,5 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
   <div id="compare"></div>
 </section>
 <script src="opamp-data.js?v=45" defer></script>
-<script src="equipment.js?v=photo-first-1" defer></script>
+<script src="equipment.js?v=photo-top-1" defer></script>
 </html>
