@@ -15,6 +15,11 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 .photo-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.photo-actions button{min-height:48px;line-height:1.25;padding:6px 4px;font-size:clamp(.75rem,3.5vw,1rem)}
 #take-photo{background:#a96131;color:#fff;border-color:#d99a69;font-weight:700}
 #photo-candidates button{border-color:#a57950}
+.photo-review{display:flex;align-items:flex-start;gap:12px}
+.photo-review>div{flex:1;min-width:0}
+.photo-review p{margin:0}
+#photo-preview{width:clamp(48px,19vw,84px);height:auto;max-height:110px;object-fit:contain;border:1px solid #916d49;border-radius:6px}
+#photo-architecture{color:#e4bc8b}
 [hidden]{display:none!important}
 .extra-specs{margin:0;padding:8px}
 .extra-specs>.fields{margin-top:8px}
@@ -48,8 +53,14 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
     <input id="camera" type="file" accept="image/*" capture="environment" hidden>
     <input id="photo" type="file" accept="image/*" hidden>
     <div id="photo-session" role="status"></div>
-    <div id="photo-status" role="status"></div>
-    <div id="photo-candidates" class="row" hidden></div>
+    <div class="photo-review">
+      <div>
+        <p id="photo-status" role="status"></p>
+        <p id="photo-architecture" hidden></p>
+        <div id="photo-candidates" class="row" hidden></div>
+      </div>
+      <img id="photo-preview" alt="" hidden>
+    </div>
     <div class="fields">
       <label><span id="brand-label"></span><input name="brand" required maxlength="80"></label>
       <label><span id="model-label"></span><input name="model" required maxlength="100"></label>
@@ -77,5 +88,5 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
   <div id="compare"></div>
 </section>
 <script src="opamp-data.js?v=45" defer></script>
-<script src="equipment.js?v=entry-options-1" defer></script>
+<script src="equipment.js?v=label-preview-1" defer></script>
 </html>

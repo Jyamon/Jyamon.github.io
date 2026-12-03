@@ -32,6 +32,7 @@ const fieldsByType = {
 fieldsByType.integrated = fieldsByType.power;
 const fieldsFor = key => [...(fieldsByType[key] || []), ['周波数特性・測定条件','Frequency response and test conditions'], ['機能・備考','Features and notes']];
 let fields = fieldsFor(type);
+let detectedArchitecture = '';
 const labels = {
   'category-label':['登録する機器の種類','Equipment type'],
   export:['JSONで書き出す','Export JSON'],
@@ -88,6 +89,7 @@ if (myView) {
     temporaryModels.clear();
     chosen.clear();
     renderSpecFields();
+    applyPhotoArchitecture();
     render();
   };
   $('export-excel').onclick = exportMyEquipmentExcel;
@@ -274,6 +276,7 @@ form.onsubmit = event => {
         savedThisSession++;
         form.reset();
         $('category').value = type;
+        resetPhotoPreview();
         $('photo-text').hidden = true;
         $('photo-candidates').replaceChildren();
         $('photo-candidates').hidden = true;
@@ -299,14 +302,52 @@ const knownBrands = [
 ];
 function photoCandidates(text) {
   const normalized = text.normalize('NFKC').replace(/[‐‑–—−]/g, '-');
+  const uppercase = normalized.toUpperCase();
   const makerLine = normalized.match(/^(?:MANUFACTURER|BRAND|メーカー)[ \t]*:[ \t]*(.+)$/im);
+  const isTexasInstruments = /\bTEXAS[ \t]+INSTRUMENTS?\b/i.test(normalized) || /^\s*TI\s*$/im.test(normalized);
   const known = knownBrands.find(brand => new RegExp('(?:^|[^A-Z0-9])' + brand + '(?:$|[^A-Z0-9])', 'i').test(normalized));
-  const labeled = normalized.match(/(?:MODEL(?:[ \t]+(?:NO\.?|NUMBER))?|型番|品番)[ \t]*[:#]?[ \t]*(?:\n[ \t]*)?([A-Z0-9][A-Z0-9._/-]{1,30})\b/i)?.[1];
-  const candidates = (normalized.match(/\b[A-Z]{1,8}[- ][A-Z0-9]{0,8}\d[A-Z0-9-]{0,12}\b|\b[A-Z]{2,8}\d{2,6}[A-Z0-9]{0,7}\b/gi) || [])
-    .filter(candidate => !/^(?:AC|DC|NO|SN|INPUT|POWER|MADE|FAX|TEL)[ -]/i.test(candidate) && !/^\w+-\d+(?:V|HZ|W)$/i.test(candidate));
-  return {brand:makerLine?.[1].trim() || known, labeled, candidates:[...new Set([labeled, ...candidates].filter(Boolean).map(value => value.toUpperCase()))].slice(0,6)};
+  const labeled = uppercase.match(/(?:\bMODEL(?:[ \t]+(?:NO\.?|NUMBER))?|型番|品番)[ \t]*[:#]?[ \t]*(?:\n[ \t]*)?([A-Z0-9][A-Z0-9._/-]{1,30})\b/)?.[1];
+  const labeledModel = labeled && /\d/.test(labeled) ? labeled : '';
+  const tokens = uppercase.match(/\b[A-Z]{1,9}[- ]?\d{2,7}[A-Z0-9]{0,8}(?:[-/][A-Z0-9]{1,8})?\b/g) || [];
+  const matches = tokens.map(value => {
+    const token = value.replace(/^(OPA\d+)I1D$/, '$1ID');
+    const record = data.find(item => {
+      const name = item.name.toUpperCase();
+      return token === name || (token.startsWith(name) && (item.package || '').toUpperCase().includes(token));
+    });
+    return {token, record};
+  });
+  const catalogMatches = matches.filter(match => match.record);
+  const plausible = matches.filter(({token}) => !/^(?:AC|DC|NO|SN|FAX|TEL)[ -]?\d|(?:V|HZ|W)$/i.test(token))
+    .map(({token}) => token);
+  const candidates = [...new Set([labeledModel, ...(catalogMatches.length ? catalogMatches.map(m => m.token) : plausible)].filter(Boolean))].slice(0,4);
+  const architecture = uppercase.match(/\b(JFET|MOSFET|CMOS|FET|BJT)\s*(?:入力|INPUT)/)?.[1]
+    || uppercase.match(/\b(JFET|MOSFET|CMOS|FET|BJT)\b/)?.[1]
+    || (isTexasInstruments && /TEXAS[ \t]+INSTRUMENTS?[^\n]*\bFETA\b/.test(uppercase) ? 'FET' : '');
+  return {
+    brand: isTexasInstruments ? 'Texas Instruments' : makerLine?.[1].trim() || known,
+    labeled: labeledModel,
+    candidates,
+    architecture,
+    opamp: catalogMatches.length > 0 || /OP\s*アンプ|オペアンプ|\bOP(?:ERATIONAL)?[ -]+AMP(?:LIFIER)?\b/i.test(normalized)
+  };
+}
+function applyPhotoArchitecture() {
+  const field = form.elements.spec0;
+  if (type === 'opamp' && field && !field.value && detectedArchitecture) field.value = detectedArchitecture;
+}
+let previewURL;
+function resetPhotoPreview() {
+  const thumbnail = $('photo-preview');
+  if (previewURL) URL.revokeObjectURL(previewURL);
+  previewURL = undefined;
+  thumbnail.removeAttribute('src');
+  thumbnail.hidden = true;
+  detectedArchitecture = '';
+  $('photo-architecture').hidden = true;
 }
 let ocrWorker;
+let englishWorker;
 let ocrScript;
 const photoButtons = [$('take-photo'), $('choose-photo'), $('enter-text'), $('remember'), $('temporary')];
 $('take-photo').onclick = () => $('camera').click();
@@ -317,6 +358,12 @@ async function scanPhoto(event) {
   const file = input.files[0];
   if (!file) return;
   photoButtons.forEach(button => { button.disabled = true; });
+  resetPhotoPreview();
+  previewURL = URL.createObjectURL(file);
+  const thumbnail = $('photo-preview');
+  thumbnail.alt = tr('読み取りに使った写真','Photo used for recognition');
+  thumbnail.src = previewURL;
+  thumbnail.hidden = false;
   $('photo-text').hidden = true;
   const hints = $('photo-candidates');
   hints.hidden = true;
@@ -331,10 +378,30 @@ async function scanPhoto(event) {
       document.head.append(script);
     });
     await ocrScript;
-    ocrWorker ||= await window.Tesseract.createWorker(['eng','jpn']);
-    const {data} = await ocrWorker.recognize(file);
-    $('read-text').value = data.text.trim();
-    const result = photoCandidates(data.text);
+    if (!ocrWorker) {
+      ocrWorker = await window.Tesseract.createWorker(['eng','jpn']);
+      await ocrWorker.setParameters({tessedit_pageseg_mode:'11'});
+    }
+    let {data:scan} = await ocrWorker.recognize(file);
+    let result = photoCandidates(scan.text);
+    if (!result.brand || !result.candidates.length || (result.opamp && !result.architecture)) {
+      if (!englishWorker) {
+        englishWorker = await window.Tesseract.createWorker('eng');
+        await englishWorker.setParameters({tessedit_pageseg_mode:'11'});
+      }
+      const {data:english} = await englishWorker.recognize(file);
+      scan = {text: scan.text.trim() + '\n' + english.text.trim()};
+      result = photoCandidates(scan.text);
+    }
+    $('read-text').value = scan.text.trim();
+    detectedArchitecture = result.architecture;
+    $('photo-architecture').hidden = !detectedArchitecture;
+    $('photo-architecture').textContent = tr('読み取った入力方式：','Detected input architecture: ') + detectedArchitecture;
+    if (myView && !type && result.opamp) {
+      $('category').value = 'opamp';
+      $('category').onchange();
+    }
+    applyPhotoArchitecture();
     if (result.brand && !form.elements.brand.value) form.elements.brand.value = result.brand;
     if (!form.elements.model.value) form.elements.model.value = result.labeled || (result.candidates.length === 1 ? result.candidates[0] : '');
     for (const candidate of result.candidates) {
@@ -346,12 +413,14 @@ async function scanPhoto(event) {
     }
     hints.hidden = !result.candidates.length;
     $('photo-text').hidden = !$('read-text').value;
-    $('photo-status').textContent = $('read-text').value
-      ? tr('メーカーと型番を確認してください。型番の候補はタップで選べます。','Check the manufacturer and model, or tap a model suggestion.')
-      : tr('文字が見つかりませんでした。','No text was detected.');
+    $('photo-status').textContent = result.candidates.length
+      ? tr('写真と照らし合わせて、メーカーと型番を確認してください。','Check the manufacturer and model against the photo.')
+      : tr('型番を読み取れませんでした。写真を見ながら入力できます。','No model was recognized. You can enter it using the photo.');
   } catch {
     try { await ocrWorker?.terminate(); } catch {}
     ocrWorker = undefined;
+    try { await englishWorker?.terminate(); } catch {}
+    englishWorker = undefined;
     $('photo-status').textContent = tr('読み取れませんでした。ラベルを撮り直すか、メーカーと型番を入力してください。','Could not read the label. Try another photo or enter the manufacturer and model.');
   } finally {
     photoButtons.forEach(button => { button.disabled = false; });
