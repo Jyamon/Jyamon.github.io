@@ -36,7 +36,9 @@ const labels = {
   export:['マイ機材を書き出す（JSON）','Export My Equipment (JSON)'],
   back:['← 機器の種類へ','← Equipment types'], 'choose-title':['機種一覧','Models'],
   'maker-label':['メーカー（任意）','Manufacturer (optional)'], 'search-label':['メーカー・型番で検索','Search by manufacturer or model'],
-  'add-title':['一覧にない機種を追加','Add an unlisted model'], 'photo-label':['型番ラベルの写真から入力（任意）','Read a model label from a photo (optional)'],
+  'add-title':['一覧にない機種を追加','Add an unlisted model'],
+  'take-photo':['型番ラベルを撮る','Photograph the model label'], 'choose-photo':['写真を選ぶ','Choose a photo'],
+  'specs-title':['仕様・出典を追加（任意）','Add specifications and source (optional)'],
   'photo-result-label':['写真から読み取った文字','Text read from photo'], 'photo-hint':['読み取った文字を確認し、メーカーと型番に転記してください。','Check the extracted text and copy the manufacturer and model.'],
   'brand-label':['メーカー','Manufacturer'], 'model-label':['型番','Model'],
   lookup:['メーカーの仕様を検索 ↗','Search for manufacturer specifications ↗'],
@@ -65,6 +67,10 @@ if (myView) {
   $('my-options').hidden = false;
   $('heading').textContent = tr('マイ機材登録','My Equipment registration');
   $('add-panel').open = true;
+  $('add-title').textContent = tr('写真で機材を登録','Register from a photo');
+  $('model-list').before($('add-panel'));
+  $('temporary').hidden = true;
+  $('remember').textContent = tr('保存して次の機材へ','Save and register another');
   const order = ['cd','lp','dac','preamp','power','integrated','opamp','speaker','other'];
   $('category').replaceChildren(...order.map(key => new Option(tr(...categories[key]), key, false, key === type)));
   $('category').onchange = () => {
@@ -170,6 +176,7 @@ $('lookup').onclick = () => {
   const query = brand + ' ' + model + tr(' 仕様 メーカー 取扱説明書',' official specifications manual');
   window.open('https://www.google.com/search?q=' + encodeURIComponent(query), '_blank', 'noopener,noreferrer');
 };
+let savedThisSession = 0;
 form.onsubmit = event => {
   event.preventDefault();
   const data = new FormData(form);
@@ -180,12 +187,27 @@ form.onsubmit = event => {
   temporaryModels.set(key, entry);
   if (chosen.size < 8) chosen.add(key);
   let message = chosen.has(key) ? tr('比較に追加しました。','Added to the comparison.') : tr('機種一覧に追加しました。比較は最大8機種です。','Added to the list. Compare up to 8 models.');
-  if (event.submitter?.value === 'save') {
-    saved[type] = [...(saved[type] || []).filter(item => item.key !== key), entry];
+  if (myView || event.submitter?.value === 'save') {
+    const nextSaved = {...saved, [type]:[...(saved[type] || []).filter(item => item.key !== key), entry]};
     try {
-      localStorage.setItem(storageKey, JSON.stringify(saved));
+      localStorage.setItem(storageKey, JSON.stringify(nextSaved));
+      saved = nextSaved;
       personalModels.set(key, entry);
       message += tr(' このブラウザに保存しました。',' Saved in this browser.');
+      if (myView) {
+        savedThisSession++;
+        form.reset();
+        $('photo-text').hidden = true;
+        $('photo-candidates').replaceChildren();
+        $('photo-candidates').hidden = true;
+        $('photo-status').textContent = '';
+        $('photo-session').textContent = tr(
+          `${brand} ${model} を保存しました（今回 ${savedThisSession} 回）。`,
+          `Saved ${brand} ${model} (${savedThisSession} this session).`
+        );
+        $('take-photo').textContent = tr('次の機材を撮る','Photograph the next item');
+        $('take-photo').focus();
+      }
     } catch {
       message += tr(' ブラウザに保存できませんでした。',' The browser could not save it.');
     }
@@ -193,15 +215,35 @@ form.onsubmit = event => {
   $('notice').textContent = message;
   render();
 };
+const knownBrands = [
+  'Accuphase','AIYIMA','AKAI','Audio-Technica','Bose','Denon','ELAC','Fosi Audio',
+  'JBL','JVC','Kenwood','LUXMAN','Marantz','McIntosh','NAD','Onkyo','Panasonic',
+  'Pioneer','Sansui','Sharp','SMSL','Sony','SOULNOTE','TEAC','Technics','Topping','Yamaha'
+];
+function photoCandidates(text) {
+  const normalized = text.normalize('NFKC').replace(/[‐‑–—−]/g, '-');
+  const makerLine = normalized.match(/^(?:MANUFACTURER|BRAND|メーカー)[ \t]*:[ \t]*(.+)$/im);
+  const known = knownBrands.find(brand => new RegExp('(?:^|[^A-Z0-9])' + brand + '(?:$|[^A-Z0-9])', 'i').test(normalized));
+  const labeled = normalized.match(/(?:MODEL(?:[ \t]+(?:NO\.?|NUMBER))?|型番|品番)[ \t]*[:#]?[ \t]*(?:\n[ \t]*)?([A-Z0-9][A-Z0-9._/-]{1,30})\b/i)?.[1];
+  const candidates = (normalized.match(/\b[A-Z]{1,8}[- ][A-Z0-9]{0,8}\d[A-Z0-9-]{0,12}\b|\b[A-Z]{2,8}\d{2,6}[A-Z0-9]{0,7}\b/gi) || [])
+    .filter(candidate => !/^(?:AC|DC|NO|SN|INPUT|POWER|MADE|FAX|TEL)[ -]/i.test(candidate) && !/^\w+-\d+(?:V|HZ|W)$/i.test(candidate));
+  return {brand:makerLine?.[1].trim() || known, labeled, candidates:[...new Set([labeled, ...candidates].filter(Boolean).map(value => value.toUpperCase()))].slice(0,6)};
+}
+let ocrWorker;
 let ocrScript;
-$('photo').onchange = async event => {
-  const file = event.target.files[0];
-  if (!file) return;
+const photoButtons = [$('take-photo'), $('choose-photo'), $('remember'), $('temporary')];
+$('take-photo').onclick = () => $('camera').click();
+$('choose-photo').onclick = () => $('photo').click();
+async function scanPhoto(event) {
   const input = event.target;
-  input.disabled = true;
+  const file = input.files[0];
+  if (!file) return;
+  photoButtons.forEach(button => { button.disabled = true; });
   $('photo-text').hidden = true;
+  const hints = $('photo-candidates');
+  hints.hidden = true;
+  hints.replaceChildren();
   $('photo-status').textContent = tr('写真から文字を読み取っています…','Reading text from photo…');
-  let worker;
   try {
     ocrScript ||= new Promise((resolve,reject) => {
       const script = document.createElement('script');
@@ -211,21 +253,35 @@ $('photo').onchange = async event => {
       document.head.append(script);
     });
     await ocrScript;
-    worker = await window.Tesseract.createWorker(['eng','jpn']);
-    const {data} = await worker.recognize(file);
+    ocrWorker ||= await window.Tesseract.createWorker(['eng','jpn']);
+    const {data} = await ocrWorker.recognize(file);
     $('read-text').value = data.text.trim();
-    const modelLine = data.text.match(/^(?:MODEL(?: NO\.?)?|型番|品番)\s*[:：]?\s*([A-Z0-9][A-Z0-9._/ -]{1,40})\s*$/im);
-    const makerLine = data.text.match(/^(?:MANUFACTURER|BRAND|メーカー)\s*[:：]\s*(.+)$/im);
-    if (modelLine && !form.elements.model.value) form.elements.model.value = modelLine[1].trim();
-    if (makerLine && !form.elements.brand.value) form.elements.brand.value = makerLine[1].trim();
+    const result = photoCandidates(data.text);
+    if (result.brand && !form.elements.brand.value) form.elements.brand.value = result.brand;
+    if (!form.elements.model.value) form.elements.model.value = result.labeled || (result.candidates.length === 1 ? result.candidates[0] : '');
+    for (const candidate of result.candidates) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = candidate;
+      button.onclick = () => { form.elements.model.value = candidate; };
+      hints.append(button);
+    }
+    hints.hidden = !result.candidates.length;
     $('photo-text').hidden = !$('read-text').value;
-    $('photo-status').textContent = $('read-text').value ? '' : tr('文字が見つかりませんでした。','No text was detected.');
+    $('photo-status').textContent = $('read-text').value
+      ? tr('メーカーと型番を確認してください。型番の候補はタップで選べます。','Check the manufacturer and model, or tap a model suggestion.')
+      : tr('文字が見つかりませんでした。','No text was detected.');
   } catch {
-    $('photo-status').textContent = tr('読み取れませんでした。ラベルを明るく撮り直すか、メーカーと型番を入力してください。','Could not read the photo. Try a clearer photo or enter the manufacturer and model.');
+    try { await ocrWorker?.terminate(); } catch {}
+    ocrWorker = undefined;
+    $('photo-status').textContent = tr('読み取れませんでした。ラベルを撮り直すか、メーカーと型番を入力してください。','Could not read the label. Try another photo or enter the manufacturer and model.');
   } finally {
-    try { await worker?.terminate(); } finally { input.disabled = false; input.value = ''; }
+    photoButtons.forEach(button => { button.disabled = false; });
+    input.value = '';
   }
-};
+}
+$('camera').onchange = scanPhoto;
+$('photo').onchange = scanPhoto;
 render();
 
 if (!myView && type !== 'opamp') {

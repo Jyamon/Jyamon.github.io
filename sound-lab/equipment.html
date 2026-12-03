@@ -11,7 +11,13 @@ summary{cursor:pointer}form,.fields{display:grid;gap:10px}label{display:grid;gap
 button{cursor:pointer}button:disabled{opacity:.5;cursor:default}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{margin:0}.fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
 #models label{display:flex;align-items:center;gap:8px}#models input{min-height:unset}
 #compare{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{padding:8px;text-align:left;border-bottom:1px solid #73583e;min-width:8rem;overflow-wrap:anywhere}
-small,#notice,#photo-status{color:#d5bb9f}
+small,#notice,#photo-status,#photo-session{color:#d5bb9f}
+.photo-actions button{flex:1;min-height:48px}
+#take-photo{background:#a96131;color:#fff;border-color:#d99a69;font-weight:700}
+#photo-candidates button{border-color:#a57950}
+[hidden]{display:none!important}
+.extra-specs{margin:0;padding:8px}
+.extra-specs>.fields{margin-top:8px}
 </style>
 <a id="back" href="./#comparison-categories">← 機器の種類へ</a>
 <h1 id="heading"></h1>
@@ -19,7 +25,7 @@ small,#notice,#photo-status{color:#d5bb9f}
   <label><span id="category-label"></span><select id="category"></select></label>
   <div class="row" style="margin-top:8px"><button id="export" type="button"></button></div>
 </section>
-<section aria-labelledby="choose-title">
+<section id="model-list" aria-labelledby="choose-title">
   <h2 id="choose-title"></h2>
   <div class="fields">
     <label><span id="maker-label"></span><select id="maker"></select></label>
@@ -31,19 +37,31 @@ small,#notice,#photo-status{color:#d5bb9f}
 <details id="add-panel">
   <summary id="add-title"></summary>
   <form id="add">
-    <label><span id="photo-label"></span><input id="photo" type="file" accept="image/*"></label>
+    <div class="row photo-actions">
+      <button id="take-photo" type="button"></button>
+      <button id="choose-photo" type="button"></button>
+    </div>
+    <input id="camera" type="file" accept="image/*" capture="environment" hidden>
+    <input id="photo" type="file" accept="image/*" hidden>
+    <div id="photo-session" role="status"></div>
+    <div id="photo-status" role="status"></div>
+    <div id="photo-candidates" class="row" hidden></div>
     <div id="photo-text" hidden>
       <p id="photo-hint"></p>
       <label><span id="photo-result-label"></span><textarea id="read-text" rows="3" readonly></textarea></label>
     </div>
-    <div id="photo-status" role="status"></div>
     <div class="fields">
       <label><span id="brand-label"></span><input name="brand" required maxlength="80"></label>
       <label><span id="model-label"></span><input name="model" required maxlength="100"></label>
     </div>
-    <div class="row"><button id="lookup" type="button"></button></div>
-    <label><span id="source-label"></span><input name="source" type="url" placeholder="https://"></label>
-    <div id="specs" class="fields"></div>
+    <details class="extra-specs">
+      <summary id="specs-title"></summary>
+      <div class="fields">
+        <div class="row"><button id="lookup" type="button"></button></div>
+        <label><span id="source-label"></span><input name="source" type="url" placeholder="https://"></label>
+      </div>
+      <div id="specs" class="fields"></div>
+    </details>
     <div class="row"><button id="temporary"></button><button id="remember" value="save"></button></div>
     <div id="notice" role="status"></div>
   </form>
@@ -53,5 +71,5 @@ small,#notice,#photo-status{color:#d5bb9f}
   <div id="compare"></div>
 </section>
 <script src="opamp-data.js?v=45" defer></script>
-<script src="equipment.js?v=my-gear-1" defer></script>
+<script src="equipment.js?v=photo-first-1" defer></script>
 </html>
