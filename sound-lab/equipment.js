@@ -318,19 +318,53 @@ function photoCandidates(text) {
     return {token, record};
   });
   const catalogMatches = matches.filter(match => match.record);
-  const plausible = matches.filter(({token}) => !/^(?:AC|DC|NO|SN|FAX|TEL)[ -]?\d|(?:V|HZ|W)$/i.test(token))
-    .map(({token}) => token);
-  const candidates = [...new Set([labeledModel, ...(catalogMatches.length ? catalogMatches.map(m => m.token) : plausible)].filter(Boolean))].slice(0,4);
+  const catalogModels = catalogMatches.filter(({token, record}) =>
+    !catalogMatches.some(other => other.record === record && other.token !== token && other.token.startsWith(token)));
+  const maker = isTexasInstruments ? 'Texas Instruments' : makerLine?.[1].trim() || known;
+  const catalogMakers = [...new Set(catalogModels.map(({record}) => record.brand).filter(Boolean))];
+  const inferredMaker = catalogMakers.length === 1 && !catalogMakers[0].includes('/') ? catalogMakers[0] : '';
+  const plausible = maker ? tokens.filter(token =>
+    /^(?:[A-Z]{2,9}\d|[A-Z]{1,9}-\d)/.test(token)
+    && !/^(?:AC|DC|NO|SN|FAX|TEL)[-]?\d|(?:V|HZ|W)$/i.test(token)) : [];
+  const preferred = [labeledModel, ...catalogModels.map(model => model.token)].filter(Boolean);
+  const candidates = [...new Set(preferred.length ? preferred : plausible)].slice(0,4);
   const architecture = uppercase.match(/\b(JFET|MOSFET|CMOS|FET|BJT)\s*(?:入力|INPUT)/)?.[1]
     || uppercase.match(/\b(JFET|MOSFET|CMOS|FET|BJT)\b/)?.[1]
-    || (isTexasInstruments && /TEXAS[ \t]+INSTRUMENTS?[^\n]*\bFETA\b/.test(uppercase) ? 'FET' : '');
+    || (isTexasInstruments && /(?:^|[\n|])\s*FET(?:A|ATZ)\b|TEXAS[ \t]+INSTRUMENTS?[^\n]*\bFETA\b/m.test(uppercase) ? 'FET' : '');
   return {
-    brand: isTexasInstruments ? 'Texas Instruments' : makerLine?.[1].trim() || known,
+    brand: maker || inferredMaker,
     labeled: labeledModel,
     candidates,
+    trusted: preferred.length > 0,
     architecture,
-    opamp: catalogMatches.length > 0 || /OP\s*アンプ|オペアンプ|\bOP(?:ERATIONAL)?[ -]+AMP(?:LIFIER)?\b/i.test(normalized)
+    opamp: catalogModels.length > 0 || /OP\s*アンプ|オペアンプ|\bOP(?:ERATIONAL)?[ -]+AMP(?:LIFIER)?\b/i.test(normalized)
   };
+}
+async function readLabelCrop(worker, image, top, bottom) {
+  if (!image.complete || !image.naturalWidth) await image.decode();
+  const sourceHeight = Math.round(image.naturalHeight * (bottom - top));
+  const canvas = document.createElement('canvas');
+  canvas.width = 1280;
+  canvas.height = Math.max(1, Math.min(1280, Math.round(sourceHeight * canvas.width / image.naturalWidth)));
+  const context = canvas.getContext('2d', {willReadFrequently:true});
+  context.drawImage(image, 0, Math.round(image.naturalHeight * top), image.naturalWidth, sourceHeight,
+    0, 0, canvas.width, canvas.height);
+  const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+  let darkest = 255, lightest = 0;
+  for (let i = 0; i < pixels.data.length; i += 4) {
+    const gray = Math.round(.299 * pixels.data[i] + .587 * pixels.data[i + 1] + .114 * pixels.data[i + 2]);
+    pixels.data[i] = gray;
+    darkest = Math.min(darkest, gray);
+    lightest = Math.max(lightest, gray);
+  }
+  const range = Math.max(1, lightest - darkest);
+  for (let i = 0; i < pixels.data.length; i += 4) {
+    const gray = (pixels.data[i] - darkest) * 255 / range;
+    pixels.data[i] = pixels.data[i + 1] = pixels.data[i + 2] = gray;
+  }
+  context.putImageData(pixels, 0, 0);
+  const {data:scan} = await worker.recognize(canvas);
+  return scan.text;
 }
 function applyPhotoArchitecture() {
   const field = form.elements.spec0;
@@ -384,14 +418,25 @@ async function scanPhoto(event) {
     }
     let {data:scan} = await ocrWorker.recognize(file);
     let result = photoCandidates(scan.text);
-    if (!result.brand || !result.candidates.length || (result.opamp && !result.architecture)) {
+    if (!result.trusted || !result.brand || (result.opamp && !result.architecture)) {
       if (!englishWorker) {
         englishWorker = await window.Tesseract.createWorker('eng');
         await englishWorker.setParameters({tessedit_pageseg_mode:'11'});
       }
-      const {data:english} = await englishWorker.recognize(file);
-      scan = {text: scan.text.trim() + '\n' + english.text.trim()};
-      result = photoCandidates(scan.text);
+      const appendScan = text => {
+        scan.text += '\n' + text.trim();
+        result = photoCandidates(scan.text);
+      };
+      try {
+        appendScan(await readLabelCrop(englishWorker, thumbnail, 0, .5));
+        if (!result.trusted) appendScan(await readLabelCrop(englishWorker, thumbnail, .06, .36));
+      } catch {
+        // A crop can fail on an image format the OCR worker can still decode.
+      }
+      if (!result.trusted || !result.brand) {
+        const {data:english} = await englishWorker.recognize(file);
+        appendScan(english.text);
+      }
     }
     $('read-text').value = scan.text.trim();
     detectedArchitecture = result.architecture;
@@ -404,14 +449,15 @@ async function scanPhoto(event) {
     applyPhotoArchitecture();
     if (result.brand && !form.elements.brand.value) form.elements.brand.value = result.brand;
     if (!form.elements.model.value) form.elements.model.value = result.labeled || (result.candidates.length === 1 ? result.candidates[0] : '');
-    for (const candidate of result.candidates) {
+    const alternatives = result.candidates.filter(candidate => candidate !== form.elements.model.value);
+    for (const candidate of alternatives) {
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = candidate;
       button.onclick = () => { form.elements.model.value = candidate; };
       hints.append(button);
     }
-    hints.hidden = !result.candidates.length;
+    hints.hidden = !alternatives.length;
     $('photo-text').hidden = !$('read-text').value;
     $('photo-status').textContent = result.candidates.length
       ? tr('写真と照らし合わせて、メーカーと型番を確認してください。','Check the manufacturer and model against the photo.')
