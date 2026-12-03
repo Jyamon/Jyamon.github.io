@@ -426,7 +426,10 @@ form.onsubmit = event => {
   const normalizedKey = modelKey(brand, model);
   const existing = [...personalModels.values()].find(item => modelKey(standardBrand(item.brand), item.model) === normalizedKey);
   const key = existing?.key || normalizedKey;
-  const entry = {key, brand, model, ...referenceValues(data), specs:fields.map((_, i) => data.get('spec'+i).trim())};
+  const references = referenceValues(data);
+  for (const [name] of referenceFields) references[name] ||= existing?.[name] || '';
+  const entry = {key, brand, model, ...references,
+    specs:fields.map((_, i) => data.get('spec'+i).trim() || existing?.specs?.[i] || '')};
   temporaryModels.set(key, entry);
   if (chosen.size < 8) chosen.add(key);
   let message = chosen.has(key) ? tr('比較に追加しました。','Added to the comparison.') : tr('機種一覧に追加しました。比較は最大8機種です。','Added to the list. Compare up to 8 models.');
