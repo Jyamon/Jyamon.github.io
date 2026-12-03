@@ -479,7 +479,17 @@ html[lang="en"] #music .collection-name{display:none}
 #music .music-search-status:empty{display:none}
 #music .music-filter-hidden{display:none!important}
 #music .music-search-spotify{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin-top:9px;padding:8px 14px;border:1px solid #1db954;border-radius:8px;color:#62de94;font-size:.85rem;font-weight:700;text-decoration:none}#music .music-search-spotify[hidden]{display:none!important}#music .music-search-spotify:hover,#music .music-search-spotify:focus-visible{background:#1db954;color:#102419}#music .music-search-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}#music #music-search-submit,#music .music-search-actions .music-search-spotify{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;margin:0;padding:8px 5px;border-radius:8px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;text-decoration:none}#music #music-search-submit{background:var(--accent);color:#1a1512;border:1px solid var(--accent)}#music .music-search-actions .music-search-spotify{background:#1db954;border:1px solid #1db954;color:#102419}#music .music-search-actions .music-search-spotify:focus-visible,#music #music-search-submit:focus-visible{outline:2px solid var(--accent-light);outline-offset:2px}#music .music-collection.music-filter-hidden,#music .music-genre.music-filter-hidden{display:block!important}#music .music-search-status.no-results{display:block;white-space:pre-line;margin-top:10px;padding:10px 12px;border:1px solid #dc9c67;border-left:4px solid #dc9c67;border-radius:7px;background:#dc9c6714;color:#f0c69e;font-size:.87rem;font-weight:600;line-height:1.65;overflow-wrap:anywhere}#music .music-search-status.has-results{font-weight:600;color:var(--accent-light);font-size:.85rem}#repair .repair-youtube{margin:12px 0;border-color:#8b4645}#repair .repair-youtube-label{display:flex;align-items:center;gap:10px;color:var(--accent-light)}#repair .repair-youtube-label svg{flex:none}#repair .repair-youtube-label strong{letter-spacing:.1em;font-size:.85rem}</style>
-<style id="cval-multi-stream-css">#music .stream-links{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:4px 0 6px}#music .stream-links a{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:4px 8px;border-radius:6px;border:1px solid var(--border);font-size:.72rem;font-weight:600;text-decoration:none;white-space:nowrap;box-sizing:border-box}#music .stream-links .amazon{color:#8dd9ed;background:#14546a38}#music .stream-links .apple{color:#ffb0c1;background:#96314d35}#music .stream-links .youtube{color:#ffaba6;background:#8c312b38}#music .jazz-song.stream-entry{display:block;padding:5px 2px 7px;min-height:0}#music .jazz-primary{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--text);text-decoration:none;min-height:32px}#music .jazz-primary:hover{color:var(--accent-light)}#music .music-search-actions{grid-template-columns:repeat(2,minmax(0,1fr))}#music .music-search-actions .external-streams{grid-column:1/-1;margin:0}#music .music-search-actions .external-streams a{flex:1 1 100px;min-height:44px;white-space:normal;text-align:center}#music .stream-links a:focus-visible,#music .jazz-primary:focus-visible{outline:2px solid var(--accent-light);outline-offset:2px}</style><style>#sound-lab .lab-shortcuts{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:700px;margin:14px auto}#sound-lab .lab-shortcut{aspect-ratio:1/1;min-height:0;min-width:0;padding:8px 5px;box-sizing:border-box;gap:5px}#sound-lab .lab-shortcut svg{width:clamp(22px,5vw,34px);height:clamp(22px,5vw,34px)}#sound-lab .lab-shortcut strong{font-size:clamp(.73rem,2.1vw,1.15rem);line-height:1.35}#sound-lab .lab-shortcut span{font-size:clamp(.58rem,1.3vw,.78rem)}.lab-tile-status{font-size:clamp(.6rem,1.4vw,.78rem);color:#e7c39a;line-height:1.2}#sound-lab .lab-menu-status{color:var(--text-dim);font-size:.9rem;max-width:700px;margin:12px auto 0}@media(max-width:420px){#sound-lab .lab-shortcuts{gap:6px}#sound-lab .lab-shortcut{padding:5px 3px;gap:3px}}</style></head>
+<style id="cval-multi-stream-css">#music .stream-links{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:4px 0 6px}#music .stream-links a{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:4px 8px;border-radius:6px;border:1px solid var(--border);font-size:.72rem;font-weight:600;text-decoration:none;white-space:nowrap;box-sizing:border-box}#music .stream-links .amazon{color:#8dd9ed;background:#14546a38}#music .stream-links .apple{color:#ffb0c1;background:#96314d35}#music .stream-links .youtube{color:#ffaba6;background:#8c312b38}#music .jazz-song.stream-entry{display:block;padding:5px 2px 7px;min-height:0}#music .jazz-primary{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--text);text-decoration:none;min-height:32px}#music .jazz-primary:hover{color:var(--accent-light)}#music .music-search-actions{grid-template-columns:repeat(2,minmax(0,1fr))}#music .music-search-actions .external-streams{grid-column:1/-1;margin:0}#music .music-search-actions .external-streams a{flex:1 1 100px;min-height:44px;white-space:normal;text-align:center}#music .stream-links a:focus-visible,#music .jazz-primary:focus-visible{outline:2px solid var(--accent-light);outline-offset:2px}</style><style>#sound-lab .lab-shortcuts{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:700px;margin:14px auto}#sound-lab .lab-shortcut{aspect-ratio:1/1;min-height:0;min-width:0;padding:8px 5px;box-sizing:border-box;gap:5px}#sound-lab .lab-shortcut svg{width:clamp(22px,5vw,34px);height:clamp(22px,5vw,34px)}#sound-lab .lab-shortcut strong{font-size:clamp(.73rem,2.1vw,1.15rem);line-height:1.35}#sound-lab .lab-shortcut span{font-size:clamp(.58rem,1.3vw,.78rem)}.lab-tile-status{font-size:clamp(.6rem,1.4vw,.78rem);color:#e7c39a;line-height:1.2}#sound-lab .lab-menu-status{color:var(--text-dim);font-size:.9rem;max-width:700px;margin:12px auto 0}@media(max-width:420px){#sound-lab .lab-shortcuts{gap:6px}#sound-lab .lab-shortcut{padding:5px 3px;gap:3px}}</style><style>
+#comparison-categories{scroll-margin-top:12px;margin:12px 0 20px}
+.gear-categories{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px;margin-top:10px;align-items:start}
+.gear-category{box-sizing:border-box;min-height:64px;padding:10px 12px;border:1px solid #805b36;border-radius:9px;background:#30241b;color:inherit}
+.gear-category summary{cursor:pointer;font-weight:700;line-height:42px}
+.gear-category ul{margin:3px 0 0;padding-left:20px}
+.gear-category li+li{margin-top:8px}
+.gear-category small{display:block;color:#d6b58b;font-size:.76rem}
+.gear-opamps{display:block;border-color:#c9945c;text-decoration:none}
+.gear-opamps:hover,.gear-opamps:focus-visible{background:#48321e}
+</style></head>
 <body>
 
 <header>
@@ -612,11 +622,11 @@ html[lang="en"] #music .collection-name{display:none}
 
   <section id="sound-lab" hidden role="tabpanel" aria-labelledby="tab-sound-lab" tabindex="0">
     <h2>SOUND LAB <span class="section-ja" id="lab-sub">音の実験室</span></h2>
-    <nav class="lab-shortcuts" aria-label="SOUND LAB menu"><a class="lab-shortcut" id="home-jump-opamps" href="sound-lab/opamps.html?v=hdam-sq-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4z M8 9h8 M8 13h8"/></svg><strong id="home-jump-label-opamps">オペアンプを調べる</strong><span>45 MODELS</span></a><a class="lab-shortcut" id="home-opamp-link" href="sound-lab/opamps.html?v=hdam-sq-1#performance-lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V4M4 20h16M8 16v-4M12 16V8M16 16V5M20 16v-7"/></svg><strong id="home-opamp-open">性能を比較する</strong><span id="home-opamp-description">RANKING · 8 MODELS</span></a><a class="lab-shortcut" id="lab-check-link" href="sound-lab/#sound-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h3l3-7 4 14 4-10 2 3h2"/></svg><strong id="lab-check-title">評価用音源</strong><span id="lab-check-text">SOUND CHECK</span></a><a class="lab-shortcut" id="home-jump-wav" href="sound-lab/#wav-library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h3l3-7 4 14 4-10 2 3h2"/></svg><strong id="home-jump-label-wav">音を聞いてみる</strong><span>LISTENING LIBRARY</span><small id="lab-wav-status" class="lab-tile-status">音源準備中</small></a><a class="lab-shortcut" id="home-jump-abx" href="sound-lab/#compare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9v5h4l5 4V5L7 9z M16 8a5 5 0 0 1 0 8"/></svg><strong id="home-jump-label-abx">音を比較する</strong><span>8 MODELS · ABX</span><small id="lab-compare-status" class="lab-tile-status">比較音源準備中</small></a><a class="lab-shortcut" id="lab-link" href="sound-lab/#recording-data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18H6z M9 7h6M9 11h6M9 15h6"/></svg><strong id="lab-open">収録・測定条件</strong><span id="lab-description">RECORDING DATA</span><small id="lab-data-status" class="lab-tile-status">測定準備中</small></a></nav>
+    <section id="comparison-categories" aria-labelledby="comparison-category-title"><h2 id="comparison-category-title" data-en="STEP 1 — Choose equipment type">STEP 1　機器の種類を選ぶ</h2><div class="gear-categories"><details class="gear-category"><summary><span data-en="Players">プレーヤー</span></summary><ul><li><span data-en="CD players">CDプレーヤー</span> <small data-en="In preparation">準備中</small></li><li><span data-en="Turntables">アナログ（LP）プレーヤー</span> <small data-en="In preparation">準備中</small></li></ul></details><div class="gear-category gear-pending"><strong data-en="DAC">DAC</strong><small data-en="In preparation">準備中</small></div><details class="gear-category"><summary><span data-en="Amplifiers">アンプ</span></summary><ul><li><span data-en="Preamplifiers">プリアンプ</span> <small data-en="In preparation">準備中</small></li><li><span data-en="Power amplifiers">パワーアンプ</span> <small data-en="In preparation">準備中</small></li><li><span data-en="Integrated amplifiers">プリメインアンプ</span> <small data-en="In preparation">準備中</small></li></ul></details><a class="gear-category gear-opamps" data-equipment-opamps href="sound-lab/opamps.html?v=equipment-types-1#quick-search"><strong data-en="Op amps">オペアンプ</strong><small data-en="Circuit components · 45 models available">回路部品・45機種を比較できます</small></a><div class="gear-category gear-pending"><strong data-en="Speakers">スピーカー</strong><small data-en="In preparation">準備中</small></div></div></section><h3 data-en="Listening and recording resources">試聴・収録資料</h3><nav class="lab-shortcuts" aria-label="SOUND LAB menu"><a class="lab-shortcut" id="lab-check-link" href="sound-lab/#sound-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h3l3-7 4 14 4-10 2 3h2"/></svg><strong id="lab-check-title">評価用音源</strong><span id="lab-check-text">SOUND CHECK</span></a><a class="lab-shortcut" id="home-jump-wav" href="sound-lab/#wav-library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h3l3-7 4 14 4-10 2 3h2"/></svg><strong id="home-jump-label-wav">音を聞いてみる</strong><span>LISTENING LIBRARY</span><small id="lab-wav-status" class="lab-tile-status">音源準備中</small></a><a class="lab-shortcut" id="home-jump-abx" href="sound-lab/#compare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9v5h4l5 4V5L7 9z M16 8a5 5 0 0 1 0 8"/></svg><strong id="home-jump-label-abx">手元の音源を比較する</strong><span>A/B/C/D · ABX</span><small id="lab-compare-status" class="lab-tile-status">比較音源準備中</small></a><a class="lab-shortcut" id="lab-link" href="sound-lab/#recording-data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18H6z M9 7h6M9 11h6M9 15h6"/></svg><strong id="lab-open">収録・測定条件</strong><span id="lab-description">RECORDING DATA</span><small id="lab-data-status" class="lab-tile-status">測定準備中</small></a></nav>
     <p id="lab-intro" class="lab-menu-status">45機種の性能比較を公開中。C-VAL独自の比較録音・測定・正式な試聴評価は準備中です。比較プレーヤーは手元の音源でも利用できます。</p>
-    
-    
-    
+
+
+
     <div class="lab-features" hidden style="display:none">
       <article><h3>ONLINE LISTENING</h3><p id="lab-wav">検証済みの比較音源を順次公開予定。ご自身の機材で試聴できます。</p></article>
       <article><h3>A/B &amp; ABX</h3><p id="lab-abx">2つの音源を同じ再生位置で切り替え。手元の音声ファイルでも比較できます。</p></article>
@@ -639,7 +649,7 @@ html[lang="en"] #music .collection-name{display:none}
       <span style="display:block;color:var(--text-dim);font-size:.9rem;">スマートフォンのジャイロセンサーで測定（試作版）</span>
       <strong style="display:block;margin-top:12px;color:var(--accent-light);">アプリを開く →</strong>
     </a>
-    
+
       <a id="speaker-setup-link" href="apps/speaker-setup/" style="display:block;margin-top:12px;border:1px solid var(--border);background:var(--bg-panel);border-radius:12px;padding:20px;color:var(--text);text-decoration:none;">
       <strong style="display:block;color:var(--accent-light);font-size:1.2rem;">◈ SPEAKER SETUP</strong>
       <span style="display:block;margin:8px 0;">スピーカー配置・リスニング位置・部屋の音響計算</span>
@@ -673,7 +683,7 @@ html[lang="en"] #music .collection-name{display:none}
       <div class="music-search-row"><input id="music-search" type="search" autocomplete="off" enterkeyhint="search" placeholder="曲名・演奏者・作曲家・楽器・ジャンル"><button id="music-search-clear" type="button" aria-label="検索をクリア"><span class="jazz-ja">クリア</span><span class="jazz-en">Clear</span></button></div><div class="music-search-actions"><button id="music-search-submit" type="button"><span class="jazz-ja">ライブラリー検索</span><span class="jazz-en">Search library</span></button><a id="music-search-spotify" class="music-search-spotify" href="https://open.spotify.com/search"><span class="jazz-ja">Spotifyで検索 ↗</span><span class="jazz-en">Search Spotify ↗</span></a></div>
       <p class="music-search-help" id="music-search-hint"><span class="jazz-ja">例：グラナドス、Waltz、ピアノ、寺久保、ジャズ</span><span class="jazz-en">Try: Granados, Waltz, piano, Terakubo, jazz</span></p>
       <p class="music-search-status" id="music-search-status" role="status" aria-live="polite"></p>
-      
+
     </div>
 
     <a class="lab-card" href="creators/umeno/rhythm/" style="margin:12px 0;border-color:#d9ad8c;background:linear-gradient(135deg,#422a40,#2c2337);color:#ffe9ef"><span style="font-size:.72rem;letter-spacing:.12em;color:#ffd6a1">SPECIAL EDITION · MUSIC VIDEO × RHYTHM GAME</span><strong style="display:flex;gap:9px;align-items:center;color:#ffdfad"><img src="creators/umeno/ume-mark.svg" width="28" height="28" alt=""> UMENO RHYTHM LIVE</strong><span>古舞梅乃「笑顔のバトン」公式MVでライブ音ゲーを体験 / Try the special MV rhythm game</span><span class="lab-go" style="color:#ffceaa">▶ MVスペシャルで遊ぶ →</span></a>
@@ -687,7 +697,7 @@ html[lang="en"] #music .collection-name{display:none}
       <audio controls preload="none" src="02-tookute-chikai.mp3"></audio>
       <a class="track-dl" href="02-tookute-chikai.mp3" download>ダウンロード</a>
       <a class="track-dl" href="apps/rhythm-studio/?song=02-tookute-chikai.mp3">♫ この曲でゲーム制作</a>
-    
+
       </div>
     </details>
 <details class="track track-compact" name="music-works">
@@ -696,7 +706,7 @@ html[lang="en"] #music .collection-name{display:none}
       <audio controls preload="none" src="03-egakikake-no-story.mp3"></audio>
       <a class="track-dl" href="03-egakikake-no-story.mp3" download>ダウンロード</a>
       <a class="track-dl" href="apps/rhythm-studio/?song=03-egakikake-no-story.mp3">♫ この曲でゲーム制作</a>
-    
+
       </div>
     </details>
 
@@ -707,7 +717,7 @@ html[lang="en"] #music .collection-name{display:none}
       <audio controls preload="none" src="04-tabidori.mp3"></audio>
       <a class="track-dl" href="04-tabidori.mp3" download>ダウンロード</a>
       <a class="track-dl" href="apps/rhythm-studio/?song=04-tabidori.mp3">♫ この曲でゲーム制作</a>
-    
+
       </div>
     </details>
 <details class="track track-compact" name="music-works">
@@ -716,7 +726,7 @@ html[lang="en"] #music .collection-name{display:none}
       <audio controls preload="none" src="01-koete-yuke.mp3"></audio>
       <a class="track-dl" href="01-koete-yuke.mp3" download>ダウンロード</a>
       <a class="track-dl" href="apps/rhythm-studio/?song=01-koete-yuke.mp3">♫ この曲でゲーム制作</a>
-    
+
       </div>
     </details>
 </div></details>
@@ -953,13 +963,18 @@ function addLinkedText(el, text) {
     if(digits.dataset.fallback==='link'&&digits.querySelector('a'))digits.querySelector('a').textContent=en?'View total visits':'累計アクセス数を確認';
     document.getElementById('creator-umeno-link').href='creators/umeno/?lang='+lang;
     document.getElementById('rpm-app-link').href='apps/rpm-meter/?lang='+lang;
+    document.querySelectorAll('#comparison-categories [data-en], #comparison-categories + h3[data-en]').forEach(element=>{
+      element.dataset.ja ??= element.textContent;
+      element.textContent=lang==='en'?element.dataset.en:element.dataset.ja;
+    });
+    document.querySelector('[data-equipment-opamps]').href='sound-lab/opamps.html?v=equipment-types-1&lang='+lang+'#quick-search';
     document.getElementById('lab-link').href='sound-lab/?lang='+lang+'#recording-data';
-    document.getElementById('home-opamp-link').href='sound-lab/opamps.html?v=hdam-sq-1&lang='+lang+'#performance-lab';
-    document.getElementById('home-jump-opamps').href='sound-lab/opamps.html?v=hdam-sq-1&lang='+lang+'';document.getElementById('home-jump-label-opamps').textContent=lang==='en'?"Explore op-amps":"オペアンプを調べる";
+
+
     document.getElementById('home-jump-wav').href='sound-lab/?lang='+lang+'#wav-library';document.getElementById('home-jump-label-wav').textContent=lang==='en'?"Listen to recordings":"音を聞いてみる";
-    document.getElementById('home-jump-abx').href='sound-lab/?lang='+lang+'#compare';document.getElementById('home-jump-label-abx').textContent=lang==='en'?"Compare sound":"音を比較する";document.getElementById('lab-wav-status').textContent=lang==='en'?'Recordings pending':'音源準備中';document.getElementById('lab-compare-status').textContent=lang==='en'?'Recordings pending':'比較音源準備中';document.getElementById('lab-data-status').textContent=lang==='en'?'Measurements pending':'測定準備中';document.getElementById('home-opamp-open').textContent=lang==='en'?'Compare performance':'性能を比較する';
-    document.getElementById('home-opamp-description').textContent='RANKING · 8 MODELS';
-    document.getElementById('home-opamp-open').textContent=lang==='en'?'Compare performance':'性能を比較する';
+    document.getElementById('home-jump-abx').href='sound-lab/?lang='+lang+'#compare';document.getElementById('home-jump-label-abx').textContent=lang==='en'?"Compare your audio":"手元の音源を比較する";document.getElementById('lab-wav-status').textContent=lang==='en'?'Recordings pending':'音源準備中';document.getElementById('lab-compare-status').textContent=lang==='en'?'Recordings pending':'比較音源準備中';document.getElementById('lab-data-status').textContent=lang==='en'?'Measurements pending':'測定準備中';
+
+
     document.getElementById('lab-check-link').href='sound-lab/?lang='+lang+'#sound-check';
     document.getElementById('music-check-link').href='sound-lab/?lang='+lang+'#sound-check';
     document.getElementById('about-lab-link').href='sound-lab/?lang='+lang;
@@ -1107,7 +1122,7 @@ var actions=root.querySelector('.music-search-actions');if(actions&&input){var e
     var query=input.value.trim();
     status.textContent=lang()?(count?'Search results: '+count+' works':'0 results — “'+query+'” was not found in the C-VAL library. Use a streaming service search button to look for it.'):(count?'検索結果：'+count+'作品':'検索結果：0件。\n「'+query+'」はC-VALライブラリーに登録されていません。\n各配信サービスの検索ボタンからお探しください。');
     spotify.href='https://open.spotify.com/search/'+encodeURIComponent(input.value.trim());
-    
+
   }
   input.addEventListener('input',search);
   input.addEventListener('keydown',function(e){if(e.isComposing)return;if(e.key==='Escape'){input.value='';search();}else if(e.key==='Enter'){e.preventDefault();search();input.blur();}});
