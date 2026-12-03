@@ -1,4 +1,4 @@
 {
   "recordings": [],
-  "notes": "Add only online listening excerpts cleared for publication. Keep master WAVs outside the public repository and catalog. Fields: id, opamp (exact model name), name, url, session, format, notesJa, notesEn; optional size and duration. Use the same session and aligned excerpts for comparisons."
+  "notes": "Add only online listening excerpts cleared for publication. Keep master WAVs outside the public repository and catalog. Fields: id, opamp (exact model name), name, url, session, format, notesJa, notesEn; optional size and duration. Use the same session and aligned excerpts for comparisons. Set capture to speaker-1m, speaker-2-5m, or line. The capture URL filter uses this field and can also filter by repeated model parameters."
 }
