@@ -149,16 +149,33 @@ const equipmentPurchase = (() => {
       setPhoto(file) { photoFile = file; text = ''; },
       setText(value) { text = value; fill(); },
       reset(keepMode) { photoFile = null; text = ''; selectMode(keepMode); evaluate(); },
-      async record() {
+      restore(record) {
+        selectMode(true);
+        date.value = isoToday();
+        price.value = record.price ?? '';
+        condition.value = record.condition;
+        dimensions.forEach((input,index) => { input.value = record.dimensions?.[index] ?? ''; });
+        available.forEach((input,index) => { input.value = record.space?.[index] ?? ''; });
+        by('purchase-comps').value = record.comparables || '';
+        by('purchase-notes').value = record.notes || '';
+        evaluate();
+      },
+      async record(candidate = false) {
         if (!mode.checked) return undefined;
         const id = crypto.randomUUID();
         const purchaseDate = date.value || isoToday();
+        const notes = by('purchase-notes').value.trim();
         const record = {
-          id, date:purchaseDate, price:positive(price.value), condition:condition.value,
+          id, date:candidate ? isoToday() : purchaseDate, price:positive(price.value), condition:condition.value,
           dimensions:dimensions.map(input=>positive(input.value)),
-          space:available.map(input=>positive(input.value)),
-          events:[{date:purchaseDate,stage:'purchased',symptoms:by('purchase-notes').value.trim(),action:'',remaining:''}]
+          space:available.map(input=>positive(input.value))
         };
+        if (candidate) {
+          record.notes = notes;
+          record.comparables = by('purchase-comps').value.trim().slice(0,1600);
+        } else {
+          record.events = [{date:purchaseDate,stage:'purchased',symptoms:notes,action:'',remaining:''}];
+        }
         const capture = photoFile;
         if (capture) {
           await tagStore('readwrite', store=>store.put(capture,id));
@@ -253,5 +270,5 @@ const equipmentPurchase = (() => {
     box.append(form);
     return box;
   }
-  return {mount,renderHistory,deleteTag,tagPrice,tagDimensions,stages,conditions};
+  return {mount,renderHistory,readTag,deleteTag,tagPrice,tagDimensions,stages,conditions};
 })();

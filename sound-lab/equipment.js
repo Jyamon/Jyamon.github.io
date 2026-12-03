@@ -37,6 +37,8 @@ let detectedArchitecture = '';
 const labels = {
   'category-label':['登録する機器の種類','Equipment type'],
   export:['JSONで書き出す','Export JSON'],
+  'keep-candidate':['WANT LISTに保存','Save to WANT LIST'],
+  'candidate-title':['WANT LIST · 気になる機材','WANT LIST · Saved finds'],
   'export-excel':['Excelで書き出す','Export Excel'],
   back:['← 機器の種類へ','← Equipment types'], 'choose-title':['機種一覧','Models'],
   'maker-label':['メーカー（任意）','Manufacturer (optional)'], 'search-label':['メーカー・型番で検索','Search by manufacturer or model'],
@@ -58,6 +60,7 @@ $('heading').textContent = tr('STEP 2　機種を選ぶ','STEP 2 — Choose mode
 $('back').href = './?lang=' + tr('ja', 'en') + '#comparison-categories';
 const form = $('add');
 const purchaseFlow = equipmentPurchase.mount(form,tr,enabled => {
+  $('keep-candidate').hidden = !(myView && enabled);
   if (myView) $('remember').textContent = enabled
     ? tr('購入した機材として登録','Save as purchased equipment')
     : tr('保存して次の機材へ','Save and register another');
@@ -199,11 +202,120 @@ if (type === 'opamp' && !myView) {
     });
   }
 }
+const wantStorageKey = 'sound-lab-want-list-v1';
+let wanted = [];
+let activeWanted;
+try {
+  const stored = JSON.parse(localStorage.getItem(wantStorageKey) || '[]');
+  if (Array.isArray(stored)) wanted = stored;
+} catch {}
+function saveWanted(next) {
+  localStorage.setItem(wantStorageKey, JSON.stringify(next));
+  wanted = next;
+  renderWanted();
+}
+function renderWanted() {
+  const list = $('candidates-list');
+  $('candidate-panel').hidden = !myView || (!shopView && !wanted.length);
+  list.replaceChildren();
+  if (!wanted.length) {
+    list.textContent = tr('気になった機材は、購入せずにここへ保存できます。','Save equipment here before you decide to buy.');
+    return;
+  }
+  for (const candidate of wanted) {
+    const entry = document.createElement('div');
+    entry.className = 'model-entry row';
+    const name = document.createElement('strong');
+    name.textContent = candidate.brand + ' ' + candidate.model;
+    const detail = document.createElement('small');
+    const price = candidate.record.price;
+    detail.textContent = [candidate.record.date, price ? new Intl.NumberFormat().format(price) + tr(' 円',' JPY') : ''].filter(Boolean).join(' · ');
+    const open = document.createElement('button');
+    open.type = 'button';
+    open.textContent = tr('開く','Open');
+    open.onclick = () => openWanted(candidate);
+    entry.append(name,detail,open);
+    list.append(entry);
+  }
+}
+async function openWanted(candidate) {
+  if (form.dataset.saving) return;
+  activeWanted = candidate;
+  resetPhotoPreview();
+  $('photo-text').hidden = true;
+  $('photo-candidates').replaceChildren();
+  $('photo-candidates').hidden = true;
+  $('photo-status').textContent = '';
+  setBrandChoice(candidate.brand);
+  form.elements.model.value = candidate.model;
+  $('category').value = Object.hasOwn(categories,candidate.category) ? candidate.category : '';
+  $('category').onchange();
+  const savedRefs = candidate.references || {};
+  for (const [name] of referenceFields) form.elements[name].value = savedRefs[name] || '';
+  purchaseFlow.reset(true);
+  purchaseFlow.restore(candidate.record);
+  updateCatalogReference();
+  $('add-panel').open = true;
+  $('add-panel').scrollIntoView({block:'start'});
+  if (!candidate.record.tag) return;
+  const original = activeWanted;
+  try {
+    const photo = await equipmentPurchase.readTag(candidate.record.tag);
+    if (photo && activeWanted === original && !previewURL) {
+      purchaseFlow.setPhoto(photo);
+      showPhotoPreview(photo);
+    }
+  } catch {
+    $('notice').textContent = tr('保存した値札写真を開けませんでした。','Could not open the saved tag photo.');
+  }
+}
+$('keep-candidate').onclick = async () => {
+  if (form.dataset.saving) return;
+  const brand = standardBrand(brandInput.value);
+  const model = form.elements.model.value.trim();
+  const status = $('notice');
+  if (!brand || !model) {
+    status.textContent = tr('メーカーと型番を確認してください。','Check the manufacturer and model.');
+    (!brand ? brandChoice.value === otherBrand ? brandInput : brandChoice : form.elements.model).focus();
+    return;
+  }
+  form.dataset.saving = 'true';
+  photoButtons.forEach(button => { button.disabled = true; });
+  const previous = activeWanted;
+  let record;
+  try {
+    record = await purchaseFlow.record(true);
+    if (!record.tag && previous?.record.tag) record.tag = previous.record.tag;
+    const references = referenceValues(new FormData(form));
+    const candidate = {id:previous?.id || record.id,category:type,brand,model,record,references};
+    saveWanted([candidate,...wanted.filter(item => item.id !== candidate.id)]);
+    if (previous?.record.tag && previous.record.tag !== record.tag) equipmentPurchase.deleteTag(previous.record.tag).catch(() => {});
+    activeWanted = undefined;
+    form.reset();
+    purchaseFlow.reset(true);
+    setBrandChoice('');
+    $('category').value = type;
+    resetPhotoPreview();
+    $('photo-text').hidden = true;
+    $('photo-candidates').replaceChildren();
+    $('photo-candidates').hidden = true;
+    $('photo-status').textContent = '';
+    updateCatalogReference();
+    $('photo-session').textContent = model + tr(' をWANT LISTに保存しました。',' saved to WANT LIST.');
+    status.textContent = '';
+  } catch {
+    if (record?.tag && record.tag !== previous?.record.tag) equipmentPurchase.deleteTag(record.tag).catch(() => {});
+    status.textContent = tr('WANT LISTに保存できませんでした。','Could not save to WANT LIST.');
+  } finally {
+    delete form.dataset.saving;
+    photoButtons.forEach(button => { button.disabled = false; });
+  }
+};
 if (myView) {
   $('purchase-switch').hidden = false;
   $('my-options').hidden = false;
   $('model-list').before($('my-options'));
-  $('heading').textContent = shopView ? tr('店頭チェック','In-store equipment check') : tr('マイ機材登録','My Equipment registration');
+  $('heading').textContent = shopView ? tr('STEP 0　店頭チェック','STEP 0 — In-store equipment check') : tr('マイ機材登録','My Equipment registration');
   $('add-panel').open = true;
   $('add-title').textContent = tr('機材を登録','Register equipment');
   $('my-options').before($('add-panel'));
@@ -463,12 +575,12 @@ $('lookup').onclick = () => {
 let savedThisSession = 0;
 form.onsubmit = async event => {
   event.preventDefault();
+  if (form.dataset.saving) return;
   const data = new FormData(form);
   const brand = standardBrand(data.get('brand')), model = data.get('model').trim();
   if (!brand || !model || !type) return;
   let purchase;
   if (myView && purchaseFlow.enabled()) {
-    if (form.dataset.saving) return;
     form.dataset.saving = 'true';
     $('remember').disabled = true;
     try { purchase = await purchaseFlow.record(); }
@@ -480,6 +592,8 @@ form.onsubmit = async event => {
       $('remember').disabled = false;
     }
   }
+  const previousWant = activeWanted;
+  if (purchase && !purchase.tag && previousWant?.record.tag) purchase.tag = previousWant.record.tag;
   const normalizedKey = modelKey(brand, model);
   const existing = !purchase && [...personalModels.values()].find(item => modelKey(standardBrand(item.brand), item.model) === normalizedKey);
   const key = purchase ? JSON.stringify([normalizedKey,purchase.id]) : existing?.key || normalizedKey;
@@ -498,6 +612,15 @@ form.onsubmit = async event => {
       personalModels.set(key, entry);
       message += tr(' このブラウザに保存しました。',' Saved in this browser.');
       if (myView) {
+        if (purchase && previousWant) {
+          try {
+            saveWanted(wanted.filter(item => item.id !== previousWant.id));
+            if (previousWant.record.tag && previousWant.record.tag !== purchase.tag) equipmentPurchase.deleteTag(previousWant.record.tag).catch(() => {});
+          } catch {
+            message += tr(' WANT LISTには候補が残っています。',' The original is still in WANT LIST.');
+          }
+        }
+        activeWanted = undefined;
         savedThisSession++;
         form.reset();
         purchaseFlow.reset(shopView);
@@ -517,7 +640,7 @@ form.onsubmit = async event => {
         $('take-photo').focus();
       }
     } catch {
-      if (purchase?.tag) equipmentPurchase.deleteTag(purchase.tag).catch(() => {});
+      if (purchase?.tag && purchase.tag !== previousWant?.record.tag) equipmentPurchase.deleteTag(purchase.tag).catch(() => {});
       if (purchase) {
         temporaryModels.delete(key);
         chosen.delete(key);
@@ -611,10 +734,18 @@ function resetPhotoPreview() {
 let ocrWorker;
 let englishWorker;
 let ocrScript;
-const photoButtons = [$('take-photo'), $('choose-photo'), $('enter-text'), $('remember'), $('temporary')];
+const photoButtons = [$('take-photo'), $('choose-photo'), $('enter-text'), $('remember'), $('temporary'), $('keep-candidate')];
 $('take-photo').onclick = () => $('camera').click();
 $('choose-photo').onclick = () => $('photo').click();
 $('enter-text').onclick = () => (brandChoice.value === otherBrand ? brandInput : brandChoice).focus();
+function showPhotoPreview(file) {
+  previewURL = URL.createObjectURL(file);
+  const thumbnail = $('photo-preview');
+  thumbnail.alt = tr('読み取りに使った写真','Photo used for recognition');
+  thumbnail.src = previewURL;
+  thumbnail.hidden = false;
+  return thumbnail;
+}
 async function scanPhoto(event) {
   const input = event.target;
   const file = input.files[0];
@@ -622,11 +753,7 @@ async function scanPhoto(event) {
   photoButtons.forEach(button => { button.disabled = true; });
   resetPhotoPreview();
   purchaseFlow.setPhoto(file);
-  previewURL = URL.createObjectURL(file);
-  const thumbnail = $('photo-preview');
-  thumbnail.alt = tr('読み取りに使った写真','Photo used for recognition');
-  thumbnail.src = previewURL;
-  thumbnail.hidden = false;
+  const thumbnail = showPhotoPreview(file);
   $('photo-text').hidden = true;
   const hints = $('photo-candidates');
   hints.hidden = true;
@@ -710,6 +837,7 @@ async function scanPhoto(event) {
 $('camera').onchange = scanPhoto;
 $('photo').onchange = scanPhoto;
 render();
+renderWanted();
 
 if (!myView && type !== 'opamp') {
   fetch('equipment-catalog.json')

@@ -129,15 +129,22 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
       <summary id="specs-title"></summary>
       <div id="specs" class="fields"></div>
     </details>
-    <div class="row"><button id="temporary"></button><button id="remember" value="save"></button></div>
+    <div class="row">
+      <button id="temporary"></button><button id="keep-candidate" type="button" hidden></button>
+      <button id="remember" value="save"></button>
+    </div>
     <div id="notice" role="status"></div>
   </form>
 </details>
+<section id="candidate-panel" hidden>
+  <h2 id="candidate-title"></h2>
+  <div id="candidates-list"></div>
+</section>
 <section>
   <h2 id="compare-title"></h2>
   <div id="compare"></div>
 </section>
 <script src="opamp-data.js?v=45" defer></script>
-<script src="equipment-purchase.js?v=condition-1" defer></script>
-<script src="equipment.js?v=purchase-condition-1" defer></script>
+<script src="equipment-purchase.js?v=step-zero-1" defer></script>
+<script src="equipment.js?v=step-zero-1" defer></script>
 </html>
