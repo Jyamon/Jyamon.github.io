@@ -302,7 +302,7 @@
   header.hero-ready::before{display:none}
   header.hero-ready .header-icon,header.hero-ready p,header.hero-ready .header-divider{display:none}
   header.hero-ready h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
-  .channel-entry{display:flex;justify-content:center;padding:8px 12px;background:#17100b;border-bottom:1px solid #9d703d}
+  .channel-entry{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 16px;padding:8px 12px;background:#17100b;border-bottom:1px solid #9d703d}.construction-note{font-size:.85rem;color:#f4d2a5}.construction-note span{margin-inline-start:.25em;letter-spacing:.06em}
   .channel-entry a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:5px 14px;border:1px solid #9d703d;border-radius:8px;color:#fff3e4;text-decoration:none;font-weight:700;text-align:center}
   .channel-entry a:hover,.channel-entry a:focus-visible{background:#482b1d;color:#fff}
   .site-hero{display:block;max-width:1440px;margin:0 auto;}
@@ -532,7 +532,7 @@ html[lang="en"] #music .collection-name{display:none}
 })();
 </script>
 
-<div class="channel-entry"><a href="https://www.youtube.com/channel/UCtiFADFOIigfYPlEWlqKv_Q" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 32 24" width="24" height="18" aria-hidden="true"><rect x="0" y="0" width="32" height="24" rx="6" fill="#ff0033"/><path d="M13 6.5L23 12L13 17.5Z" fill="#fff"/></svg><span id="top-youtube-label">コロ助のYouTubeチャンネル</span></a></div>
+<div class="channel-entry"><div class="construction-note">作成中 <span lang="en">UNDER CONSTRUCTION</span></div><a href="https://www.youtube.com/channel/UCtiFADFOIigfYPlEWlqKv_Q" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 32 24" width="24" height="18" aria-hidden="true"><rect x="0" y="0" width="32" height="24" rx="6" fill="#ff0033"/><path d="M13 6.5L23 12L13 17.5Z" fill="#fff"/></svg><span id="top-youtube-label">コロ助のYouTubeチャンネル</span></a></div>
 <nav class="library-nav" aria-label="ライブラリーメニュー">
   <div class="library-tabs" role="tablist" aria-label="コンテンツ">
     <button type="button" id="tab-news" role="tab" aria-controls="news" aria-selected="false" tabindex="-1" data-panel="news"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4z M8 9h8 M8 13h8 M8 16h5"/></svg><span class="tab-en">NEWS</span><span class="tab-ja">お知らせ</span></button>
