@@ -42,11 +42,13 @@ const labels = {
   'add-title':['一覧にない機種を追加','Add an unlisted model'],
   'take-photo':['ラベルを撮る','Take photo'], 'choose-photo':['写真を選ぶ','Choose photo'],
   'enter-text':['テキスト入力','Enter text'],
-  'specs-title':['仕様・出典を追加（任意）','Add specifications and source (optional)'],
+  'specs-title':['仕様・備考を追加（任意）','Add specifications and notes (optional)'],
+  'references-title':['メーカー・資料リンク（任意）','Manufacturer and reference links (optional)'],
+  'catalog-reference':['登録済みの資料を開く ↗','Open catalog reference ↗'],
+  'use-catalog-reference':['このリンクを使う','Use this link'],
   'photo-result-label':['写真から読み取った文字','Text read from photo'], 'photo-hint':['読み取った文字を確認し、メーカーと型番に転記してください。','Check the extracted text and copy the manufacturer and model.'],
   'brand-label':['メーカー','Manufacturer'], 'model-label':['型番','Model'],
   lookup:['メーカーの仕様を検索 ↗','Search for manufacturer specifications ↗'],
-  'source-label':['仕様の出典URL（任意）','Specification source URL (optional)'],
   temporary:['今回の比較に追加','Add to this comparison'], remember:['追加してマイ機材に保存','Add and save to My Equipment'],
   'compare-title':['STEP 3　スペックを比較','STEP 3 — Compare specifications']
 };
@@ -58,6 +60,81 @@ const publicModels = new Map();
 let personalModels = new Map(Array.isArray(saved[type]) ? saved[type].map(model => [model.key, model]) : []);
 const temporaryModels = new Map();
 const chosen = new Set();
+const referenceFields = [
+  ['manufacturerUrl','メーカー製品ページ','Manufacturer product page'],
+  ['manualUrl','取扱説明書・データシート','Manual / datasheet'],
+  ['source','その他の出典','Other source']
+];
+function safeReference(value) {
+  if (typeof value !== 'string' || !/^https?:\/\//i.test(value.trim())) return '';
+  try {
+    const url = new URL(value.trim());
+    return url.hostname && !url.username && !url.password ? url.href : '';
+  } catch { return ''; }
+}
+function referenceValues(values) {
+  return Object.fromEntries(referenceFields.map(([key]) => [key, safeReference(values.get(key))]));
+}
+function makeReferenceInputs(container, model = {}) {
+  for (const [key, ja, en] of referenceFields) {
+    const label = document.createElement('label');
+    label.textContent = tr(ja, en);
+    const input = document.createElement('input');
+    input.type = 'url';
+    input.name = key;
+    input.placeholder = 'https://';
+    input.value = model[key] || '';
+    label.append(input);
+    container.append(label);
+  }
+}
+function appendReferences(container, model) {
+  const links = document.createElement('span');
+  links.className = 'reference-links';
+  for (const [key, ja, en] of referenceFields) {
+    const href = safeReference(model[key]);
+    if (!href) continue;
+    const link = document.createElement('a');
+    link.href = href;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = tr(ja, en) + ' ↗';
+    links.append(link);
+  }
+  if (!links.childElementCount) return false;
+  container.append(links);
+  return true;
+}
+function editReferences(model) {
+  const details = document.createElement('details');
+  const summary = document.createElement('summary');
+  summary.textContent = tr('リンクを編集','Edit links');
+  const editor = document.createElement('form');
+  const inputs = document.createElement('div');
+  inputs.className = 'fields';
+  makeReferenceInputs(inputs, model);
+  const save = document.createElement('button');
+  save.textContent = tr('リンクを保存','Save links');
+  editor.append(inputs, save);
+  details.append(summary, editor);
+  editor.onsubmit = event => {
+    event.preventDefault();
+    const updated = {...model, ...referenceValues(new FormData(editor))};
+    const next = {...saved, [type]: saved[type].map(item => item.key === model.key ? updated : item)};
+    try { localStorage.setItem(storageKey, JSON.stringify(next)); }
+    catch {
+      $('model-list-status').textContent = tr('リンクを保存できませんでした。','Could not save links.');
+      return;
+    }
+    saved = next;
+    personalModels.set(model.key, updated);
+    temporaryModels.delete(model.key);
+    $('model-list-status').textContent = model.model + tr(' のリンクを保存しました。',' links saved.');
+    render();
+  };
+  return details;
+}
+makeReferenceInputs($('reference-fields'));
 if (type === 'opamp' && !myView) {
   for (const record of data) {
     const key = modelKey(record.brand, record.name);
@@ -90,6 +167,7 @@ if (myView) {
     chosen.clear();
     renderSpecFields();
     applyPhotoArchitecture();
+    updateCatalogReference();
     render();
   };
   $('export-excel').onclick = exportMyEquipmentExcel;
@@ -117,15 +195,21 @@ function buildMyEquipmentWorkbook(xlsx, entriesByCategory) {
     });
   }
   const rows = [[tr('機器の種類','Equipment type'), tr('メーカー','Manufacturer'), tr('型番','Model'),
-    tr('出典URL','Source URL'), ...specColumns.values()]];
+    ...referenceFields.map(([, ja, en]) => tr(ja, en)), ...specColumns.values()]];
   for (const {model, names, fields} of entries) {
     const values = new Map(fields.map(([name], index) => [name, model.specs?.[index] || '']));
-    rows.push([tr(...names), model.brand, model.model, model.source || '',
+    rows.push([tr(...names), model.brand, model.model, ...referenceFields.map(([key]) => safeReference(model[key])),
       ...Array.from(specColumns.keys(), name => values.get(name) || '')]);
   }
   const sheet = xlsx.utils.aoa_to_sheet(rows);
   sheet['!autofilter'] = {ref:sheet['!ref']};
-  sheet['!cols'] = [22, 24, 24, 48, ...Array(specColumns.size).fill(32)].map(wch => ({wch}));
+  sheet['!cols'] = [22, 24, 24, ...referenceFields.map(() => 48), ...Array(specColumns.size).fill(32)].map(wch => ({wch}));
+  rows.slice(1).forEach((row, index) => {
+    referenceFields.forEach((_, column) => {
+      const value = row[column + 3];
+      if (value) sheet[xlsx.utils.encode_cell({r:index + 1, c:column + 3})].l = {Target:value};
+    });
+  });
   const workbook = xlsx.utils.book_new();
   xlsx.utils.book_append_sheet(workbook, sheet, tr('マイ機材','My Equipment'));
   return workbook;
@@ -202,7 +286,19 @@ function render() {
       render();
     };
     label.append(check, model.brand + ' ' + model.model);
-    $('models').append(label);
+    const entry = document.createElement('div');
+    entry.className = 'model-entry';
+    entry.append(label);
+    const notes = document.createElement('div');
+    notes.className = 'model-references';
+    if (appendReferences(notes, model)) {
+      const caption = document.createElement('small');
+      caption.textContent = tr('備考','Notes');
+      notes.prepend(caption);
+      entry.append(notes);
+    }
+    if (myView && personalModels.has(model.key)) entry.append(editReferences(personalModels.get(model.key)));
+    $('models').append(entry);
   }
   $('selected').textContent = tr('選択中 ','Selected ') + chosen.size + ' / 8';
   renderComparison([...chosen].map(key => models.get(key)));
@@ -229,21 +325,39 @@ function renderComparison(entries) {
     for (const m of entries) row.insertCell().textContent = m.specs?.[i] || '—';
   }
   const sources = rows.insertRow();
-  sources.insertCell().textContent = tr('出典','Source');
-  for (const m of entries) {
+  sources.insertCell().textContent = tr('備考・参照リンク','Notes and links');
+  for (const model of entries) {
     const cell = sources.insertCell();
-    if (!/^https?:\/\//i.test(m.source)) { cell.textContent = '—'; continue; }
-    const link = document.createElement('a');
-    link.href = m.source;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    link.textContent = tr('参照元 ↗','Source ↗');
-    cell.append(link);
+    if (!appendReferences(cell, model)) cell.textContent = '—';
   }
   box.append(table);
 }
 $('maker').onchange = render;
 $('search').oninput = render;
+function updateCatalogReference() {
+  const model = form.elements.model.value.trim().toUpperCase();
+  const brand = form.elements.brand.value.trim();
+  const manufacturer = value => value.toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/^TEXASINSTRUMENTS$/, 'TI');
+  const sourceModel = model && (!type || type === 'opamp') && data.find(item => {
+    const name = item.name.toUpperCase();
+    const modelMatches = model === name || (model.startsWith(name) && (item.package || '').toUpperCase().includes(model));
+    return modelMatches && (!brand || item.brand.split('/').some(value => manufacturer(value) === manufacturer(brand)));
+  });
+  const entered = safeReference(form.elements.manufacturerUrl.value);
+  const catalog = safeReference(sourceModel?.source);
+  const link = $('catalog-reference');
+  link.hidden = !(entered || catalog);
+  if (entered || catalog) link.href = entered || catalog;
+  else link.removeAttribute('href');
+  link.textContent = entered ? tr('メーカー製品ページを開く ↗','Open manufacturer page ↗') : tr('登録済みの資料を開く ↗','Open catalog reference ↗');
+  $('use-catalog-reference').hidden = !catalog || Boolean(entered);
+  $('use-catalog-reference').onclick = () => {
+    const field = new URL(catalog).hostname.toLowerCase().replace(/^www\./,'') === 'ti.com' ? 'manufacturerUrl' : 'source';
+    form.elements[field].value = catalog;
+    updateCatalogReference();
+  };
+}
+form.addEventListener('input', updateCatalogReference);
 $('lookup').onclick = () => {
   const brand = form.elements.brand.value.trim();
   const model = form.elements.model.value.trim();
@@ -261,7 +375,7 @@ form.onsubmit = event => {
   const brand = data.get('brand').trim(), model = data.get('model').trim();
   if (!brand || !model || !type) return;
   const key = modelKey(brand, model);
-  const entry = {key, brand, model, source:data.get('source').trim(), specs:fields.map((_, i) => data.get('spec'+i).trim())};
+  const entry = {key, brand, model, ...referenceValues(data), specs:fields.map((_, i) => data.get('spec'+i).trim())};
   temporaryModels.set(key, entry);
   if (chosen.size < 8) chosen.add(key);
   let message = chosen.has(key) ? tr('比較に追加しました。','Added to the comparison.') : tr('機種一覧に追加しました。比較は最大8機種です。','Added to the list. Compare up to 8 models.');
@@ -276,6 +390,7 @@ form.onsubmit = event => {
         savedThisSession++;
         form.reset();
         $('category').value = type;
+        updateCatalogReference();
         resetPhotoPreview();
         $('photo-text').hidden = true;
         $('photo-candidates').replaceChildren();
@@ -454,9 +569,13 @@ async function scanPhoto(event) {
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = candidate;
-      button.onclick = () => { form.elements.model.value = candidate; };
+      button.onclick = () => {
+        form.elements.model.value = candidate;
+        updateCatalogReference();
+      };
       hints.append(button);
     }
+    updateCatalogReference();
     hints.hidden = !alternatives.length;
     $('photo-text').hidden = !$('read-text').value;
     $('photo-status').textContent = result.candidates.length

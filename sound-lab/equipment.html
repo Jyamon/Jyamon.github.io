@@ -23,6 +23,12 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 [hidden]{display:none!important}
 .extra-specs{margin:0;padding:8px}
 .extra-specs>.fields{margin-top:8px}
+#reference-actions{margin-top:8px}
+.model-entry+.model-entry{border-top:1px solid #73583e;margin-top:8px;padding-top:8px}
+.model-references{margin:2px 0 0 20px}
+.reference-links{display:flex;flex-wrap:wrap;gap:4px 12px}
+.model-entry details{margin:5px 0;padding:6px 8px}
+.model-entry details .fields{margin:8px 0}
 </style>
 <a id="back" href="./#comparison-categories">← 機器の種類へ</a>
 <h1 id="heading"></h1>
@@ -40,6 +46,7 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
     <label><span id="search-label"></span><input id="search" type="search"></label>
   </div>
   <p id="selected" aria-live="polite"></p>
+  <div id="model-list-status" role="status"></div>
   <div id="models"></div>
 </section>
 <details id="add-panel">
@@ -72,11 +79,16 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
       <textarea id="read-text" aria-labelledby="photo-result-label" rows="3" readonly></textarea>
     </details>
     <details class="extra-specs">
-      <summary id="specs-title"></summary>
-      <div class="fields">
-        <div class="row"><button id="lookup" type="button"></button></div>
-        <label><span id="source-label"></span><input name="source" type="url" placeholder="https://"></label>
+      <summary id="references-title"></summary>
+      <div class="row" id="reference-actions">
+        <button id="lookup" type="button"></button>
+        <a id="catalog-reference" target="_blank" rel="noopener noreferrer" hidden></a>
+        <button id="use-catalog-reference" type="button" hidden></button>
       </div>
+      <div class="fields" id="reference-fields"></div>
+    </details>
+    <details class="extra-specs">
+      <summary id="specs-title"></summary>
       <div id="specs" class="fields"></div>
     </details>
     <div class="row"><button id="temporary"></button><button id="remember" value="save"></button></div>
@@ -88,5 +100,5 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
   <div id="compare"></div>
 </section>
 <script src="opamp-data.js?v=45" defer></script>
-<script src="equipment.js?v=label-crop-1" defer></script>
+<script src="equipment.js?v=reference-links-1" defer></script>
 </html>
