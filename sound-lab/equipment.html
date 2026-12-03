@@ -69,7 +69,8 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
       <img id="photo-preview" alt="" hidden>
     </div>
     <div class="fields">
-      <label><span id="brand-label"></span><input name="brand" required maxlength="80"></label>
+      <label><span id="brand-label"></span><select id="brand-choice" required></select></label>
+      <label id="brand-other-control" hidden><span id="brand-other-label"></span><input name="brand" maxlength="80"></label>
       <label><span id="model-label"></span><input name="model" required maxlength="100"></label>
       <label id="category-control" hidden><span id="category-label"></span><select id="category"></select></label>
     </div>
@@ -100,5 +101,5 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
   <div id="compare"></div>
 </section>
 <script src="opamp-data.js?v=45" defer></script>
-<script src="equipment.js?v=reference-links-1" defer></script>
+<script src="equipment.js?v=maker-choice-1" defer></script>
 </html>

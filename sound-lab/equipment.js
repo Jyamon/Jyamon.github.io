@@ -47,7 +47,7 @@ const labels = {
   'catalog-reference':['登録済みの資料を開く ↗','Open catalog reference ↗'],
   'use-catalog-reference':['このリンクを使う','Use this link'],
   'photo-result-label':['写真から読み取った文字','Text read from photo'], 'photo-hint':['読み取った文字を確認し、メーカーと型番に転記してください。','Check the extracted text and copy the manufacturer and model.'],
-  'brand-label':['メーカー','Manufacturer'], 'model-label':['型番','Model'],
+  'brand-label':['メーカー','Manufacturer'], 'brand-other-label':['メーカー名を入力','Enter manufacturer name'], 'model-label':['型番','Model'],
   lookup:['メーカーの仕様を検索 ↗','Search for manufacturer specifications ↗'],
   temporary:['今回の比較に追加','Add to this comparison'], remember:['追加してマイ機材に保存','Add and save to My Equipment'],
   'compare-title':['STEP 3　スペックを比較','STEP 3 — Compare specifications']
@@ -56,6 +56,55 @@ for (const [id, words] of Object.entries(labels)) $(id).textContent = tr(...word
 $('heading').textContent = tr('STEP 2　機種を選ぶ','STEP 2 — Choose models') + ' · ' + tr(...(categories[type] || categories.other));
 $('back').href = './?lang=' + tr('ja', 'en') + '#comparison-categories';
 const form = $('add');
+const knownBrands = [
+  'Accuphase','AIYIMA','AKAI','Analog Devices','Audio-Technica','Bose','Cambridge Audio',
+  'DENON','ELAC','Focal','Fosi Audio','JBL','JVC','KEF','Kenwood','LUXMAN','Marantz',
+  'McIntosh','NAD','Nisshinbo Micro Devices','Onkyo','Panasonic','Pioneer','Rotel','Sansui',
+  'Sharp','Shure','SMSL','Sony','SOULNOTE','STMicroelectronics','TEAC','Technics',
+  'Texas Instruments','Topping','Yamaha'
+];
+const manufacturerAliases = new Map([
+  ['ti','Texas Instruments'], ['texasinstrument','Texas Instruments'], ['テキサスインスツルメンツ','Texas Instruments'],
+  ['adi','Analog Devices'], ['アナログデバイセズ','Analog Devices'],
+  ['njr','Nisshinbo Micro Devices'], ['jrc','Nisshinbo Micro Devices'], ['日清紡','Nisshinbo Micro Devices'],
+  ['日清紡マイクロデバイス','Nisshinbo Micro Devices'], ['st','STMicroelectronics'],
+  ['デノン','DENON'], ['デンオン','DENON'], ['マランツ','Marantz'], ['ヤマハ','Yamaha'],
+  ['ソニー','Sony'], ['テクニクス','Technics'], ['ラックスマン','LUXMAN'], ['オンキヨー','Onkyo'],
+  ['パイオニア','Pioneer'], ['アキュフェーズ','Accuphase']
+]);
+const manufacturerKey = value => value.normalize('NFKC').toLowerCase().replace(/[^a-z0-9\u3000-\u9fff]/g,'');
+function standardBrand(value) {
+  const key = manufacturerKey(value);
+  return manufacturerAliases.get(key) || knownBrands.find(brand => manufacturerKey(brand) === key) || value.trim();
+}
+const brandChoice = $('brand-choice');
+const brandInput = form.elements.brand;
+const otherBrand = '__other__';
+brandChoice.replaceChildren(
+  new Option(tr('メーカーを選ぶ','Choose manufacturer'), ''),
+  ...knownBrands.map(brand => new Option(brand, brand)),
+  new Option(tr('その他（手入力）','Other (enter manually)'), otherBrand)
+);
+function setBrandChoice(value) {
+  const standard = standardBrand(value);
+  const option = !standard ? '' : knownBrands.includes(standard) ? standard : otherBrand;
+  brandChoice.value = option;
+  brandInput.value = standard;
+  brandInput.required = option === otherBrand;
+  $('brand-other-control').hidden = option !== otherBrand;
+}
+brandChoice.onchange = () => {
+  if (brandChoice.value === otherBrand) {
+    brandInput.value = '';
+    brandInput.required = true;
+    $('brand-other-control').hidden = false;
+    brandInput.focus();
+  } else {
+    setBrandChoice(brandChoice.value);
+  }
+  updateCatalogReference();
+};
+
 const publicModels = new Map();
 let personalModels = new Map(Array.isArray(saved[type]) ? saved[type].map(model => [model.key, model]) : []);
 const temporaryModels = new Map();
@@ -372,9 +421,11 @@ let savedThisSession = 0;
 form.onsubmit = event => {
   event.preventDefault();
   const data = new FormData(form);
-  const brand = data.get('brand').trim(), model = data.get('model').trim();
+  const brand = standardBrand(data.get('brand')), model = data.get('model').trim();
   if (!brand || !model || !type) return;
-  const key = modelKey(brand, model);
+  const normalizedKey = modelKey(brand, model);
+  const existing = [...personalModels.values()].find(item => modelKey(standardBrand(item.brand), item.model) === normalizedKey);
+  const key = existing?.key || normalizedKey;
   const entry = {key, brand, model, ...referenceValues(data), specs:fields.map((_, i) => data.get('spec'+i).trim())};
   temporaryModels.set(key, entry);
   if (chosen.size < 8) chosen.add(key);
@@ -389,6 +440,7 @@ form.onsubmit = event => {
       if (myView) {
         savedThisSession++;
         form.reset();
+        setBrandChoice('');
         $('category').value = type;
         updateCatalogReference();
         resetPhotoPreview();
@@ -410,11 +462,6 @@ form.onsubmit = event => {
   $('notice').textContent = message;
   render();
 };
-const knownBrands = [
-  'Accuphase','AIYIMA','AKAI','Audio-Technica','Bose','Denon','ELAC','Fosi Audio',
-  'JBL','JVC','Kenwood','LUXMAN','Marantz','McIntosh','NAD','Onkyo','Panasonic',
-  'Pioneer','Sansui','Sharp','SMSL','Sony','SOULNOTE','TEAC','Technics','Topping','Yamaha'
-];
 function photoCandidates(text) {
   const normalized = text.normalize('NFKC').replace(/[‐‑–—−]/g, '-');
   const uppercase = normalized.toUpperCase();
@@ -501,7 +548,7 @@ let ocrScript;
 const photoButtons = [$('take-photo'), $('choose-photo'), $('enter-text'), $('remember'), $('temporary')];
 $('take-photo').onclick = () => $('camera').click();
 $('choose-photo').onclick = () => $('photo').click();
-$('enter-text').onclick = () => form.elements.brand.focus();
+$('enter-text').onclick = () => (brandChoice.value === otherBrand ? brandInput : brandChoice).focus();
 async function scanPhoto(event) {
   const input = event.target;
   const file = input.files[0];
@@ -562,7 +609,7 @@ async function scanPhoto(event) {
       $('category').onchange();
     }
     applyPhotoArchitecture();
-    if (result.brand && !form.elements.brand.value) form.elements.brand.value = result.brand;
+    if (result.brand && !brandChoice.value) setBrandChoice(result.brand);
     if (!form.elements.model.value) form.elements.model.value = result.labeled || (result.candidates.length === 1 ? result.candidates[0] : '');
     const alternatives = result.candidates.filter(candidate => candidate !== form.elements.model.value);
     for (const candidate of alternatives) {
