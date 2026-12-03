@@ -39,7 +39,8 @@ const labels = {
   back:['← 機器の種類へ','← Equipment types'], 'choose-title':['機種一覧','Models'],
   'maker-label':['メーカー（任意）','Manufacturer (optional)'], 'search-label':['メーカー・型番で検索','Search by manufacturer or model'],
   'add-title':['一覧にない機種を追加','Add an unlisted model'],
-  'take-photo':['型番ラベルを撮る','Photograph the model label'], 'choose-photo':['写真を選ぶ','Choose a photo'],
+  'take-photo':['ラベルを撮る','Take photo'], 'choose-photo':['写真を選ぶ','Choose photo'],
+  'enter-text':['テキスト入力','Enter text'],
   'specs-title':['仕様・出典を追加（任意）','Add specifications and source (optional)'],
   'photo-result-label':['写真から読み取った文字','Text read from photo'], 'photo-hint':['読み取った文字を確認し、メーカーと型番に転記してください。','Check the extracted text and copy the manufacturer and model.'],
   'brand-label':['メーカー','Manufacturer'], 'model-label':['型番','Model'],
@@ -70,7 +71,7 @@ if (myView) {
   $('model-list').before($('my-options'));
   $('heading').textContent = tr('マイ機材登録','My Equipment registration');
   $('add-panel').open = true;
-  $('add-title').textContent = tr('写真で機材を登録','Register from a photo');
+  $('add-title').textContent = tr('機材を登録','Register equipment');
   $('my-options').before($('add-panel'));
   $('temporary').hidden = true;
   $('remember').textContent = tr('保存して次の機材へ','Save and register another');
@@ -307,9 +308,10 @@ function photoCandidates(text) {
 }
 let ocrWorker;
 let ocrScript;
-const photoButtons = [$('take-photo'), $('choose-photo'), $('remember'), $('temporary')];
+const photoButtons = [$('take-photo'), $('choose-photo'), $('enter-text'), $('remember'), $('temporary')];
 $('take-photo').onclick = () => $('camera').click();
 $('choose-photo').onclick = () => $('photo').click();
+$('enter-text').onclick = () => form.elements.brand.focus();
 async function scanPhoto(event) {
   const input = event.target;
   const file = input.files[0];
