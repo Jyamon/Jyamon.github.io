@@ -22,7 +22,11 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 <a id="back" href="./#comparison-categories">← 機器の種類へ</a>
 <h1 id="heading"></h1>
 <section id="my-options" hidden>
-  <div class="row" style="margin-top:8px"><button id="export" type="button"></button></div>
+  <div class="row">
+    <button id="export-excel" type="button" disabled></button>
+    <button id="export" type="button"></button>
+  </div>
+  <div id="export-status" role="status"></div>
 </section>
 <section id="model-list" aria-labelledby="choose-title">
   <h2 id="choose-title"></h2>
@@ -72,5 +76,5 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
   <div id="compare"></div>
 </section>
 <script src="opamp-data.js?v=45" defer></script>
-<script src="equipment.js?v=photo-top-1" defer></script>
+<script src="equipment.js?v=my-excel-1" defer></script>
 </html>

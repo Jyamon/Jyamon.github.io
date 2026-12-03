@@ -34,7 +34,8 @@ const fieldsFor = key => [...(fieldsByType[key] || []), ['周波数特性・測�
 let fields = fieldsFor(type);
 const labels = {
   'category-label':['登録する機器の種類','Equipment type'],
-  export:['マイ機材を書き出す（JSON）','Export My Equipment (JSON)'],
+  export:['JSONで書き出す','Export JSON'],
+  'export-excel':['Excelで書き出す','Export Excel'],
   back:['← 機器の種類へ','← Equipment types'], 'choose-title':['機種一覧','Models'],
   'maker-label':['メーカー（任意）','Manufacturer (optional)'], 'search-label':['メーカー・型番で検索','Search by manufacturer or model'],
   'add-title':['一覧にない機種を追加','Add an unlisted model'],
@@ -88,6 +89,7 @@ if (myView) {
     renderSpecFields();
     render();
   };
+  $('export-excel').onclick = exportMyEquipmentExcel;
   $('export').onclick = () => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(saved, null, 2)], {type:'application/json'}));
     const link = document.createElement('a');
@@ -98,6 +100,61 @@ if (myView) {
   };
 } else if (location.hash === '#add-panel') {
   $('add-panel').open = true;
+}
+let excelExporting = false;
+let sheetLibrary;
+function buildMyEquipmentWorkbook(xlsx, entriesByCategory) {
+  const entries = Object.entries(categories).flatMap(([category, names]) =>
+    (Array.isArray(entriesByCategory[category]) ? entriesByCategory[category] : [])
+      .map(model => ({model, names, fields:fieldsFor(category)})));
+  const specColumns = new Map();
+  for (const {fields, model} of entries) {
+    fields.forEach((names, index) => {
+      if (model.specs?.[index]) specColumns.set(names[0], tr(...names));
+    });
+  }
+  const rows = [[tr('機器の種類','Equipment type'), tr('メーカー','Manufacturer'), tr('型番','Model'),
+    tr('出典URL','Source URL'), ...specColumns.values()]];
+  for (const {model, names, fields} of entries) {
+    const values = new Map(fields.map(([name], index) => [name, model.specs?.[index] || '']));
+    rows.push([tr(...names), model.brand, model.model, model.source || '',
+      ...Array.from(specColumns.keys(), name => values.get(name) || '')]);
+  }
+  const sheet = xlsx.utils.aoa_to_sheet(rows);
+  sheet['!autofilter'] = {ref:sheet['!ref']};
+  sheet['!cols'] = [22, 24, 24, 48, ...Array(specColumns.size).fill(32)].map(wch => ({wch}));
+  const workbook = xlsx.utils.book_new();
+  xlsx.utils.book_append_sheet(workbook, sheet, tr('マイ機材','My Equipment'));
+  return workbook;
+}
+async function exportMyEquipmentExcel() {
+  excelExporting = true;
+  $('export-excel').disabled = true;
+  const status = $('export-status');
+  status.textContent = tr('Excelを作成しています…','Creating the Excel file…');
+  try {
+    sheetLibrary ||= new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+      script.integrity = 'sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT';
+      script.crossOrigin = 'anonymous';
+      script.onload = () => resolve(window.XLSX);
+      script.onerror = () => {
+        sheetLibrary = undefined;
+        script.remove();
+        reject(new Error('Excel library could not load'));
+      };
+      document.head.append(script);
+    });
+    const xlsx = await sheetLibrary;
+    xlsx.writeFile(buildMyEquipmentWorkbook(xlsx, saved), tr('マイ機材.xlsx','my-equipment.xlsx'), {compression:true});
+    status.textContent = tr('マイ機材.xlsxを書き出しました。','Exported my-equipment.xlsx.');
+  } catch {
+    status.textContent = tr('Excelを書き出せませんでした。通信を確認してもう一度お試しください。','Could not export Excel. Check your connection and try again.');
+  } finally {
+    excelExporting = false;
+    $('export-excel').disabled = !Object.values(saved).some(list => Array.isArray(list) && list.length);
+  }
 }
 function listedModels() {
   return new Map([...publicModels, ...personalModels, ...temporaryModels]);
@@ -117,7 +174,9 @@ function renderSpecFields() {
 renderSpecFields();
 function render() {
   const models = listedModels();
-  $('export').disabled = !Object.values(saved).some(list => Array.isArray(list) && list.length);
+  const hasSavedModels = Object.values(saved).some(list => Array.isArray(list) && list.length);
+  $('export').disabled = !hasSavedModels;
+  $('export-excel').disabled = !hasSavedModels || excelExporting;
   const maker = $('maker');
   const previous = maker.value;
   const makers = [...new Set([...models.values()].map(model => model.brand))].sort((a,b) => a.localeCompare(b));
