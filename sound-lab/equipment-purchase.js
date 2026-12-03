@@ -8,7 +8,7 @@ const equipmentPurchase = (() => {
   ];
   const conditions = [
     ['unknown','未確認','Unverified'], ['junk','ジャンク','Junk / as-is'],
-    ['used','中古','Used'], ['working','動作確認の表示あり','Listed as working']
+    ['used','中古','Used'], ['new','新品','New'], ['working','動作確認の表示あり','Listed as working']
   ];
   const isoToday = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0,10);
   const formatNumber = value => new Intl.NumberFormat().format(value);
@@ -70,29 +70,31 @@ const equipmentPurchase = (() => {
     let photoFile, text = '';
     const label = (id,ja,en) => { by(id).textContent = tr(ja,en); };
     label('purchase-mode-label','ハードオフなどで中古機材をチェック','Check used equipment in store');
-    label('purchase-price-label','値札価格（税込・円）','Tag price (JPY, tax included)');
+    label('purchase-price-label','値札・購入価格（税込・円）','Tag or purchase price (JPY, tax included)');
     label('purchase-date-label','購入日','Purchase date');
-    label('purchase-condition-label','値札の状態表示','Condition on tag');
+    label('purchase-condition-label','購入時の区分','Condition at purchase');
     label('purchase-size-title','置き場所を確認（幅 × 高さ × 奥行、mm）','Check fit (width × height × depth, mm)');
     label('purchase-device-size','機材の外寸','Equipment dimensions');
     label('purchase-space-size','置き場所の内寸','Available space');
-    label('purchase-sold-search','中古の落札・成約を調べる ↗','Search for sold listings ↗');
     label('purchase-size-search','メーカーの外寸を調べる ↗','Search for dimensions ↗');
-    label('purchase-comps-label','比較した成約価格（円、改行で複数）','Comparable sold prices (JPY, one per line)');
+    label('purchase-comps-label','比較する価格（円、改行で複数）','Comparable prices (JPY, one per line)');
     label('purchase-notes-label','購入時の症状・値札の備考','Symptoms / tag notes at purchase');
-    condition.replaceChildren(...conditions.map(([key,ja,en]) => new Option(tr(ja,en),key)));
+    condition.replaceChildren(...conditions.filter(([key]) => key !== 'working').map(([key,ja,en]) => new Option(tr(ja,en),key)));
     const inputs = [price,...dimensions,...available,by('purchase-comps')];
     function evaluate() {
+      label('purchase-sold-search', ...(condition.value === 'new'
+        ? ['新品の販売価格を調べる ↗','Search for new prices ↗']
+        : ['中古・ジャンクの成約価格を調べる ↗','Search for sold listings ↗']));
       const market = by('purchase-price-result');
       const prices = by('purchase-comps').value.split(/\n|、/).map(text => positive(text.trim().replaceAll(',',''))).filter(Boolean).sort((a,b)=>a-b);
       if (prices.length && positive(price.value)) {
         const low = prices[0], high = prices.at(-1);
         const actual = Number(price.value);
         const band = actual < low ? tr('範囲より低い','below the range') : actual > high ? tr('範囲より高い','above the range') : tr('範囲内','within the range');
-        market.textContent = tr(`入力した成約価格 ${prices.length} 件の範囲（${formatNumber(low)}〜${formatNumber(high)} 円）に対して、値札価格は${band}です。状態と欠品も確認してください。`,
-          `Tag price is ${band} of the ${prices.length} entered sold prices (¥${formatNumber(low)}–¥${formatNumber(high)}). Check condition and missing items.`);
+        market.textContent = tr(`入力した比較価格 ${prices.length} 件の範囲（${formatNumber(low)}〜${formatNumber(high)} 円）に対して、値札価格は${band}です。状態と欠品も確認してください。`,
+          `Tag price is ${band} of the ${prices.length} entered prices (¥${formatNumber(low)}–¥${formatNumber(high)}). Check condition and missing items.`);
       } else {
-        market.textContent = tr('同じ型番で、状態の近い成約価格を入力すると値札価格と比べられます。','Enter sold prices for the same model and similar condition to compare.');
+        market.textContent = tr('同じ型番・同じ区分の価格を入力すると、値札・購入価格と比べられます。','Enter prices for the same model and condition to compare.');
       }
       const gaps = dimensions.map((input,index) => {
         const size = positive(input.value), space = positive(available[index].value);
@@ -108,7 +110,11 @@ const equipmentPurchase = (() => {
       tagDimensions(text).forEach((number,index) => {
         if (number && !dimensions[index].value) dimensions[index].value = number;
       });
-      if (condition.value === 'unknown' && /ジャンク|JUNK|AS[ -]IS/i.test(text)) condition.value = 'junk';
+      if (condition.value === 'unknown') {
+        if (/ジャンク|\bJUNK\b|AS[ -]IS/i.test(text)) condition.value = 'junk';
+        else if (/中古|\bUSED\b/i.test(text)) condition.value = 'used';
+        else if (/(?:^|[\s：:])新品(?:$|[\s：:])/m.test(text)) condition.value = 'new';
+      }
       evaluate();
     }
     function selectMode(enabled) {
@@ -121,13 +127,22 @@ const equipmentPurchase = (() => {
     }
     mode.onchange = () => selectMode(mode.checked);
     inputs.forEach(element => element.addEventListener('input',evaluate));
-    for (const [id,suffix] of [['purchase-sold-search',tr('中古 落札 成約 相場','used sold prices')],['purchase-size-search',tr('メーカー 外形寸法 幅 高さ 奥行','manufacturer dimensions width height depth')]]) {
-      by(id).onclick = () => {
-        const query = [form.elements.brand.value,form.elements.model.value,suffix].filter(Boolean).join(' ');
-        if (!form.elements.model.value.trim()) { form.elements.model.focus(); return; }
-        window.open('https://www.google.com/search?q='+encodeURIComponent(query),'_blank','noopener,noreferrer');
-      };
+    condition.addEventListener('change',evaluate);
+    function search(suffix) {
+      if (!form.elements.model.value.trim()) { form.elements.model.focus(); return; }
+      const query = [form.elements.brand.value,form.elements.model.value,suffix].filter(Boolean).join(' ');
+      window.open('https://www.google.com/search?q='+encodeURIComponent(query),'_blank','noopener,noreferrer');
     }
+    by('purchase-sold-search').onclick = () => {
+      const suffixes = {
+        junk:tr('ジャンク 落札 成約 相場','junk as-is sold prices'),
+        used:tr('中古 落札 成約 相場','used sold prices'),
+        new:tr('新品 販売価格','new retail prices')
+      };
+      search(suffixes[condition.value] || suffixes.used);
+    };
+    by('purchase-size-search').onclick = () => search(tr('メーカー 外形寸法 幅 高さ 奥行','manufacturer dimensions width height depth'));
+    evaluate();
     return {
       enabled:() => mode.checked,
       selectMode,

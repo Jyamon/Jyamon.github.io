@@ -271,7 +271,7 @@ function buildMyEquipmentWorkbook(xlsx, entriesByCategory) {
   const purchases = entries.filter(({model}) => model.purchase);
   if (purchases.length) {
     const repairRows = [[tr('機器の種類','Equipment type'),tr('メーカー','Manufacturer'),tr('型番','Model'),
-      tr('購入日','Purchase date'),tr('購入価格（円）','Purchase price (JPY)'),tr('値札の状態','Condition on tag'),
+      tr('購入日','Purchase date'),tr('購入価格（円）','Purchase price (JPY)'),tr('購入時の区分','Condition at purchase'),
       tr('外寸 W × H × D（mm）','Dimensions W × H × D (mm)'),tr('記録日','Entry date'),tr('状態','Status'),
       tr('症状','Symptoms'),tr('対処','Work done'),tr('直らなかった箇所','Remaining faults')]];
     for (const {model,names} of purchases) {
