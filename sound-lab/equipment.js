@@ -14,10 +14,14 @@ const categories = {
   cd: ['CDプレーヤー', 'CD players'], lp: ['アナログ（LP）プレーヤー', 'Turntables'],
   dac: ['DAC', 'DACs'], preamp: ['プリアンプ', 'Preamplifiers'],
   power: ['パワーアンプ', 'Power amplifiers'], integrated: ['プリメインアンプ', 'Integrated amplifiers'],
-  speaker: ['スピーカー', 'Speakers'], other: ['その他', 'Other']
+  speaker: ['スピーカー', 'Speakers'], opamp: ['オペアンプ', 'Op amps'], other: ['その他', 'Other']
 };
-const type = Object.hasOwn(categories, params.get('type')) ? params.get('type') : 'other';
+const myView = params.get('view') === 'my';
+const type = Object.hasOwn(categories, params.get('type')) ? params.get('type') : myView ? 'cd' : 'other';
+const modelKey = (brand, model) => JSON.stringify([brand.trim().toLowerCase(), model.trim().toLowerCase()]);
 const fieldsByType = {
+  opamp: [['入力方式','Input architecture'], ['回路数','Channels'], ['電源電圧','Supply voltage'],
+    ['パッケージ','Package'], ['スルーレート（V/µs）','Slew rate (V/µs)'], ['ゲイン帯域幅（MHz）','Gain bandwidth (MHz)']],
   cd: [['出力端子','Outputs'],['対応ディスク','Supported discs']],
   lp: [['駆動方式','Drive type'],['回転数','Speeds']],
   dac: [['対応サンプリング周波数','Supported sample rates'],['入力端子','Inputs'],['出力端子','Outputs']],
@@ -28,6 +32,8 @@ const fieldsByType = {
 fieldsByType.integrated = fieldsByType.power;
 const fields = [...(fieldsByType[type] || []), ['周波数特性・測定条件','Frequency response and test conditions'], ['機能・備考','Features and notes']];
 const labels = {
+  'category-label':['登録する機器の種類','Equipment type'],
+  export:['マイ機材を書き出す（JSON）','Export My Equipment (JSON)'],
   back:['← 機器の種類へ','← Equipment types'], 'choose-title':['機種一覧','Models'],
   'maker-label':['メーカー（任意）','Manufacturer (optional)'], 'search-label':['メーカー・型番で検索','Search by manufacturer or model'],
   'add-title':['一覧にない機種を追加','Add an unlisted model'], 'photo-label':['型番ラベルの写真から入力（任意）','Read a model label from a photo (optional)'],
@@ -42,8 +48,43 @@ for (const [id, words] of Object.entries(labels)) $(id).textContent = tr(...word
 $('heading').textContent = tr('STEP 2　機種を選ぶ','STEP 2 — Choose models') + ' · ' + tr(...categories[type]);
 $('back').href = './?lang=' + tr('ja', 'en') + '#comparison-categories';
 const form = $('add');
-const models = new Map(Array.isArray(saved[type]) ? saved[type].map(model => [model.key, model]) : []);
+const publicModels = new Map();
+const personalModels = new Map(Array.isArray(saved[type]) ? saved[type].map(model => [model.key, model]) : []);
+const temporaryModels = new Map();
 const chosen = new Set();
+if (type === 'opamp' && !myView) {
+  for (const record of data) {
+    const key = modelKey(record.brand, record.name);
+    publicModels.set(key, {
+      key, brand:record.brand, model:record.name, source:record.source || '',
+      specs:[record.input, record.ch, record.voltage, record.package, record.sr, record.gbw].map(value => value == null ? '' : String(value))
+    });
+  }
+}
+if (myView) {
+  $('my-options').hidden = false;
+  $('heading').textContent = tr('マイ機材登録','My Equipment registration');
+  $('add-panel').open = true;
+  const order = ['cd','lp','dac','preamp','power','integrated','opamp','speaker','other'];
+  $('category').replaceChildren(...order.map(key => new Option(tr(...categories[key]), key, false, key === type)));
+  $('category').onchange = () => {
+    params.set('type', $('category').value);
+    location.search = params.toString();
+  };
+  $('export').onclick = () => {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(saved, null, 2)], {type:'application/json'}));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'my-equipment.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+} else if (location.hash === '#add-panel') {
+  $('add-panel').open = true;
+}
+function listedModels() {
+  return new Map([...publicModels, ...personalModels, ...temporaryModels]);
+}
 for (const [i, words] of fields.entries()) {
   const label = document.createElement('label');
   label.textContent = tr(...words);
@@ -54,6 +95,8 @@ for (const [i, words] of fields.entries()) {
   $('specs').append(label);
 }
 function render() {
+  const models = listedModels();
+  $('export').disabled = !Object.values(saved).some(list => Array.isArray(list) && list.length);
   const maker = $('maker');
   const previous = maker.value;
   const makers = [...new Set([...models.values()].map(model => model.brand))].sort((a,b) => a.localeCompare(b));
@@ -99,7 +142,7 @@ function renderComparison(entries) {
   for (const [i, words] of fields.entries()) {
     const row = rows.insertRow();
     row.insertCell().textContent = tr(...words);
-    for (const m of entries) row.insertCell().textContent = m.specs[i] || '—';
+    for (const m of entries) row.insertCell().textContent = m.specs?.[i] || '—';
   }
   const sources = rows.insertRow();
   sources.insertCell().textContent = tr('出典','Source');
@@ -132,15 +175,16 @@ form.onsubmit = event => {
   const data = new FormData(form);
   const brand = data.get('brand').trim(), model = data.get('model').trim();
   if (!brand || !model) return;
-  const key = JSON.stringify([brand.toLowerCase(), model.toLowerCase()]);
+  const key = modelKey(brand, model);
   const entry = {key, brand, model, source:data.get('source').trim(), specs:fields.map((_, i) => data.get('spec'+i).trim())};
-  models.set(key, entry);
+  temporaryModels.set(key, entry);
   if (chosen.size < 8) chosen.add(key);
   let message = chosen.has(key) ? tr('比較に追加しました。','Added to the comparison.') : tr('機種一覧に追加しました。比較は最大8機種です。','Added to the list. Compare up to 8 models.');
   if (event.submitter?.value === 'save') {
     saved[type] = [...(saved[type] || []).filter(item => item.key !== key), entry];
     try {
       localStorage.setItem(storageKey, JSON.stringify(saved));
+      personalModels.set(key, entry);
       message += tr(' このブラウザに保存しました。',' Saved in this browser.');
     } catch {
       message += tr(' ブラウザに保存できませんでした。',' The browser could not save it.');
@@ -183,3 +227,16 @@ $('photo').onchange = async event => {
   }
 };
 render();
+
+if (!myView && type !== 'opamp') {
+  fetch('equipment-catalog.json')
+    .then(response => response.ok ? response.json() : {})
+    .then(catalog => {
+      for (const model of catalog[type] || []) {
+        const key = modelKey(model.brand, model.model);
+        publicModels.set(key, {...model, key});
+      }
+      render();
+    })
+    .catch(() => {});
+}
