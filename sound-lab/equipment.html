@@ -29,6 +29,14 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 .reference-links{display:flex;flex-wrap:wrap;gap:4px 12px}
 .model-entry details{margin:5px 0;padding:6px 8px}
 .model-entry details .fields{margin:8px 0}
+.purchase-toggle{display:flex;align-items:center;gap:8px}
+.purchase-toggle input{min-height:unset}
+#purchase-panel{margin:0;padding:10px;min-width:0;border:1px solid #73583e;border-radius:8px}
+#purchase-panel h3{font-size:1rem;margin:8px 0}
+#purchase-panel p{margin:6px 0}
+.purchase-dimensions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.purchase-dimensions input{width:100%}
+.saved-sale-tag{max-width:min(100%,340px);max-height:360px;object-fit:contain}
 </style>
 <a id="back" href="./#comparison-categories">← 機器の種類へ</a>
 <h1 id="heading"></h1>
@@ -79,6 +87,35 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
       <p id="photo-hint"></p>
       <textarea id="read-text" aria-labelledby="photo-result-label" rows="3" readonly></textarea>
     </details>
+    <label id="purchase-switch" class="purchase-toggle" hidden><input id="purchase-mode" type="checkbox"><span id="purchase-mode-label"></span></label>
+    <fieldset id="purchase-panel" hidden disabled>
+      <div class="fields">
+        <label><span id="purchase-price-label"></span><input id="purchase-price" type="number" min="1" step="1" inputmode="numeric"></label>
+        <label><span id="purchase-condition-label"></span><select id="purchase-condition"></select></label>
+        <label><span id="purchase-date-label"></span><input id="purchase-date" type="date"></label>
+      </div>
+      <div class="row">
+        <button id="purchase-sold-search" type="button"></button>
+        <button id="purchase-size-search" type="button"></button>
+      </div>
+      <label><span id="purchase-comps-label"></span><textarea id="purchase-comps" rows="2"></textarea></label>
+      <p id="purchase-price-result" role="status"></p>
+      <h3 id="purchase-size-title"></h3>
+      <p id="purchase-device-size"></p>
+      <div class="purchase-dimensions">
+        <input id="purchase-width" placeholder="幅 / W" aria-label="機材の幅 / equipment width" type="number" min="0.1" step="any" inputmode="decimal">
+        <input id="purchase-height" placeholder="高さ / H" aria-label="機材の高さ / equipment height" type="number" min="0.1" step="any" inputmode="decimal">
+        <input id="purchase-depth" placeholder="奥行 / D" aria-label="機材の奥行 / equipment depth" type="number" min="0.1" step="any" inputmode="decimal">
+      </div>
+      <p id="purchase-space-size"></p>
+      <div class="purchase-dimensions">
+        <input id="available-width" placeholder="幅 / W" aria-label="置き場所の幅 / available width" type="number" min="0.1" step="any" inputmode="decimal">
+        <input id="available-height" placeholder="高さ / H" aria-label="置き場所の高さ / available height" type="number" min="0.1" step="any" inputmode="decimal">
+        <input id="available-depth" placeholder="奥行 / D" aria-label="置き場所の奥行 / available depth" type="number" min="0.1" step="any" inputmode="decimal">
+      </div>
+      <p id="purchase-fit" role="status"></p>
+      <label><span id="purchase-notes-label"></span><textarea id="purchase-notes" rows="2" maxlength="1200"></textarea></label>
+    </fieldset>
     <details class="extra-specs">
       <summary id="references-title"></summary>
       <div class="row" id="reference-actions">
@@ -101,5 +138,6 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
   <div id="compare"></div>
 </section>
 <script src="opamp-data.js?v=45" defer></script>
-<script src="equipment.js?v=maker-choice-1" defer></script>
+<script src="equipment-purchase.js?v=1" defer></script>
+<script src="equipment.js?v=purchase-1" defer></script>
 </html>

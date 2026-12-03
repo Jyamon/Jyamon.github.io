@@ -1,0 +1,242 @@
+'use strict';
+
+const equipmentPurchase = (() => {
+  const stages = [
+    ['purchased','購入済み','Purchased'], ['repairing','修理中','Under repair'],
+    ['repaired','修理後・確認中','Repaired / testing'], ['partial','一部未修復','Partially repaired'],
+    ['working','完動確認済み','Fully working'], ['unrepaired','修理不可','Not repaired']
+  ];
+  const conditions = [
+    ['unknown','未確認','Unverified'], ['junk','ジャンク','Junk / as-is'],
+    ['used','中古','Used'], ['working','動作確認の表示あり','Listed as working']
+  ];
+  const isoToday = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0,10);
+  const formatNumber = value => new Intl.NumberFormat().format(value);
+  const positive = value => Number.isFinite(Number(value)) && Number(value) > 0 ? Number(value) : null;
+  function tagPrice(text) {
+    const normalized = text.normalize('NFKC');
+    const tax = normalized.match(/税込[価格み\s:：￥¥]*([\d,]+)\s*円/);
+    const values = [...new Set(Array.from(normalized.matchAll(/(?:[¥￥]\s*([\d,]+)|([\d,]+)\s*円)/g),match => positive((match[1] || match[2]).replaceAll(',',''))).filter(Boolean))];
+    return tax ? positive(tax[1].replaceAll(',','')) : values.length === 1 ? values[0] : null;
+  }
+  function tagDimensions(text) {
+    const normalized = text.normalize('NFKC');
+    return [['幅','W'],['高さ','H'],['奥行き?','D']].map(([ja,en]) => {
+      const match = normalized.match(new RegExp('(?:'+ja+'|\\b'+en+')[\\s:：]*(\\d+(?:\\.\\d+)?)\\s*(mm|cm)\\b','i'));
+      return match ? Number(match[1]) * (match[2].toLowerCase() === 'cm' ? 10 : 1) : null;
+    });
+  }
+  let databasePromise;
+  function database() {
+    databasePromise ||= new Promise((resolve,reject) => {
+      const open = indexedDB.open('sound-lab-equipment-tags',1);
+      open.onupgradeneeded = () => open.result.createObjectStore('tags');
+      open.onsuccess = () => resolve(open.result);
+      open.onerror = () => reject(open.error);
+    }).catch(error => { databasePromise = null; throw error; });
+    return databasePromise;
+  }
+  async function tagStore(mode, operation) {
+    const db = await database();
+    return new Promise((resolve,reject) => {
+      const transaction = db.transaction('tags',mode);
+      const request = operation(transaction.objectStore('tags'));
+      transaction.oncomplete = () => resolve(request.result);
+      transaction.onerror = transaction.onabort = () => reject(transaction.error);
+    });
+  }
+  const readTag = key => tagStore('readonly',store => store.get(key));
+  const deleteTag = key => tagStore('readwrite',store => store.delete(key));
+  function notesInput(label, name, value = '') {
+    const wrapper = document.createElement('label');
+    wrapper.textContent = label;
+    const input = document.createElement('textarea');
+    input.name = name;
+    input.rows = 2;
+    input.maxLength = 1200;
+    input.value = value;
+    wrapper.append(input);
+    return wrapper;
+  }
+  function mount(form,tr,onMode) {
+    const by = id => document.getElementById(id);
+    const purchase = by('purchase-panel');
+    const mode = by('purchase-mode');
+    const price = by('purchase-price');
+    const date = by('purchase-date');
+    const condition = by('purchase-condition');
+    const dimensions = ['purchase-width','purchase-height','purchase-depth'].map(by);
+    const available = ['available-width','available-height','available-depth'].map(by);
+    let photoFile, text = '';
+    const label = (id,ja,en) => { by(id).textContent = tr(ja,en); };
+    label('purchase-mode-label','ハードオフなどで中古機材をチェック','Check used equipment in store');
+    label('purchase-price-label','値札価格（税込・円）','Tag price (JPY, tax included)');
+    label('purchase-date-label','購入日','Purchase date');
+    label('purchase-condition-label','値札の状態表示','Condition on tag');
+    label('purchase-size-title','置き場所を確認（幅 × 高さ × 奥行、mm）','Check fit (width × height × depth, mm)');
+    label('purchase-device-size','機材の外寸','Equipment dimensions');
+    label('purchase-space-size','置き場所の内寸','Available space');
+    label('purchase-sold-search','中古の落札・成約を調べる ↗','Search for sold listings ↗');
+    label('purchase-size-search','メーカーの外寸を調べる ↗','Search for dimensions ↗');
+    label('purchase-comps-label','比較した成約価格（円、改行で複数）','Comparable sold prices (JPY, one per line)');
+    label('purchase-notes-label','購入時の症状・値札の備考','Symptoms / tag notes at purchase');
+    condition.replaceChildren(...conditions.map(([key,ja,en]) => new Option(tr(ja,en),key)));
+    const inputs = [price,...dimensions,...available,by('purchase-comps')];
+    function evaluate() {
+      const market = by('purchase-price-result');
+      const prices = by('purchase-comps').value.split(/\n|、/).map(text => positive(text.trim().replaceAll(',',''))).filter(Boolean).sort((a,b)=>a-b);
+      if (prices.length && positive(price.value)) {
+        const low = prices[0], high = prices.at(-1);
+        const actual = Number(price.value);
+        const band = actual < low ? tr('範囲より低い','below the range') : actual > high ? tr('範囲より高い','above the range') : tr('範囲内','within the range');
+        market.textContent = tr(`入力した成約価格 ${prices.length} 件の範囲（${formatNumber(low)}〜${formatNumber(high)} 円）に対して、値札価格は${band}です。状態と欠品も確認してください。`,
+          `Tag price is ${band} of the ${prices.length} entered sold prices (¥${formatNumber(low)}–¥${formatNumber(high)}). Check condition and missing items.`);
+      } else {
+        market.textContent = tr('同じ型番で、状態の近い成約価格を入力すると値札価格と比べられます。','Enter sold prices for the same model and similar condition to compare.');
+      }
+      const gaps = dimensions.map((input,index) => {
+        const size = positive(input.value), space = positive(available[index].value);
+        return size && space ? Math.round((space-size)*10)/10 : null;
+      });
+      const axis = [tr('幅','Width'),tr('高さ','Height'),tr('奥行','Depth')];
+      by('purchase-fit').textContent = gaps.map((gap,index) => gap === null ? '' :
+        `${axis[index]} ${gap < 0 ? tr('不足','short by') : tr('余り','remaining')} ${formatNumber(Math.abs(gap))} mm`).filter(Boolean).join(' / ');
+    }
+    function fill() {
+      if (!mode.checked) return;
+      if (!price.value) price.value = tagPrice(text) ?? '';
+      tagDimensions(text).forEach((number,index) => {
+        if (number && !dimensions[index].value) dimensions[index].value = number;
+      });
+      if (condition.value === 'unknown' && /ジャンク|JUNK|AS[ -]IS/i.test(text)) condition.value = 'junk';
+      evaluate();
+    }
+    function selectMode(enabled) {
+      mode.checked = enabled;
+      purchase.hidden = !enabled;
+      purchase.disabled = !enabled;
+      if (enabled && !date.value) date.value = isoToday();
+      onMode(enabled);
+      fill();
+    }
+    mode.onchange = () => selectMode(mode.checked);
+    inputs.forEach(element => element.addEventListener('input',evaluate));
+    for (const [id,suffix] of [['purchase-sold-search',tr('中古 落札 成約 相場','used sold prices')],['purchase-size-search',tr('メーカー 外形寸法 幅 高さ 奥行','manufacturer dimensions width height depth')]]) {
+      by(id).onclick = () => {
+        const query = [form.elements.brand.value,form.elements.model.value,suffix].filter(Boolean).join(' ');
+        if (!form.elements.model.value.trim()) { form.elements.model.focus(); return; }
+        window.open('https://www.google.com/search?q='+encodeURIComponent(query),'_blank','noopener,noreferrer');
+      };
+    }
+    return {
+      enabled:() => mode.checked,
+      selectMode,
+      setPhoto(file) { photoFile = file; text = ''; },
+      setText(value) { text = value; fill(); },
+      reset(keepMode) { photoFile = null; text = ''; selectMode(keepMode); evaluate(); },
+      async record() {
+        if (!mode.checked) return undefined;
+        const id = crypto.randomUUID();
+        const purchaseDate = date.value || isoToday();
+        const record = {
+          id, date:purchaseDate, price:positive(price.value), condition:condition.value,
+          dimensions:dimensions.map(input=>positive(input.value)),
+          space:available.map(input=>positive(input.value)),
+          events:[{date:purchaseDate,stage:'purchased',symptoms:by('purchase-notes').value.trim(),action:'',remaining:''}]
+        };
+        const capture = photoFile;
+        if (capture) {
+          await tagStore('readwrite', store=>store.put(capture,id));
+          record.tag = id;
+        }
+        return record;
+      }
+    };
+  }
+  function renderHistory(purchase,tr,onSave) {
+    const statusText = stage => tr(...(stages.find(item=>item[0]===stage) || stages[0]).slice(1));
+    const selectLabel = (list,key) => tr(...(list.find(item=>item[0]===key) || list[0]).slice(1));
+    const box = document.createElement('details');
+    const heading = document.createElement('summary');
+    const last = purchase.events.at(-1);
+    heading.textContent = tr('購入・修理記録','Purchase and repair') + ' · ' + statusText(last.stage);
+    box.append(heading);
+    const purchaseLine = document.createElement('p');
+    purchaseLine.textContent = [purchase.date,purchase.price ? tr(formatNumber(purchase.price)+' 円','¥'+formatNumber(purchase.price)) : '',selectLabel(conditions,purchase.condition)].filter(Boolean).join(' ・ ');
+    box.append(purchaseLine);
+    if (purchase.dimensions?.some(Boolean)) {
+      const size = document.createElement('p');
+      size.textContent = tr('外寸 W × H × D','Dimensions W × H × D') + '：' +
+        purchase.dimensions.map(value => value ?? '—').join(' × ') + ' mm';
+      box.append(size);
+    }
+    if (purchase.condition === 'junk') heading.textContent += tr(' · ジャンク',' · Junk');
+    if (purchase.tag) {
+      const img = document.createElement('img');
+      img.alt = tr('保存した販売タグ','Saved sale tag');
+      img.className = 'saved-sale-tag';
+      img.hidden = true;
+      box.addEventListener('toggle',async () => {
+        if (!box.open || img.src) return;
+        try {
+          const blob = await readTag(purchase.tag);
+          if (!blob) return;
+          const url = URL.createObjectURL(blob);
+          img.onload = img.onerror = () => URL.revokeObjectURL(url);
+          img.src = url;
+          img.hidden = false;
+        } catch { }
+      });
+      box.append(img);
+    }
+    const list = document.createElement('ol');
+    for (const event of purchase.events) {
+      const item = document.createElement('li');
+      const title = document.createElement('strong');
+      title.textContent = event.date + ' · ' + statusText(event.stage);
+      item.append(title);
+      for (const [value,ja,en] of [[event.symptoms,'症状','Symptoms'],[event.action,'対処','Work done'],[event.remaining,'直らなかった箇所','Remaining faults']]) {
+        if (!value) continue;
+        const line = document.createElement('p');
+        line.textContent = tr(ja,en) + '：' + value;
+        item.append(line);
+      }
+      list.append(item);
+    }
+    box.append(list);
+    const form = document.createElement('form');
+    const controls = document.createElement('div');
+    controls.className = 'fields';
+    const date = document.createElement('input');
+    date.type = 'date';
+    date.value = isoToday();
+    date.required = true;
+    const dateLabel = document.createElement('label');
+    dateLabel.textContent = tr('記録日','Date');
+    dateLabel.append(date);
+    const status = document.createElement('select');
+    status.replaceChildren(...stages.map(([key,ja,en]) => new Option(tr(ja,en),key)));
+    status.value = last.stage === 'purchased' ? 'repairing' : last.stage;
+    const statusLabel = document.createElement('label');
+    statusLabel.textContent = tr('状態','Status');
+    statusLabel.append(status);
+    controls.append(dateLabel,statusLabel,notesInput(tr('症状','Symptoms'),'symptoms'),
+      notesInput(tr('対処した内容','Work done'),'action'),notesInput(tr('直らなかった箇所','Remaining faults'),'remaining'));
+    const save = document.createElement('button');
+    save.textContent = tr('修理記録を追加','Add repair entry');
+    const feedback = document.createElement('span');
+    feedback.setAttribute('role','status');
+    form.append(controls,save,feedback);
+    form.onsubmit = event => {
+      event.preventDefault();
+      const updated = {...purchase,events:[...purchase.events,{
+        date:date.value,stage:status.value,symptoms:form.elements.symptoms.value.trim(),
+        action:form.elements.action.value.trim(),remaining:form.elements.remaining.value.trim()
+      }]};
+      if (!onSave(updated)) feedback.textContent = tr('保存できませんでした。','Could not save the repair entry.');
+    };
+    box.append(form);
+    return box;
+  }
+  return {mount,renderHistory,deleteTag,tagPrice,tagDimensions,stages,conditions};
+})();

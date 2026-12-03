@@ -17,6 +17,7 @@ const categories = {
   speaker: ['スピーカー', 'Speakers'], opamp: ['オペアンプ', 'Op amps'], other: ['その他', 'Other']
 };
 const myView = params.get('view') === 'my';
+const shopView = myView && params.get('mode') === 'shop';
 let type = Object.hasOwn(categories, params.get('type')) ? params.get('type') : myView ? '' : 'other';
 const modelKey = (brand, model) => JSON.stringify([brand.trim().toLowerCase(), model.trim().toLowerCase()]);
 const fieldsByType = {
@@ -56,6 +57,11 @@ for (const [id, words] of Object.entries(labels)) $(id).textContent = tr(...word
 $('heading').textContent = tr('STEP 2　機種を選ぶ','STEP 2 — Choose models') + ' · ' + tr(...(categories[type] || categories.other));
 $('back').href = './?lang=' + tr('ja', 'en') + '#comparison-categories';
 const form = $('add');
+const purchaseFlow = equipmentPurchase.mount(form,tr,enabled => {
+  if (myView) $('remember').textContent = enabled
+    ? tr('購入した機材として登録','Save as purchased equipment')
+    : tr('保存して次の機材へ','Save and register another');
+});
 const knownBrands = [
   'Accuphase','AIYIMA','AKAI','Analog Devices','Audio-Technica','Bose','Cambridge Audio',
   'DENON','ELAC','Focal','Fosi Audio','JBL','JVC','KEF','Kenwood','LUXMAN','Marantz',
@@ -194,14 +200,15 @@ if (type === 'opamp' && !myView) {
   }
 }
 if (myView) {
+  $('purchase-switch').hidden = false;
   $('my-options').hidden = false;
   $('model-list').before($('my-options'));
-  $('heading').textContent = tr('マイ機材登録','My Equipment registration');
+  $('heading').textContent = shopView ? tr('店頭チェック','In-store equipment check') : tr('マイ機材登録','My Equipment registration');
   $('add-panel').open = true;
   $('add-title').textContent = tr('機材を登録','Register equipment');
   $('my-options').before($('add-panel'));
   $('temporary').hidden = true;
-  $('remember').textContent = tr('保存して次の機材へ','Save and register another');
+  purchaseFlow.selectMode(shopView);
   const order = ['cd','lp','dac','preamp','power','integrated','opamp','speaker','other'];
   $('category-control').hidden = false;
   const category = $('category');
@@ -261,6 +268,27 @@ function buildMyEquipmentWorkbook(xlsx, entriesByCategory) {
   });
   const workbook = xlsx.utils.book_new();
   xlsx.utils.book_append_sheet(workbook, sheet, tr('マイ機材','My Equipment'));
+  const purchases = entries.filter(({model}) => model.purchase);
+  if (purchases.length) {
+    const repairRows = [[tr('機器の種類','Equipment type'),tr('メーカー','Manufacturer'),tr('型番','Model'),
+      tr('購入日','Purchase date'),tr('購入価格（円）','Purchase price (JPY)'),tr('値札の状態','Condition on tag'),
+      tr('外寸 W × H × D（mm）','Dimensions W × H × D (mm)'),tr('記録日','Entry date'),tr('状態','Status'),
+      tr('症状','Symptoms'),tr('対処','Work done'),tr('直らなかった箇所','Remaining faults')]];
+    for (const {model,names} of purchases) {
+      const purchase = model.purchase;
+      const condition = equipmentPurchase.conditions.find(item => item[0] === purchase.condition);
+      for (const event of purchase.events) {
+        const status = equipmentPurchase.stages.find(item => item[0] === event.stage);
+        repairRows.push([tr(...names), model.brand, model.model, purchase.date, purchase.price ?? '',
+          condition ? tr(...condition.slice(1)) : '', (purchase.dimensions || []).some(Boolean) ? purchase.dimensions.map(value => value ?? '—').join(' × ') : '',
+          event.date, status ? tr(...status.slice(1)) : '', event.symptoms, event.action, event.remaining]);
+      }
+    }
+    const repairs = xlsx.utils.aoa_to_sheet(repairRows);
+    repairs['!autofilter'] = {ref:repairs['!ref']};
+    repairs['!cols'] = [22,24,24,14,16,22,26,14,22,34,34,34].map(wch=>({wch}));
+    xlsx.utils.book_append_sheet(workbook, repairs, tr('購入・修理記録','Purchases and Repairs'));
+  }
   return workbook;
 }
 async function exportMyEquipmentExcel() {
@@ -346,7 +374,22 @@ function render() {
       notes.prepend(caption);
       entry.append(notes);
     }
-    if (myView && personalModels.has(model.key)) entry.append(editReferences(personalModels.get(model.key)));
+    if (myView && personalModels.has(model.key)) {
+      const personal = personalModels.get(model.key);
+      entry.append(editReferences(personal));
+      if (personal.purchase) entry.append(equipmentPurchase.renderHistory(personal.purchase,tr,purchase => {
+        const updated = {...personal,purchase};
+        const next = {...saved,[type]:saved[type].map(item => item.key === personal.key ? updated : item)};
+        try { localStorage.setItem(storageKey, JSON.stringify(next)); }
+        catch { return false; }
+        saved = next;
+        personalModels.set(personal.key,updated);
+        temporaryModels.delete(personal.key);
+        $('model-list-status').textContent = personal.model + tr(' の修理記録を追加しました。',' repair entry saved.');
+        render();
+        return true;
+      }));
+    }
     $('models').append(entry);
   }
   $('selected').textContent = tr('選択中 ','Selected ') + chosen.size + ' / 8';
@@ -418,17 +461,31 @@ $('lookup').onclick = () => {
   window.open('https://www.google.com/search?q=' + encodeURIComponent(query), '_blank', 'noopener,noreferrer');
 };
 let savedThisSession = 0;
-form.onsubmit = event => {
+form.onsubmit = async event => {
   event.preventDefault();
   const data = new FormData(form);
   const brand = standardBrand(data.get('brand')), model = data.get('model').trim();
   if (!brand || !model || !type) return;
+  let purchase;
+  if (myView && purchaseFlow.enabled()) {
+    if (form.dataset.saving) return;
+    form.dataset.saving = 'true';
+    $('remember').disabled = true;
+    try { purchase = await purchaseFlow.record(); }
+    catch {
+      $('notice').textContent = tr('販売タグの写真を保存できませんでした。もう一度お試しください。','Could not save the sale-tag photo. Please try again.');
+      return;
+    } finally {
+      delete form.dataset.saving;
+      $('remember').disabled = false;
+    }
+  }
   const normalizedKey = modelKey(brand, model);
-  const existing = [...personalModels.values()].find(item => modelKey(standardBrand(item.brand), item.model) === normalizedKey);
-  const key = existing?.key || normalizedKey;
+  const existing = !purchase && [...personalModels.values()].find(item => modelKey(standardBrand(item.brand), item.model) === normalizedKey);
+  const key = purchase ? JSON.stringify([normalizedKey,purchase.id]) : existing?.key || normalizedKey;
   const references = referenceValues(data);
   for (const [name] of referenceFields) references[name] ||= existing?.[name] || '';
-  const entry = {key, brand, model, ...references,
+  const entry = {...existing,key, brand, model, ...references, ...(purchase ? {purchase} : {}),
     specs:fields.map((_, i) => data.get('spec'+i).trim() || existing?.specs?.[i] || '')};
   temporaryModels.set(key, entry);
   if (chosen.size < 8) chosen.add(key);
@@ -443,6 +500,7 @@ form.onsubmit = event => {
       if (myView) {
         savedThisSession++;
         form.reset();
+        purchaseFlow.reset(shopView);
         setBrandChoice('');
         $('category').value = type;
         updateCatalogReference();
@@ -459,7 +517,12 @@ form.onsubmit = event => {
         $('take-photo').focus();
       }
     } catch {
-      message += tr(' ブラウザに保存できませんでした。',' The browser could not save it.');
+      if (purchase?.tag) equipmentPurchase.deleteTag(purchase.tag).catch(() => {});
+      if (purchase) {
+        temporaryModels.delete(key);
+        chosen.delete(key);
+      }
+      message = tr('ブラウザに保存できませんでした。','The browser could not save it.');
     }
   }
   $('notice').textContent = message;
@@ -558,6 +621,7 @@ async function scanPhoto(event) {
   if (!file) return;
   photoButtons.forEach(button => { button.disabled = true; });
   resetPhotoPreview();
+  purchaseFlow.setPhoto(file);
   previewURL = URL.createObjectURL(file);
   const thumbnail = $('photo-preview');
   thumbnail.alt = tr('読み取りに使った写真','Photo used for recognition');
@@ -604,6 +668,7 @@ async function scanPhoto(event) {
       }
     }
     $('read-text').value = scan.text.trim();
+    purchaseFlow.setText(scan.text);
     detectedArchitecture = result.architecture;
     $('photo-architecture').hidden = !detectedArchitecture;
     $('photo-architecture').textContent = tr('読み取った入力方式：','Detected input architecture: ') + detectedArchitecture;
