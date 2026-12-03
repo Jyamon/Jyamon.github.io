@@ -39,6 +39,7 @@ const labels = {
   export:['JSONで書き出す','Export JSON'],
   'keep-candidate':['WANT LISTに保存','Save to WANT LIST'],
   'candidate-title':['WANT LIST · 気になる機材','WANT LIST · Saved finds'],
+  'equipment-photos-title':['機材の写真（任意・4枚）','Equipment photos (optional, 4 slots)'],
   'export-excel':['Excelで書き出す','Export Excel'],
   back:['← 機器の種類へ','← Equipment types'], 'choose-title':['機種一覧','Models'],
   'maker-label':['メーカー（任意）','Manufacturer (optional)'], 'search-label':['メーカー・型番で検索','Search by manufacturer or model'],
@@ -61,10 +62,14 @@ $('back').href = './?lang=' + tr('ja', 'en') + '#comparison-categories';
 const form = $('add');
 const purchaseFlow = equipmentPurchase.mount(form,tr,enabled => {
   $('keep-candidate').hidden = !(myView && enabled);
+  $('take-photo').textContent = enabled ? tr('販売タグを撮る','Photograph the sale tag') : tr('ラベルを撮る','Take photo');
   if (myView) $('remember').textContent = enabled
     ? tr('購入した機材として登録','Save as purchased equipment')
     : tr('保存して次の機材へ','Save and register another');
 });
+const photoAlbum = equipmentPhotos.mount($('equipment-photos'),tr,
+  input => scanPhoto({target:input},'tag'), input => scanPhoto({target:input},'label'),
+  key => { if (key === 'tag') purchaseFlow.setPhoto(null); });
 const knownBrands = [
   'Accuphase','AIYIMA','AKAI','Analog Devices','Audio-Technica','Bose','Cambridge Audio',
   'DENON','ELAC','Focal','Fosi Audio','JBL','JVC','KEF','Kenwood','LUXMAN','Marantz',
@@ -229,12 +234,14 @@ function renderWanted() {
     name.textContent = candidate.brand + ' ' + candidate.model;
     const detail = document.createElement('small');
     const price = candidate.record.price;
-    detail.textContent = [candidate.record.date, price ? new Intl.NumberFormat().format(price) + tr(' 円',' JPY') : ''].filter(Boolean).join(' · ');
+    detail.textContent = [candidate.record.date,candidate.record.shop, price ? new Intl.NumberFormat().format(price) + tr(' 円',' JPY') : ''].filter(Boolean).join(' · ');
     const open = document.createElement('button');
     open.type = 'button';
     open.textContent = tr('開く','Open');
     open.onclick = () => openWanted(candidate);
     entry.append(name,detail,open);
+    const album = equipmentPhotos.render(candidate.photos || {},tr);
+    if (album) entry.append(album);
     list.append(entry);
   }
 }
@@ -242,6 +249,7 @@ async function openWanted(candidate) {
   if (form.dataset.saving) return;
   activeWanted = candidate;
   resetPhotoPreview();
+  photoAlbum.inherit(candidate.photos);
   $('photo-text').hidden = true;
   $('photo-candidates').replaceChildren();
   $('photo-candidates').hidden = true;
@@ -282,17 +290,19 @@ $('keep-candidate').onclick = async () => {
   form.dataset.saving = 'true';
   photoButtons.forEach(button => { button.disabled = true; });
   const previous = activeWanted;
-  let record;
+  let record, album;
   try {
-    record = await purchaseFlow.record(true);
-    if (!record.tag && previous?.record.tag) record.tag = previous.record.tag;
+    album = await photoAlbum.save(previous?.photos);
+    record = await purchaseFlow.record(true,album.refs.tag);
+    if (!record.tag && !photoAlbum.removed('tag') && previous?.record.tag) record.tag = previous.record.tag;
     const references = referenceValues(new FormData(form));
-    const candidate = {id:previous?.id || record.id,category:type,brand,model,record,references};
+    const candidate = {id:previous?.id || record.id,category:type,brand,model,record,references,photos:album.refs};
     saveWanted([candidate,...wanted.filter(item => item.id !== candidate.id)]);
     if (previous?.record.tag && previous.record.tag !== record.tag) equipmentPurchase.deleteTag(previous.record.tag).catch(() => {});
     activeWanted = undefined;
     form.reset();
     purchaseFlow.reset(true);
+    photoAlbum.reset();
     setBrandChoice('');
     $('category').value = type;
     resetPhotoPreview();
@@ -304,7 +314,8 @@ $('keep-candidate').onclick = async () => {
     $('photo-session').textContent = model + tr(' をWANT LISTに保存しました。',' saved to WANT LIST.');
     status.textContent = '';
   } catch {
-    if (record?.tag && record.tag !== previous?.record.tag) equipmentPurchase.deleteTag(record.tag).catch(() => {});
+    equipmentPhotos.discard(album?.created);
+    if (record?.tag && record.tag !== previous?.record.tag && record.tag !== album?.refs.tag) equipmentPurchase.deleteTag(record.tag).catch(() => {});
     status.textContent = tr('WANT LISTに保存できませんでした。','Could not save to WANT LIST.');
   } finally {
     delete form.dataset.saving;
@@ -385,7 +396,7 @@ function buildMyEquipmentWorkbook(xlsx, entriesByCategory) {
     const repairRows = [[tr('機器の種類','Equipment type'),tr('メーカー','Manufacturer'),tr('型番','Model'),
       tr('購入日','Purchase date'),tr('購入価格（円）','Purchase price (JPY)'),tr('購入時の区分','Condition at purchase'),
       tr('外寸 W × H × D（mm）','Dimensions W × H × D (mm)'),tr('記録日','Entry date'),tr('状態','Status'),
-      tr('症状','Symptoms'),tr('対処','Work done'),tr('直らなかった箇所','Remaining faults')]];
+      tr('症状','Symptoms'),tr('対処','Work done'),tr('直らなかった箇所','Remaining faults'),tr('店舗名','Store and branch')]];
     for (const {model,names} of purchases) {
       const purchase = model.purchase;
       const condition = equipmentPurchase.conditions.find(item => item[0] === purchase.condition);
@@ -393,12 +404,12 @@ function buildMyEquipmentWorkbook(xlsx, entriesByCategory) {
         const status = equipmentPurchase.stages.find(item => item[0] === event.stage);
         repairRows.push([tr(...names), model.brand, model.model, purchase.date, purchase.price ?? '',
           condition ? tr(...condition.slice(1)) : '', (purchase.dimensions || []).some(Boolean) ? purchase.dimensions.map(value => value ?? '—').join(' × ') : '',
-          event.date, status ? tr(...status.slice(1)) : '', event.symptoms, event.action, event.remaining]);
+          event.date, status ? tr(...status.slice(1)) : '', event.symptoms, event.action, event.remaining,purchase.shop || '']);
       }
     }
     const repairs = xlsx.utils.aoa_to_sheet(repairRows);
     repairs['!autofilter'] = {ref:repairs['!ref']};
-    repairs['!cols'] = [22,24,24,14,16,22,26,14,22,34,34,34].map(wch=>({wch}));
+    repairs['!cols'] = [22,24,24,14,16,22,26,14,22,34,34,34,28].map(wch=>({wch}));
     xlsx.utils.book_append_sheet(workbook, repairs, tr('購入・修理記録','Purchases and Repairs'));
   }
   return workbook;
@@ -489,6 +500,8 @@ function render() {
     if (myView && personalModels.has(model.key)) {
       const personal = personalModels.get(model.key);
       entry.append(editReferences(personal));
+      const album = equipmentPhotos.render(personal.photos || {},tr);
+      if (album) entry.append(album);
       if (personal.purchase) entry.append(equipmentPurchase.renderHistory(personal.purchase,tr,purchase => {
         const updated = {...personal,purchase};
         const next = {...saved,[type]:saved[type].map(item => item.key === personal.key ? updated : item)};
@@ -579,27 +592,30 @@ form.onsubmit = async event => {
   const data = new FormData(form);
   const brand = standardBrand(data.get('brand')), model = data.get('model').trim();
   if (!brand || !model || !type) return;
-  let purchase;
-  if (myView && purchaseFlow.enabled()) {
+  const buying = myView && purchaseFlow.enabled();
+  const previousWant = activeWanted;
+  const normalizedKey = modelKey(brand, model);
+  const existing = !buying && [...personalModels.values()].find(item => modelKey(standardBrand(item.brand), item.model) === normalizedKey);
+  let purchase, album;
+  if (myView || event.submitter?.value === 'save') {
     form.dataset.saving = 'true';
-    $('remember').disabled = true;
-    try { purchase = await purchaseFlow.record(); }
-    catch {
-      $('notice').textContent = tr('販売タグの写真を保存できませんでした。もう一度お試しください。','Could not save the sale-tag photo. Please try again.');
+    photoButtons.forEach(button => { button.disabled = true; });
+    try {
+      album = await photoAlbum.save(previousWant?.photos || existing?.photos);
+      if (buying) purchase = await purchaseFlow.record(false,album.refs.tag || (!photoAlbum.removed('tag') && previousWant?.record.tag));
+    } catch {
+      equipmentPhotos.discard(album?.created);
+      $('notice').textContent = tr('写真を保存できませんでした。もう一度お試しください。','Could not save the photos. Please try again.');
       return;
     } finally {
       delete form.dataset.saving;
-      $('remember').disabled = false;
+      photoButtons.forEach(button => { button.disabled = false; });
     }
   }
-  const previousWant = activeWanted;
-  if (purchase && !purchase.tag && previousWant?.record.tag) purchase.tag = previousWant.record.tag;
-  const normalizedKey = modelKey(brand, model);
-  const existing = !purchase && [...personalModels.values()].find(item => modelKey(standardBrand(item.brand), item.model) === normalizedKey);
   const key = purchase ? JSON.stringify([normalizedKey,purchase.id]) : existing?.key || normalizedKey;
   const references = referenceValues(data);
   for (const [name] of referenceFields) references[name] ||= existing?.[name] || '';
-  const entry = {...existing,key, brand, model, ...references, ...(purchase ? {purchase} : {}),
+  const entry = {...existing,key, brand, model, ...references, ...(purchase ? {purchase} : {}), ...(album ? {photos:album.refs} : {}),
     specs:fields.map((_, i) => data.get('spec'+i).trim() || existing?.specs?.[i] || '')};
   temporaryModels.set(key, entry);
   if (chosen.size < 8) chosen.add(key);
@@ -624,6 +640,7 @@ form.onsubmit = async event => {
         savedThisSession++;
         form.reset();
         purchaseFlow.reset(shopView);
+        photoAlbum.reset();
         setBrandChoice('');
         $('category').value = type;
         updateCatalogReference();
@@ -640,7 +657,8 @@ form.onsubmit = async event => {
         $('take-photo').focus();
       }
     } catch {
-      if (purchase?.tag && purchase.tag !== previousWant?.record.tag) equipmentPurchase.deleteTag(purchase.tag).catch(() => {});
+      equipmentPhotos.discard(album?.created);
+      if (purchase?.tag && purchase.tag !== previousWant?.record.tag && purchase.tag !== album?.refs.tag) equipmentPurchase.deleteTag(purchase.tag).catch(() => {});
       if (purchase) {
         temporaryModels.delete(key);
         chosen.delete(key);
@@ -746,13 +764,14 @@ function showPhotoPreview(file) {
   thumbnail.hidden = false;
   return thumbnail;
 }
-async function scanPhoto(event) {
+async function scanPhoto(event, role = 'label') {
   const input = event.target;
   const file = input.files[0];
   if (!file) return;
   photoButtons.forEach(button => { button.disabled = true; });
   resetPhotoPreview();
-  purchaseFlow.setPhoto(file);
+  photoAlbum.set(role,file);
+  if (role === 'tag') purchaseFlow.setPhoto(file);
   const thumbnail = showPhotoPreview(file);
   $('photo-text').hidden = true;
   const hints = $('photo-candidates');
@@ -834,8 +853,8 @@ async function scanPhoto(event) {
     input.value = '';
   }
 }
-$('camera').onchange = scanPhoto;
-$('photo').onchange = scanPhoto;
+$('camera').onchange = event => scanPhoto(event,purchaseFlow.enabled() ? 'tag' : 'label');
+$('photo').onchange = event => scanPhoto(event,purchaseFlow.enabled() ? 'tag' : 'label');
 render();
 renderWanted();
 

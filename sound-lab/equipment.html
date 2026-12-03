@@ -36,6 +36,7 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 #purchase-panel p{margin:6px 0}
 .purchase-dimensions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
 .purchase-dimensions input{width:100%}
+.equipment-photo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}.equipment-photo-slot{min-width:0;padding:6px;border:1px solid #73583e;border-radius:6px}.equipment-photo-slot input{width:100%;font-size:.76rem}.equipment-photo-grid img{display:block;width:100%;max-height:180px;object-fit:contain;border-radius:5px}.equipment-photo-grid figure{margin:0}.equipment-photo-slot button{font-size:.75rem;margin-top:4px}.equipment-photo-grid figcaption{font-size:.8rem}
 .saved-sale-tag{max-width:min(100%,340px);max-height:360px;object-fit:contain}
 </style>
 <a id="back" href="./#comparison-categories">← 機器の種類へ</a>
@@ -87,12 +88,20 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
       <p id="photo-hint"></p>
       <textarea id="read-text" aria-labelledby="photo-result-label" rows="3" readonly></textarea>
     </details>
+    <details class="extra-specs">
+      <summary id="equipment-photos-title"></summary>
+      <div class="equipment-photo-grid" id="equipment-photos"></div>
+    </details>
     <label id="purchase-switch" class="purchase-toggle" hidden><input id="purchase-mode" type="checkbox"><span id="purchase-mode-label"></span></label>
     <fieldset id="purchase-panel" hidden disabled>
       <div class="fields">
         <label><span id="purchase-price-label"></span><input id="purchase-price" type="number" min="1" step="1" inputmode="numeric"></label>
         <label><span id="purchase-condition-label"></span><select id="purchase-condition"></select></label>
         <label><span id="purchase-date-label"></span><input id="purchase-date" type="date"></label>
+      </div>
+      <div class="fields">
+        <label><span id="purchase-shop-label"></span><input id="purchase-shop" maxlength="120"></label>
+        <div class="row"><button id="purchase-shop-map" type="button"></button></div>
       </div>
       <div class="row">
         <button id="purchase-sold-search" type="button"></button>
@@ -145,6 +154,7 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
   <div id="compare"></div>
 </section>
 <script src="opamp-data.js?v=45" defer></script>
-<script src="equipment-purchase.js?v=step-zero-1" defer></script>
-<script src="equipment.js?v=step-zero-1" defer></script>
+<script src="equipment-purchase.js?v=equipment-album-1" defer></script>
+<script src="equipment-photos.js?v=1" defer></script>
+<script src="equipment.js?v=equipment-album-1" defer></script>
 </html>

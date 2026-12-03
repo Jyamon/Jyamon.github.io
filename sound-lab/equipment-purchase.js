@@ -45,6 +45,11 @@ const equipmentPurchase = (() => {
       transaction.onerror = transaction.onabort = () => reject(transaction.error);
     });
   }
+  async function savePhoto(blob) {
+    const key = crypto.randomUUID();
+    await tagStore('readwrite',store => store.put(blob,key));
+    return key;
+  }
   const readTag = key => tagStore('readonly',store => store.get(key));
   const deleteTag = key => tagStore('readwrite',store => store.delete(key));
   function notesInput(label, name, value = '') {
@@ -72,6 +77,13 @@ const equipmentPurchase = (() => {
     label('purchase-mode-label','ハードオフなどで中古機材をチェック','Check used equipment in store');
     label('purchase-price-label','値札・購入価格（税込・円）','Tag or purchase price (JPY, tax included)');
     label('purchase-date-label','購入日','Purchase date');
+    label('purchase-shop-label','店舗名（支店まで）','Store and branch');
+    label('purchase-shop-map','近くのハードオフを地図で探す ↗','Find a nearby Hard Off ↗');
+    by('purchase-shop').placeholder = tr('例：ハードオフ ○○店','Example: Hard Off, branch name');
+    by('purchase-shop-map').onclick = () => window.open(
+      'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('ハードオフ'),
+      '_blank','noopener,noreferrer'
+    );
     label('purchase-condition-label','購入時の区分','Condition at purchase');
     label('purchase-size-title','置き場所を確認（幅 × 高さ × 奥行、mm）','Check fit (width × height × depth, mm)');
     label('purchase-device-size','機材の外寸','Equipment dimensions');
@@ -152,6 +164,7 @@ const equipmentPurchase = (() => {
       restore(record) {
         selectMode(true);
         date.value = isoToday();
+        by('purchase-shop').value = record.shop || '';
         price.value = record.price ?? '';
         condition.value = record.condition;
         dimensions.forEach((input,index) => { input.value = record.dimensions?.[index] ?? ''; });
@@ -160,13 +173,14 @@ const equipmentPurchase = (() => {
         by('purchase-notes').value = record.notes || '';
         evaluate();
       },
-      async record(candidate = false) {
+      async record(candidate = false, savedTag) {
         if (!mode.checked) return undefined;
         const id = crypto.randomUUID();
         const purchaseDate = date.value || isoToday();
         const notes = by('purchase-notes').value.trim();
         const record = {
           id, date:candidate ? isoToday() : purchaseDate, price:positive(price.value), condition:condition.value,
+          shop:by('purchase-shop').value.trim(),
           dimensions:dimensions.map(input=>positive(input.value)),
           space:available.map(input=>positive(input.value))
         };
@@ -177,7 +191,8 @@ const equipmentPurchase = (() => {
           record.events = [{date:purchaseDate,stage:'purchased',symptoms:notes,action:'',remaining:''}];
         }
         const capture = photoFile;
-        if (capture) {
+        if (savedTag) record.tag = savedTag;
+        else if (capture) {
           await tagStore('readwrite', store=>store.put(capture,id));
           record.tag = id;
         }
@@ -194,7 +209,7 @@ const equipmentPurchase = (() => {
     heading.textContent = tr('購入・修理記録','Purchase and repair') + ' · ' + statusText(last.stage);
     box.append(heading);
     const purchaseLine = document.createElement('p');
-    purchaseLine.textContent = [purchase.date,purchase.price ? tr(formatNumber(purchase.price)+' 円','¥'+formatNumber(purchase.price)) : '',selectLabel(conditions,purchase.condition)].filter(Boolean).join(' ・ ');
+    purchaseLine.textContent = [purchase.date,purchase.shop,purchase.price ? tr(formatNumber(purchase.price)+' 円','¥'+formatNumber(purchase.price)) : '',selectLabel(conditions,purchase.condition)].filter(Boolean).join(' ・ ');
     box.append(purchaseLine);
     if (purchase.dimensions?.some(Boolean)) {
       const size = document.createElement('p');
@@ -270,5 +285,5 @@ const equipmentPurchase = (() => {
     box.append(form);
     return box;
   }
-  return {mount,renderHistory,readTag,deleteTag,tagPrice,tagDimensions,stages,conditions};
+  return {mount,renderHistory,savePhoto,readTag,deleteTag,tagPrice,tagDimensions,stages,conditions};
 })();
