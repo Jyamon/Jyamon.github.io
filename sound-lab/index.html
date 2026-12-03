@@ -26,6 +26,8 @@ function cvalRenderCapture(){
   document.querySelectorAll('[data-capture-selection]').forEach(element=>{
     element.hidden=!cvalCaptureLabel;
     if(!cvalCaptureLabel)return;
+    const heading=element.previousElementSibling;
+    if(heading?.tagName==='H2'&&!heading.textContent.startsWith('STEP 3'))heading.textContent='STEP 3　'+heading.textContent;
     const selection=cvalModels.size?tr(' ／ 選択した'+cvalModels.size+'機種',' · '+cvalModels.size+' selected models'):'';
     const unavailable=cvalMatchingRecordings===0?tr('。該当する公開音源は準備中です。手元の音源で試せます。','. Matching recordings are not yet available. You can try with your own files.'):'';
     element.textContent=tr('録音の種類：','Recording type: ')+tr(...cvalCaptureLabel)+selection+unavailable;
