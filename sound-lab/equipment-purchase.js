@@ -92,40 +92,15 @@ const equipmentPurchase = (() => {
     label('purchase-comps-label','比較する価格（円、改行で複数）','Comparable prices (JPY, one per line)');
     label('purchase-notes-label','購入時の症状・値札の備考','Symptoms / tag notes at purchase');
     condition.replaceChildren(...conditions.filter(([key]) => key !== 'working').map(([key,ja,en]) => new Option(tr(ja,en),key)));
-    const provider = by('market-provider');
-    const providers = [
-      ['hardoff',tr('ハードオフ公式通販','Hard Off official store')], ['google','Google'],
-      ['yahoo','Yahoo! JAPAN'], ['chatgpt','ChatGPT'], ['muse','Muse']
-    ];
-    const otherProviders = [['bing','Bing'], ['duckduckgo','DuckDuckGo'], ['perplexity','Perplexity']];
-    const museResult = by('market-muse-result');
-    const musePrompt = by('market-muse-prompt');
-    if (provider) {
+    const aiSearch = by('market-ai-search');
+    if (aiSearch) {
       label('market-title','中古市場の価格をチェック','Check used-market prices');
-      label('market-provider-label','検索先','Search with');
-      label('market-hint-text','検索先は別タブで開きます。同じ型番・状態で見つけた価格を下に入れると、店頭価格との差が分かります。販売中の価格と成約価格は分けて比べてください。','Search opens in a new tab. Enter prices for the same model and condition below. Compare asking prices and sold prices separately.');
-      const other = document.createElement('optgroup');
-      other.label = tr('その他','Other');
-      other.append(...otherProviders.map(([value,name]) => new Option(name,value)));
-      provider.replaceChildren(...providers.map(([value,name]) => new Option(name,value)),other);
-      if (musePrompt) label('market-muse-label','Museに貼り付ける検索文','Search prompt for Muse');
-      try {
-        const saved = localStorage.getItem('cval-market-provider');
-        if (providers.concat(otherProviders).some(([value]) => value === saved)) provider.value = saved;
-      } catch {}
-      provider.addEventListener('change', () => {
-        try { localStorage.setItem('cval-market-provider',provider.value); } catch {}
-        if (museResult) museResult.hidden = true;
-        evaluate();
-      });
+      label('market-ai-search','AI検索 ↗','AI search ↗');
+      label('market-hint-text','AI検索はPerplexityで開きます。同じ型番・状態で見つけた価格を下に入れると、店頭価格との差が分かります。','AI search opens in Perplexity. Enter prices for the same model and condition below to compare them with the in-store price.');
     }
     const inputs = [price,...dimensions,...available,by('purchase-comps')];
     function evaluate() {
-      label('purchase-sold-search', ...(provider?.value === 'muse' && musePrompt
-        ? ['Muse用の検索文をコピー','Copy search prompt for Muse']
-        : condition.value === 'new'
-        ? ['新品の販売価格を調べる ↗','Search for new prices ↗']
-        : ['中古価格を検索 ↗','Search used-market prices ↗']));
+      label('purchase-sold-search','ハードオフ公式通販 ↗','Hard Off official store ↗');
       const market = by('purchase-price-result');
       const prices = by('purchase-comps').value.normalize('NFKC').split(/\n|、/).map(value =>
         positive(value.trim().replace(/^[¥￥]\s*/, '').replace(/\s*円$/, '').replaceAll(',',''))
@@ -185,41 +160,23 @@ const equipmentPurchase = (() => {
       const query = [form.elements.brand.value,form.elements.model.value,suffix].filter(Boolean).join(' ');
       window.open('https://www.google.com/search?q='+encodeURIComponent(query),'_blank','noopener,noreferrer');
     }
-    by('purchase-sold-search').onclick = async () => {
+    function searchMarket(useAI) {
       const model = form.elements.model;
       if (!model.value.trim()) { model.focus(); return; }
       const device = [form.elements.brand.value.trim(),model.value.trim()].filter(Boolean).join(' ');
       const kind = {junk:'ジャンク',used:'中古',new:'新品'}[condition.value] || '中古';
-      const query = device + ' ' + kind + (kind === '新品' ? ' 販売価格' : ' 販売価格 成約 相場');
-      const prompt = tr(
-        '日本で「'+device+'」の'+kind+'価格をウェブ検索してください。ハードオフ（オフモール）などを調べ、同じ型番・状態の価格を円で示し、販売中と成約済みを分けてください。価格ごとに状態と出典URLを添え、確認できない価格は推測しないでください。',
-        'Search the web for Japanese prices for "'+device+'" ('+kind+'). Check Hard Off and other listings for the exact model and condition. Show prices in JPY, separate asking prices from completed sales, cite each listing URL, and omit unverified prices.'
-      );
-      if (provider?.value === 'muse' && musePrompt) {
-        musePrompt.value = prompt;
-        museResult.hidden = false;
-        try {
-          await navigator.clipboard.writeText(prompt);
-          label('market-muse-status','コピーしました。Museを開いて貼り付けてください。','Copied. Open Muse and paste the prompt.');
-        } catch {
-          musePrompt.focus();
-          musePrompt.select();
-          label('market-muse-status','検索文をコピーしてMuseに貼り付けてください。','Copy the selected prompt and paste it into Muse.');
-        }
+      if (!useAI) {
+        window.open('https://www.google.com/search?q='+encodeURIComponent('site:netmall.hardoff.co.jp '+device+' '+kind),'_blank','noopener,noreferrer');
         return;
       }
-      const encode = encodeURIComponent;
-      const urls = {
-        google:'https://www.google.com/search?q='+encode(query),
-        yahoo:'https://search.yahoo.co.jp/search?p='+encode(query),
-        bing:'https://www.bing.com/search?q='+encode(query),
-        duckduckgo:'https://duckduckgo.com/?q='+encode(query),
-        hardoff:'https://www.google.com/search?q='+encode('site:netmall.hardoff.co.jp '+device+' '+kind),
-        chatgpt:'https://chatgpt.com/?q='+encode(prompt),
-        perplexity:'https://www.perplexity.ai/search?q='+encode(prompt)
-      };
-      window.open(urls[provider?.value] || urls.google,'_blank','noopener,noreferrer');
-    };
+      const prompt = tr(
+        '日本で「'+device+'」の'+kind+'価格をウェブ検索してください。ハードオフ（オフモール）などで同じ型番・状態を確認し、販売中と成約済みを分けて価格を円で示してください。各価格の状態と出典URLを添え、確認できない価格は推測しないでください。',
+        'Search the web for Japanese prices for "'+device+'" ('+kind+'). Check Hard Off and other listings for the exact model and condition. Show prices in JPY, separate asking prices from completed sales, cite each listing URL, and omit unverified prices.'
+      );
+      window.open('https://www.perplexity.ai/search?q='+encodeURIComponent(prompt),'_blank','noopener,noreferrer');
+    }
+    by('purchase-sold-search').onclick = () => searchMarket(false);
+    if (aiSearch) aiSearch.onclick = () => searchMarket(true);
     by('purchase-size-search').onclick = () => search(tr('メーカー 外形寸法 幅 高さ 奥行','manufacturer dimensions width height depth'));
     evaluate();
     return {
