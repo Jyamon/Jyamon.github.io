@@ -99,7 +99,7 @@ const showFormats=jazzyPair&&!abx;
 $('jazzy-instructions').hidden=!showFormats;
 $('a').textContent=showFormats?tr('音源1 WAV','Recording 1 WAV'):'A';
 $('b').textContent=showFormats?tr('音源2 MP3','Recording 2 MP3'):'B';
-$('identity').hidden=showFormats;
+$('identity').hidden=showFormats||(abx&&answered);
 ['a','b','x'].forEach((id,i)=>$(id).setAttribute('aria-pressed',String(slot===i)));$('x').disabled=!abx;$('blind').disabled=!buffers.length||busy;$('play').disabled=!!src;$('pause').disabled=!src;$('seek').max=duration||1;$('seek').value=pos();$('clock').textContent=fmt(pos())+' / '+fmt(duration);$('answers').hidden=!abx;$('guessA').disabled=answered;$('guessB').disabled=answered;$('next').disabled=!answered;$('score').textContent=tr('正答 ','Correct ')+correct+' / '+total;$('identity').textContent=abx?tr('音源名は非表示','Recording identities hidden'):names.length?'A: '+names[0]+' / B: '+names[1]:''}
 function state(j,e){$('state').textContent=tr(j,e)}
 async function get(i){const f=$('file'+i).files[0];if(f)return{data:await f.arrayBuffer(),name:f.name};const v=$('sel'+i).value;if(v==='')throw Error(tr('音源を2つ選んでください','Select two recordings'));return fetchRecording(records[Number(v)])}
@@ -139,8 +139,8 @@ $('jazzy-compare').onclick=()=>{
 for(let i=1;i<=2;i++){$('file'+i).onchange=()=>{$('sel'+i).value=''};$('sel'+i).onchange=()=>{$('file'+i).value=''}}
 $('a').onclick=()=>change(0);$('b').onclick=()=>change(1);$('x').onclick=()=>change(2);$('play').onclick=async()=>{await ctx.resume();play()};$('pause').onclick=stop;$('restart').onclick=()=>{const was=!!src;stop();offset=0;if(was)play();draw()};$('seek').oninput=()=>{const v=Number($('seek').value),was=!!src;stop();offset=v;if(was&&v<duration)play();draw()};
 function random(){return crypto.getRandomValues(new Uint32Array(1))[0]&1}
-function trial(){stop();offset=slot=0;target=random();answered=false;draw();state('A・B・Xを聴き比べてください','Compare A, B and X')}
-$('blind').onclick=()=>{abx=true;mapping=random()?[1,0]:[0,1];correct=total=0;trial()};function guess(n){if(!abx||answered)return;answered=true;total++;if(n===target)correct++;draw();state(n===target?'正解です':'今回は不正解です',n===target?'Correct':'Incorrect')}$('guessA').onclick=()=>guess(0);$('guessB').onclick=()=>guess(1);$('next').onclick=trial;setInterval(()=>{if(src)draw()},200);
+function trial(){stop();offset=slot=0;mapping=random()?[0,1]:[1,0];target=random();answered=false;draw();state('A・B・Xを聴き比べてください','Compare A, B and X')}
+$('blind').onclick=()=>{abx=true;correct=total=0;trial()};function guess(n){if(!abx||answered)return;answered=true;total++;if(n===target)correct++;draw();const label=i=>jazzyPair?['WAV','MP3'][mapping[i]]:names[mapping[i]];const reveal='A = '+label(0)+' ／ B = '+label(1)+' ／ X = '+(target===0?'A':'B')+' ('+label(target)+')';state((n===target?'正解です':'今回は不正解です')+'。'+reveal,(n===target?'Correct':'Incorrect')+'. '+reveal)}$('guessA').onclick=()=>guess(0);$('guessB').onclick=()=>guess(1);$('next').onclick=trial;setInterval(()=>{if(src)draw()},200);
 fetch('sound-check-links.json',{cache:'no-store'}).then(response => response.ok ? response.json() : {}).then(links => {
   document.querySelectorAll('[data-suno-track]').forEach(link => {
     const href = links[link.dataset.sunoTrack];
