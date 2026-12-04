@@ -612,6 +612,7 @@ $('lookup').onclick = () => {
 let savedThisSession = 0;
 form.onsubmit = async event => {
   event.preventDefault();
+  if (shopView) return;
   if (form.dataset.saving) return;
   const data = new FormData(form);
   const brand = standardBrand(data.get('brand')), model = data.get('model').trim();
