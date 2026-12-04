@@ -372,7 +372,7 @@ ModuleNotFoundError: No module named 'bs4'
   .meter-digits{display:flex;justify-content:center;gap:4px;flex-wrap:wrap}
   .meter-digits span{display:grid;place-items:center;width:clamp(26px,6vw,34px);height:42px;border:1px solid #785735;border-radius:4px;background:linear-gradient(#1d160f,#100d09);color:#e9bd7c;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:1.65rem;line-height:1;font-variant-numeric:tabular-nums;box-shadow:inset 0 1px 3px #0009,0 1px 2px #0005;text-shadow:0 0 7px #d6a15c44}
   .meter-note{font-size:.75rem;color:#bda68a;letter-spacing:.025em}
-  .library-tabs{grid-template-columns:repeat(8,minmax(0,1fr))}
+  .library-tabs{grid-template-columns:repeat(7,minmax(0,1fr))}
   .lab-card{display:block;border:1px solid #805b36;background:linear-gradient(135deg,#332519,#241d18);border-radius:10px;padding:20px;color:var(--text);text-decoration:none;margin:18px 0}
   .lab-card strong{display:block;color:var(--accent-light);font-size:1.16rem}
   .lab-card span{display:block;margin-top:8px;color:var(--text-dim)}
@@ -528,7 +528,8 @@ html[lang="en"] #music .collection-name{display:none}
 .library-tabs .has-unread-news .tab-en,.library-tabs .has-unread-news .tab-ja,.news-border-note strong{color:#f07676}
 .news-border-note{margin:.45rem 0 .25rem;text-align:center;font-size:.75rem;line-height:1.4}
 html:not([lang="en"]) .news-border-note [lang="en"],html[lang="en"] .news-border-note [lang="ja"]{display:none}
-</style><style>#tab-repair .tab-en{white-space:normal;text-align:center}.shop-check-direct{text-decoration:none}</style></head>
+</style><style>#tab-repair .tab-en{white-space:normal;text-align:center}.shop-check-direct{text-decoration:none}.footer-about{display:inline-block;margin:0 0 10px;color:var(--accent);text-decoration:underline;text-underline-offset:.18em}
+</style></head>
 <body>
 
 <header>
@@ -584,13 +585,12 @@ html:not([lang="en"]) .news-border-note [lang="en"],html[lang="en"] .news-border
 <div class="channel-entry"><div class="construction-note">作成中 <span lang="en">UNDER CONSTRUCTION</span></div><a href="https://www.youtube.com/channel/UCtiFADFOIigfYPlEWlqKv_Q" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 32 24" width="24" height="18" aria-hidden="true"><rect x="0" y="0" width="32" height="24" rx="6" fill="#ff0033"/><path d="M13 6.5L23 12L13 17.5Z" fill="#fff"/></svg><span id="top-youtube-label">コロ助のYouTubeチャンネル</span></a></div>
 <nav class="library-nav" aria-label="ライブラリーメニュー">
   <div class="library-tabs" role="tablist" aria-label="コンテンツ">
-    <button type="button" id="tab-news" role="tab" aria-controls="news" aria-describedby="news-border-note" aria-selected="false" tabindex="-1" data-panel="news"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4z M8 9h8 M8 13h8 M8 16h5"/></svg><span class="tab-en">NEWS</span><span class="tab-ja">お知らせ</span></button>
-    <button type="button" id="tab-about" role="tab" aria-controls="about" aria-selected="true" tabindex="0" data-panel="about"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 11v6 M12 7h.01 M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0"/></svg><span class="tab-en">ABOUT</span><span class="tab-ja">サイト紹介</span></button>
-    <button type="button" id="tab-repair" role="tab" aria-controls="repair" aria-selected="false" tabindex="-1" data-panel="repair"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 6a5 5 0 0 0-6 6L3 17a2 2 0 0 0 3 3l5-5a5 5 0 0 0 6-6l-3 3-3-3z"/></svg><span class="tab-en">REPAIR &amp; VIDEO</span><span class="tab-ja">修理・動画</span></button>
-    <button type="button" id="tab-sound-lab" data-update-version="2026-12-04-eight-recordings" role="tab" aria-controls="sound-lab" aria-selected="false" tabindex="-1" data-panel="sound-lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14v-2a9 9 0 0 1 18 0v2 M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M21 14h-3a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2z"/></svg><span class="tab-en">SOUND LAB</span><span class="tab-ja">音質比較</span></button>
-    <button type="button" id="tab-music" data-update-version="2026-12-04-eight-recordings" role="tab" aria-controls="music" aria-selected="false" tabindex="-1" data-panel="music"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13 M9 8l12-2 M9 18a3 2.5 0 1 1-6 0 3 2.5 0 0 1 6 0 M21 16a3 2.5 0 1 1-6 0 3 2.5 0 0 1 6 0"/></svg><span class="tab-en">MUSIC</span><span class="tab-ja">音源・音楽</span></button>
+    <button type="button" id="tab-news" role="tab" aria-controls="news" aria-describedby="news-border-note" aria-selected="false" tabindex="0" data-panel="news"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4z M8 9h8 M8 13h8 M8 16h5"/></svg><span class="tab-en">NEWS</span><span class="tab-ja">お知らせ</span></button>
     <a class="shop-check-direct" id="tab-shop-check" data-panel="shop-check" data-update-version="2026-12-05-shop-check" href="sound-lab/equipment.html?view=my&amp;mode=shop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h18l-2-5H5z M5 9v11h14V9 M9 20v-6h6v6"/></svg><span class="tab-en">SHOP CHECK</span><span class="tab-ja">店頭チェック</span></a>
+    <button type="button" id="tab-sound-lab" data-update-version="2026-12-04-eight-recordings" role="tab" aria-controls="sound-lab" aria-selected="false" tabindex="-1" data-panel="sound-lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14v-2a9 9 0 0 1 18 0v2 M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M21 14h-3a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2z"/></svg><span class="tab-en">SOUND LAB</span><span class="tab-ja">音質比較</span></button>
     <button type="button" id="tab-audio-apps" role="tab" aria-controls="audio-apps" aria-selected="false" tabindex="-1" data-panel="audio-apps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h3l3-7 4 14 4-10 2 3h2"/></svg><span class="tab-en">AUDIO APPS</span><span class="tab-ja">測定ツール</span></button>
+    <button type="button" id="tab-music" data-update-version="2026-12-04-eight-recordings" role="tab" aria-controls="music" aria-selected="false" tabindex="-1" data-panel="music"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13 M9 8l12-2 M9 18a3 2.5 0 1 1-6 0 3 2.5 0 0 1 6 0 M21 16a3 2.5 0 1 1-6 0 3 2.5 0 0 1 6 0"/></svg><span class="tab-en">MUSIC</span><span class="tab-ja">音源・音楽</span></button>
+    <button type="button" id="tab-repair" role="tab" aria-controls="repair" aria-selected="false" tabindex="-1" data-panel="repair"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 6a5 5 0 0 0-6 6L3 17a2 2 0 0 0 3 3l5-5a5 5 0 0 0 6-6l-3 3-3-3z"/></svg><span class="tab-en">REPAIR &amp; VIDEO</span><span class="tab-ja">修理・動画</span></button>
     <button type="button" id="tab-creators" role="tab" aria-controls="creators" aria-selected="false" tabindex="-1" data-panel="creators"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2 M17 5a3 3 0 0 1 0 6 M21 20v-2a6 6 0 0 0-4-5.7"/></svg><span class="tab-en">CREATORS</span><span class="tab-ja">創作の輪</span></button>
   </div>
   <p class="news-border-note" id="news-border-note"><span lang="ja"><strong>赤枠</strong>は新着・更新のお知らせ。そのボタンを開くと赤枠が消えます。</span><span lang="en">A <strong>red outline</strong> marks new content or updates. Open that tab to clear its outline.</span></p>
@@ -620,7 +620,7 @@ html:not([lang="en"]) .news-border-note [lang="en"],html[lang="en"] .news-border
   </section>
   </section>
 
-  <section class="profile" id="about" role="tabpanel" aria-labelledby="tab-about" tabindex="0">
+  <section class="profile" id="about" aria-label="ABOUT">
     <h2>ABOUT</h2>
     <p>
       YouTubeの「コロ助のジャンクオーディオライブラリー」では、<br>
@@ -875,6 +875,7 @@ html:not([lang="en"]) .news-border-note [lang="en"],html[lang="en"] .news-border
     <div class="meter-digits" id="visitor-digits" role="status" aria-label="集計準備中"><span aria-hidden="true">–</span><span aria-hidden="true">–</span><span aria-hidden="true">–</span><span aria-hidden="true">–</span><span aria-hidden="true">–</span><span aria-hidden="true">–</span></div>
     <div class="meter-note" id="visitor-note">ご訪問ありがとうございます。</div>
   </div>
+  <div><a class="footer-about" href="https://jyamon.github.io/about/">ABOUT サイト紹介</a></div>
   <div>&copy; Corosuke's Vintage Junk Audio Library</div>
 </footer>
 
@@ -1008,10 +1009,10 @@ function addLinkedText(el, text, label) {
   }
   function activate(id,scroll){
     var index=tabs.findIndex(function(t){return t.dataset.panel===id;});
-    if(index<0)index=1;
-    tabs.forEach(function(t,i){var active=i===index;t.setAttribute('aria-selected',String(active));t.tabIndex=active?0:-1;panels[i].hidden=!active;});
+    document.getElementById('about').hidden=index>=0;
+    tabs.forEach(function(t,i){var active=i===index;t.setAttribute('aria-selected',String(active));t.tabIndex=active||(index<0&&i===0)?0:-1;panels[i].hidden=!active;});
     window.updateNewsIndicator();
-    updateTabIndicators(tabs[index].dataset.panel);
+    updateTabIndicators(index>=0?tabs[index].dataset.panel:'');
     if(scroll){var rect=nav.getBoundingClientRect();if(rect.bottom>window.innerHeight-100)nav.scrollIntoView({block:'start',behavior:'auto'});else if(rect.top<=1)window.scrollTo({top:nav.offsetTop,behavior:'auto'});}
   }
   function fromHash(){
