@@ -44,6 +44,11 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 #market-check .market-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 #market-check .market-actions button{min-height:44px;line-height:1.25;padding:6px}
 #purchase-price-result[data-compared]{color:#ffe0b8;font-weight:700}
+.shop-view :is(#my-options,#model-list,#category-control,#purchase-switch,#remember,#spec-compare-panel,.equipment-only,#add-title,#photo-architecture){display:none!important}
+.shop-view #purchase-panel{border:0;padding:0}
+#shop-map{height:clamp(300px,50vh,500px);border-radius:8px;margin-top:8px;z-index:0}
+.shop-map-marker{background:#34271c;color:#fff;border:2px solid #e8b57d;border-radius:7px;display:grid;place-items:center;overflow:hidden}
+.shop-map-marker img{width:100%;height:100%;object-fit:cover}
 </style>
 <a id="back" href="./#comparison-categories">← 機器の種類へ</a>
 <h1 id="heading"></h1>
@@ -94,7 +99,7 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
       <p id="photo-hint"></p>
       <textarea id="read-text" aria-labelledby="photo-result-label" rows="3" readonly></textarea>
     </details>
-    <details class="extra-specs">
+    <details class="extra-specs equipment-only">
       <summary id="equipment-photos-title"></summary>
       <div class="equipment-photo-grid" id="equipment-photos"></div>
     </details>
@@ -103,12 +108,13 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
       <div class="fields">
         <label><span id="purchase-price-label"></span><input id="purchase-price" type="number" min="1" step="1" inputmode="numeric"></label>
         <label><span id="purchase-condition-label"></span><select id="purchase-condition"></select></label>
-        <label><span id="purchase-date-label"></span><input id="purchase-date" type="date"></label>
+        <label class="equipment-only"><span id="purchase-date-label"></span><input id="purchase-date" type="date"></label>
       </div>
       <div class="fields">
         <label><span id="purchase-shop-label"></span><input id="purchase-shop" maxlength="120"></label>
         <div class="row"><button id="purchase-shop-map" type="button"></button></div>
       </div>
+      <div id="shop-location" hidden><button id="shop-use-location" type="button"></button><p id="shop-location-status" role="status"></p></div>
       <div id="market-check">
         <h3 id="market-title"></h3>
         <div class="row market-actions">
@@ -119,7 +125,7 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
         <label><span id="purchase-comps-label"></span><textarea id="purchase-comps" rows="2" inputmode="decimal"></textarea></label>
         <p id="purchase-price-result" role="status"></p>
       </div>
-      <div class="row"><button id="purchase-size-search" type="button"></button></div>
+      <div class="equipment-only"><div class="row"><button id="purchase-size-search" type="button"></button></div>
       <h3 id="purchase-size-title"></h3>
       <p id="purchase-device-size"></p>
       <div class="purchase-dimensions">
@@ -133,10 +139,10 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
         <input id="available-height" placeholder="高さ / H" aria-label="置き場所の高さ / available height" type="number" min="0.1" step="any" inputmode="decimal">
         <input id="available-depth" placeholder="奥行 / D" aria-label="置き場所の奥行 / available depth" type="number" min="0.1" step="any" inputmode="decimal">
       </div>
-      <p id="purchase-fit" role="status"></p>
+      <p id="purchase-fit" role="status"></p></div>
       <label><span id="purchase-notes-label"></span><textarea id="purchase-notes" rows="2" maxlength="1200"></textarea></label>
     </fieldset>
-    <details class="extra-specs">
+    <details class="extra-specs equipment-only">
       <summary id="references-title"></summary>
       <div class="row" id="reference-actions">
         <button id="lookup" type="button"></button>
@@ -145,13 +151,13 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
       </div>
       <div class="fields" id="reference-fields"></div>
     </details>
-    <details class="extra-specs">
+    <details class="extra-specs equipment-only">
       <summary id="specs-title"></summary>
       <div id="specs" class="fields"></div>
     </details>
     <div class="row">
       <button id="temporary"></button><button id="keep-candidate" type="button" hidden></button>
-      <button id="remember" value="save"></button>
+      <button id="remember" value="save"></button><button id="shop-to-equipment" type="button" hidden></button>
     </div>
     <div id="notice" role="status"></div>
   </form>
@@ -159,13 +165,14 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 <section id="candidate-panel" hidden>
   <h2 id="candidate-title"></h2>
   <div id="candidates-list"></div>
+  <details id="shop-map-panel" hidden><summary id="shop-map-title"></summary><p id="shop-map-status" role="status"></p><div id="shop-map" hidden></div></details>
 </section>
-<section>
+<section id="spec-compare-panel">
   <h2 id="compare-title"></h2>
   <div id="compare"></div>
 </section>
 <script src="opamp-data.js?v=45" defer></script>
-<script src="equipment-purchase.js?v=market-check-4" defer></script>
+<script src="equipment-purchase.js?v=shop-map-1" defer></script>
 <script src="equipment-photos.js?v=1" defer></script>
-<script src="equipment.js?v=equipment-album-1" defer></script>
+<script src="equipment.js?v=shop-map-1" defer></script>
 </html>
