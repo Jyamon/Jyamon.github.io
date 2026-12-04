@@ -72,7 +72,7 @@ const equipmentPurchase = (() => {
     const condition = by('purchase-condition');
     const dimensions = ['purchase-width','purchase-height','purchase-depth'].map(by);
     const available = ['available-width','available-height','available-depth'].map(by);
-    let photoFile, text = '';
+    let photoFile, text = '', locationPin, locationRequest=0;
     const label = (id,ja,en) => { by(id).textContent = tr(ja,en); };
     label('purchase-mode-label','ハードオフなどで中古機材をチェック','Check used equipment in store');
     label('purchase-price-label','値札・購入価格（税込・円）','Tag or purchase price (JPY, tax included)');
@@ -144,6 +144,25 @@ const equipmentPurchase = (() => {
       }
       evaluate();
     }
+    function setLocation(pin) {
+      locationPin=pin;
+      const status=by('shop-location-status');
+      if(status)status.textContent=pin?tr('地図に記録する位置を取得しました。','Location ready to save on the map.'):'';
+    }
+    const locate=by('shop-use-location');
+    if(locate){
+      label('shop-use-location','現在地を記録する（任意）','Record current location (optional)');
+      locate.onclick=()=>{
+        const request=++locationRequest, status=by('shop-location-status');
+        if(!navigator.geolocation){status.textContent=tr('位置情報を利用できません。','Location unavailable.');return;}
+        status.textContent=tr('現在地を取得中…','Getting your location…');
+        navigator.geolocation.getCurrentPosition(
+          ({coords})=>{if(request===locationRequest)setLocation({lat:coords.latitude,lng:coords.longitude});},
+          ()=>{if(request===locationRequest)status.textContent=tr('現在地を取得できません。店名・場所は手入力で保存できます。','Could not get your location. You can still save the store name or address.');},
+          {timeout:10000,maximumAge:30000}
+        );
+      };
+    }
     function selectMode(enabled) {
       mode.checked = enabled;
       purchase.hidden = !enabled;
@@ -184,11 +203,12 @@ const equipmentPurchase = (() => {
       selectMode,
       setPhoto(file) { photoFile = file; text = ''; },
       setText(value) { text = value; fill(); },
-      reset(keepMode) { photoFile = null; text = ''; selectMode(keepMode); evaluate(); },
+      reset(keepMode) { photoFile = null; text = ''; locationRequest++; setLocation(undefined); selectMode(keepMode); evaluate(); },
       restore(record) {
         selectMode(true);
         date.value = isoToday();
         by('purchase-shop').value = record.shop || '';
+        setLocation(record.location);
         price.value = record.price ?? '';
         condition.value = record.condition;
         dimensions.forEach((input,index) => { input.value = record.dimensions?.[index] ?? ''; });
@@ -205,6 +225,7 @@ const equipmentPurchase = (() => {
         const record = {
           id, date:candidate ? isoToday() : purchaseDate, price:positive(price.value), condition:condition.value,
           shop:by('purchase-shop').value.trim(),
+          ...(locationPin?{location:locationPin}:{}),
           dimensions:dimensions.map(input=>positive(input.value)),
           space:available.map(input=>positive(input.value))
         };
