@@ -185,7 +185,7 @@ const equipmentPurchase = (() => {
       const device = [form.elements.brand.value.trim(),model.value.trim()].filter(Boolean).join(' ');
       const kind = {junk:'ジャンク',used:'中古',new:'新品'}[condition.value] || '中古';
       if (!useAI) {
-        window.open('https://netmall.hardoff.co.jp/search/?q='+encodeURIComponent(model.value.trim())+'&s=7','_blank','noopener,noreferrer');
+        window.open('https://netmall.hardoff.co.jp/search/?q='+encodeURIComponent(device)+'&s=7','_blank','noopener,noreferrer');
         return;
       }
       const prompt = tr(
