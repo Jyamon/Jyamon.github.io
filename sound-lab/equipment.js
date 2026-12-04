@@ -18,6 +18,7 @@ const categories = {
 };
 const myView = params.get('view') === 'my';
 const shopView = myView && params.get('mode') === 'shop';
+if(shopView)document.body.classList.add('shop-view');
 let type = Object.hasOwn(categories, params.get('type')) ? params.get('type') : myView ? '' : 'other';
 const modelKey = (brand, model) => JSON.stringify([brand.trim().toLowerCase(), model.trim().toLowerCase()]);
 const fieldsByType = {
@@ -58,7 +59,17 @@ const labels = {
 };
 for (const [id, words] of Object.entries(labels)) $(id).textContent = tr(...words);
 $('heading').textContent = tr('STEP 2　機種を選ぶ','STEP 2 — Choose models') + ' · ' + tr(...(categories[type] || categories.other));
-$('back').href = './?lang=' + tr('ja', 'en') + '#comparison-categories';
+$('back').href = shopView ? '../?lang='+tr('ja','en') : './?lang='+tr('ja','en')+'#comparison-categories';
+if(shopView){
+  $('back').textContent=tr('← トップページへ','← Homepage');
+  $('keep-candidate').textContent=tr('あとで見返すために保存','Save for later');
+  $('candidate-title').textContent=tr('保存した店頭チェック','Saved store checks');
+  if($('shop-to-equipment')){
+    $('shop-to-equipment').hidden=false;
+    $('shop-to-equipment').textContent=tr('購入したのでマイ機材へ →','Purchased: open My Equipment →');
+    $('shop-location').hidden=false;
+  }
+}
 const form = $('add');
 const purchaseFlow = equipmentPurchase.mount(form,tr,enabled => {
   $('keep-candidate').hidden = !(myView && enabled);
@@ -67,6 +78,7 @@ const purchaseFlow = equipmentPurchase.mount(form,tr,enabled => {
     ? tr('購入した機材として登録','Save as purchased equipment')
     : tr('保存して次の機材へ','Save and register another');
 });
+if(shopView)$('purchase-shop-label').textContent=tr('店舗名・支店名や住所','Store, branch, or address');
 const photoAlbum = equipmentPhotos.mount($('equipment-photos'),tr,
   input => scanPhoto({target:input},'tag'), input => scanPhoto({target:input},'label'),
   key => { if (key === 'tag') purchaseFlow.setPhoto(null); });
@@ -221,7 +233,9 @@ function saveWanted(next) {
 }
 function renderWanted() {
   const list = $('candidates-list');
-  $('candidate-panel').hidden = !myView || (!shopView && !wanted.length);
+  $('candidate-panel').hidden = !shopView;
+  if (!shopView) return;
+  if ($('shop-map-panel')?.open) renderShopMap();
   list.replaceChildren();
   if (!wanted.length) {
     list.textContent = tr('気になった機材は、購入せずにここへ保存できます。','Save equipment here before you decide to buy.');
@@ -234,12 +248,16 @@ function renderWanted() {
     name.textContent = candidate.brand + ' ' + candidate.model;
     const detail = document.createElement('small');
     const price = candidate.record.price;
-    detail.textContent = [candidate.record.date,candidate.record.shop, price ? new Intl.NumberFormat().format(price) + tr(' 円',' JPY') : ''].filter(Boolean).join(' · ');
+    const condition=equipmentPurchase.conditions.find(([key])=>key===candidate.record.condition);
+    detail.textContent = [candidate.record.date,candidate.record.shop,condition?tr(...condition.slice(1)):'',price ? new Intl.NumberFormat().format(price) + tr(' 円',' JPY') : ''].filter(Boolean).join(' · ');
     const open = document.createElement('button');
     open.type = 'button';
     open.textContent = tr('開く','Open');
     open.onclick = () => openWanted(candidate);
-    entry.append(name,detail,open);
+    const purchased=document.createElement('a');
+    purchased.textContent=tr('購入したのでマイ機材へ →','Purchased: open My Equipment →');
+    purchased.href=purchaseRegistrationURL(candidate.id);
+    entry.append(name,detail,open,purchased);
     const album = equipmentPhotos.render(candidate.photos || {},tr);
     if (album) entry.append(album);
     list.append(entry);
@@ -277,7 +295,10 @@ async function openWanted(candidate) {
     $('notice').textContent = tr('保存した値札写真を開けませんでした。','Could not open the saved tag photo.');
   }
 }
-$('keep-candidate').onclick = async () => {
+function purchaseRegistrationURL(id){
+  return 'equipment.html?view=my&lang='+tr('ja','en')+'&candidate='+encodeURIComponent(id)+'#add-panel';
+}
+async function saveStoreCheck(goToEquipment=false) {
   if (form.dataset.saving) return;
   const brand = standardBrand(brandInput.value);
   const model = form.elements.model.value.trim();
@@ -299,6 +320,7 @@ $('keep-candidate').onclick = async () => {
     const candidate = {id:previous?.id || record.id,category:type,brand,model,record,references,photos:album.refs};
     saveWanted([candidate,...wanted.filter(item => item.id !== candidate.id)]);
     if (previous?.record.tag && previous.record.tag !== record.tag) equipmentPurchase.deleteTag(previous.record.tag).catch(() => {});
+    if(goToEquipment){location.href=purchaseRegistrationURL(candidate.id);return;}
     activeWanted = undefined;
     form.reset();
     purchaseFlow.reset(true);
@@ -311,7 +333,7 @@ $('keep-candidate').onclick = async () => {
     $('photo-candidates').hidden = true;
     $('photo-status').textContent = '';
     updateCatalogReference();
-    $('photo-session').textContent = model + tr(' をWANT LISTに保存しました。',' saved to WANT LIST.');
+    $('photo-session').textContent = model + tr(' を店頭チェックに保存しました。',' saved to store checks.');
     status.textContent = '';
   } catch {
     equipmentPhotos.discard(album?.created);
@@ -321,12 +343,14 @@ $('keep-candidate').onclick = async () => {
     delete form.dataset.saving;
     photoButtons.forEach(button => { button.disabled = false; });
   }
-};
+ }
+$('keep-candidate').onclick=()=>saveStoreCheck();
+if($('shop-to-equipment'))$('shop-to-equipment').onclick=()=>saveStoreCheck(true);
 if (myView) {
   $('purchase-switch').hidden = false;
   $('my-options').hidden = false;
   $('model-list').before($('my-options'));
-  $('heading').textContent = shopView ? tr('STEP 0　店頭チェック','STEP 0 — In-store equipment check') : tr('マイ機材登録','My Equipment registration');
+  $('heading').textContent = shopView ? tr('店頭チェック','In-store price check') : tr('マイ機材登録','My Equipment registration');
   $('add-panel').open = true;
   $('add-title').textContent = tr('機材を登録','Register equipment');
   $('my-options').before($('add-panel'));
@@ -335,7 +359,7 @@ if (myView) {
   const order = ['cd','lp','dac','preamp','power','integrated','opamp','speaker','other'];
   $('category-control').hidden = false;
   const category = $('category');
-  category.required = true;
+  category.required = !shopView;
   category.replaceChildren(new Option(tr('機器の種類を選ぶ','Choose equipment type'), ''), ...order.map(key => new Option(tr(...categories[key]), key)));
   category.value = type;
   category.onchange = () => {
@@ -752,7 +776,7 @@ function resetPhotoPreview() {
 let ocrWorker;
 let englishWorker;
 let ocrScript;
-const photoButtons = [$('take-photo'), $('choose-photo'), $('enter-text'), $('remember'), $('temporary'), $('keep-candidate')];
+const photoButtons = [$('take-photo'), $('choose-photo'), $('enter-text'), $('remember'), $('temporary'), $('keep-candidate'), $('shop-to-equipment')].filter(Boolean);
 $('take-photo').onclick = () => $('camera').click();
 $('choose-photo').onclick = () => $('photo').click();
 $('enter-text').onclick = () => (brandChoice.value === otherBrand ? brandInput : brandChoice).focus();
@@ -856,7 +880,89 @@ async function scanPhoto(event, role = 'label') {
 $('camera').onchange = event => scanPhoto(event,purchaseFlow.enabled() ? 'tag' : 'label');
 $('photo').onchange = event => scanPhoto(event,purchaseFlow.enabled() ? 'tag' : 'label');
 render();
+const shopMapPanel=$('shop-map-panel');
+let leaflet, shopMap, shopMarkers, shopMapRun=0, shopMapPhotos=[];
+function loadShopMap(){
+  if(!leaflet){
+    leaflet=new Promise((resolve,reject)=>{
+      const base='https://unpkg.com/leaflet@1.9.4/dist/leaflet';
+      const css=document.createElement('link');
+      css.rel='stylesheet';css.href=base+'.css';
+      document.head.append(css);
+      const script=document.createElement('script');
+      script.src=base+'.js';
+      script.onload=()=>resolve(window.L);
+      script.onerror=()=>{script.remove();css.remove();reject(new Error('Map unavailable'));};
+      document.head.append(script);
+    }).catch(error=>{leaflet=undefined;throw error;});
+  }
+  return leaflet;
+}
+async function renderShopMap(){
+  const run=++shopMapRun, status=$('shop-map-status'), container=$('shop-map');
+  const pins=wanted.filter(({record})=>Number.isFinite(record.location?.lat)&&Number.isFinite(record.location?.lng));
+  if(!pins.length){
+    container.hidden=true;
+    status.textContent=tr('現在地を記録して保存すると、ここに表示されます。','Save an item with its location to show it here.');
+    return;
+  }
+  status.textContent=tr('地図を読み込み中…','Loading map…');
+  try{
+    const L=await loadShopMap();
+    if(run!==shopMapRun||!shopMapPanel.open)return;
+    container.hidden=false;
+    if(!shopMap){
+      shopMap=L.map(container).setView([36.1,138.1],5);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+        maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+      }).addTo(shopMap);
+      shopMarkers=L.layerGroup().addTo(shopMap);
+    }
+    shopMarkers.clearLayers();
+    shopMapPhotos.forEach(url=>URL.revokeObjectURL(url));
+    shopMapPhotos=[];
+    for(const item of pins){
+      const location=item.record.location, image=document.createElement('span');
+      image.textContent='●';
+      const marker=L.marker([location.lat,location.lng],{
+        icon:L.divIcon({className:'shop-map-marker',html:image,iconSize:[48,44],iconAnchor:[24,42]}),
+        title:item.brand+' '+item.model
+      }).addTo(shopMarkers);
+      const popup=document.createElement('div');
+      const description=document.createElement('p');
+      description.textContent=[item.brand+' '+item.model,item.record.shop,item.record.price?new Intl.NumberFormat().format(item.record.price)+' 円':''].filter(Boolean).join(' · ');
+      const button=document.createElement('button');
+      button.type='button';button.textContent=tr('記録を開く','Open record');
+      button.onclick=()=>openWanted(item);
+      popup.append(description,button);
+      marker.bindPopup(popup);
+      if(item.record.tag)equipmentPurchase.readTag(item.record.tag).then(blob=>{
+        if(!blob||run!==shopMapRun)return;
+        const photo=document.createElement('img');
+        photo.alt=tr('値札','Sale tag');photo.src=URL.createObjectURL(blob);
+        shopMapPhotos.push(photo.src);
+        image.replaceChildren(photo);
+      }).catch(()=>{});
+    }
+    shopMap.invalidateSize();
+    shopMap.fitBounds(pins.map(({record})=>[record.location.lat,record.location.lng]),{padding:[35,35],maxZoom:12});
+    status.textContent='';
+  }catch{
+    if(run===shopMapRun)status.textContent=tr('地図を読み込めませんでした。保存した記録は一覧で確認できます。','Could not load the map. Your saved records are still in the list.');
+  }
+}
+if(shopView&&shopMapPanel){
+  shopMapPanel.hidden=false;
+  $('shop-map-title').textContent=tr('地図で見る','View on map');
+  shopMapPanel.addEventListener('toggle',()=>{if(shopMapPanel.open)renderShopMap();});
+}
 renderWanted();
+if(myView&&!shopView&&params.has('candidate')){
+  const candidate=wanted.find(item=>item.id===params.get('candidate'));
+  if(candidate)openWanted(candidate);
+  else $('notice').textContent=tr('引き継ぐ店頭記録が見つかりませんでした。','The saved store check was not found.');
+}
+
 
 if (!myView && type !== 'opamp') {
   fetch('equipment-catalog.json')
