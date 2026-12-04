@@ -879,7 +879,7 @@ html:not([lang="en"]) .news-border-note [lang="en"],html[lang="en"] .news-border
 
 <script>
 // 文章の中の https:// から始まるアドレスを、押せるリンクにする(textContentで安全に組み立てる)
-function addLinkedText(el, text) {
+function addLinkedText(el, text, label) {
   var re = /https:\/\/[\x21-\x7E]+/g;
   var last = 0, m;
   while ((m = re.exec(text)) !== null) {
@@ -888,7 +888,7 @@ function addLinkedText(el, text) {
     a.href = m[0];
     a.target = '_blank';
     a.rel = 'noopener';
-    a.textContent = document.documentElement.lang==='en'?'Open link':'地図・リンクを開く';
+    a.textContent = label || (document.documentElement.lang==='en'?'Open link':'地図・リンクを開く');
     el.appendChild(a);
     last = m.index + m[0].length;
   }
@@ -936,7 +936,7 @@ function addLinkedText(el, text) {
       }
       var t = document.createElement('span');
       t.className = 'news-text';
-      addLinkedText(t, it.text);
+      addLinkedText(t, it.text, document.documentElement.lang==='en'?'Open link':'リンクを開く');
       li.appendChild(t);
       list.appendChild(li);
     });
