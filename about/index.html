@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ABOUT サイト紹介 | Corosuke’s Vintage Junk Audio Library</title>
+<style>
+:root{color-scheme:dark;--accent:#e4a86d;--line:#5f4935;--border:#5f4935;--text:#f2e6d8;--muted:#ceb596;font-family:system-ui,sans-serif;color:var(--text);background:#1a1512}
+main{max-width:760px;margin:auto;padding:24px 18px 48px}a{color:var(--accent)}h2{color:var(--accent)}p{line-height:1.8}
+.lab-card{display:block;border:1px solid #805b36;background:linear-gradient(135deg,#332519,#241d18);border-radius:10px;padding:20px;color:var(--text);text-decoration:none;margin:18px 0}
+.lab-card strong{display:block;color:var(--accent-light);font-size:1.16rem}
+.lab-card span{display:block;margin-top:8px;color:var(--text-dim)}
+.lab-card .lab-go{color:var(--accent-light);font-weight:bold}
+.cval-brand{margin:24px 0;max-width:100%}
+.cval-cover{background:#151b24;border-radius:clamp(12px,3vw,24px);padding:clamp(22px,6vw,54px) clamp(14px,4vw,36px) clamp(18px,4vw,36px);text-align:center}
+.cval-brand-title{font-family:Arial,Helvetica,sans-serif;font-size:clamp(3.2rem,13.8vw,8rem);font-weight:900;font-style:normal;letter-spacing:-.035em;line-height:1.05;color:#dfb46b;background:linear-gradient(180deg,#f3d79b,#dfb46b 47%,#ad7c38);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;white-space:nowrap}
+.cval-reading{color:#dfb46b;font-size:clamp(.78rem,2.8vw,1.3rem);letter-spacing:.35em;margin-top:12px}
+.cval-blue{--cval-color:#78b9ee}
+.cval-gold{--cval-color:#dbb16b}
+.cval-rose{--cval-color:#e17e83}
+.cval-key{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,2.8vw,24px);border-top:1px solid #444953;margin-top:clamp(24px,6vw,54px);padding-top:clamp(17px,4vw,32px)}
+.cval-key a{display:block;text-decoration:none;min-width:0;color:var(--cval-color);padding-top:0}
+.cval-key a::before{content:"";display:block;height:clamp(4px,1.1vw,8px);border-radius:999px;background:var(--cval-color);margin-bottom:clamp(9px,2.2vw,18px)}
+.cval-key strong{display:block;font-family:Arial,Helvetica,sans-serif;font-size:clamp(1.05rem,4.3vw,2.6rem);font-weight:700;line-height:1.2;white-space:nowrap}
+.cval-key span{display:block;font-size:clamp(.67rem,2.2vw,1rem);color:#b6bbc3;margin-top:6px;line-height:1.5}
+.cval-details{background:#151b24;border-radius:12px;margin-top:12px;padding:4px clamp(14px,4vw,30px) 20px;color:#f4eee4}
+.cval-detail{padding:18px 0 18px 12px;border-left:3px solid var(--cval-color);margin:20px 0;scroll-margin-top:230px}
+.cval-detail h3{font-size:.85rem;letter-spacing:.06em;color:var(--cval-color);margin:0 0 8px}
+.cval-detail b{color:var(--cval-color);font-weight:800;font-size:1.12em}
+.cval-origin-name{font-size:clamp(.94rem,2.8vw,1.3rem);font-weight:600;line-height:1.5}
+.cval-detail small{display:block;color:#b6bec9;font-size:.78rem;line-height:1.5;margin-top:2px}
+.cval-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px}
+.cval-detail-grid strong{font-size:clamp(.85rem,2.4vw,1.05rem);line-height:1.45;overflow-wrap:anywhere}
+.profile .cval-brand-message{border-top:1px solid #444953;margin:0;padding-top:16px;text-align:center;color:#eac58e;font-size:clamp(.77rem,1.8vw,1rem)}
+</style>
+</head>
+<body><main><a href="../">← トップページへ</a>
+  <section class="profile" id="about">
+    <h2>ABOUT</h2>
+    <p>
+      YouTubeの「コロ助のジャンクオーディオライブラリー」では、<br>
+      「お気に入りのアンプが壊れたとき、自分で簡単な修理くらいはできるようになりたい」<br>
+      「予算をかけずに、自分好みのオーディオシステムを見つけたい」<br>
+      そんな想いで、修理の記録や、修理前後の音の比較などをお届けしてきました。そして、それを実現するために、ジャンク機器を直してもう一度鳴らすまでの過程と、そこから始まる聴き比べを動画にして、同じようにオーディオが好きな方々と情報を共有してきました。
+    </p>
+    <p id="about-opamp-origin">その過程で、「オペアンプで音が変わった」という動画をよく見かけました。実際に拝聴してみても、なかなか違いが分かりませんでした。でも、本当に、本当に、オペアンプを替えると音は変わるのか？ 違うなら、それをなんとかみなさんに届けられないのか！ それが、ホームページをつくり、専用のアプリを作るきっかけとなりました。</p>
+    <p id="about-comparison">YouTubeの動画だけでは、視聴者が気になる機種を選び、聴きたい箇所を同じ位置で切り替えて確かめることが難しいと感じました。そこで、このホームページに比較の場を設け、聴き比べのアプリを実装しました。普段お使いの機器で、ご自身が違いを聴き分けられるか試せるようになっています。比較音源も準備が整ったものから公開し、最後は40以上のオペアンプをご自身の耳で確かめられるようにしていきます。</p>
+    <p id="about-creators">このサイトでは、音楽をはじめ、さまざまな表現に取り組むクリエイターの作品や活動も紹介し、応援しています。</p>
+    <div id="cval-brand" class="cval-brand" role="region" aria-label="C-VAL">
+  <div class="cval-cover">
+    <div class="cval-brand-title">C-VAL</div>
+    <div id="cval-reading" class="cval-reading">シーバル</div>
+    <div class="cval-key">
+      <a href="#cval-origin" class="cval-blue"><strong>C-VAL</strong><span id="cval-heading1">原点</span></a>
+      <a href="#cval-audio" class="cval-gold"><strong>C-VAL</strong><span id="cval-heading2">オーディオ</span></a>
+      <a href="#cval-philosophy" class="cval-rose"><strong>C-VAL</strong><span id="cval-heading3">理念</span></a>
+    </div>
+  </div>
+  <div class="cval-details">
+    <div id="cval-origin" class="cval-detail cval-blue">
+      <h3 id="cval-detail-heading1">原点</h3>
+      <div class="cval-origin-name"><b>C</b>orosuke <b>V</b>intage <b>A</b>udio <b>L</b>ibrary</div>
+      <small id="cval-origin-ja">コロ助ヴィンテージオーディオライブラリー</small>
+    </div>
+    <div id="cval-audio" class="cval-detail cval-gold">
+      <h3 id="cval-detail-heading2">オーディオ</h3>
+      <div class="cval-detail-grid">
+        <div><strong><b>C</b>ompact Disc</strong><small id="cval-c">CD</small></div>
+        <div><strong><b>V</b>inyl</strong><small id="cval-v">アナログレコード</small></div>
+        <div><strong><b>A</b>mplifier</strong><small id="cval-a">アンプ</small></div>
+        <div><strong><b>L</b>istening</strong><small id="cval-l">聴く喜び</small></div>
+      </div>
+    </div>
+    <div id="cval-philosophy" class="cval-detail cval-rose">
+      <h3 id="cval-detail-heading3">理念</h3>
+      <div class="cval-detail-grid">
+        <div><strong><b>C</b>onnect Through Sound</strong><small id="cval-pc">音を通じてつながる</small></div>
+        <div><strong><b>V</b>ibe with Music</strong><small id="cval-pv">音楽に共鳴する</small></div>
+        <div><strong><b>A</b>dvance the Craft</strong><small id="cval-pa">技術を磨く</small></div>
+        <div><strong><b>L</b>ift Each Other Up</strong><small id="cval-pl">互いに高め合い、応援する</small></div>
+      </div>
+    </div>
+    <p class="cval-brand-message" id="cval-message">機器や技術は、音楽を楽しむためにある。</p>
+  </div>
+</div>
+    <a class="lab-card" id="about-lab-link" href="../sound-lab/"><strong>SOUND LAB</strong><span id="about-lab-description">音の実験室：オペアンプ比較・A/B・ABX試聴</span><span class="lab-go" id="about-lab-open">音の実験室へ →</span></a>
+  </section>
+</main></body></html>
