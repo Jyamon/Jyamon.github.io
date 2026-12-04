@@ -92,19 +92,49 @@ const equipmentPurchase = (() => {
     label('purchase-comps-label','比較する価格（円、改行で複数）','Comparable prices (JPY, one per line)');
     label('purchase-notes-label','購入時の症状・値札の備考','Symptoms / tag notes at purchase');
     condition.replaceChildren(...conditions.filter(([key]) => key !== 'working').map(([key,ja,en]) => new Option(tr(ja,en),key)));
+    const provider = by('market-provider');
+    const providers = [
+      ['google','Google'], ['yahoo','Yahoo! JAPAN'], ['bing','Bing'],
+      ['duckduckgo','DuckDuckGo'], ['hardoff',tr('ハードオフ公式通販を探す','Hard Off listings')],
+      ['chatgpt','ChatGPT'], ['perplexity','Perplexity']
+    ];
+    if (provider) {
+      label('market-title','中古市場の価格をチェック','Check used-market prices');
+      label('market-provider-label','検索先','Search with');
+      label('market-hint-text','検索先は別タブで開きます。同じ型番・状態で見つけた価格を下に入れると、店頭価格との差が分かります。販売中の価格と成約価格は分けて比べてください。','Search opens in a new tab. Enter prices for the same model and condition below. Compare asking prices and sold prices separately.');
+      provider.replaceChildren(...providers.map(([value,name]) => new Option(name,value)));
+      try {
+        const saved = localStorage.getItem('cval-market-provider');
+        if (providers.some(([value]) => value === saved)) provider.value = saved;
+      } catch {}
+      provider.addEventListener('change', () => {
+        try { localStorage.setItem('cval-market-provider',provider.value); } catch {}
+      });
+    }
     const inputs = [price,...dimensions,...available,by('purchase-comps')];
     function evaluate() {
       label('purchase-sold-search', ...(condition.value === 'new'
         ? ['新品の販売価格を調べる ↗','Search for new prices ↗']
-        : ['中古・ジャンクの成約価格を調べる ↗','Search for sold listings ↗']));
+        : ['中古価格を検索 ↗','Search used-market prices ↗']));
       const market = by('purchase-price-result');
-      const prices = by('purchase-comps').value.split(/\n|、/).map(text => positive(text.trim().replaceAll(',',''))).filter(Boolean).sort((a,b)=>a-b);
+      const prices = by('purchase-comps').value.normalize('NFKC').split(/\n|、/).map(value =>
+        positive(value.trim().replace(/^[¥￥]\s*/, '').replace(/\s*円$/, '').replaceAll(',',''))
+      ).filter(Boolean).sort((a,b)=>a-b);
+      market.toggleAttribute('data-compared',Boolean(prices.length && positive(price.value)));
       if (prices.length && positive(price.value)) {
         const low = prices[0], high = prices.at(-1);
         const actual = Number(price.value);
         const band = actual < low ? tr('範囲より低い','below the range') : actual > high ? tr('範囲より高い','above the range') : tr('範囲内','within the range');
-        market.textContent = tr(`入力した比較価格 ${prices.length} 件の範囲（${formatNumber(low)}〜${formatNumber(high)} 円）に対して、値札価格は${band}です。状態と欠品も確認してください。`,
-          `Tag price is ${band} of the ${prices.length} entered prices (¥${formatNumber(low)}–¥${formatNumber(high)}). Check condition and missing items.`);
+        const middle = Math.floor(prices.length/2);
+        const median = prices.length%2 ? prices[middle] : (prices[middle-1]+prices[middle])/2;
+        const delta = actual-median, difference = formatNumber(Math.abs(delta));
+        const baseline = prices.length === 1 ? tr('比較価格','Comparable price') : tr('比較価格の中央値','Median comparable price');
+        const verdict = delta === 0 ? tr('同額','same price') : delta < 0
+          ? tr(difference+' 円安い','¥'+difference+' lower') : tr(difference+' 円高い','¥'+difference+' higher');
+        market.textContent = tr(`店頭 ${formatNumber(actual)} 円／${baseline} ${formatNumber(median)} 円。店頭価格は${verdict}。`,
+          `In store ¥${formatNumber(actual)} / ${baseline} ¥${formatNumber(median)}. In-store price: ${verdict}.`);
+        if (prices.length > 1) market.textContent += tr(` ${prices.length}件の範囲（${formatNumber(low)}〜${formatNumber(high)} 円）に対して${band}です。`,
+          ` ${band} of ${prices.length} prices (¥${formatNumber(low)}–¥${formatNumber(high)}).`);
       } else {
         market.textContent = tr('同じ型番・同じ区分の価格を入力すると、値札・購入価格と比べられます。','Enter prices for the same model and condition to compare.');
       }
@@ -146,12 +176,26 @@ const equipmentPurchase = (() => {
       window.open('https://www.google.com/search?q='+encodeURIComponent(query),'_blank','noopener,noreferrer');
     }
     by('purchase-sold-search').onclick = () => {
-      const suffixes = {
-        junk:tr('ジャンク 落札 成約 相場','junk as-is sold prices'),
-        used:tr('中古 落札 成約 相場','used sold prices'),
-        new:tr('新品 販売価格','new retail prices')
+      const model = form.elements.model;
+      if (!model.value.trim()) { model.focus(); return; }
+      const device = [form.elements.brand.value.trim(),model.value.trim()].filter(Boolean).join(' ');
+      const kind = {junk:'ジャンク',used:'中古',new:'新品'}[condition.value] || '中古';
+      const query = device + ' ' + kind + (kind === '新品' ? ' 販売価格' : ' 販売価格 成約 相場');
+      const prompt = tr(
+        '日本で「'+device+'」の'+kind+'価格をウェブ検索してください。ハードオフ（オフモール）などを調べ、同じ型番・状態の価格を円で示し、販売中と成約済みを分けてください。価格ごとに状態と出典URLを添え、確認できない価格は推測しないでください。',
+        'Search the web for Japanese prices for "'+device+'" ('+kind+'). Check Hard Off and other listings for the exact model and condition. Show prices in JPY, separate asking prices from completed sales, cite each listing URL, and omit unverified prices.'
+      );
+      const encode = encodeURIComponent;
+      const urls = {
+        google:'https://www.google.com/search?q='+encode(query),
+        yahoo:'https://search.yahoo.co.jp/search?p='+encode(query),
+        bing:'https://www.bing.com/search?q='+encode(query),
+        duckduckgo:'https://duckduckgo.com/?q='+encode(query),
+        hardoff:'https://www.google.com/search?q='+encode('site:netmall.hardoff.co.jp '+device+' '+kind),
+        chatgpt:'https://chatgpt.com/?q='+encode(prompt),
+        perplexity:'https://www.perplexity.ai/search?q='+encode(prompt)
       };
-      search(suffixes[condition.value] || suffixes.used);
+      window.open(urls[provider?.value] || urls.google,'_blank','noopener,noreferrer');
     };
     by('purchase-size-search').onclick = () => search(tr('メーカー 外形寸法 幅 高さ 奥行','manufacturer dimensions width height depth'));
     evaluate();
