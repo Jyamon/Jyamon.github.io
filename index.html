@@ -592,7 +592,7 @@ html:not([lang="en"]) .news-border-note [lang="en"],html[lang="en"] .news-border
     <button type="button" id="tab-audio-apps" role="tab" aria-controls="audio-apps" aria-selected="false" tabindex="-1" data-panel="audio-apps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h3l3-7 4 14 4-10 2 3h2"/></svg><span class="tab-en">AUDIO APPS</span><span class="tab-ja">測定ツール</span></button>
     <button type="button" id="tab-creators" role="tab" aria-controls="creators" aria-selected="false" tabindex="-1" data-panel="creators"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2 M17 5a3 3 0 0 1 0 6 M21 20v-2a6 6 0 0 0-4-5.7"/></svg><span class="tab-en">CREATORS</span><span class="tab-ja">創作の輪</span></button>
   </div>
-  <p class="news-border-note" id="news-border-note"><span lang="ja">NEWSは新着があると赤枠になり、開くと消えます。</span><span lang="en">A red outline marks new announcements and clears when you open NEWS.</span></p>
+  <p class="news-border-note" id="news-border-note"><span lang="ja">赤枠は新着・更新のお知らせ。NEWSを開くと消えます。</span><span lang="en">A red outline marks new announcements or updates. It clears when you open NEWS.</span></p>
 </nav>
 
 <main id="library-content">
@@ -964,7 +964,7 @@ function addLinkedText(el, text) {
     if(!seen){try{seen=localStorage.getItem(key)}catch(e){}}
     var unread=Boolean(latestNews&&latestNews!==seen);
     newsTab.classList.toggle('has-unread-news',unread);
-    if(unread)newsTab.setAttribute('aria-label',en?'News, new announcement':'ニュース、新着あり');
+    if(unread)newsTab.setAttribute('aria-label',en?'News, new announcements or updates':'NEWS、新着・更新あり');
     else newsTab.removeAttribute('aria-label');
   }
   window.updateNewsIndicator=updateNewsIndicator;
