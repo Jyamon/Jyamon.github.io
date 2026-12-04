@@ -525,6 +525,8 @@ html[lang="en"] #music .collection-name{display:none}
 </style><style>
 #tab-news.has-unread-news{outline:2px solid #f07676;outline-offset:-3px}
 #tab-news.has-unread-news:focus-visible{outline-offset:2px}
+.news-border-note{margin:.45rem 0 .25rem;text-align:center;font-size:.75rem;line-height:1.4}
+html:not([lang="en"]) .news-border-note [lang="en"],html[lang="en"] .news-border-note [lang="ja"]{display:none}
 </style></head>
 <body>
 
@@ -581,7 +583,7 @@ html[lang="en"] #music .collection-name{display:none}
 <div class="channel-entry"><div class="construction-note">作成中 <span lang="en">UNDER CONSTRUCTION</span></div><a href="https://www.youtube.com/channel/UCtiFADFOIigfYPlEWlqKv_Q" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 32 24" width="24" height="18" aria-hidden="true"><rect x="0" y="0" width="32" height="24" rx="6" fill="#ff0033"/><path d="M13 6.5L23 12L13 17.5Z" fill="#fff"/></svg><span id="top-youtube-label">コロ助のYouTubeチャンネル</span></a></div>
 <nav class="library-nav" aria-label="ライブラリーメニュー">
   <div class="library-tabs" role="tablist" aria-label="コンテンツ">
-    <button type="button" id="tab-news" role="tab" aria-controls="news" aria-selected="false" tabindex="-1" data-panel="news"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4z M8 9h8 M8 13h8 M8 16h5"/></svg><span class="tab-en">NEWS</span><span class="tab-ja">お知らせ</span></button>
+    <button type="button" id="tab-news" role="tab" aria-controls="news" aria-describedby="news-border-note" aria-selected="false" tabindex="-1" data-panel="news"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4z M8 9h8 M8 13h8 M8 16h5"/></svg><span class="tab-en">NEWS</span><span class="tab-ja">お知らせ</span></button>
     <button type="button" id="tab-about" role="tab" aria-controls="about" aria-selected="true" tabindex="0" data-panel="about"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 11v6 M12 7h.01 M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0"/></svg><span class="tab-en">ABOUT</span><span class="tab-ja">サイト紹介</span></button>
     <button type="button" id="tab-repair" role="tab" aria-controls="repair" aria-selected="false" tabindex="-1" data-panel="repair"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 6a5 5 0 0 0-6 6L3 17a2 2 0 0 0 3 3l5-5a5 5 0 0 0 6-6l-3 3-3-3z"/></svg><span class="tab-en">REPAIR</span><span class="tab-ja">修理・整備</span></button>
     <button type="button" id="tab-sound-lab" role="tab" aria-controls="sound-lab" aria-selected="false" tabindex="-1" data-panel="sound-lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14v-2a9 9 0 0 1 18 0v2 M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M21 14h-3a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2z"/></svg><span class="tab-en">SOUND LAB</span><span class="tab-ja">音質比較</span></button>
@@ -590,6 +592,7 @@ html[lang="en"] #music .collection-name{display:none}
     <button type="button" id="tab-audio-apps" role="tab" aria-controls="audio-apps" aria-selected="false" tabindex="-1" data-panel="audio-apps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h3l3-7 4 14 4-10 2 3h2"/></svg><span class="tab-en">AUDIO APPS</span><span class="tab-ja">測定ツール</span></button>
     <button type="button" id="tab-creators" role="tab" aria-controls="creators" aria-selected="false" tabindex="-1" data-panel="creators"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2 M17 5a3 3 0 0 1 0 6 M21 20v-2a6 6 0 0 0-4-5.7"/></svg><span class="tab-en">CREATORS</span><span class="tab-ja">創作の輪</span></button>
   </div>
+  <p class="news-border-note" id="news-border-note"><span lang="ja">NEWSは新着があると赤枠になり、開くと消えます。</span><span lang="en">A red outline marks new announcements and clears when you open NEWS.</span></p>
 </nav>
 
 <main id="library-content">
