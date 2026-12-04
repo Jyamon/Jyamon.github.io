@@ -462,9 +462,10 @@ html[lang="en"] #music .jazz-en{display:inline}
 #music .music-collection>summary::-webkit-details-marker{display:none}
 #music .music-collection>summary::before{content:"▸";color:var(--accent-light);flex:none}
 #music .music-collection[open]>summary::before{content:"▾"}
-#music .music-collection>summary>span:first-of-type{flex:1;min-width:0}
+#music .music-collection>summary>span:first-of-type{display:flex;flex-direction:column;flex:1;min-width:0}
 #music .music-collection>summary strong{display:block;letter-spacing:.08em;font-size:.98rem;color:var(--accent-light)}
-#music .collection-name{display:block;font-size:.83rem;color:var(--text);margin-top:3px}
+#music .collection-name{display:block;order:-1;font-size:1.05rem;font-weight:750;color:var(--text)}
+html[lang="ja"] #music .music-collection>summary strong{font-size:.72rem;margin-top:3px}
 html[lang="en"] #music .collection-name{display:none}
 #music .collection-count{font-size:.78rem;color:var(--text-dim);flex:none}
 #music .collection-inner{padding:0 10px 12px}
@@ -705,16 +706,6 @@ html[lang="en"] #music .collection-name{display:none}
 
   <section class="music" id="music" hidden role="tabpanel" aria-labelledby="tab-music" tabindex="0">
     <h2 id="music-title">音源・音楽</h2>
-    <div class="music-search-box" role="search" aria-label="Music library search">
-      <label for="music-search"><span class="jazz-ja">音楽ライブラリーを検索</span><span class="jazz-en">Search the music library</span></label>
-      <div class="music-search-row"><input id="music-search" type="search" autocomplete="off" enterkeyhint="search" placeholder="曲名・演奏者・作曲家・楽器・ジャンル"><button id="music-search-clear" type="button" aria-label="検索をクリア"><span class="jazz-ja">クリア</span><span class="jazz-en">Clear</span></button></div><div class="music-search-actions"><button id="music-search-submit" type="button"><span class="jazz-ja">ライブラリー検索</span><span class="jazz-en">Search library</span></button><a id="music-search-spotify" class="music-search-spotify" href="https://open.spotify.com/search"><span class="jazz-ja">Spotifyで検索 ↗</span><span class="jazz-en">Search Spotify ↗</span></a></div>
-      <p class="music-search-help" id="music-search-hint"><span class="jazz-ja">例：グラナドス、Waltz、ピアノ、寺久保、ジャズ</span><span class="jazz-en">Try: Granados, Waltz, piano, Terakubo, jazz</span></p>
-      <p class="music-search-status" id="music-search-status" role="status" aria-live="polite"></p>
-
-    </div>
-
-    <a class="lab-card" href="creators/umeno/rhythm/" style="margin:12px 0;border-color:#d9ad8c;background:linear-gradient(135deg,#422a40,#2c2337);color:#ffe9ef"><span style="font-size:.72rem;letter-spacing:.12em;color:#ffd6a1">SPECIAL EDITION · MUSIC VIDEO × RHYTHM GAME</span><strong style="display:flex;gap:9px;align-items:center;color:#ffdfad"><img src="creators/umeno/ume-mark.svg" width="28" height="28" alt=""> UMENO RHYTHM LIVE</strong><span>古舞梅乃「笑顔のバトン」公式MVでライブ音ゲーを体験 / Try the special MV rhythm game</span><span class="lab-go" style="color:#ffceaa">▶ MVスペシャルで遊ぶ →</span></a>
-    <a class="lab-card" href="apps/rhythm-studio/" style="margin:12px 0"><strong>♫ RHYTHM STUDIO</strong><span>自作楽曲やMVからリズムゲームを制作 / Create rhythm games from your music</span><span class="lab-go">制作ソフトを開く →</span></a>
     <div class="music-collections">
 <details class="music-collection"><summary><span><strong>ORIGINAL MUSIC</strong><span class="collection-name">オリジナル楽曲</span></span><span class="collection-count">4</span></summary><div class="collection-inner"><p class="jazz-note"><span class="jazz-ja">C-VALの自作楽曲をジャンル別に聴けます。</span><span class="jazz-en">Listen to original C-VAL compositions by genre.</span></p><div class="music-genre-list">
 <details class="music-genre"><summary><span class="genre-name" data-en="J-POP / Pop">J-POP・ポップス</span><span class="genre-count">4</span></summary><div class="genre-tracks">
@@ -820,6 +811,16 @@ html[lang="en"] #music .collection-name{display:none}
 </div></div></details>
 </div>
 
+    <div class="music-search-box" role="search" aria-label="Music library search">
+      <label for="music-search"><span class="jazz-ja">音楽ライブラリーを検索</span><span class="jazz-en">Search the music library</span></label>
+      <div class="music-search-row"><input id="music-search" type="search" autocomplete="off" enterkeyhint="search" placeholder="曲名・演奏者・作曲家・楽器・ジャンル"><button id="music-search-clear" type="button" aria-label="検索をクリア"><span class="jazz-ja">クリア</span><span class="jazz-en">Clear</span></button></div><div class="music-search-actions"><button id="music-search-submit" type="button"><span class="jazz-ja">ライブラリー検索</span><span class="jazz-en">Search library</span></button><a id="music-search-spotify" class="music-search-spotify" href="https://open.spotify.com/search"><span class="jazz-ja">Spotifyで検索 ↗</span><span class="jazz-en">Search Spotify ↗</span></a></div>
+      <p class="music-search-help" id="music-search-hint"><span class="jazz-ja">例：グラナドス、Waltz、ピアノ、寺久保、ジャズ</span><span class="jazz-en">Try: Granados, Waltz, piano, Terakubo, jazz</span></p>
+      <p class="music-search-status" id="music-search-status" role="status" aria-live="polite"></p>
+
+    </div>
+
+    <a class="lab-card" href="creators/umeno/rhythm/" style="margin:12px 0;border-color:#d9ad8c;background:linear-gradient(135deg,#422a40,#2c2337);color:#ffe9ef"><span style="font-size:.72rem;letter-spacing:.12em;color:#ffd6a1">SPECIAL EDITION · MUSIC VIDEO × RHYTHM GAME</span><strong style="display:flex;gap:9px;align-items:center;color:#ffdfad"><img src="creators/umeno/ume-mark.svg" width="28" height="28" alt=""> UMENO RHYTHM LIVE</strong><span>古舞梅乃「笑顔のバトン」公式MVでライブ音ゲーを体験 / Try the special MV rhythm game</span><span class="lab-go" style="color:#ffceaa">▶ MVスペシャルで遊ぶ →</span></a>
+    <a class="lab-card" href="apps/rhythm-studio/" style="margin:12px 0"><strong>♫ RHYTHM STUDIO</strong><span>自作楽曲やMVからリズムゲームを制作 / Create rhythm games from your music</span><span class="lab-go">制作ソフトを開く →</span></a>
     <p style="margin:18px 0"><a id="music-check-link" href="sound-lab/#sound-check"><span id="music-check-text">評価用音源を SOUND LAB で聴く →</span></a></p>
 
     <p class="license-note">
@@ -1151,9 +1152,17 @@ var actions=root.querySelector('.music-search-actions');if(actions&&input){var e
     spotify.href='https://open.spotify.com/search/'+encodeURIComponent(input.value.trim());
 
   }
+  function submitSearch(){
+    search();
+    input.blur();
+    if(status.classList.contains('has-results')){
+      const first = root.querySelector('.music-collection[open]');
+      if(first) first.scrollIntoView({block:'start'});
+    }
+  }
   input.addEventListener('input',search);
-  input.addEventListener('keydown',function(e){if(e.isComposing)return;if(e.key==='Escape'){input.value='';search();}else if(e.key==='Enter'){e.preventDefault();search();input.blur();}});
-  document.getElementById('music-search-submit').addEventListener('click',function(){search();input.blur();});
+  input.addEventListener('keydown',function(e){if(e.isComposing)return;if(e.key==='Escape'){input.value='';search();}else if(e.key==='Enter'){e.preventDefault();submitSearch();}});
+  document.getElementById('music-search-submit').addEventListener('click',submitSearch);
   spotify.addEventListener('click',function(){var query=input.value.trim();spotify.href='https://open.spotify.com/search'+(query?'/'+encodeURIComponent(query):'');});
   clear.addEventListener('click',function(){input.value='';search();input.focus();});
   new MutationObserver(function(){search();}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
