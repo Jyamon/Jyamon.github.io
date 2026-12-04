@@ -41,7 +41,8 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 #market-check{border:1px solid #916d49;border-radius:8px;padding:10px;margin:10px 0;background:#2d2118}
 #market-check h3{margin:0 0 6px;color:#ffe0b8}
 #market-check .market-actions{align-items:end}
-#market-provider,#purchase-sold-search{min-height:44px}
+#market-check .market-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#market-check .market-actions button{min-height:44px;line-height:1.25;padding:6px}
 #purchase-price-result[data-compared]{color:#ffe0b8;font-weight:700}
 </style>
 <a id="back" href="./#comparison-categories">← 機器の種類へ</a>
@@ -111,14 +112,10 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
       <div id="market-check">
         <h3 id="market-title"></h3>
         <div class="row market-actions">
-          <label><span id="market-provider-label"></span><select id="market-provider"></select></label>
           <button id="purchase-sold-search" type="button"></button>
+          <button id="market-ai-search" type="button"></button>
         </div>
         <p id="market-hint"><small id="market-hint-text"></small></p>
-        <div id="market-muse-result" hidden>
-          <label><span id="market-muse-label"></span><textarea id="market-muse-prompt" rows="3" readonly></textarea></label>
-          <p id="market-muse-status" role="status"></p>
-        </div>
         <label><span id="purchase-comps-label"></span><textarea id="purchase-comps" rows="2" inputmode="decimal"></textarea></label>
         <p id="purchase-price-result" role="status"></p>
       </div>
@@ -168,7 +165,7 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
   <div id="compare"></div>
 </section>
 <script src="opamp-data.js?v=45" defer></script>
-<script src="equipment-purchase.js?v=market-check-2" defer></script>
+<script src="equipment-purchase.js?v=market-check-3" defer></script>
 <script src="equipment-photos.js?v=1" defer></script>
 <script src="equipment.js?v=equipment-album-1" defer></script>
 </html>
