@@ -141,6 +141,7 @@ const publicModels = new Map();
 let personalModels = new Map(Array.isArray(saved[type]) ? saved[type].map(model => [model.key, model]) : []);
 const temporaryModels = new Map();
 const specSelections = ["",""];
+let specCategory=Object.hasOwn(categories,params.get("type"))?type:"";
 const specCandidates = new Map();
 let specPublished = [], specPublicReady = false, specPublicError = false;
 const referenceFields = [
@@ -653,11 +654,19 @@ function specOptions(){
   return options;
 }
 function chooseSpec(key){
+  const selected=specOptions().find(option=>option.key===key);
+  if(!selected)return;
+  setSpecCategory(selected.category);
   if(!specSelections.includes(key)){
     const slot=specSelections[0]?1:0;
     specSelections[slot]=key;
   }
   renderSpecComparison();
+}
+function setSpecCategory(category){
+  if(category===specCategory)return;
+  specCategory=category;
+  specSelections.fill('');
 }
 function specRows(left,right){
   const typeName=entry=>tr(...categories[entry.category]);
@@ -695,7 +704,18 @@ function specRows(left,right){
 function renderSpecComparison(){
   const root=$('spec-slots');
   if(!root||shopView)return;
-  const entries=specOptions();
+  const entries=specOptions().filter(item=>item.category===specCategory);
+  const typeSelect=$('spec-type');
+  if(!typeSelect.options.length){
+    $('spec-type-label').textContent=tr('機器の種類','Equipment type');
+    typeSelect.append(new Option(tr('種類を選ぶ','Choose equipment type'),''),...Object.entries(categories).map(([id,label])=>new Option(tr(...label),id)));
+    typeSelect.onchange=()=>{setSpecCategory(typeSelect.value);renderSpecComparison();};
+  }
+  typeSelect.value=specCategory;
+  const candidate=$('spec-candidate');
+  candidate.hidden=!specCategory;
+  const candidateType=$('spec-candidate-type');
+  if(candidateType)candidateType.value=specCategory?tr(...categories[specCategory]):'';
   const byKey=new Map(entries.map(item=>[item.key,item]));
   const sourceNames={my:tr('マイ機材','My Equipment'),public:tr('コロ助の公開機材','Corosuke’s public equipment'),candidate:tr('購入候補','Purchase candidates')};
   if(!root.children.length){
@@ -710,12 +730,13 @@ function renderSpecComparison(){
   for(let i=0;i<2;i++){
     const select=root.children[i].querySelector('select');
     if(!byKey.has(specSelections[i]))specSelections[i]='';
-    select.replaceChildren(new Option(tr('機材を選ぶ','Choose equipment'),''));
+    select.disabled=!specCategory;
+    select.replaceChildren(new Option(specCategory?tr('機材を選ぶ','Choose equipment'):tr('先に種類を選ぶ','Choose a type first'),''));
     for(const [source,label] of Object.entries(sourceNames)){
       const group=document.createElement('optgroup');group.label=label;
       const matches=entries.filter(item=>item.source===source);
       for(const item of matches){
-        const option=new Option(item.model.brand+' '+item.model.model+' · '+tr(...categories[item.category])+(item.model.hasRecording?tr(' · 録音あり',' · Recording available'):''),item.key);
+        const option=new Option(item.model.brand+' '+item.model.model+(item.model.hasRecording?tr(' · 録音あり',' · Recording available'):''),item.key);
         option.disabled=specSelections[1-i]===item.key;
         group.append(option);
       }
@@ -725,17 +746,19 @@ function renderSpecComparison(){
   }
   $('spec-public-status').textContent=specPublicError
     ?tr('公開録音の一覧を取得できませんでした。','Could not load the public recordings.')
-    :specPublicReady&&specPublished.length?(()=>{
-      const count=specPublished.filter(item=>item.model.hasRecording).length;
-      return tr('公開スペック '+specPublished.length+' 機種／公開録音あり '+count+' 機種','Public specifications: '+specPublished.length+' models / published recordings: '+count+' models');
+    :specPublicReady&&specCategory?(()=>{
+      const items=entries.filter(item=>item.source==='public');
+      const count=items.filter(item=>item.model.hasRecording).length;
+      return tr('公開スペック '+items.length+' 機種／公開録音あり '+count+' 機種','Public specifications: '+items.length+' models / published recordings: '+count+' models');
     })() : '';
   const [left,right]=specSelections.map(key=>byKey.get(key));
   const box=$('compare'),status=$('spec-compare-status');
   box.replaceChildren();
   status.textContent='';
-  if(!left||!right){status.textContent=tr('同じ種類の機材を2つ選んでください。','Choose two models of the same type.');return;}
-  if(left.category!==right.category){
-    status.textContent=tr('種類が異なります。同じ種類の機材を選び直してください。','These types differ. Choose two models of the same type.');
+  if(!left||!right){
+    status.textContent=!specCategory?tr('最初に機器の種類を選んでください。','Choose an equipment type first.')
+      :entries.length<2?tr('比較には2機種必要です。購入候補を追加できます。','Comparison needs two models. You can add a purchase candidate.')
+      :tr('比較する機材を2つ選んでください。','Choose two models to compare.');
     return;
   }
   const table=document.createElement('table'),head=table.createTHead().insertRow();
@@ -766,10 +789,10 @@ function initSpecCandidates(){
   };
   textInput('brand',['メーカー','Manufacturer'],true);
   textInput('model',['機材名・型番','Equipment name or model'],true);
-  const category=add('category',['種類','Equipment type'],document.createElement('select'));
-  category.required=true;
-  category.append(new Option(tr('種類を選ぶ','Choose type'),''),...Object.entries(categories).map(([id,label])=>new Option(tr(...label),id)));
-  category.value=type||'';
+  const category=add('categoryDisplay',['種類','Equipment type'],document.createElement('input'));
+  category.id='spec-candidate-type';
+  category.readOnly=true;
+  category.value=specCategory?tr(...categories[specCategory]):'';
   for(const [name,caption] of [
     ['listPrice',['定価（円）','Original list price (JPY)']],['releaseYear',['発売年','Release year']],
     ['width',['幅（mm）','Width (mm)']],['height',['高さ（mm）','Height (mm)']],['depth',['奥行（mm）','Depth (mm)']]
@@ -789,7 +812,8 @@ function initSpecCandidates(){
     event.preventDefault();
     const data=new FormData(candidateForm),brand=data.get('brand').trim(),model=data.get('model').trim();
     if(!brand||!model)return;
-    const status=$('spec-candidate-status'),category=data.get('category');
+    const status=$('spec-candidate-status'),category=specCategory;
+    if(!category)return;
     const number=name=>Number(data.get(name))||null;
     const specifications=Object.fromEntries(data.get('specifications').split(/\r?\n/).flatMap(line=>{
       const match=line.match(/^\s*([^:：]+)[:：]\s*(.+)$/);
