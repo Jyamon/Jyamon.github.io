@@ -40,7 +40,16 @@
       ],
       "download_formats": [
         "mp3"
-      ]
+      ],
+      "listening_guide": {
+        "check": "重低音の伸び・量感・制動力",
+        "listen": "20〜60 Hz成分が豊富な音源。低音の圧力だけでなく、連続する低音の輪郭と止まり際、他の音を覆わないかに注目してください。",
+        "section": "3:36〜3:46：重低音が強い区間",
+        "check_en": "Sub-bass extension, weight and control",
+        "listen_en": "Rich in 20–60 Hz energy. Listen beyond impact: check bass definition, decay and masking of other sounds.",
+        "section_en": "3:36–3:46: strong sub-bass",
+        "section_basis": "decoded_mp3_signal_analysis"
+      }
     },
     {
       "id": "cval-df5ec888-d276-4f0e-a3e3-5785b3e29b04",
@@ -100,7 +109,16 @@
       ],
       "download_formats": [
         "mp3"
-      ]
+      ],
+      "listening_guide": {
+        "check": "ベースの輪郭、リズム、音の分離と広がり",
+        "listen": "低域の周期的な動きが曖昧にならないか、リズムの切れと左右の音の分離を確認。低音が強い区間と高域が強い区間を分けて聴くと比較しやすくなります。",
+        "section": "1:08〜1:18：高域／1:45〜1:55：左右差／2:18〜2:28：重低音",
+        "check_en": "Bass definition, rhythm, separation and width",
+        "listen_en": "Listen for clearly defined rhythmic bass and separation across channels. Compare the treble-rich and bass-rich passages separately.",
+        "section_en": "1:08–1:18: treble / 1:45–1:55: stereo difference / 2:18–2:28: sub-bass",
+        "section_basis": "decoded_mp3_signal_analysis"
+      }
     },
     {
       "id": "cval-47545276-d87c-442a-b384-c5a72c9dc9bf",
@@ -124,7 +142,16 @@
       ],
       "download_formats": [
         "mp3"
-      ]
+      ],
+      "listening_guide": {
+        "check": "重低音とステレオ表現の両立",
+        "listen": "重低音が大きい場面でも左右の音の分離と広がりを保てるか、低音が他の帯域を圧迫しないかを確認。左右差の大きい区間は空間表現の比較にも使えます。",
+        "section": "0:17〜0:27：左右差が大きい区間／4:06〜4:16：重低音が強い区間",
+        "check_en": "Sub-bass and stereo presentation",
+        "listen_en": "Check whether stereo separation and width remain clear during strong bass, and whether other frequencies are masked. Use the high stereo-difference passage to compare spatial presentation.",
+        "section_en": "0:17–0:27: large stereo difference / 4:06–4:16: strong sub-bass",
+        "section_basis": "decoded_mp3_signal_analysis"
+      }
     },
     {
       "id": "cval-d124c019-2b8e-4651-96d0-e942bb5884ec",
@@ -148,7 +175,16 @@
       "download_formats": [
         "mp3",
         "m4a"
-      ]
+      ],
+      "listening_guide": {
+        "check": "ステレオ表現、広がり、音像の安定性",
+        "listen": "左右チャンネルの相関が低い音源。広がりだけでなく、音像がぼやけたり中央が薄くなったりしないかを確認。左右の情報量の違いと、実際に聞こえる定位を区別して評価してください。",
+        "section": "3:20〜3:30：左右差が大きい区間／2:32〜2:42：中域が強い区間",
+        "check_en": "Stereo presentation, width and image stability",
+        "listen_en": "The channels have low overall correlation. Check for width without diffuse images or a weak center. Distinguish channel differences from perceived localization.",
+        "section_en": "3:20–3:30: large stereo difference / 2:32–2:42: strong midrange",
+        "section_basis": "decoded_mp3_signal_analysis"
+      }
     },
     {
       "id": "cval-cd5fecbd-1984-4f24-ae07-21ec8f0ae1e0",
@@ -188,7 +224,16 @@
       ],
       "download_formats": [
         "mp3"
-      ]
+      ],
+      "listening_guide": {
+        "check": "中高域の明瞭さ、声の質感、刺激感",
+        "listen": "中高域の情報量が多い部分で、声や主旋律の輪郭、子音の聞き取りやすさ、耳につく鋭さの有無を確認。明るさと解像度を混同しないようにしてください。",
+        "section": "3:04〜3:14：高域が強い区間",
+        "check_en": "Upper-midrange clarity, vocal texture and harshness",
+        "listen_en": "In upper-frequency-rich passages, listen for the clarity of the voice or lead line, intelligibility of consonants, and any excessive sharpness. Do not equate brightness with resolution.",
+        "section_en": "3:04–3:14: strong treble",
+        "section_basis": "decoded_mp3_signal_analysis"
+      }
     },
     {
       "id": "cval-bb8826be-65c1-499e-924e-3792c1727efc",
@@ -264,7 +309,16 @@
       ],
       "download_formats": [
         "mp3"
-      ]
+      ],
+      "listening_guide": {
+        "check": "解像度、重なった音の分離、情報量",
+        "listen": "音が重なった場面で主旋律以外の音まで追えるか、細かな音が埋もれないか、輪郭が過度に硬くならないかを確認。音量を合わせて比較してください。",
+        "section": "1:59〜2:09：中高域のエネルギーが大きい区間／0:49〜0:59：左右差の大きい区間",
+        "check_en": "Detail, separation in overlapping sounds and information retrieval",
+        "listen_en": "Check whether sounds beyond the lead remain distinguishable and quiet details are not masked or made artificially harsh. Match listening levels.",
+        "section_en": "1:59–2:09: strong midrange and treble / 0:49–0:59: large stereo difference",
+        "section_basis": "decoded_mp3_signal_analysis"
+      }
     },
     {
       "id": "cval-7538f736-4499-4394-838a-88aa8b501066",
@@ -326,7 +380,16 @@
       "download_formats": [
         "mp3",
         "m4a"
-      ]
+      ],
+      "listening_guide": {
+        "check": "高域の明瞭さ、密集音の分離、聴き疲れ",
+        "listen": "高域成分が豊富な密度の高い部分で、音が一塊にならないか、鋭い音が耳につきすぎないか、低域の輪郭が残るかを確認。音量を上げすぎず比較してください。",
+        "section": "2:41〜2:51：高域が強い区間／2:45〜2:55：全体の音量が大きい区間",
+        "check_en": "Treble clarity, dense arrangements and listening fatigue",
+        "listen_en": "In treble-rich dense passages, check for congestion, excessive sharpness and preserved bass definition. Compare at a comfortable matched level.",
+        "section_en": "2:41–2:51: strong treble / 2:45–2:55: high overall level",
+        "section_basis": "decoded_mp3_signal_analysis"
+      }
     },
     {
       "id": "cval-9fecf2db-e65c-4dd6-937c-ce04ad750533",
@@ -350,7 +413,16 @@
       ],
       "download_formats": [
         "mp3"
-      ]
+      ],
+      "listening_guide": {
+        "check": "強弱の表現、小音量再生、中域の質感",
+        "listen": "今回の8曲の中でも音量変化が大きい音源。静かな音が埋もれず、強い音への移行が自然か。小音量にしても主旋律や声の細かな表現が残るかを確認してください。",
+        "section": "0:41〜0:51：音量が大きい区間／0:59〜1:11：強弱の変化が大きい区間",
+        "check_en": "Dynamics, low-volume listening and midrange texture",
+        "listen_en": "One of the most dynamic tracks in this set. Check quiet detail, natural transitions to louder sounds and preservation of the lead or vocal texture at low volume.",
+        "section_en": "0:41–0:51: high overall level / 0:59–1:11: large level variation",
+        "section_basis": "decoded_mp3_signal_analysis"
+      }
     },
     {
       "id": "cval-7de34e9f-fab0-40d3-b3d7-567120762e28",
@@ -447,7 +519,16 @@
       "download_formats": [
         "mp3"
       ],
-      "legacy_test_track": true
+      "legacy_test_track": true,
+      "listening_guide": {
+        "check": "低域の伸び、量感、制動力、低域の濁り",
+        "listen": "低い音が十分に伸びるか、音の立ち上がりと止まり際が明瞭か。低音が膨らんで中域を覆わないかを確認してください。",
+        "section": "全編（具体的な時刻は未解析）",
+        "check_en": "Bass extension, weight, control and muddiness",
+        "listen_en": "Listen for extension, clean attacks and stops, and whether bass masks the midrange.",
+        "section_en": "Throughout (timings not analyzed)",
+        "section_basis": "purpose_only"
+      }
     },
     {
       "id": "cval-legacy-check-imaging",
@@ -469,7 +550,16 @@
       "download_formats": [
         "mp3"
       ],
-      "legacy_test_track": true
+      "legacy_test_track": true,
+      "listening_guide": {
+        "check": "左右の定位、中央像、音場の広がり",
+        "listen": "音が左右のどこに聞こえるか、中央の音像が安定するか、音源の位置を追いやすいか。広がりと定位の明瞭さは別々に確認してください。",
+        "section": "全編（具体的な時刻は未解析）",
+        "check_en": "Left/right imaging, center image, soundstage width",
+        "listen_en": "Check whether positions are easy to follow and the center image remains stable. Judge width and precise localization separately.",
+        "section_en": "Throughout (timings not analyzed)",
+        "section_basis": "purpose_only"
+      }
     },
     {
       "id": "cval-legacy-check-jazzyrock",
@@ -495,7 +585,16 @@
         "mp3",
         "wav"
       ],
-      "legacy_test_track": true
+      "legacy_test_track": true,
+      "listening_guide": {
+        "check": "総合バランス、リズムの明瞭さ、楽器の分離、WAV・MP3比較",
+        "listen": "低域と中高域のバランス、リズムの立ち上がり、音が重なる場面でも各音が追えるかを確認。WAVとMP3は同じ区間・音量で切り替え、余韻や細かな音の違いに注目してください。",
+        "section": "全編（具体的な時刻は未解析）",
+        "check_en": "Overall balance, rhythmic clarity, separation, WAV/MP3 comparison",
+        "listen_en": "Check balance, rhythmic attacks and whether individual sounds remain distinguishable. Compare WAV and MP3 at matched levels and positions; focus on decay and fine detail.",
+        "section_en": "Throughout (timings not analyzed)",
+        "section_basis": "purpose_only"
+      }
     },
     {
       "id": "cval-legacy-check-classical",
@@ -517,7 +616,16 @@
       "download_formats": [
         "mp3"
       ],
-      "legacy_test_track": true
+      "legacy_test_track": true,
+      "listening_guide": {
+        "check": "強弱、音場、余韻、音色の自然さ",
+        "listen": "静かな部分の細かな音と、音が大きくなる部分の伸びを比較。音の重なりで個々の音色が失われないか、余韻が自然に消えるかを確認してください。",
+        "section": "全編（具体的な時刻は未解析）",
+        "check_en": "Dynamics, soundstage, decay and natural timbre",
+        "listen_en": "Compare quiet details with louder passages. Listen for preserved individual timbres in overlapping sounds and natural decay.",
+        "section_en": "Throughout (timings not analyzed)",
+        "section_basis": "purpose_only"
+      }
     }
   ],
   "genres": [
