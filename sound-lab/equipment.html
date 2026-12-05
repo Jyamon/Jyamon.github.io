@@ -29,8 +29,10 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 .reference-links{display:flex;flex-wrap:wrap;gap:4px 12px}
 .model-entry details{margin:5px 0;padding:6px 8px}
 .model-entry details .fields{margin:8px 0}
-.purchase-toggle{display:flex;align-items:center;gap:8px}
-.purchase-toggle input{min-height:unset}
+#purchase-options > #purchase-panel{border:0;padding:8px 0 0}
+#my-market-search{margin:0}
+#purchase-options .row[hidden]{display:none}
+#my-basic-hint{margin:0}
 #purchase-panel{margin:0;padding:10px;min-width:0;border:1px solid #73583e;border-radius:8px}
 #purchase-panel h3{font-size:1rem;margin:8px 0}
 #purchase-panel p{margin:6px 0}
@@ -39,13 +41,12 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 .equipment-photo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}.equipment-photo-slot{min-width:0;padding:6px;border:1px solid #73583e;border-radius:6px}.equipment-photo-slot input{width:100%;font-size:.76rem}.equipment-photo-grid img{display:block;width:100%;max-height:180px;object-fit:contain;border-radius:5px}.equipment-photo-grid figure{margin:0}.equipment-photo-slot button{font-size:.75rem;margin-top:4px}.equipment-photo-grid figcaption{font-size:.8rem}
 .saved-sale-tag{max-width:min(100%,340px);max-height:360px;object-fit:contain}
 #market-check{border:1px solid #916d49;border-radius:8px;padding:10px;margin:10px 0;background:#2d2118}
-#market-check.market-below-total{grid-column:1 / -1;margin:0}
 #market-check h3{margin:0 0 6px;color:#ffe0b8}
 #market-check .market-actions{align-items:end}
 #market-check .market-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 #market-check .market-actions button{min-height:44px;line-height:1.25;padding:6px}
 #purchase-price-result[data-compared]{color:#ffe0b8;font-weight:700}
-.shop-view :is(#my-options,#model-list,#purchase-switch,#remember,#spec-compare-panel,.equipment-only,#add-title,#photo-architecture){display:none!important}
+.shop-view :is(#my-options,#model-list,#remember,#spec-compare-panel,.equipment-only,#add-title,#photo-architecture){display:none!important}
 #shop-intro{display:none}
 .shop-start #shop-intro{display:block;margin:0}
 .shop-start #add > :not(#shop-intro):not(.photo-actions),
@@ -54,7 +55,7 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 #shop-map{height:clamp(300px,50vh,500px);border-radius:8px;margin-top:8px;z-index:0}
 .shop-map-marker{background:#34271c;color:#fff;border:2px solid #e8b57d;border-radius:7px;display:grid;place-items:center;overflow:hidden}
 .shop-map-marker img{width:100%;height:100%;object-fit:cover}
-.purchase-handoff :is(#purchase-switch,.market-actions,#market-hint,#purchase-shop-map,#purchase-size-search,#lookup){display:none!important}
+.purchase-handoff :is(#my-market-search,.market-actions,#market-hint,#purchase-shop-map,#purchase-size-search,#lookup){display:none!important}
 #spec-compare-panel #compare{overflow:visible}
 #spec-candidate-steps{margin:0;padding-inline-start:1.6em}
 #spec-paste-label,#spec-candidate-edit{grid-column:1 / -1}
@@ -133,6 +134,8 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
       <label><span id="model-label"></span><input name="model" required maxlength="100"></label>
       <label id="category-control" hidden><span id="category-label"></span><select id="category"></select></label>
     </div>
+    <p id="my-basic-hint" hidden></p>
+    <div id="my-market-search" hidden></div>
     <details id="photo-text" hidden>
       <summary id="photo-result-label"></summary>
       <p id="photo-hint"></p>
@@ -142,8 +145,12 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
       <summary id="equipment-photos-title"></summary>
       <div class="equipment-photo-grid" id="equipment-photos"></div>
     </details>
-    <label id="purchase-switch" class="purchase-toggle" hidden><input id="purchase-mode" type="checkbox"><span id="purchase-mode-label"></span></label>
-    <div id="direct-market-fields" hidden></div>
+    <details id="my-product-info" class="extra-specs" hidden>
+      <summary id="my-product-info-title"></summary>
+    </details>
+    <details id="purchase-options" class="extra-specs" hidden>
+      <summary id="purchase-options-title"></summary>
+    </details>
     <fieldset id="purchase-panel" hidden disabled>
       <div class="fields">
         <label><span id="purchase-price-label"></span><input id="purchase-price" type="number" min="1" step="1" inputmode="numeric"></label>
@@ -242,7 +249,7 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
   <div id="compare"></div>
 </section>
 <script src="opamp-data.js?v=45" defer></script>
-<script src="equipment-purchase.js?v=handoff-1" defer></script>
+<script src="equipment-purchase.js?v=my-gear-options-1" defer></script>
 <script src="equipment-photos.js?v=1" defer></script>
-<script src="equipment.js?v=market-below-total-1" defer></script>
+<script src="equipment.js?v=my-gear-options-1" defer></script>
 </html>

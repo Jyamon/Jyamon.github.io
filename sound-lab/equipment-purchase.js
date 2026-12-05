@@ -66,13 +66,14 @@ const equipmentPurchase = (() => {
   function mount(form,tr,onMode) {
     const by = id => document.getElementById(id);
     const purchase = by('purchase-panel');
-    const mode = by('purchase-mode');
+    let tagMode = false;
     const price = by('purchase-price');
     const shipping = by('purchase-shipping');
     const listPrice = by('purchase-list-price');
     const releaseYear = by('purchase-release-year');
     const totalDisplay = by('purchase-total');
     const shopView = document.body.classList.contains('shop-view');
+    const myGearView = !shopView && document.body.classList.contains('my-equipment-view');
     const priceParts = () => {
       const basePrice = positive(price.value);
       const shippingValue = String(shipping?.value ?? '').trim();
@@ -86,7 +87,6 @@ const equipmentPurchase = (() => {
     const available = ['available-width','available-height','available-depth'].map(by);
     let photoFile, text = '', locationPin, locationRequest=0;
     const label = (id,ja,en) => { const element=by(id); if(element)element.textContent=tr(ja,en); };
-    label('purchase-mode-label','ハードオフなどで中古機材をチェック','Check used equipment in store');
     const priceLabel = shopView ? tr('値札価格','Tag price') : tr('購入価格','Purchase price');
     by('purchase-price-label').textContent = priceLabel;
     label('purchase-shipping-label','送料（任意・円）','Shipping (optional, JPY)');
@@ -109,10 +109,15 @@ const equipmentPurchase = (() => {
     label('purchase-notes-label',...(shopView?['状態・値札の備考','Condition / tag notes']:['購入時の症状・値札の備考','Symptoms / tag notes at purchase']));
     condition.replaceChildren(...conditions.filter(([key]) => key !== 'working').map(([key,ja,en]) => new Option(tr(ja,en),key)));
     const aiSearch = by('market-ai-search');
-    const directFields = by('direct-market-fields');
-    const productFields = by('product-details');
-    const productHome = productFields?.nextElementSibling;
-    const aiHome = aiSearch?.parentElement;
+    const purchaseOptions = by('purchase-options');
+    const productOptions = by('my-product-info');
+    const shop = by('purchase-shop');
+    const notes = by('purchase-notes');
+    const comparables = by('purchase-comps');
+    const hasPurchaseInfo = () => tagMode || (myGearView && (
+      condition.value !== 'unknown' ||
+      [price,shipping,date,shop,notes,comparables,...dimensions,...available].some(input => input.value.trim())
+    ));
     const productDetails = () => {
       const year=positive(releaseYear?.value);
       return {listPrice:positive(listPrice?.value),releaseYear:Number.isInteger(year)&&year<=9999?year:null};
@@ -122,7 +127,29 @@ const equipmentPurchase = (() => {
       label('market-ai-search','AI検索 ↗','AI search ↗');
       label('market-hint-text','AI検索はPerplexityで開きます。同じ型番・状態で見つけた価格を下に入れると、送料込みの合計との差が分かります。','AI search opens in Perplexity. Enter prices for the same model and condition below to compare them with the total including shipping.');
     }
-    const inputs = [price,shipping,...dimensions,...available,by('purchase-comps')].filter(Boolean);
+    if (myGearView) {
+      const marketSearch = by('my-market-search');
+      marketSearch.append(aiSearch);
+      marketSearch.hidden = false;
+      label('market-ai-search','今の中古相場を調べる ↗','Check current used prices ↗');
+      label('my-basic-hint','メーカー・型番・機器の種類で登録できます。','Choose the manufacturer and equipment type, and enter the model to register.');
+      by('my-basic-hint').hidden = false;
+      label('my-product-info-title','製品情報を追加（任意）','Add product information (optional)');
+      productOptions.append(by('product-details'));
+      productOptions.hidden = false;
+      label('purchase-options-title','購入情報を追加（任意）','Add purchase information (optional)');
+      purchaseOptions.append(purchase);
+      purchaseOptions.hidden = false;
+      by('purchase-sold-search').parentElement.hidden = true;
+      by('market-hint').hidden = true;
+      by('purchase-shop-map').parentElement.hidden = true;
+      label('market-title','購入価格との比較（任意）','Compare with your purchase price (optional)');
+      form.addEventListener('invalid', ({target}) => {
+        const options = target.closest('#my-product-info, #purchase-options');
+        if (options) options.open = true;
+      }, true);
+    }
+    const inputs = [price,shipping,...dimensions,...available,comparables].filter(Boolean);
     function evaluate() {
       label('purchase-sold-search','ハードオフ公式通販 ↗','Hard Off official store ↗');
       const market = by('purchase-price-result');
@@ -162,7 +189,7 @@ const equipmentPurchase = (() => {
         `${axis[index]} ${gap < 0 ? tr('不足','short by') : tr('余り','remaining')} ${formatNumber(Math.abs(gap))} mm`).filter(Boolean).join(' / ');
     }
     function fill() {
-      if (!mode.checked) return;
+      if (!tagMode) return;
       if (!price.value) price.value = tagPrice(text) ?? '';
       tagDimensions(text).forEach((number,index) => {
         if (number && !dimensions[index].value) dimensions[index].value = number;
@@ -194,26 +221,17 @@ const equipmentPurchase = (() => {
       };
     }
     function selectMode(enabled) {
-      mode.checked = enabled;
-      purchase.hidden = !enabled;
-      purchase.disabled = !enabled;
-      if(directFields && productFields && productHome && aiSearch && aiHome){
-        const direct=!enabled && !shopView && document.body.classList.contains('my-equipment-view');
-        directFields.hidden=!direct;
-        if(direct){
-          directFields.append(productFields,aiSearch);
-          label('market-ai-search','中古相場をAIで調べる ↗','Check used prices with AI ↗');
-        }else{
-          purchase.insertBefore(productFields,productHome);
-          aiHome.append(aiSearch);
-          label('market-ai-search','AI検索 ↗','AI search ↗');
-        }
+      tagMode = enabled;
+      purchase.hidden = !(enabled || myGearView);
+      purchase.disabled = purchase.hidden;
+      if (myGearView) {
+        purchaseOptions.open = enabled;
+        productOptions.open = enabled;
       }
       if (enabled && !date.value) date.value = isoToday();
       onMode(enabled);
       fill();
     }
-    mode.onchange = () => selectMode(mode.checked);
     inputs.forEach(element => element.addEventListener('input',evaluate));
     condition.addEventListener('change',evaluate);
     function search(suffix) {
@@ -223,14 +241,22 @@ const equipmentPurchase = (() => {
     }
     function searchMarket(useAI) {
       const model = form.elements.model;
+      const brand = form.elements.brand;
+      if (myGearView && !brand.value.trim()) {
+        (by('brand-other-control').hidden ? by('brand-choice') : brand).focus();
+        return;
+      }
       if (!model.value.trim()) { model.focus(); return; }
-      const device = [form.elements.brand.value.trim(),model.value.trim()].filter(Boolean).join(' ');
-      const kind = (mode.checked ? {junk:'ジャンク',used:'中古',new:'新品'}[condition.value] : null) || '中古';
+      const device = [brand.value.trim(),model.value.trim()].filter(Boolean).join(' ');
+      const kind = (tagMode ? {junk:'ジャンク',used:'中古',new:'新品'}[condition.value] : null) || '中古';
       if (!useAI) {
         window.open('https://netmall.hardoff.co.jp/search/?q='+encodeURIComponent(device)+'&s=7','_blank','noopener,noreferrer');
         return;
       }
-      const prompt = tr(
+      const prompt = myGearView ? tr(
+        '日本で「'+device+'」の現在の中古相場を調べてください。同じ型番の販売中と成約済みを分け、価格（円）・状態・出典URLを表形式で示してください。確認できない情報は推測しないでください。',
+        'Find current used prices in Japan for "'+device+'". Match the exact model and separate current listings from completed sales. Present prices in JPY, condition, and source URLs in a table. Omit unverified information.'
+      ) : tr(
         '日本で「'+device+'」の'+kind+'価格をウェブ検索してください。ハードオフ（オフモール）などで同じ型番・状態を確認し、販売中と成約済みを分けて価格を円で示してください。定価（発売当時の価格・円）と発売年も調べてください。結果は表形式で示してください（列：価格／状態・備考／出典）。定価と発売年も表に含め、各行に出典URLを添え、確認できない情報は推測しないでください。',
         'Search the web for Japanese prices for "'+device+'" ('+kind+'). Check Hard Off and other listings for the exact model and condition. Show prices in JPY, separate asking prices from completed sales, find the original list price and release year, and present the results in a table with columns Price / Condition and notes / Source. Include the original list price and release year in the table, cite the URL for every row, and omit unverified information.'
       );
@@ -241,7 +267,8 @@ const equipmentPurchase = (() => {
     by('purchase-size-search').onclick = () => search(tr('メーカー 外形寸法 幅 高さ 奥行','manufacturer dimensions width height depth'));
     evaluate();
     return {
-      enabled:() => mode.checked,
+      enabled:() => tagMode,
+      hasPurchaseInfo,
       productDetails,
       selectMode,
       setPhoto(file) { photoFile = file; text = ''; },
@@ -264,9 +291,9 @@ const equipmentPurchase = (() => {
         evaluate();
       },
       async record(candidate = false, savedTag) {
-        if (!mode.checked) return undefined;
+        if (!hasPurchaseInfo()) return undefined;
         const id = crypto.randomUUID();
-        const purchaseDate = date.value || isoToday();
+        const purchaseDate = date.value;
         const notes = by('purchase-notes').value.trim();
         const {basePrice,shippingCost,total} = priceParts();
         const record = {
@@ -346,7 +373,7 @@ const equipmentPurchase = (() => {
     for (const event of purchase.events) {
       const item = document.createElement('li');
       const title = document.createElement('strong');
-      title.textContent = event.date + ' · ' + statusText(event.stage);
+      title.textContent = [event.date,statusText(event.stage)].filter(Boolean).join(' · ');
       item.append(title);
       for (const [value,ja,en] of [[event.symptoms,'症状','Symptoms'],[event.action,'対処','Work done'],[event.remaining,'直らなかった箇所','Remaining faults']]) {
         if (!value) continue;

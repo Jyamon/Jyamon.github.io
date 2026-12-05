@@ -99,13 +99,8 @@ if(shopView){
   }
 }
 const form = $('add');
-if(myView&&!shopView){
-  const market=$('market-check');
-  market.classList.add('market-below-total');
-  $('purchase-total').after(market);
-}
 const purchaseFlow = equipmentPurchase.mount(form,tr,enabled => {
-  $('keep-candidate').hidden = !(myView && enabled);
+  $('keep-candidate').hidden = !shopView;
   $('take-photo').textContent = enabled ? tr('販売タグを撮る','Photograph the sale tag') : tr('ラベルを撮る','Take photo');
   if (myView) $('remember').textContent = enabled
     ? tr('購入した機材として登録','Save as purchased equipment')
@@ -469,7 +464,6 @@ async function saveStoreCheck(goToEquipment=false) {
 $('keep-candidate').onclick=()=>saveStoreCheck();
 if($('shop-to-equipment'))$('shop-to-equipment').onclick=()=>saveStoreCheck(true);
 if (myView) {
-  $('purchase-switch').hidden = false;
   $('my-options').hidden = false;
   $('model-list').before($('my-options'));
   $('heading').textContent = shopView ? tr('店頭チェック','In-store price check') : tr('マイ機材登録','My Equipment registration');
@@ -1326,7 +1320,7 @@ form.onsubmit = async event => {
   const data = new FormData(form);
   const brand = standardBrand(data.get('brand')), model = data.get('model').trim();
   if (!brand || !model || !type) return;
-  const buying = myView && purchaseFlow.enabled();
+  const buying = myView && purchaseFlow.hasPurchaseInfo();
   const previousWant = activeWanted;
   const normalizedKey = modelKey(brand, model);
   const existing = !buying && [...personalModels.values()].find(item => modelKey(standardBrand(item.brand), item.model) === normalizedKey);
