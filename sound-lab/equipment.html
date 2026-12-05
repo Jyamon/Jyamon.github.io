@@ -50,6 +50,12 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 .shop-map-marker{background:#34271c;color:#fff;border:2px solid #e8b57d;border-radius:7px;display:grid;place-items:center;overflow:hidden}
 .shop-map-marker img{width:100%;height:100%;object-fit:cover}
 .purchase-handoff :is(#purchase-switch,.market-actions,#market-hint,#purchase-shop-map,#purchase-size-search,#lookup){display:none!important}
+#spec-compare-panel #compare{overflow:visible}
+#spec-compare-panel table{table-layout:fixed}
+#spec-compare-panel :is(th,td){min-width:0;width:auto;overflow-wrap:anywhere;vertical-align:top}
+#spec-compare-panel tr>:first-child{width:29%}
+#spec-compare-panel #spec-candidate{margin:12px 0;padding:10px}
+@media(max-width:540px){#spec-compare-panel :is(th,td){padding:5px 3px;font-size:.78rem}}
 </style>
 <a id="back" href="./#comparison-categories">← 機器の種類へ</a>
 <h1 id="heading"></h1>
@@ -67,6 +73,7 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
     <label><span id="search-label"></span><input id="search" type="search"></label>
   </div>
   <p id="selected" aria-live="polite"></p>
+  <a href="#spec-compare-panel" id="spec-step-link">STEP 3　スペック比較へ</a>
   <div id="model-list-status" role="status"></div>
   <div id="models"></div>
 </section>
@@ -177,10 +184,25 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 </section>
 <section id="spec-compare-panel">
   <h2 id="compare-title"></h2>
+  <div class="fields" id="spec-slots"></div>
+  <p id="spec-public-status" role="status"></p>
+  <p id="spec-compare-status" role="status"></p>
   <div id="compare"></div>
+  <details id="spec-candidate">
+    <summary id="spec-candidate-title"></summary>
+    <form id="spec-candidate-form">
+      <div class="fields" id="spec-candidate-fields"></div>
+      <div class="row">
+        <button id="spec-ai" type="button"></button>
+        <button id="spec-add" type="submit" value="compare"></button>
+        <button id="spec-want" type="submit" value="want"></button>
+      </div>
+      <p id="spec-candidate-status" role="status"></p>
+    </form>
+  </details>
 </section>
 <script src="opamp-data.js?v=45" defer></script>
 <script src="equipment-purchase.js?v=handoff-1" defer></script>
 <script src="equipment-photos.js?v=1" defer></script>
-<script src="equipment.js?v=handoff-1" defer></script>
+<script src="equipment.js?v=spec-compare-1" defer></script>
 </html>
