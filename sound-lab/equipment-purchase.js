@@ -68,14 +68,30 @@ const equipmentPurchase = (() => {
     const purchase = by('purchase-panel');
     const mode = by('purchase-mode');
     const price = by('purchase-price');
+    const shipping = by('purchase-shipping');
+    const listPrice = by('purchase-list-price');
+    const releaseYear = by('purchase-release-year');
+    const totalDisplay = by('purchase-total');
+    const shopView = document.body.classList.contains('shop-view');
+    const priceParts = () => {
+      const basePrice = positive(price.value);
+      const shippingValue = String(shipping?.value ?? '').trim();
+      const amount = Number(shippingValue);
+      const shippingCost = shippingValue && Number.isSafeInteger(amount) && amount >= 0 ? amount : null;
+      return {basePrice, shippingCost, total:basePrice === null ? null : basePrice+(shippingCost ?? 0)};
+    };
     const date = by('purchase-date');
     const condition = by('purchase-condition');
     const dimensions = ['purchase-width','purchase-height','purchase-depth'].map(by);
     const available = ['available-width','available-height','available-depth'].map(by);
     let photoFile, text = '', locationPin, locationRequest=0;
-    const label = (id,ja,en) => { by(id).textContent = tr(ja,en); };
+    const label = (id,ja,en) => { const element=by(id); if(element)element.textContent=tr(ja,en); };
     label('purchase-mode-label','ハードオフなどで中古機材をチェック','Check used equipment in store');
-    label('purchase-price-label','値札・購入価格（税込・円）','Tag or purchase price (JPY, tax included)');
+    const priceLabel = shopView ? tr('値札価格','Tag price') : tr('購入価格','Purchase price');
+    by('purchase-price-label').textContent = priceLabel;
+    label('purchase-shipping-label','送料（任意・円）','Shipping (optional, JPY)');
+    label('purchase-list-price-label','定価（発売当時の価格・円）','Original list price (JPY)');
+    label('purchase-release-year-label','発売年','Release year');
     label('purchase-date-label','購入日','Purchase date');
     label('purchase-shop-label','店舗名（支店まで）','Store and branch');
     label('purchase-shop-map','近くのハードオフを地図で探す ↗','Find a nearby Hard Off ↗');
@@ -84,31 +100,37 @@ const equipmentPurchase = (() => {
       'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('ハードオフ'),
       '_blank','noopener,noreferrer'
     );
-    label('purchase-condition-label','購入時の区分','Condition at purchase');
+    label('purchase-condition-label',...(shopView?['状態','Condition']:['購入時の区分','Condition at purchase']));
     label('purchase-size-title','置き場所を確認（幅 × 高さ × 奥行、mm）','Check fit (width × height × depth, mm)');
     label('purchase-device-size','機材の外寸','Equipment dimensions');
     label('purchase-space-size','置き場所の内寸','Available space');
     label('purchase-size-search','メーカーの外寸を調べる ↗','Search for dimensions ↗');
     label('purchase-comps-label','比較する価格（円、改行で複数）','Comparable prices (JPY, one per line)');
-    label('purchase-notes-label','購入時の症状・値札の備考','Symptoms / tag notes at purchase');
+    label('purchase-notes-label',...(shopView?['状態・値札の備考','Condition / tag notes']:['購入時の症状・値札の備考','Symptoms / tag notes at purchase']));
     condition.replaceChildren(...conditions.filter(([key]) => key !== 'working').map(([key,ja,en]) => new Option(tr(ja,en),key)));
     const aiSearch = by('market-ai-search');
     if (aiSearch) {
       label('market-title','中古市場の価格をチェック','Check used-market prices');
       label('market-ai-search','AI検索 ↗','AI search ↗');
-      label('market-hint-text','AI検索はPerplexityで開きます。同じ型番・状態で見つけた価格を下に入れると、店頭価格との差が分かります。','AI search opens in Perplexity. Enter prices for the same model and condition below to compare them with the in-store price.');
+      label('market-hint-text','AI検索はPerplexityで開きます。同じ型番・状態で見つけた価格を下に入れると、送料込みの合計との差が分かります。','AI search opens in Perplexity. Enter prices for the same model and condition below to compare them with the total including shipping.');
     }
-    const inputs = [price,...dimensions,...available,by('purchase-comps')];
+    const inputs = [price,shipping,...dimensions,...available,by('purchase-comps')].filter(Boolean);
     function evaluate() {
       label('purchase-sold-search','ハードオフ公式通販 ↗','Hard Off official store ↗');
       const market = by('purchase-price-result');
       const prices = by('purchase-comps').value.normalize('NFKC').split(/\n|、/).map(value =>
         positive(value.trim().replace(/^[¥￥]\s*/, '').replace(/\s*円$/, '').replaceAll(',',''))
       ).filter(Boolean).sort((a,b)=>a-b);
-      market.toggleAttribute('data-compared',Boolean(prices.length && positive(price.value)));
-      if (prices.length && positive(price.value)) {
+      const {basePrice,shippingCost,total:actual} = priceParts();
+      if(totalDisplay){
+        totalDisplay.textContent = actual === null
+          ? tr(priceLabel+' ＋ 送料 ＝ 合計（円）',priceLabel+' + shipping = total (JPY)')
+          : tr(priceLabel+' '+formatNumber(basePrice)+' 円 ＋ 送料 '+formatNumber(shippingCost ?? 0)+' 円 ＝ 合計 '+formatNumber(actual)+' 円',
+            priceLabel+' ¥'+formatNumber(basePrice)+' + shipping ¥'+formatNumber(shippingCost ?? 0)+' = total ¥'+formatNumber(actual));
+      }
+      market.toggleAttribute('data-compared',Boolean(prices.length && actual !== null));
+      if (prices.length && actual !== null) {
         const low = prices[0], high = prices.at(-1);
-        const actual = Number(price.value);
         const band = actual < low ? tr('範囲より低い','below the range') : actual > high ? tr('範囲より高い','above the range') : tr('範囲内','within the range');
         const middle = Math.floor(prices.length/2);
         const median = prices.length%2 ? prices[middle] : (prices[middle-1]+prices[middle])/2;
@@ -116,12 +138,12 @@ const equipmentPurchase = (() => {
         const baseline = prices.length === 1 ? tr('比較価格','Comparable price') : tr('比較価格の中央値','Median comparable price');
         const verdict = delta === 0 ? tr('同額','same price') : delta < 0
           ? tr(difference+' 円安い','¥'+difference+' lower') : tr(difference+' 円高い','¥'+difference+' higher');
-        market.textContent = tr(`店頭 ${formatNumber(actual)} 円／${baseline} ${formatNumber(median)} 円。店頭価格は${verdict}。`,
-          `In store ¥${formatNumber(actual)} / ${baseline} ¥${formatNumber(median)}. In-store price: ${verdict}.`);
+        market.textContent = tr(`送料込みの合計 ${formatNumber(actual)} 円／${baseline} ${formatNumber(median)} 円。合計は${verdict}。`,
+          `Total including shipping ¥${formatNumber(actual)} / ${baseline} ¥${formatNumber(median)}. Total: ${verdict}.`);
         if (prices.length > 1) market.textContent += tr(` ${prices.length}件の範囲（${formatNumber(low)}〜${formatNumber(high)} 円）に対して${band}です。`,
           ` ${band} of ${prices.length} prices (¥${formatNumber(low)}–¥${formatNumber(high)}).`);
       } else {
-        market.textContent = tr('同じ型番・同じ区分の価格を入力すると、値札・購入価格と比べられます。','Enter prices for the same model and condition to compare.');
+        market.textContent = tr('同じ型番・同じ区分の価格を入力すると、送料込みの合計と比べられます。','Enter prices for the same model and condition to compare.');
       }
       const gaps = dimensions.map((input,index) => {
         const size = positive(input.value), space = positive(available[index].value);
@@ -189,8 +211,8 @@ const equipmentPurchase = (() => {
         return;
       }
       const prompt = tr(
-        '日本で「'+device+'」の'+kind+'価格をウェブ検索してください。ハードオフ（オフモール）などで同じ型番・状態を確認し、販売中と成約済みを分けて価格を円で示してください。各価格の状態と出典URLを添え、確認できない価格は推測しないでください。',
-        'Search the web for Japanese prices for "'+device+'" ('+kind+'). Check Hard Off and other listings for the exact model and condition. Show prices in JPY, separate asking prices from completed sales, cite each listing URL, and omit unverified prices.'
+        '日本で「'+device+'」の'+kind+'価格をウェブ検索してください。ハードオフ（オフモール）などで同じ型番・状態を確認し、販売中と成約済みを分けて価格を円で示してください。定価（発売当時の価格・円）と発売年も調べてください。結果は表形式で示してください（列：価格／状態・備考／出典）。定価と発売年も表に含め、各行に出典URLを添え、確認できない情報は推測しないでください。',
+        'Search the web for Japanese prices for "'+device+'" ('+kind+'). Check Hard Off and other listings for the exact model and condition. Show prices in JPY, separate asking prices from completed sales, find the original list price and release year, and present the results in a table with columns Price / Condition and notes / Source. Include the original list price and release year in the table, cite the URL for every row, and omit unverified information.'
       );
       window.open('https://www.perplexity.ai/search?q='+encodeURIComponent(prompt),'_blank','noopener,noreferrer');
     }
@@ -209,7 +231,10 @@ const equipmentPurchase = (() => {
         date.value = isoToday();
         by('purchase-shop').value = record.shop || '';
         setLocation(record.location);
-        price.value = record.price ?? '';
+        price.value = record.basePrice ?? record.price ?? '';
+        if(shipping)shipping.value = record.shippingCost ?? '';
+        if(listPrice)listPrice.value = record.listPrice ?? '';
+        if(releaseYear)releaseYear.value = record.releaseYear ?? '';
         condition.value = record.condition;
         dimensions.forEach((input,index) => { input.value = record.dimensions?.[index] ?? ''; });
         available.forEach((input,index) => { input.value = record.space?.[index] ?? ''; });
@@ -222,16 +247,20 @@ const equipmentPurchase = (() => {
         const id = crypto.randomUUID();
         const purchaseDate = date.value || isoToday();
         const notes = by('purchase-notes').value.trim();
+        const {basePrice,shippingCost,total} = priceParts();
+        const year = positive(releaseYear?.value);
         const record = {
-          id, date:candidate ? isoToday() : purchaseDate, price:positive(price.value), condition:condition.value,
+          id, date:candidate ? isoToday() : purchaseDate, price:total, basePrice, shippingCost,
+          listPrice:positive(listPrice?.value), releaseYear:Number.isInteger(year)&&year<=9999?year:null,
+          condition:condition.value,
           shop:by('purchase-shop').value.trim(),
           ...(locationPin?{location:locationPin}:{}),
           dimensions:dimensions.map(input=>positive(input.value)),
           space:available.map(input=>positive(input.value))
         };
+        record.comparables = by('purchase-comps').value.trim().slice(0,1600);
         if (candidate) {
           record.notes = notes;
-          record.comparables = by('purchase-comps').value.trim().slice(0,1600);
         } else {
           record.events = [{date:purchaseDate,stage:'purchased',symptoms:notes,action:'',remaining:''}];
         }
@@ -256,6 +285,18 @@ const equipmentPurchase = (() => {
     const purchaseLine = document.createElement('p');
     purchaseLine.textContent = [purchase.date,purchase.shop,purchase.price ? tr(formatNumber(purchase.price)+' 円','¥'+formatNumber(purchase.price)) : '',selectLabel(conditions,purchase.condition)].filter(Boolean).join(' ・ ');
     box.append(purchaseLine);
+    const purchaseDetails = [];
+    if(purchase.price !== null && purchase.basePrice && purchase.shippingCost !== null && purchase.shippingCost !== undefined){
+      purchaseDetails.push(tr('本体 '+formatNumber(purchase.basePrice)+' 円 ＋ 送料 '+formatNumber(purchase.shippingCost)+' 円',
+        'Item ¥'+formatNumber(purchase.basePrice)+' + shipping ¥'+formatNumber(purchase.shippingCost)));
+    }
+    if(purchase.listPrice)purchaseDetails.push(tr('定価 '+formatNumber(purchase.listPrice)+' 円','Original list price ¥'+formatNumber(purchase.listPrice)));
+    if(purchase.releaseYear)purchaseDetails.push(tr('発売年 '+purchase.releaseYear+' 年','Release year '+purchase.releaseYear));
+    if(purchaseDetails.length){
+      const details=document.createElement('p');
+      details.textContent=purchaseDetails.join(' ・ ');
+      box.append(details);
+    }
     if (purchase.dimensions?.some(Boolean)) {
       const size = document.createElement('p');
       size.textContent = tr('外寸 W × H × D','Dimensions W × H × D') + '：' +
