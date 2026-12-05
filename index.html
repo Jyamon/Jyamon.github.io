@@ -329,10 +329,6 @@
   .mobile-nav-tools{display:none}
   @media(max-width:640px){
     .mobile-nav-tools{display:flex;align-items:center;justify-content:space-between;margin:0 0 5px;color:#bda68a;font-size:.72rem;letter-spacing:.15em;font-weight:700}
-    #refresh-page{display:inline-flex;align-items:center;gap:5px;justify-content:center;min-height:36px;min-width:76px;padding:4px 10px;border:1px solid #705335;border-radius:6px;color:#f1ce9a;background:#30241a;font:inherit;font-size:.8rem;letter-spacing:0;cursor:pointer;touch-action:manipulation}
-    #refresh-page svg{width:17px;height:17px}
-    #refresh-page:disabled{opacity:.6}
-    #refresh-page:focus-visible{outline:2px solid #ffe0a5;outline-offset:2px}
     #library-content>section{scroll-margin-top:185px}
   }
   .mobile-nav-tools{display:flex;align-items:center;justify-content:space-between;max-width:1100px;margin:0 auto 7px;color:#bda68a;font-size:.72rem;letter-spacing:.15em;font-weight:700}
@@ -342,11 +338,14 @@
   .language-switch button+button{border-left:1px solid #705335}
   .language-switch button[aria-pressed="true"]{background:#694827;color:#fff0d0}
   .language-switch button:focus-visible{outline:2px solid #ffe0a5;outline-offset:-3px}
-  #refresh-page{display:none}
+  #refresh-page{display:inline-flex;align-items:center;gap:5px;justify-content:center;min-height:36px;min-width:76px;padding:4px 10px;border:1px solid #705335;border-radius:6px;color:#f1ce9a;background:#30241a;font:inherit;font-size:.8rem;letter-spacing:0;cursor:pointer;touch-action:manipulation}
+  #refresh-page svg{width:17px;height:17px}
+  #refresh-page:disabled{opacity:.6}
+  #refresh-page:focus-visible{outline:2px solid #ffe0a5;outline-offset:2px}
   .english-brand{position:relative;color:#edca92;font-family:Georgia,serif;font-size:clamp(1rem,2vw,1.5rem);font-weight:600;letter-spacing:.04em;padding:7px 12px;background:#211913}
   html[lang="en"] .tab-ja{display:none}
   html[lang="en"] .library-tabs .tab-en{font-size:clamp(.72rem,1.4vw,1rem)}
-  @media(max-width:640px){.mobile-nav-tools{margin:0 auto 5px}.language-switch button{min-height:36px;padding:4px 10px}#refresh-page{display:inline-flex}html[lang="en"] .library-tabs .tab-en{font-size:.76rem}}
+  @media(max-width:640px){.mobile-nav-tools{margin:0 auto 5px}.language-switch button{min-height:36px;padding:4px 10px}html[lang="en"] .library-tabs .tab-en{font-size:.76rem}}
   /* Overlay controls on the hero rather than consuming a menu row. */
   header{position:relative}
   header.hero-ready{position:relative}
