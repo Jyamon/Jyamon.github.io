@@ -56,6 +56,7 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 #spec-compare-panel tr>:first-child{width:29%}
 #spec-compare-panel #spec-candidate{margin:12px 0;padding:10px}
 @media(max-width:540px){#spec-compare-panel :is(th,td){padding:5px 3px;font-size:.78rem}}
+.record-delete{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}.record-delete-confirm{color:#ffd5c4}
 </style>
 <a id="back" href="./#comparison-categories">← 機器の種類へ</a>
 <h1 id="heading"></h1>
@@ -180,6 +181,7 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 </details>
 <section id="candidate-panel" hidden>
   <h2 id="candidate-title"></h2>
+  <p id="candidate-status" role="status"></p>
   <div id="candidates-list"></div>
   <details id="shop-map-panel" hidden><summary id="shop-map-title"></summary><p id="shop-map-status" role="status"></p><div id="shop-map" hidden></div></details>
 </section>
@@ -205,5 +207,5 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 <script src="opamp-data.js?v=45" defer></script>
 <script src="equipment-purchase.js?v=handoff-1" defer></script>
 <script src="equipment-photos.js?v=1" defer></script>
-<script src="equipment.js?v=gear-and-public-1" defer></script>
+<script src="equipment.js?v=record-actions-2" defer></script>
 </html>
