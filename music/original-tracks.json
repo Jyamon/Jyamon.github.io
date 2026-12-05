@@ -766,25 +766,25 @@
       "track_id": "cval-9fecf2db-e65c-4dd6-937c-ce04ad750533",
       "rank": 2,
       "focus": "繊細さ・強弱・小音量",
-      "reason": "約73秒。静かな音と強い音の移行、小音量での質感を確認。",
+      "reason": "73秒の短い音源。強弱の幅が大きく、繰り返し比較や小音量での質感確認に適しています。",
       "focus_en": "Dynamics / quiet listening",
-      "reason_en": "About 73 seconds. Check quiet detail, transitions and texture at low volume."
+      "reason_en": "A short 73-second track with substantial level variation, useful for repeated comparisons and low-volume detail."
+    },
+    {
+      "track_id": "cval-voice-instruments-starry-sky",
+      "rank": 3,
+      "focus": "声と楽器の分離・強弱・自然さ",
+      "reason": "静かな場面と大きな音の場面を使い、声と伴奏の分離、弱音の表現を確認。",
+      "focus_en": "Voice / instrument separation and dynamics",
+      "reason_en": "Compare quiet and loud passages for voice/accompaniment separation and low-level detail."
     },
     {
       "track_id": "cval-35e5a31d-a832-4b48-9239-b8e75e8930c3",
-      "rank": 3,
+      "rank": 4,
       "focus": "リズム・低域・音場",
       "reason": "ベースの輪郭、リズムの切れ、左右の広がりを確認。",
       "focus_en": "Rhythm / bass / soundstage",
       "reason_en": "Check bass definition, rhythmic clarity and stereo width."
-    },
-    {
-      "track_id": "cval-2f667869-665b-498b-908d-4462ae4ab320",
-      "rank": 4,
-      "focus": "ボーカル・中高域",
-      "reason": "声や主旋律の輪郭、子音、刺激感を確認。",
-      "focus_en": "Vocals / upper midrange",
-      "reason_en": "Check lead or vocal definition, consonants and excessive sharpness."
     },
     {
       "track_id": "cval-cf786cdb-9fc8-4943-9603-95a477dd00ce",
