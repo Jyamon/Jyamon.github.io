@@ -528,7 +528,8 @@ html[lang="en"] #music .collection-name{display:none}
 .news-border-note{margin:.45rem 0 .25rem;text-align:center;font-size:.75rem;line-height:1.4}
 html:not([lang="en"]) .news-border-note [lang="en"],html[lang="en"] .news-border-note [lang="ja"]{display:none}
 </style><style>#tab-repair .tab-en{white-space:normal;text-align:center}.shop-check-direct{text-decoration:none}.footer-about{display:inline-block;margin:0 0 10px;color:var(--accent);text-decoration:underline;text-underline-offset:.18em}
-</style><style>.cval-listening-guide{display:grid;gap:8px;margin:8px 0;padding:10px;border:1px solid #765a40;border-radius:8px;background:#2a2119;line-height:1.5}.cval-guide-row{min-width:0}.cval-guide-row strong{display:block;color:#e5bd8c;font-size:.84rem}.cval-guide-row p{margin:3px 0 0!important;font-size:.85rem;overflow-wrap:anywhere}</style></head>
+</style><style>.cval-listening-guide{display:grid;gap:8px;margin:8px 0;padding:10px;border:1px solid #765a40;border-radius:8px;background:#2a2119;line-height:1.5}.cval-guide-row{min-width:0}.cval-guide-row strong{display:block;color:#e5bd8c;font-size:.84rem}.cval-guide-row p{margin:3px 0 0!important;font-size:.85rem;overflow-wrap:anywhere}</style><style>.cval-free-entry{display:flex;align-items:center;gap:12px;width:calc(100% - 32px);max-width:900px;margin:14px auto;padding:12px 16px;background:linear-gradient(115deg,#302116,#402b1b);border:1px solid var(--accent-light,#e0985c);border-radius:9px;color:var(--text,#f0e6d8);text-decoration:none;line-height:1.45;box-sizing:border-box}.cval-free-entry>svg{width:28px;height:28px;flex:none;color:var(--accent-light,#e0985c)}.cval-free-entry>span:nth-child(2){flex:1;min-width:0}.cval-free-entry strong{display:block;font-size:.8rem;letter-spacing:.13em;color:var(--accent-light,#e0985c)}.cval-free-entry .cval-free-ja,.cval-free-entry .cval-free-en{display:block;font-weight:600}.cval-free-entry small.cval-free-ja,.cval-free-entry small.cval-free-en{font-size:.75rem;font-weight:400;opacity:.9;margin-top:3px}html[lang="ja"] .cval-free-entry .cval-free-en,html[lang="en"] .cval-free-entry .cval-free-ja{display:none}.cval-free-arrow{font-size:1.6rem;color:var(--accent-light,#e0985c)}.cval-free-entry:hover,.cval-free-entry:focus-visible{background:#50351f;outline:1px solid var(--accent-light,#e0985c)}#free-audio{scroll-margin-top:90px}</style>
+</head>
 <body>
 
 <header>
@@ -596,6 +597,7 @@ html:not([lang="en"]) .news-border-note [lang="en"],html[lang="en"] .news-border
   <p class="news-border-note" id="news-border-note"><span lang="ja"><strong>赤枠</strong>は新着・更新のお知らせ。そのボタンを開くと赤枠が消えます。</span><span lang="en">A <strong>red outline</strong> marks new content or updates. Open that tab to clear its outline.</span></p>
 </nav>
 
+<a id="free-audio-entry" class="cval-free-entry" href="#free-audio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13 M9 8l12-2 M9 18a3 2.5 0 1 1-6 0 3 2.5 0 0 1 6 0 M21 16a3 2.5 0 1 1-6 0 3 2.5 0 0 1 6 0"/></svg><span><strong>FREE MUSIC</strong><span class="cval-free-ja">FREE音源はこちら</span><span class="cval-free-en">Free music downloads</span><small class="cval-free-ja">商用・非商用OK ｜ クレジット表記で利用可能</small><small class="cval-free-en">Commercial &amp; non-commercial use with attribution</small></span><span aria-hidden="true" class="cval-free-arrow">›</span></a>
 <main id="library-content">
 
   <section class="news" id="news" hidden role="tabpanel" aria-labelledby="tab-news" tabindex="0">
@@ -719,7 +721,7 @@ html:not([lang="en"]) .news-border-note [lang="en"],html[lang="en"] .news-border
   <section class="music" id="music" hidden role="tabpanel" aria-labelledby="tab-music" tabindex="0">
     <h2 id="music-title">音源・音楽</h2>
     <div class="music-collections">
-<details class="music-collection"><summary><span><strong>ORIGINAL MUSIC</strong><span class="collection-name">オリジナル音源</span></span><span class="collection-count">26</span></summary><div class="collection-inner"><details class="music-comparison">
+<details class="music-collection" id="free-audio"><summary><span><strong>ORIGINAL MUSIC</strong><span class="collection-name">オリジナル音源</span></span><span class="collection-count">26</span></summary><div class="collection-inner"><details class="music-comparison">
   <summary><span><strong>COMPARISON AUDIO</strong><span class="collection-name">比較音源</span></span></summary>
   <div class="collection-inner music-comparison-links">
     <a id="music-listening-link" href="sound-lab/#abx">音源を選んで聴き比べる（最大8音源） →</a>
@@ -1011,8 +1013,18 @@ function addLinkedText(el, text, label) {
       location.replace(shopCheck.href);
       return;
     }
+    if(id==='free-audio'||id==='music-usage'){
+      activate('music',false);
+      var target=document.getElementById(id);
+      var collection=document.getElementById('free-audio');
+      collection.open=true;
+      if(id==='music-usage')target.open=true;
+      requestAnimationFrame(function(){target.scrollIntoView({block:'start'});});
+      return;
+    }
     activate(id==='videos'?'repair':id,false);
   }
+  document.getElementById('free-audio-entry').addEventListener('click',function(e){if(location.hash==='#free-audio'){e.preventDefault();fromHash();}});
   [shopCheck,myGear].forEach(function(link){link.addEventListener('click',function(){updateTabIndicators(link.dataset.panel);});});
   tabs.forEach(function(t,i){
     t.addEventListener('click',function(){if(location.hash!=='#'+t.dataset.panel)history.pushState(null,'','#'+t.dataset.panel);activate(t.dataset.panel,true);});
