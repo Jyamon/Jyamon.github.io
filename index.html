@@ -369,7 +369,7 @@
   .meter-digits{display:flex;justify-content:center;gap:4px;flex-wrap:wrap}
   .meter-digits span{display:grid;place-items:center;width:clamp(26px,6vw,34px);height:42px;border:1px solid #785735;border-radius:4px;background:linear-gradient(#1d160f,#100d09);color:#e9bd7c;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:1.65rem;line-height:1;font-variant-numeric:tabular-nums;box-shadow:inset 0 1px 3px #0009,0 1px 2px #0005;text-shadow:0 0 7px #d6a15c44}
   .meter-note{font-size:.75rem;color:#bda68a;letter-spacing:.025em}
-  .library-tabs{grid-template-columns:repeat(7,minmax(0,1fr))}
+  .library-tabs{grid-template-columns:repeat(8,minmax(0,1fr))}
   .lab-card{display:block;border:1px solid #805b36;background:linear-gradient(135deg,#332519,#241d18);border-radius:10px;padding:20px;color:var(--text);text-decoration:none;margin:18px 0}
   .lab-card strong{display:block;color:var(--accent-light);font-size:1.16rem}
   .lab-card span{display:block;margin-top:8px;color:var(--text-dim)}
@@ -584,6 +584,7 @@ html:not([lang="en"]) .news-border-note [lang="en"],html[lang="en"] .news-border
   <div class="library-tabs" role="tablist" aria-label="コンテンツ">
     <button type="button" id="tab-news" role="tab" aria-controls="news" aria-describedby="news-border-note" aria-selected="false" tabindex="0" data-panel="news"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4z M8 9h8 M8 13h8 M8 16h5"/></svg><span class="tab-en">NEWS</span><span class="tab-ja">お知らせ</span></button>
     <a class="shop-check-direct" id="tab-shop-check" data-panel="shop-check" data-update-version="2026-12-05-shop-check" href="sound-lab/equipment.html?view=my&amp;mode=shop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h18l-2-5H5z M5 9v11h14V9 M9 20v-6h6v6"/></svg><span class="tab-en">SHOP CHECK</span><span class="tab-ja">店頭チェック</span></a>
+    <a class="shop-check-direct" id="tab-my-gear" data-panel="my-gear" data-update-version="2026-12-05-my-gear" href="sound-lab/equipment.html?view=my&amp;lang=ja"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18 M7 15h3 M15 15h2"/></svg><span class="tab-en">MY GEAR</span><span class="tab-ja">マイ機材</span></a>
     <button type="button" id="tab-sound-lab" data-update-version="2026-12-04-eight-recordings" role="tab" aria-controls="sound-lab" aria-selected="false" tabindex="-1" data-panel="sound-lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14v-2a9 9 0 0 1 18 0v2 M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M21 14h-3a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2z"/></svg><span class="tab-en">SOUND LAB</span><span class="tab-ja">音質比較</span></button>
     <button type="button" id="tab-audio-apps" role="tab" aria-controls="audio-apps" aria-selected="false" tabindex="-1" data-panel="audio-apps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h3l3-7 4 14 4-10 2 3h2"/></svg><span class="tab-en">AUDIO APPS</span><span class="tab-ja">測定ツール</span></button>
     <button type="button" id="tab-music" data-update-version="2026-12-04-eight-recordings" role="tab" aria-controls="music" aria-selected="false" tabindex="-1" data-panel="music"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13 M9 8l12-2 M9 18a3 2.5 0 1 1-6 0 3 2.5 0 0 1 6 0 M21 16a3 2.5 0 1 1-6 0 3 2.5 0 0 1 6 0"/></svg><span class="tab-en">MUSIC</span><span class="tab-ja">音源・音楽</span></button>
@@ -990,9 +991,10 @@ function addLinkedText(el, text, label) {
   var panels=tabs.map(function(t){return document.getElementById(t.dataset.panel);});
   var nav=document.querySelector('.library-nav');
   var shopCheck=document.getElementById('tab-shop-check');
+  var myGear=document.getElementById('tab-my-gear');
   var seenTabUpdates={};
   function updateTabIndicators(activeId){
-    tabs.concat(shopCheck).filter(function(tab){return tab.dataset.updateVersion}).forEach(function(tab){
+    tabs.concat(shopCheck,myGear).filter(function(tab){return tab.dataset.updateVersion}).forEach(function(tab){
       var id=tab.dataset.panel, version=tab.dataset.updateVersion;
       var key='library-tab-update-seen-'+id;
       if(id===activeId){
@@ -1021,7 +1023,7 @@ function addLinkedText(el, text, label) {
     }
     activate(id==='videos'?'repair':id,false);
   }
-  shopCheck.addEventListener('click',function(){updateTabIndicators('shop-check');});
+  [shopCheck,myGear].forEach(function(link){link.addEventListener('click',function(){updateTabIndicators(link.dataset.panel);});});
   tabs.forEach(function(t,i){
     t.addEventListener('click',function(){if(location.hash!=='#'+t.dataset.panel)history.pushState(null,'','#'+t.dataset.panel);activate(t.dataset.panel,true);});
     t.addEventListener('keydown',function(e){var n=i;if(e.key==='ArrowRight')n=(i+1)%tabs.length;else if(e.key==='ArrowLeft')n=(i+tabs.length-1)%tabs.length;else if(e.key==='Home')n=0;else if(e.key==='End')n=tabs.length-1;else return;e.preventDefault();tabs[n].focus();tabs[n].click();});
