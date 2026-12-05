@@ -693,5 +693,47 @@
       "ja": "その他・企画曲",
       "en": "Other / Special projects"
     }
+  ],
+  "recommended_evaluation": [
+    {
+      "track_id": "cval-legacy-check-jazzyrock",
+      "rank": 1,
+      "focus": "総合評価・基準音源",
+      "reason": "WAVとMP3を比較できる基準曲。バランス、リズム、楽器の分離を確認。",
+      "focus_en": "Overall / reference",
+      "reason_en": "A reference track with WAV and MP3. Check balance, rhythmic clarity and separation."
+    },
+    {
+      "track_id": "cval-9fecf2db-e65c-4dd6-937c-ce04ad750533",
+      "rank": 2,
+      "focus": "繊細さ・強弱・小音量",
+      "reason": "約73秒。静かな音と強い音の移行、小音量での質感を確認。",
+      "focus_en": "Dynamics / quiet listening",
+      "reason_en": "About 73 seconds. Check quiet detail, transitions and texture at low volume."
+    },
+    {
+      "track_id": "cval-35e5a31d-a832-4b48-9239-b8e75e8930c3",
+      "rank": 3,
+      "focus": "リズム・低域・音場",
+      "reason": "ベースの輪郭、リズムの切れ、左右の広がりを確認。",
+      "focus_en": "Rhythm / bass / soundstage",
+      "reason_en": "Check bass definition, rhythmic clarity and stereo width."
+    },
+    {
+      "track_id": "cval-2f667869-665b-498b-908d-4462ae4ab320",
+      "rank": 4,
+      "focus": "ボーカル・中高域",
+      "reason": "声や主旋律の輪郭、子音、刺激感を確認。",
+      "focus_en": "Vocals / upper midrange",
+      "reason_en": "Check lead or vocal definition, consonants and excessive sharpness."
+    },
+    {
+      "track_id": "cval-cf786cdb-9fc8-4943-9603-95a477dd00ce",
+      "rank": 5,
+      "focus": "解像度・情報量・分離",
+      "reason": "音が重なる部分で個々の音を追えるか確認。",
+      "focus_en": "Detail / separation",
+      "reason_en": "Check whether individual sounds remain distinguishable in dense passages."
+    }
   ]
 }
