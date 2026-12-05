@@ -19,6 +19,11 @@ const categories = {
 const myView = params.get('view') === 'my';
 const shopView = myView && params.get('mode') === 'shop';
 if(myView)document.body.classList.add('my-equipment-view');
+const gearIntro=$('my-gear-intro');
+if(gearIntro && myView && !shopView){
+  gearIntro.textContent=tr('あなたの機材を登録すると、コロ助の機材とスペックを比較できます。登録したデータは、あなたの端末の中にだけ保存されます。','Register your equipment to compare its specifications with Corosuke’s equipment. Your records are saved only on this device.');
+  gearIntro.hidden=false;
+}
 if(shopView)document.body.classList.add('shop-view');
 let type = Object.hasOwn(categories, params.get('type')) ? params.get('type') : myView ? '' : 'other';
 const modelKey = (brand, model) => JSON.stringify([brand.trim().toLowerCase(), model.trim().toLowerCase()]);
@@ -235,6 +240,24 @@ function saveWanted(next) {
   renderWanted();
   renderSpecComparison();
 }
+function deleteUnusedPhotos(removed){
+  const remaining=[...wanted,...Object.values(saved).filter(Array.isArray).flat()];
+  const refs=item=>[...Object.values(item.photos||{}),item.record?.tag,item.purchase?.tag].filter(Boolean);
+  const used=new Set(remaining.flatMap(refs));
+  equipmentPhotos.discard([...new Set(refs(removed))].filter(id=>!used.has(id)));
+}
+function deleteButton(name,remove){
+  const button=document.createElement('button');
+  button.type='button';
+  button.textContent=tr('削除','Delete');
+  button.setAttribute('aria-label',name+tr('を削除',' — Delete'));
+  button.onclick=()=>{
+    if(form.dataset.saving||!window.confirm(tr(name+'を削除しますか？','Delete '+name+'?')))return;
+    try{remove();}
+    catch{$('notice').textContent=tr('削除できませんでした。','Could not delete the record.');}
+  };
+  return button;
+}
 function renderWanted() {
   const list = $('candidates-list');
   $('candidate-panel').hidden = !shopView;
@@ -261,7 +284,15 @@ function renderWanted() {
     const purchased=document.createElement('a');
     purchased.textContent=tr('購入したのでマイ機材へ →','Purchased: open My Equipment →');
     purchased.href=purchaseRegistrationURL(candidate.id);
-    entry.append(name,detail,open,purchased);
+    entry.append(name,detail,open,purchased,deleteButton(name.textContent,()=>{
+      saveWanted(wanted.filter(item=>item.id!==candidate.id));
+      if(activeWanted?.id===candidate.id){
+        activeWanted=undefined;
+      }else{
+        deleteUnusedPhotos(candidate);
+      }
+      $('notice').textContent=tr('店頭チェックの記録を削除しました。','Store check deleted.');
+    }));
     const album = equipmentPhotos.render(candidate.photos || {},tr);
     if (album) entry.append(album);
     list.append(entry);
@@ -538,7 +569,16 @@ function render() {
     }
     if (myView && personalModels.has(model.key)) {
       const personal = personalModels.get(model.key);
-      entry.append(editReferences(personal));
+      entry.append(editReferences(personal),deleteButton(personal.brand+' '+personal.model,()=>{
+        const next={...saved,[type]:saved[type].filter(item=>item.key!==personal.key)};
+        localStorage.setItem(storageKey,JSON.stringify(next));
+        saved=next;
+        personalModels.delete(personal.key);
+        temporaryModels.delete(personal.key);
+        deleteUnusedPhotos(personal);
+        $('notice').textContent=tr('マイ機材から削除しました。','Removed from My Equipment.');
+        render();
+      }));
       const album = equipmentPhotos.render(personal.photos || {},tr);
       if (album) entry.append(album);
       if(!personal.purchase && (personal.listPrice || personal.releaseYear)){
@@ -628,7 +668,7 @@ function renderSpecComparison(){
   if(!root||shopView)return;
   const entries=specOptions();
   const byKey=new Map(entries.map(item=>[item.key,item]));
-  const sourceNames={my:tr('マイ機材','My Equipment'),public:tr('コロ助の公開機材（録音あり）','Corosuke’s recorded equipment'),candidate:tr('購入候補','Purchase candidates')};
+  const sourceNames={my:tr('マイ機材','My Equipment'),public:tr('コロ助の公開機材','Corosuke’s public equipment'),candidate:tr('購入候補','Purchase candidates')};
   if(!root.children.length){
     for(let i=0;i<2;i++){
       const label=document.createElement('label'),select=document.createElement('select');
@@ -646,7 +686,7 @@ function renderSpecComparison(){
       const group=document.createElement('optgroup');group.label=label;
       const matches=entries.filter(item=>item.source===source);
       for(const item of matches){
-        const option=new Option(item.model.brand+' '+item.model.model+' · '+tr(...categories[item.category]),item.key);
+        const option=new Option(item.model.brand+' '+item.model.model+' · '+tr(...categories[item.category])+(item.model.hasRecording?tr(' · 録音あり',' · Recording available'):''),item.key);
         option.disabled=specSelections[1-i]===item.key;
         group.append(option);
       }
@@ -656,7 +696,7 @@ function renderSpecComparison(){
   }
   $('spec-public-status').textContent=specPublicError
     ?tr('公開録音の一覧を取得できませんでした。','Could not load the public recordings.')
-    :specPublicReady&&!specPublished.length?tr('録音のあるコロ助の公開機材は現在ありません。','No recorded Corosuke equipment is currently published.'):'';
+    :specPublicReady&&specPublished.length?tr('公開スペック '+specPublished.length+' 機種。公開録音がある機種には「録音あり」と表示します。','Public specifications: '+specPublished.length+' models. Models with published audio are marked.') : '';
   const [left,right]=specSelections.map(key=>byKey.get(key));
   const box=$('compare'),status=$('spec-compare-status');
   box.replaceChildren();
@@ -745,6 +785,11 @@ function recordedSpecOptions(recordings,catalog,opamps){
     known.push({category:'opamp',model:{brand:record.brand,model:record.name,specs:[record.input,record.ch,record.voltage,record.package,record.sr,record.gbw] }});
   }
   const result=new Map();
+  for(const {category,model} of known){
+    if(!model.brand||!model.model)continue;
+    const key=modelKey(model.brand,model.model);
+    result.set(specKey('public',category,key),{category,key,model:{...model,hasRecording:false}});
+  }
   for(const row of recordings){
     if(typeof row?.url!=='string'||!row.url.trim())continue;
     const name=normalized(row.opamp||row.model);
@@ -757,7 +802,7 @@ function recordedSpecOptions(recordings,catalog,opamps){
     const category=found?.category||type;
     const model=found?.model||{brand:row.brand,model:row.opamp||row.model};
     const key=modelKey(model.brand,model.model);
-    result.set(specKey('public',category,key),{category,model,key});
+    result.set(specKey('public',category,key),{category,key,model:{...model,hasRecording:true}});
   }
   return [...result.values()];
 }
@@ -1182,7 +1227,7 @@ if(!shopView){
         publicModels.set(key,{...model,key});
       }
     }
-    if(specPublicReady)specPublished=recordedSpecOptions(recordings.value?.recordings||[],catalogData,data);
+    specPublished=recordedSpecOptions(recordings.value?.recordings||[],catalogData,data);
     render();
   });
 }
