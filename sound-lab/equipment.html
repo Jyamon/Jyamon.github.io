@@ -44,11 +44,12 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 #market-check .market-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 #market-check .market-actions button{min-height:44px;line-height:1.25;padding:6px}
 #purchase-price-result[data-compared]{color:#ffe0b8;font-weight:700}
-.shop-view :is(#my-options,#model-list,#category-control,#purchase-switch,#remember,#spec-compare-panel,.equipment-only,#add-title,#photo-architecture){display:none!important}
+.shop-view :is(#my-options,#model-list,#purchase-switch,#remember,#spec-compare-panel,.equipment-only,#add-title,#photo-architecture){display:none!important}
 .shop-view #purchase-panel{border:0;padding:0}
 #shop-map{height:clamp(300px,50vh,500px);border-radius:8px;margin-top:8px;z-index:0}
 .shop-map-marker{background:#34271c;color:#fff;border:2px solid #e8b57d;border-radius:7px;display:grid;place-items:center;overflow:hidden}
 .shop-map-marker img{width:100%;height:100%;object-fit:cover}
+.purchase-handoff :is(#purchase-switch,.market-actions,#market-hint,#purchase-shop-map,#purchase-size-search,#lookup){display:none!important}
 </style>
 <a id="back" href="./#comparison-categories">← 機器の種類へ</a>
 <h1 id="heading"></h1>
@@ -104,6 +105,7 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
       <div class="equipment-photo-grid" id="equipment-photos"></div>
     </details>
     <label id="purchase-switch" class="purchase-toggle" hidden><input id="purchase-mode" type="checkbox"><span id="purchase-mode-label"></span></label>
+    <div id="direct-market-fields" hidden></div>
     <fieldset id="purchase-panel" hidden disabled>
       <div class="fields">
         <label><span id="purchase-price-label"></span><input id="purchase-price" type="number" min="1" step="1" inputmode="numeric"></label>
@@ -112,7 +114,7 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
         <label><span id="purchase-condition-label"></span><select id="purchase-condition"></select></label>
         <label class="equipment-only"><span id="purchase-date-label"></span><input id="purchase-date" type="date"></label>
       </div>
-      <div class="fields">
+      <div class="fields" id="product-details">
         <label><span id="purchase-list-price-label"></span><input id="purchase-list-price" type="number" min="1" step="1" inputmode="numeric"></label>
         <label><span id="purchase-release-year-label"></span><input id="purchase-release-year" type="number" min="1" max="9999" step="1" inputmode="numeric"></label>
       </div>
@@ -178,7 +180,7 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
   <div id="compare"></div>
 </section>
 <script src="opamp-data.js?v=45" defer></script>
-<script src="equipment-purchase.js?v=purchase-breakdown-1" defer></script>
+<script src="equipment-purchase.js?v=handoff-1" defer></script>
 <script src="equipment-photos.js?v=1" defer></script>
-<script src="equipment.js?v=shop-map-1" defer></script>
+<script src="equipment.js?v=handoff-1" defer></script>
 </html>
