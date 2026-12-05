@@ -267,6 +267,7 @@ function resetFormatPlayer(){
   drawAbxTitle();
 }
 function showFormatMode(enabled){
+  if(enabled)$('listening-resources').open=true;
   formatMode=enabled;
   $('format-compare').hidden=!enabled;
   $('abx-picker').hidden=enabled;
@@ -334,7 +335,7 @@ fetch('sound-check-links.json',{cache:'no-store'}).then(response => response.ok 
   });
 }).catch(() => {});
 document.querySelectorAll('#sound-check audio').forEach(audio=>{audio.addEventListener('play',()=>{stop();document.querySelectorAll('main audio').forEach(a=>{if(a!==audio)a.pause()})})});
-let l=new URL(location.href).searchParams.get('lang');if(!['ja','en'].includes(l)){try{l=localStorage.getItem('library-language')}catch(e){}}language(l==='en'?'en':'ja');if(new URL(location.href).searchParams.get('compare')==='formats')showFormatMode(true);fetch('recordings.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(j=>{formatCatalog=(j.recordings||[]).filter(r=>r&&typeof r.name==='string'&&typeof r.url==='string'&&url(r.url));records=formatCatalog.filter(cvalRecordingMatches);cvalMatchingRecordings=records.length;catalog='ready';render()}).catch(()=>{catalog='error';render()});
+let l=new URL(location.href).searchParams.get('lang');if(!['ja','en'].includes(l)){try{l=localStorage.getItem('library-language')}catch(e){}}language(l==='en'?'en':'ja');if(new URL(location.href).searchParams.get('compare')==='formats'){showFormatMode(true);requestAnimationFrame(()=>$('abx').scrollIntoView({block:'start'}));}fetch('recordings.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(j=>{formatCatalog=(j.recordings||[]).filter(r=>r&&typeof r.name==='string'&&typeof r.url==='string'&&url(r.url));records=formatCatalog.filter(cvalRecordingMatches);cvalMatchingRecordings=records.length;catalog='ready';render()}).catch(()=>{catalog='error';render()});
 </script><script>
 (function(){
 'use strict';
