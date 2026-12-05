@@ -1,5 +1,7 @@
 'use strict';
 const params = new URLSearchParams(location.search);
+const comparisonAnchor='#spec-compare-panel';
+const handoffPrefix=comparisonAnchor+'?';
 const storageKey = 'sound-lab-my-equipment-v1';
 const $ = id => document.getElementById(id);
 let lang = params.get('lang');
@@ -154,8 +156,6 @@ const specSelections = ["",""];
 const specPickers=[];
 let specTargetSlot=null;
 let specCategory=Object.hasOwn(categories,params.get("type"))?type:"";
-const comparisonAnchor='#spec-compare-panel';
-const handoffPrefix=comparisonAnchor+'?';
 if(!myView&&specCategory&&location.hash.startsWith(handoffPrefix)){
   const handoff=new URLSearchParams(location.hash.slice(handoffPrefix.length));
   if(handoff.has('my'))specSelections[0]=specKey('my',specCategory,handoff.get('my'));
