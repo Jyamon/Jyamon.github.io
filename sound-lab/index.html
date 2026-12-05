@@ -495,4 +495,4 @@ window.cvalStopMulti=()=>{if(playing)stop(false);};
 document.querySelectorAll('main audio').forEach(a=>a.addEventListener('play',window.cvalStopMulti));new MutationObserver(()=>{updateSelects();layout();}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 fetch('recordings.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error(r.status);return r.json();}).then(j=>{catalog=(j.recordings||[]).filter(r=>r&&typeof r.name==='string'&&typeof r.url==='string'&&url(r.url)&&cvalRecordingMatches(r));updateSelects();}).catch(()=>{message('公開音源一覧を取得できません。端末内の音源を利用できます。','Catalog unavailable. Local files can still be used.');});updateSelects();layout();
 })();
-</script></body></html>
+</script><link rel="stylesheet" href="../music/music-stats.css?v=1"><script src="../music/music-stats.js?v=1" defer></script></body></html>
