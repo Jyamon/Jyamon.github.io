@@ -85,13 +85,38 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 #spec-compare-panel #spec-candidate{margin:12px 0;padding:10px}
 @media(max-width:540px){#spec-compare-panel :is(th,td){padding:5px 3px;font-size:.78rem}}
 .record-delete{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}.record-delete-confirm{color:#ffd5c4}
+#gear-transfer{margin:0;padding:10px}
+#gear-transfer p,#gear-transfer h3{margin:8px 0}
+#gear-import-file{min-height:44px}
+#gear-import-preview{max-height:28rem;overflow:auto;margin:8px 0;padding-inline-start:1.6em}
+#gear-import-preview li{margin:0 0 8px;padding:6px 0;overflow-wrap:anywhere}
+#gear-import-preview details{margin:4px 0 0;padding:6px 8px}
+#gear-import-preview dl{margin:6px 0}
+#gear-import-preview dd{margin:0 0 4px;white-space:pre-wrap}
+#gear-import-preview .row-error{color:#ffd5c4}
 </style>
 <a id="back" href="./#comparison-categories">← 機器の種類へ</a>
 <h1 id="heading"></h1>
 <p id="my-gear-intro" hidden></p>
 <section id="my-options" hidden>
+  <details id="gear-transfer" hidden>
+    <summary id="gear-transfer-title"></summary>
+    <p id="gear-transfer-help"></p>
+    <div class="row">
+      <button id="gear-template-xlsx" type="button"></button>
+      <button id="gear-template-csv" type="button"></button>
+    </div>
+    <label><span id="gear-import-label"></span><input id="gear-import-file" type="file" accept=".xlsx,.csv"></label>
+    <div id="gear-import-status" role="status"></div>
+    <div id="gear-import-review" hidden>
+      <h3 id="gear-import-review-title"></h3>
+      <ol id="gear-import-preview"></ol>
+      <button id="gear-import-confirm" type="button" disabled></button>
+    </div>
+  </details>
   <div class="row">
     <button id="export-excel" type="button" disabled></button>
+    <button id="export-csv" type="button" disabled hidden></button>
     <button id="export" type="button"></button>
   </div>
   <div id="export-status" role="status"></div>
@@ -251,5 +276,6 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 <script src="opamp-data.js?v=45" defer></script>
 <script src="equipment-purchase.js?v=my-gear-options-1" defer></script>
 <script src="equipment-photos.js?v=1" defer></script>
-<script src="equipment.js?v=my-gear-options-1" defer></script>
+<script src="equipment-transfer.js?v=1" defer></script>
+<script src="equipment.js?v=my-gear-transfer-1" defer></script>
 </html>

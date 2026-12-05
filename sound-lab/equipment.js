@@ -488,7 +488,6 @@ if (myView) {
     updateCatalogReference();
     render();
   };
-  $('export-excel').onclick = exportMyEquipmentExcel;
   $('export').onclick = () => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(saved, null, 2)], {type:'application/json'}));
     const link = document.createElement('a');
@@ -499,88 +498,6 @@ if (myView) {
   };
 } else if (location.hash === '#add-panel') {
   $('add-panel').open = true;
-}
-let excelExporting = false;
-let sheetLibrary;
-function buildMyEquipmentWorkbook(xlsx, entriesByCategory) {
-  const entries = Object.entries(categories).flatMap(([category, names]) =>
-    (Array.isArray(entriesByCategory[category]) ? entriesByCategory[category] : [])
-      .map(model => ({model, names, fields:fieldsFor(category)})));
-  const specColumns = new Map();
-  for (const {fields, model} of entries) {
-    fields.forEach((names, index) => {
-      if (model.specs?.[index]) specColumns.set(names[0], tr(...names));
-    });
-  }
-  const rows = [[tr('機器の種類','Equipment type'), tr('メーカー','Manufacturer'), tr('型番','Model'),
-    ...referenceFields.map(([, ja, en]) => tr(ja, en)), ...specColumns.values()]];
-  for (const {model, names, fields} of entries) {
-    const values = new Map(fields.map(([name], index) => [name, model.specs?.[index] || '']));
-    rows.push([tr(...names), model.brand, model.model, ...referenceFields.map(([key]) => safeReference(model[key])),
-      ...Array.from(specColumns.keys(), name => values.get(name) || '')]);
-  }
-  const sheet = xlsx.utils.aoa_to_sheet(rows);
-  sheet['!autofilter'] = {ref:sheet['!ref']};
-  sheet['!cols'] = [22, 24, 24, ...referenceFields.map(() => 48), ...Array(specColumns.size).fill(32)].map(wch => ({wch}));
-  rows.slice(1).forEach((row, index) => {
-    referenceFields.forEach((_, column) => {
-      const value = row[column + 3];
-      if (value) sheet[xlsx.utils.encode_cell({r:index + 1, c:column + 3})].l = {Target:value};
-    });
-  });
-  const workbook = xlsx.utils.book_new();
-  xlsx.utils.book_append_sheet(workbook, sheet, tr('マイ機材','My Equipment'));
-  const purchases = entries.filter(({model}) => model.purchase);
-  if (purchases.length) {
-    const repairRows = [[tr('機器の種類','Equipment type'),tr('メーカー','Manufacturer'),tr('型番','Model'),
-      tr('購入日','Purchase date'),tr('購入価格（円）','Purchase price (JPY)'),tr('購入時の区分','Condition at purchase'),
-      tr('外寸 W × H × D（mm）','Dimensions W × H × D (mm)'),tr('記録日','Entry date'),tr('状態','Status'),
-      tr('症状','Symptoms'),tr('対処','Work done'),tr('直らなかった箇所','Remaining faults'),tr('店舗名','Store and branch')]];
-    for (const {model,names} of purchases) {
-      const purchase = model.purchase;
-      const condition = equipmentPurchase.conditions.find(item => item[0] === purchase.condition);
-      for (const event of purchase.events) {
-        const status = equipmentPurchase.stages.find(item => item[0] === event.stage);
-        repairRows.push([tr(...names), model.brand, model.model, purchase.date, purchase.price ?? '',
-          condition ? tr(...condition.slice(1)) : '', (purchase.dimensions || []).some(Boolean) ? purchase.dimensions.map(value => value ?? '—').join(' × ') : '',
-          event.date, status ? tr(...status.slice(1)) : '', event.symptoms, event.action, event.remaining,purchase.shop || '']);
-      }
-    }
-    const repairs = xlsx.utils.aoa_to_sheet(repairRows);
-    repairs['!autofilter'] = {ref:repairs['!ref']};
-    repairs['!cols'] = [22,24,24,14,16,22,26,14,22,34,34,34,28].map(wch=>({wch}));
-    xlsx.utils.book_append_sheet(workbook, repairs, tr('購入・修理記録','Purchases and Repairs'));
-  }
-  return workbook;
-}
-async function exportMyEquipmentExcel() {
-  excelExporting = true;
-  $('export-excel').disabled = true;
-  const status = $('export-status');
-  status.textContent = tr('Excelを作成しています…','Creating the Excel file…');
-  try {
-    sheetLibrary ||= new Promise((resolve, reject) => {
-      const script = document.createElement('script');
-      script.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
-      script.integrity = 'sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT';
-      script.crossOrigin = 'anonymous';
-      script.onload = () => resolve(window.XLSX);
-      script.onerror = () => {
-        sheetLibrary = undefined;
-        script.remove();
-        reject(new Error('Excel library could not load'));
-      };
-      document.head.append(script);
-    });
-    const xlsx = await sheetLibrary;
-    xlsx.writeFile(buildMyEquipmentWorkbook(xlsx, saved), tr('マイ機材.xlsx','my-equipment.xlsx'), {compression:true});
-    status.textContent = tr('マイ機材.xlsxを書き出しました。','Exported my-equipment.xlsx.');
-  } catch {
-    status.textContent = tr('Excelを書き出せませんでした。通信を確認してもう一度お試しください。','Could not export Excel. Check your connection and try again.');
-  } finally {
-    excelExporting = false;
-    $('export-excel').disabled = !Object.values(saved).some(list => Array.isArray(list) && list.length);
-  }
 }
 function listedModels() {
   return new Map([...publicModels, ...personalModels, ...temporaryModels]);
@@ -605,7 +522,8 @@ function render() {
   const selectable = new Set(myView?[]:specOptions().map(option=>option.key));
   const hasSavedModels = Object.values(saved).some(list => Array.isArray(list) && list.length);
   $('export').disabled = !hasSavedModels;
-  $('export-excel').disabled = !hasSavedModels || excelExporting;
+  $('export-excel').disabled = !hasSavedModels;
+  $('export-csv').disabled = !hasSavedModels;
   const maker = $('maker');
   const previous = maker.value;
   const makers = [...new Set(models.map(({model}) => model.brand))].sort((a,b) => a.localeCompare(b));
@@ -1688,6 +1606,24 @@ if(myView&&!shopView&&params.has('candidate')){
   else $('notice').textContent=tr('引き継ぐ店頭記録が見つかりませんでした。','The saved store check was not found.');
 }
 
+
+if (myView && !shopView) {
+  const codec = equipmentTransfer.createCodec({
+    tr,categories,fieldsFor,referenceFields,standardBrand,modelKey,safeReference,
+    conditions:equipmentPurchase.conditions,stages:equipmentPurchase.stages
+  });
+  equipmentTransfer.mount({
+    $,tr,codec,
+    getSaved:() => JSON.parse(localStorage.getItem(storageKey) || '{}') || {},
+    canImport:() => !form.dataset.saving,
+    save:next => {
+      localStorage.setItem(storageKey, JSON.stringify(next));
+      saved = next;
+      personalModels = new Map((Array.isArray(saved[type]) ? saved[type] : []).map(model => [model.key,model]));
+      render();
+    }
+  });
+}
 
 initSpecCandidates();
 if(!myView){
