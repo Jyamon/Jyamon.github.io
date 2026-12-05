@@ -99,6 +99,11 @@ if(shopView){
   }
 }
 const form = $('add');
+if(myView&&!shopView){
+  const market=$('market-check');
+  market.classList.add('market-below-total');
+  $('purchase-total').after(market);
+}
 const purchaseFlow = equipmentPurchase.mount(form,tr,enabled => {
   $('keep-candidate').hidden = !(myView && enabled);
   $('take-photo').textContent = enabled ? tr('販売タグを撮る','Photograph the sale tag') : tr('ラベルを撮る','Take photo');
