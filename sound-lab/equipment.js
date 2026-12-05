@@ -141,6 +141,7 @@ const publicModels = new Map();
 let personalModels = new Map(Array.isArray(saved[type]) ? saved[type].map(model => [model.key, model]) : []);
 const temporaryModels = new Map();
 const specSelections = ["",""];
+let specTargetSlot=null;
 let specCategory=Object.hasOwn(categories,params.get("type"))?type:"";
 const specCandidates = new Map();
 let specPublished = [], specPublicReady = false, specPublicError = false;
@@ -667,6 +668,9 @@ function setSpecCategory(category){
   if(category===specCategory)return;
   specCategory=category;
   specSelections.fill('');
+  specTargetSlot=null;
+  document.querySelectorAll('#spec-slots input[type=search]').forEach(input=>{input.value='';});
+  $('spec-candidate').open=false;
 }
 function specRows(left,right){
   const typeName=entry=>tr(...categories[entry.category]);
@@ -701,6 +705,14 @@ function specRows(left,right){
   const a=specs(left),b=specs(right);
   return basic.concat([...new Set([...a.keys(),...b.keys()])].map(label=>[label,a.get(label),b.get(label)]));
 }
+function matchingSpecOptions(entries,query){
+  const normalize=value=>value.normalize('NFKC').toLowerCase();
+  const terms=normalize(query).trim().split(/\s+/).filter(Boolean);
+  return entries.filter(item=>{
+    const name=normalize(item.model.brand+' '+item.model.model);
+    return terms.every(term=>name.includes(term));
+  });
+}
 function renderSpecComparison(){
   const root=$('spec-slots');
   if(!root||shopView)return;
@@ -720,29 +732,59 @@ function renderSpecComparison(){
   const sourceNames={my:tr('マイ機材','My Equipment'),public:tr('コロ助の公開機材','Corosuke’s public equipment'),candidate:tr('購入候補','Purchase candidates')};
   if(!root.children.length){
     for(let i=0;i<2;i++){
+      const slot=document.createElement('div');
+      slot.className='spec-slot';
+      const searchLabel=document.createElement('label'),search=document.createElement('input');
+      searchLabel.textContent=tr('機材 '+(i+1)+' を絞り込む','Filter equipment '+(i+1));
+      search.type='search';
+      search.placeholder=tr('メーカー名・型番','Manufacturer or model');
+      search.oninput=renderSpecComparison;
+      searchLabel.append(search);
       const label=document.createElement('label'),select=document.createElement('select');
       label.textContent=tr('機材 '+(i+1),'Equipment '+(i+1));
-      select.onchange=()=>{specSelections[i]=select.value;renderSpecComparison();};
+      select.onchange=()=>{specSelections[i]=select.value;search.value='';renderSpecComparison();};
       label.append(select);
-      root.append(label);
+      const current=document.createElement('small');
+      current.className='spec-search-current';
+      const add=document.createElement('button');
+      add.type='button';
+      add.className='spec-add-online';
+      add.textContent=tr('ネットで探して追加する','Find online and add');
+      add.setAttribute('aria-label',tr('機材 '+(i+1)+' をネットで探して追加する','Find online and add to equipment '+(i+1)));
+      add.setAttribute('aria-controls','spec-candidate');
+      add.onclick=()=>{
+        specTargetSlot=i;
+        $('spec-candidate-title').textContent=tr('機材 '+(i+1)+' の購入候補を調べる','Look up a purchase candidate for equipment '+(i+1));
+        candidate.open=true;
+        $('spec-candidate-form').elements.brand.focus();
+      };
+      slot.append(searchLabel,label,current,add);
+      root.append(slot);
     }
   }
+  for(let i=0;i<2;i++)if(!byKey.has(specSelections[i]))specSelections[i]='';
   for(let i=0;i<2;i++){
-    const select=root.children[i].querySelector('select');
-    if(!byKey.has(specSelections[i]))specSelections[i]='';
-    select.disabled=!specCategory;
-    select.replaceChildren(new Option(specCategory?tr('機材を選ぶ','Choose equipment'):tr('先に種類を選ぶ','Choose a type first'),''));
+    const slot=root.children[i],select=slot.querySelector('select'),search=slot.querySelector('input');
+    const current=slot.querySelector('.spec-search-current');
+    const filtered=matchingSpecOptions(entries,search.value);
+    slot.querySelector('button').disabled=search.disabled=select.disabled=!specCategory;
+    const placeholder=!specCategory?tr('先に種類を選ぶ','Choose a type first')
+      :search.value.trim()&&!filtered.length?tr('一致する機材がありません','No matching equipment')
+      :tr('機材を選ぶ','Choose equipment');
+    select.replaceChildren(new Option(placeholder,''));
     for(const [source,label] of Object.entries(sourceNames)){
       const group=document.createElement('optgroup');group.label=label;
-      const matches=entries.filter(item=>item.source===source);
-      for(const item of matches){
+      for(const item of filtered.filter(item=>item.source===source)){
         const option=new Option(item.model.brand+' '+item.model.model+(item.model.hasRecording?tr(' · 録音あり',' · Recording available'):''),item.key);
         option.disabled=specSelections[1-i]===item.key;
         group.append(option);
       }
       if(group.children.length)select.append(group);
     }
-    select.value=specSelections[i];
+    const selected=byKey.get(specSelections[i]);
+    const visible=filtered.some(item=>item.key===specSelections[i]);
+    select.value=visible?specSelections[i]:'';
+    current.textContent=selected&&!visible?tr('比較中：','Comparing: ')+selected.model.brand+' '+selected.model.model:'';
   }
   $('spec-public-status').textContent=specPublicError
     ?tr('公開録音の一覧を取得できませんでした。','Could not load the public recordings.')
@@ -829,7 +871,17 @@ function initSpecCandidates(){
         return;
       }
     }else specCandidates.set(id,{category,brand,model,specifications,...details});
-    chooseSpec(specKey('candidate',category,id));
+    const key=specKey('candidate',category,id);
+    if(specTargetSlot!==null){
+      const slot=$('spec-slots').children[specTargetSlot];
+      specSelections[specTargetSlot]=key;
+      slot.querySelector('input').value='';
+      specTargetSlot=null;
+      $('spec-candidate').open=false;
+      $('spec-candidate-title').textContent=tr('メーカー・型番で購入候補を調べる','Look up a purchase candidate');
+      renderSpecComparison();
+      slot.querySelector('select').focus();
+    }else chooseSpec(key);
     status.textContent=tr('比較に追加しました。','Added to the comparison.');
   };
 }
