@@ -135,7 +135,9 @@ brandChoice.onchange = () => {
 const publicModels = new Map();
 let personalModels = new Map(Array.isArray(saved[type]) ? saved[type].map(model => [model.key, model]) : []);
 const temporaryModels = new Map();
-const chosen = new Set();
+const specSelections = ["",""];
+const specCandidates = new Map();
+let specPublished = [], specPublicReady = false, specPublicError = false;
 const referenceFields = [
   ['manufacturerUrl','メーカー製品ページ','Manufacturer product page'],
   ['manualUrl','取扱説明書・データシート','Manual / datasheet'],
@@ -231,6 +233,7 @@ function saveWanted(next) {
   localStorage.setItem(wantStorageKey, JSON.stringify(next));
   wanted = next;
   renderWanted();
+  renderSpecComparison();
 }
 function renderWanted() {
   const list = $('candidates-list');
@@ -324,7 +327,7 @@ async function saveStoreCheck(goToEquipment=false) {
     record = await purchaseFlow.record(true,album.refs.tag);
     if (!record.tag && !photoAlbum.removed('tag') && previous?.record.tag) record.tag = previous.record.tag;
     const references = referenceValues(new FormData(form));
-    const candidate = {id:previous?.id || record.id,category:$('category').value,brand,model,record,references,photos:album.refs};
+    const candidate = {id:previous?.id || record.id,category:$('category').value,brand,model,record,references,photos:album.refs,...(previous?.specifications?{specifications:previous.specifications}:{})};
     saveWanted([candidate,...wanted.filter(item => item.id !== candidate.id)]);
     if (previous?.record.tag && previous.record.tag !== record.tag) equipmentPurchase.deleteTag(previous.record.tag).catch(() => {});
     if(goToEquipment){location.href=purchaseRegistrationURL(candidate.id);return;}
@@ -374,7 +377,7 @@ if (myView) {
     fields = fieldsFor(type);
     personalModels = new Map(Array.isArray(saved[type]) ? saved[type].map(model => [model.key, model]) : []);
     temporaryModels.clear();
-    chosen.clear();
+    if($("spec-candidate-form")?.elements.category && type) $("spec-candidate-form").elements.category.value=type;
     renderSpecFields();
     applyPhotoArchitecture();
     updateCatalogReference();
@@ -492,6 +495,7 @@ function renderSpecFields() {
 renderSpecFields();
 function render() {
   const models = listedModels();
+  const selectable = new Set(shopView?[]:specOptions().map(option=>option.key));
   const hasSavedModels = Object.values(saved).some(list => Array.isArray(list) && list.length);
   $('export').disabled = !hasSavedModels;
   $('export-excel').disabled = !hasSavedModels || excelExporting;
@@ -506,20 +510,24 @@ function render() {
   if (!type) $('models').textContent = tr('機器の種類を選ぶと登録済みの機材を表示します。','Choose an equipment type to see saved models.');
   else if (!visible.length) $('models').textContent = models.size ? tr('条件に一致する機種がありません。','No models match.') : tr('機種一覧は準備中です。下から機種を追加できます。','The catalog is in preparation. You can add your own models below.');
   for (const model of visible) {
-    const label = document.createElement('label');
-    const check = document.createElement('input');
-    check.type = 'checkbox';
-    check.checked = chosen.has(model.key);
-    check.disabled = !check.checked && chosen.size >= 8;
-    check.onchange = () => {
-      if (check.checked) chosen.add(model.key);
-      else chosen.delete(model.key);
-      render();
-    };
-    label.append(check, model.brand + ' ' + model.model);
     const entry = document.createElement('div');
     entry.className = 'model-entry';
-    entry.append(label);
+    const title = document.createElement('strong');
+    title.textContent = model.brand+' '+model.model;
+    entry.append(title);
+    const key = personalModels.has(model.key) ? specKey('my',type,model.key)
+      : temporaryModels.has(model.key) ? specKey('candidate',type,model.key)
+      : specKey('public',type,model.key);
+    if(selectable.has(key)){
+      const button=document.createElement('button');
+      button.type='button';
+      button.textContent=tr('比較に選ぶ','Choose for comparison');
+      button.onclick=()=>{
+        chooseSpec(key);
+        $('spec-compare-panel').scrollIntoView({block:'start'});
+      };
+      entry.append(' ',button);
+    }
     const notes = document.createElement('div');
     notes.className = 'model-references';
     if (appendReferences(notes, model)) {
@@ -553,37 +561,205 @@ function render() {
     }
     $('models').append(entry);
   }
-  $('selected').textContent = tr('選択中 ','Selected ') + chosen.size + ' / 8';
-  renderComparison([...chosen].map(key => models.get(key)));
+  $('selected').textContent = tr('STEP 3で2機種を比較できます。','Compare two models in STEP 3.');
+  renderSpecComparison();
 }
-function renderComparison(entries) {
-  const box = $('compare');
+function specKey(source,category,key){
+  return JSON.stringify([source,category,key]);
+}
+function specOptions(){
+  const options=[];
+  const add=(source,category,model,key=model.key)=>options.push({source,category,model,key:specKey(source,category,key)});
+  for(const [category,list] of Object.entries(saved)){
+    if(Object.hasOwn(categories,category)&&Array.isArray(list))for(const model of list)add('my',category,model);
+  }
+  for(const {category,model,key} of specPublished)add('public',category,model,key);
+  for(const item of wanted){
+    if(Object.hasOwn(categories,item.category)&&item.record)add('candidate',item.category,{...item, ...item.record},item.id);
+  }
+  for(const [key,item] of specCandidates)add('candidate',item.category,item,key);
+  for(const model of temporaryModels.values()){
+    if(!personalModels.has(model.key))add('candidate',type,model);
+  }
+  return options;
+}
+function chooseSpec(key){
+  if(!specSelections.includes(key)){
+    const slot=specSelections[0]?1:0;
+    specSelections[slot]=key;
+  }
+  renderSpecComparison();
+}
+function specRows(left,right){
+  const typeName=entry=>tr(...categories[entry.category]);
+  const detail=(entry,key)=>entry.model.purchase?.[key] ?? entry.model[key];
+  const listPrice=entry=>{
+    const price=detail(entry,'listPrice');
+    return price==null||price===''?'':new Intl.NumberFormat().format(price)+tr(' 円',' JPY');
+  };
+  const size=entry=>{
+    const values=detail(entry,'dimensions');
+    return Array.isArray(values)&&values.some(Boolean)?values.map(value=>value ?? '—').join(' × ')+' mm':'';
+  };
+  const basic=[
+    [tr('メーカー','Manufacturer'),e=>e.model.brand],
+    [tr('型番','Model'),e=>e.model.model],
+    [tr('種類','Equipment type'),typeName],
+    [tr('定価','Original list price'),listPrice],
+    [tr('発売年','Release year'),e=>detail(e,'releaseYear')],
+    [tr('外寸（幅 × 高さ × 奥行）','Dimensions (W × H × D)'),size]
+  ].map(([label,read])=>[label,read(left),read(right)]);
+  function specs(entry){
+    const map=new Map();
+    fieldsFor(entry.category).forEach((label,i)=>{
+      const value=entry.model.specs?.[i];
+      if(value!=null&&String(value).trim())map.set(tr(...label),value);
+    });
+    for(const [label,value] of Object.entries(entry.model.specifications||{})){
+      if(String(value).trim())map.set(label,value);
+    }
+    return map;
+  }
+  const a=specs(left),b=specs(right);
+  return basic.concat([...new Set([...a.keys(),...b.keys()])].map(label=>[label,a.get(label),b.get(label)]));
+}
+function renderSpecComparison(){
+  const root=$('spec-slots');
+  if(!root||shopView)return;
+  const entries=specOptions();
+  const byKey=new Map(entries.map(item=>[item.key,item]));
+  const sourceNames={my:tr('マイ機材','My Equipment'),public:tr('コロ助の公開機材（録音あり）','Corosuke’s recorded equipment'),candidate:tr('購入候補','Purchase candidates')};
+  if(!root.children.length){
+    for(let i=0;i<2;i++){
+      const label=document.createElement('label'),select=document.createElement('select');
+      label.textContent=tr('機材 '+(i+1),'Equipment '+(i+1));
+      select.onchange=()=>{specSelections[i]=select.value;renderSpecComparison();};
+      label.append(select);
+      root.append(label);
+    }
+  }
+  for(let i=0;i<2;i++){
+    const select=root.children[i].querySelector('select');
+    if(!byKey.has(specSelections[i]))specSelections[i]='';
+    select.replaceChildren(new Option(tr('機材を選ぶ','Choose equipment'),''));
+    for(const [source,label] of Object.entries(sourceNames)){
+      const group=document.createElement('optgroup');group.label=label;
+      const matches=entries.filter(item=>item.source===source);
+      for(const item of matches){
+        const option=new Option(item.model.brand+' '+item.model.model+' · '+tr(...categories[item.category]),item.key);
+        option.disabled=specSelections[1-i]===item.key;
+        group.append(option);
+      }
+      if(group.children.length)select.append(group);
+    }
+    select.value=specSelections[i];
+  }
+  $('spec-public-status').textContent=specPublicError
+    ?tr('公開録音の一覧を取得できませんでした。','Could not load the public recordings.')
+    :specPublicReady&&!specPublished.length?tr('録音のあるコロ助の公開機材は現在ありません。','No recorded Corosuke equipment is currently published.'):'';
+  const [left,right]=specSelections.map(key=>byKey.get(key));
+  const box=$('compare'),status=$('spec-compare-status');
   box.replaceChildren();
-  if (!entries.length) {
-    box.textContent = tr('比較する機種を選んでください。','Choose models to compare.');
+  status.textContent='';
+  if(!left||!right){status.textContent=tr('同じ種類の機材を2つ選んでください。','Choose two models of the same type.');return;}
+  if(left.category!==right.category){
+    status.textContent=tr('種類が異なります。同じ種類の機材を選び直してください。','These types differ. Choose two models of the same type.');
     return;
   }
-  const table = document.createElement('table');
-  const title = table.createTHead().insertRow();
-  for (const name of [tr('比較項目','Specification'), ...entries.map(m => m.brand + ' ' + m.model)]) {
-    const cell = document.createElement('th');
-    cell.scope = 'col';
-    cell.textContent = name;
-    title.append(cell);
+  const table=document.createElement('table'),head=table.createTHead().insertRow();
+  for(const label of [tr('比較項目','Specification'),left.model.brand+' '+left.model.model,right.model.brand+' '+right.model.model]){
+    const cell=document.createElement('th');cell.scope='col';cell.textContent=label;head.append(cell);
   }
-  const rows = table.createTBody();
-  for (const [i, words] of fields.entries()) {
-    const row = rows.insertRow();
-    row.insertCell().textContent = tr(...words);
-    for (const m of entries) row.insertCell().textContent = m.specs?.[i] || '—';
-  }
-  const sources = rows.insertRow();
-  sources.insertCell().textContent = tr('備考・参照リンク','Notes and links');
-  for (const model of entries) {
-    const cell = sources.insertCell();
-    if (!appendReferences(cell, model)) cell.textContent = '—';
+  const body=table.createTBody();
+  for(const [label,a,b] of specRows(left,right)){
+    const row=body.insertRow(),heading=document.createElement('th');
+    heading.scope='row';heading.textContent=label;row.append(heading);
+    row.insertCell().textContent=a??'';row.insertCell().textContent=b??'';
   }
   box.append(table);
+}
+function initSpecCandidates(){
+  const candidateForm=$('spec-candidate-form');
+  if(!candidateForm||shopView)return;
+  $('spec-step-link').textContent=tr('STEP 3　スペック比較へ','STEP 3 — Compare specifications');
+  $('spec-candidate-title').textContent=tr('メーカー・型番で購入候補を調べる','Look up a purchase candidate');
+  $('spec-ai').textContent=tr('Perplexityで仕様を調べる ↗','Look up specs with Perplexity ↗');
+  $('spec-add').textContent=tr('比較に入れる','Use in comparison');
+  $('spec-want').textContent=tr('WANT LISTに保存して比較','Save to WANT LIST and compare');
+  const add=(name,caption,input)=>{
+    const label=document.createElement('label');label.textContent=tr(...caption);input.name=name;label.append(input);$('spec-candidate-fields').append(label);return input;
+  };
+  const textInput=(name,caption,required=false)=>{
+    const input=document.createElement('input');input.required=required;input.maxLength=100;return add(name,caption,input);
+  };
+  textInput('brand',['メーカー','Manufacturer'],true);
+  textInput('model',['機材名・型番','Equipment name or model'],true);
+  const category=add('category',['種類','Equipment type'],document.createElement('select'));
+  category.required=true;
+  category.append(new Option(tr('種類を選ぶ','Choose type'),''),...Object.entries(categories).map(([id,label])=>new Option(tr(...label),id)));
+  category.value=type||'';
+  for(const [name,caption] of [
+    ['listPrice',['定価（円）','Original list price (JPY)']],['releaseYear',['発売年','Release year']],
+    ['width',['幅（mm）','Width (mm)']],['height',['高さ（mm）','Height (mm)']],['depth',['奥行（mm）','Depth (mm)']]
+  ]){
+    const input=document.createElement('input');input.type='number';input.min='1';input.step=['width','height','depth'].includes(name)?'any':'1';add(name,caption,input);
+  }
+  const specs=add('specifications',['主な仕様（1行に「項目：値」）','Main specs (one “name: value” per line)'],document.createElement('textarea'));
+  specs.maxLength=2400;specs.rows=3;
+  $('spec-ai').onclick=()=>{
+    const name=[candidateForm.elements.brand.value.trim(),candidateForm.elements.model.value.trim()].filter(Boolean).join(' ');
+    if(!candidateForm.elements.model.value.trim()){candidateForm.elements.model.focus();return;}
+    const prompt=tr('「'+name+'」の定価（発売当時・円）、発売年、外寸（幅×高さ×奥行、mm）、主な仕様を表形式で示してください。メーカー公式資料を優先し、出典URLを各行に示し、不明な値は推測しないでください。',
+      'For '+name+', show the original list price in JPY, release year, dimensions (W × H × D, mm), and main specifications in a table. Prefer manufacturer documents, cite a source URL for each row, and do not guess.');
+    window.open('https://www.perplexity.ai/search?q='+encodeURIComponent(prompt),'_blank','noopener,noreferrer');
+  };
+  candidateForm.onsubmit=event=>{
+    event.preventDefault();
+    const data=new FormData(candidateForm),brand=data.get('brand').trim(),model=data.get('model').trim();
+    if(!brand||!model)return;
+    const status=$('spec-candidate-status'),category=data.get('category');
+    const number=name=>Number(data.get(name))||null;
+    const specifications=Object.fromEntries(data.get('specifications').split(/\r?\n/).flatMap(line=>{
+      const match=line.match(/^\s*([^:：]+)[:：]\s*(.+)$/);
+      return match?[[match[1].trim(),match[2].trim()]]:[];
+    }));
+    const details={listPrice:number('listPrice'),releaseYear:number('releaseYear'),dimensions:['width','height','depth'].map(number)};
+    const id=crypto.randomUUID();
+    if(event.submitter?.value==='want'){
+      try{
+        saveWanted([{id,category,brand,model,specifications,record:{...details,id,date:new Date().toLocaleDateString('sv-SE'),condition:'unknown'}},...wanted]);
+      }catch{
+        status.textContent=tr('WANT LISTに保存できませんでした。','Could not save to WANT LIST.');
+        return;
+      }
+    }else specCandidates.set(id,{category,brand,model,specifications,...details});
+    chooseSpec(specKey('candidate',category,id));
+    status.textContent=tr('比較に追加しました。','Added to the comparison.');
+  };
+}
+function recordedSpecOptions(recordings,catalog,opamps){
+  const normalized=value=>String(value??'').trim().toUpperCase();
+  const known=Object.entries(catalog||{}).flatMap(([category,models])=>
+    Object.hasOwn(categories,category)&&Array.isArray(models)?models.map(model=>({category,model})):[]);
+  for(const record of opamps){
+    known.push({category:'opamp',model:{brand:record.brand,model:record.name,specs:[record.input,record.ch,record.voltage,record.package,record.sr,record.gbw] }});
+  }
+  const result=new Map();
+  for(const row of recordings){
+    if(typeof row?.url!=='string'||!row.url.trim())continue;
+    const name=normalized(row.opamp||row.model);
+    if(!name)continue;
+    const type=row.opamp?'opamp':row.category;
+    const brand=normalized(row.brand);
+    const matching=known.filter(item=>(!type||item.category===type)&&normalized(item.model.model)===name&&(!brand||normalized(item.model.brand)===brand));
+    const found=matching.length===1?matching[0]:null;
+    if(!found&&(!Object.hasOwn(categories,type)||!row.brand))continue;
+    const category=found?.category||type;
+    const model=found?.model||{brand:row.brand,model:row.opamp||row.model};
+    const key=modelKey(model.brand,model.model);
+    result.set(specKey('public',category,key),{category,model,key});
+  }
+  return [...result.values()];
 }
 $('maker').onchange = render;
 $('search').oninput = render;
@@ -654,16 +830,18 @@ form.onsubmit = async event => {
   for (const [name] of referenceFields) references[name] ||= existing?.[name] || '';
   const productDetails = myView && !purchase ? purchaseFlow.productDetails?.() : undefined;
   const entry = {...existing,key, brand, model, ...references, ...(purchase ? {purchase} : productDetails), ...(album ? {photos:album.refs} : {}),
+    ...(previousWant?.specifications?{specifications:previousWant.specifications}:{}),
     specs:fields.map((_, i) => data.get('spec'+i).trim() || existing?.specs?.[i] || '')};
   temporaryModels.set(key, entry);
-  if (chosen.size < 8) chosen.add(key);
-  let message = chosen.has(key) ? tr('比較に追加しました。','Added to the comparison.') : tr('機種一覧に追加しました。比較は最大8機種です。','Added to the list. Compare up to 8 models.');
+  if(!myView)chooseSpec(specKey('candidate',type,key));
+  let message = tr('機種一覧に追加しました。','Added to the equipment list.');
   if (myView || event.submitter?.value === 'save') {
     const nextSaved = {...saved, [type]:[...(saved[type] || []).filter(item => item.key !== key), entry]};
     try {
       localStorage.setItem(storageKey, JSON.stringify(nextSaved));
       saved = nextSaved;
       personalModels.set(key, entry);
+      chooseSpec(specKey('my',type,key));
       message += tr(' このブラウザに保存しました。',' Saved in this browser.');
       if (myView) {
         if (purchase && previousWant) {
@@ -706,7 +884,9 @@ form.onsubmit = async event => {
       if (purchase?.tag && purchase.tag !== previousWant?.record.tag && purchase.tag !== album?.refs.tag) equipmentPurchase.deleteTag(purchase.tag).catch(() => {});
       if (purchase) {
         temporaryModels.delete(key);
-        chosen.delete(key);
+        const selectedKey=specKey(myView?"my":"candidate",type,key);
+        const slot=specSelections.indexOf(selectedKey);
+        if(slot>=0)specSelections[slot]="";
       }
       message = tr('ブラウザに保存できませんでした。','The browser could not save it.');
     }
@@ -985,15 +1165,24 @@ if(myView&&!shopView&&params.has('candidate')){
 }
 
 
-if (!myView && type !== 'opamp') {
-  fetch('equipment-catalog.json')
-    .then(response => response.ok ? response.json() : {})
-    .then(catalog => {
-      for (const model of catalog[type] || []) {
-        const key = modelKey(model.brand, model.model);
-        publicModels.set(key, {...model, key});
+initSpecCandidates();
+if(!shopView){
+  const readJSON=async path=>{
+    const response=await fetch(path);
+    if(!response.ok)throw Error(path);
+    return response.json();
+  };
+  Promise.allSettled([readJSON('recordings.json'),readJSON('equipment-catalog.json')]).then(([recordings,catalog])=>{
+    specPublicReady=recordings.status==='fulfilled';
+    specPublicError=!specPublicReady;
+    const catalogData=catalog.value||{};
+    if(!myView&&type!=='opamp'){
+      for(const model of catalogData[type]||[]){
+        const key=modelKey(model.brand,model.model);
+        publicModels.set(key,{...model,key});
       }
-      render();
-    })
-    .catch(() => {});
+    }
+    if(specPublicReady)specPublished=recordedSpecOptions(recordings.value?.recordings||[],catalogData,data);
+    render();
+  });
 }
