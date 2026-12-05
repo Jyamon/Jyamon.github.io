@@ -21,7 +21,7 @@ const shopView = myView && params.get('mode') === 'shop';
 if(myView)document.body.classList.add('my-equipment-view');
 const gearIntro=$('my-gear-intro');
 if(gearIntro && myView && !shopView){
-  gearIntro.textContent=tr('あなたの機材を登録すると、コロ助の機材とスペックを比較できます。登録したデータは、あなたの端末の中にだけ保存されます。','Register your equipment to compare its specifications with Corosuke’s equipment. Your records are saved only on this device.');
+  gearIntro.textContent=tr('あなたの機材を登録すると、コロ助の機材とスペックを比較できます。登録したデータは、あなたの端末の中にだけ保存されます。コロ助の機材とのスペックの違いを知ると、試聴で聴こえた差が自分の機材でもどの程度出そうかを考える目安になります。','Register your equipment to compare its specifications with Corosuke’s equipment. Your records are saved only on this device. Knowing the differences in specifications helps you gauge how much of a difference heard in the listening tests might carry over to your equipment.');
   gearIntro.hidden=false;
 }
 if(shopView)document.body.classList.add('shop-view');
@@ -247,16 +247,45 @@ function deleteUnusedPhotos(removed){
   equipmentPhotos.discard([...new Set(refs(removed))].filter(id=>!used.has(id)));
 }
 function deleteButton(name,remove){
+  const box=document.createElement('span');
+  box.className='record-delete';
   const button=document.createElement('button');
   button.type='button';
   button.textContent=tr('削除','Delete');
   button.setAttribute('aria-label',name+tr('を削除',' — Delete'));
+  button.setAttribute('aria-expanded','false');
+  const confirmActions=document.createElement('span');
+  confirmActions.className='record-delete-confirm row';
+  confirmActions.hidden=true;
+  const message=document.createElement('span');
+  message.textContent=tr(name+'を削除しますか？','Delete '+name+'?');
+  const cancel=document.createElement('button');
+  cancel.type='button';
+  cancel.textContent=tr('キャンセル','Cancel');
+  const confirm=document.createElement('button');
+  confirm.type='button';
+  confirm.textContent=tr('削除する','Delete this record');
   button.onclick=()=>{
-    if(form.dataset.saving||!window.confirm(tr(name+'を削除しますか？','Delete '+name+'?')))return;
+    confirmActions.hidden=false;
+    button.setAttribute('aria-expanded','true');
+    cancel.focus();
+  };
+  cancel.onclick=()=>{
+    confirmActions.hidden=true;
+    button.setAttribute('aria-expanded','false');
+    button.focus();
+  };
+  confirm.onclick=()=>{
+    if(form.dataset.saving){
+      $('notice').textContent=tr('保存が終わってから削除してください。','Wait until saving finishes, then delete.');
+      return;
+    }
     try{remove();}
     catch{$('notice').textContent=tr('削除できませんでした。','Could not delete the record.');}
   };
-  return button;
+  confirmActions.append(message,cancel,confirm);
+  box.append(button,confirmActions);
+  return box;
 }
 function renderWanted() {
   const list = $('candidates-list');
@@ -291,7 +320,7 @@ function renderWanted() {
       }else{
         deleteUnusedPhotos(candidate);
       }
-      $('notice').textContent=tr('店頭チェックの記録を削除しました。','Store check deleted.');
+      $('candidate-status').textContent=tr('店頭チェックの記録を削除しました。','Store check deleted.');
     }));
     const album = equipmentPhotos.render(candidate.photos || {},tr);
     if (album) entry.append(album);
@@ -576,8 +605,8 @@ function render() {
         personalModels.delete(personal.key);
         temporaryModels.delete(personal.key);
         deleteUnusedPhotos(personal);
-        $('notice').textContent=tr('マイ機材から削除しました。','Removed from My Equipment.');
         render();
+        $('model-list-status').textContent=tr('マイ機材から削除しました。','Removed from My Equipment.');
       }));
       const album = equipmentPhotos.render(personal.photos || {},tr);
       if (album) entry.append(album);
@@ -696,7 +725,10 @@ function renderSpecComparison(){
   }
   $('spec-public-status').textContent=specPublicError
     ?tr('公開録音の一覧を取得できませんでした。','Could not load the public recordings.')
-    :specPublicReady&&specPublished.length?tr('公開スペック '+specPublished.length+' 機種。公開録音がある機種には「録音あり」と表示します。','Public specifications: '+specPublished.length+' models. Models with published audio are marked.') : '';
+    :specPublicReady&&specPublished.length?(()=>{
+      const count=specPublished.filter(item=>item.model.hasRecording).length;
+      return tr('公開スペック '+specPublished.length+' 機種／公開録音あり '+count+' 機種','Public specifications: '+specPublished.length+' models / published recordings: '+count+' models');
+    })() : '';
   const [left,right]=specSelections.map(key=>byKey.get(key));
   const box=$('compare'),status=$('spec-compare-status');
   box.replaceChildren();
@@ -791,7 +823,10 @@ function recordedSpecOptions(recordings,catalog,opamps){
     result.set(specKey('public',category,key),{category,key,model:{...model,hasRecording:false}});
   }
   for(const row of recordings){
-    if(typeof row?.url!=='string'||!row.url.trim())continue;
+    if(typeof row?.name!=='string'||typeof row.url!=='string'||!row.url.trim())continue;
+    try{
+      if(!['http:','https:'].includes(new URL(row.url,location.href).protocol))continue;
+    }catch{continue;}
     const name=normalized(row.opamp||row.model);
     if(!name)continue;
     const type=row.opamp?'opamp':row.category;
