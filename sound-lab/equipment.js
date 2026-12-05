@@ -26,7 +26,8 @@ if(specOnly)document.body.classList.add('spec-only');
 const shopView = myView && params.get('mode') === 'shop';
 if(myView)document.body.classList.add('my-equipment-view');
 const gearIntro=$('my-gear-intro');
-if(gearIntro && myView && !shopView){
+if(myView && !shopView){
+  document.body.classList.add('my-gear-start');
   gearIntro.textContent=tr('あなたの機材を登録すると、コロ助の機材とスペックを比較できます。登録したデータは、あなたの端末の中にだけ保存されます。コロ助の機材とのスペックの違いを知ると、試聴で聴こえた差が自分の機材でもどの程度出そうかを考える目安になります。','Register your equipment to compare its specifications with Corosuke’s equipment. Your records are saved only on this device. Knowing the differences in specifications helps you gauge how much of a difference heard in the listening tests might carry over to your equipment.');
   gearIntro.hidden=false;
 }
@@ -34,8 +35,8 @@ if(shopView){
   document.body.classList.add('shop-view','shop-start');
   $('shop-intro').textContent=tr('店頭で気になる機材を見つけたら、その場で値段やスペックを調べ、価格を比較できます。','Found equipment you like in a store? Look up its price and specifications and compare prices on the spot.');
 }
-function revealShopForm(){
-  if(shopView)document.body.classList.remove('shop-start');
+function revealRegistrationForm(){
+  document.body.classList.remove('shop-start','my-gear-start');
 }
 let type = Object.hasOwn(categories, params.get('type')) ? params.get('type') : myView ? '' : 'other';
 const modelKey = (brand, model) => JSON.stringify([brand.trim().toLowerCase(), model.trim().toLowerCase()]);
@@ -375,7 +376,7 @@ function renderWanted() {
 }
 async function openWanted(candidate) {
   if (form.dataset.saving) return;
-  revealShopForm();
+  revealRegistrationForm();
   activeWanted = candidate;
   if(myView&&!shopView)document.body.classList.add('purchase-handoff');
   resetPhotoPreview();
@@ -465,6 +466,7 @@ $('keep-candidate').onclick=()=>saveStoreCheck();
 if($('shop-to-equipment'))$('shop-to-equipment').onclick=()=>saveStoreCheck(true);
 if (myView) {
   $('my-options').hidden = false;
+  $('my-exports').hidden = shopView;
   $('model-list').before($('my-options'));
   $('heading').textContent = shopView ? tr('店頭チェック','In-store price check') : tr('マイ機材登録','My Equipment registration');
   $('add-panel').open = true;
@@ -1412,15 +1414,15 @@ let englishWorker;
 let ocrScript;
 const photoButtons = [$('take-photo'), $('choose-photo'), $('enter-text'), $('remember'), $('temporary'), $('keep-candidate'), $('shop-to-equipment')].filter(Boolean);
 $('take-photo').onclick = () => {
-  revealShopForm();
+  revealRegistrationForm();
   $('camera').click();
 };
 $('choose-photo').onclick = () => {
-  revealShopForm();
+  revealRegistrationForm();
   $('photo').click();
 };
 $('enter-text').onclick = () => {
-  revealShopForm();
+  revealRegistrationForm();
   (brandChoice.value === otherBrand ? brandInput : brandChoice).focus();
 };
 function showPhotoPreview(file) {
@@ -1603,7 +1605,10 @@ renderWanted();
 if(myView&&!shopView&&params.has('candidate')){
   const candidate=wanted.find(item=>item.id===params.get('candidate'));
   if(candidate)openWanted(candidate);
-  else $('notice').textContent=tr('引き継ぐ店頭記録が見つかりませんでした。','The saved store check was not found.');
+  else {
+    revealRegistrationForm();
+    $('notice').textContent=tr('引き継ぐ店頭記録が見つかりませんでした。','The saved store check was not found.');
+  }
 }
 
 

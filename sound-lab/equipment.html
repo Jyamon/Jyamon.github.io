@@ -49,7 +49,8 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 .shop-view :is(#my-options,#model-list,#remember,#spec-compare-panel,.equipment-only,#add-title,#photo-architecture){display:none!important}
 #shop-intro{display:none}
 .shop-start #shop-intro{display:block;margin:0}
-.shop-start #add > :not(#shop-intro):not(.photo-actions),
+.my-gear-start #add-title,
+:is(.shop-start,.my-gear-start) #add > :not(#shop-intro):not(.photo-actions),
 .shop-start #candidate-panel:not(:target){display:none!important}
 .shop-view #purchase-panel{border:0;padding:0}
 #shop-map{height:clamp(300px,50vh,500px);border-radius:8px;margin-top:8px;z-index:0}
@@ -114,16 +115,18 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
       <button id="gear-import-confirm" type="button" disabled></button>
     </div>
   </details>
-  <div class="row">
-    <button id="export-excel" type="button" disabled></button>
-    <button id="export-csv" type="button" disabled hidden></button>
-    <button id="export" type="button"></button>
-  </div>
-  <div id="export-status" role="status"></div>
 </section>
 <section id="model-list" aria-labelledby="choose-title">
   <h2 id="choose-title"></h2>
   <p id="model-list-intro"></p>
+  <div id="my-exports" hidden>
+    <div class="row">
+      <button id="export-excel" type="button" disabled></button>
+      <button id="export-csv" type="button" disabled hidden></button>
+      <button id="export" type="button"></button>
+    </div>
+    <div id="export-status" role="status"></div>
+  </div>
   <div class="fields">
     <label><span id="maker-label"></span><select id="maker"></select></label>
     <label><span id="search-label"></span><input id="search" type="search"></label>
@@ -277,5 +280,5 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 <script src="equipment-purchase.js?v=my-gear-options-1" defer></script>
 <script src="equipment-photos.js?v=1" defer></script>
 <script src="equipment-transfer.js?v=3" defer></script>
-<script src="equipment.js?v=my-gear-transfer-1" defer></script>
+<script src="equipment.js?v=my-gear-start-1" defer></script>
 </html>
