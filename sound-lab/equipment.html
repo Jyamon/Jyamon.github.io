@@ -107,8 +107,14 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
     <fieldset id="purchase-panel" hidden disabled>
       <div class="fields">
         <label><span id="purchase-price-label"></span><input id="purchase-price" type="number" min="1" step="1" inputmode="numeric"></label>
+        <label><span id="purchase-shipping-label"></span><input id="purchase-shipping" type="number" min="0" step="1" inputmode="numeric"></label>
+        <p id="purchase-total" aria-live="polite"></p>
         <label><span id="purchase-condition-label"></span><select id="purchase-condition"></select></label>
         <label class="equipment-only"><span id="purchase-date-label"></span><input id="purchase-date" type="date"></label>
+      </div>
+      <div class="fields">
+        <label><span id="purchase-list-price-label"></span><input id="purchase-list-price" type="number" min="1" step="1" inputmode="numeric"></label>
+        <label><span id="purchase-release-year-label"></span><input id="purchase-release-year" type="number" min="1" max="9999" step="1" inputmode="numeric"></label>
       </div>
       <div class="fields">
         <label><span id="purchase-shop-label"></span><input id="purchase-shop" maxlength="120"></label>
@@ -125,7 +131,7 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
         <label><span id="purchase-comps-label"></span><textarea id="purchase-comps" rows="2" inputmode="decimal"></textarea></label>
         <p id="purchase-price-result" role="status"></p>
       </div>
-      <div class="equipment-only"><div class="row"><button id="purchase-size-search" type="button"></button></div>
+      <div><div class="row"><button id="purchase-size-search" type="button"></button></div>
       <h3 id="purchase-size-title"></h3>
       <p id="purchase-device-size"></p>
       <div class="purchase-dimensions">
@@ -172,7 +178,7 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
   <div id="compare"></div>
 </section>
 <script src="opamp-data.js?v=45" defer></script>
-<script src="equipment-purchase.js?v=shop-market-brand-1" defer></script>
+<script src="equipment-purchase.js?v=purchase-breakdown-1" defer></script>
 <script src="equipment-photos.js?v=1" defer></script>
 <script src="equipment.js?v=shop-map-1" defer></script>
 </html>
