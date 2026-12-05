@@ -81,16 +81,18 @@ const equipmentTransfer = (() => {
     const aliases = new Map(columns.flatMap(([key,...labels]) => labels.map(label => [normalize(label),key])));
     const categoryAliases = new Map(Object.entries(categories).flatMap(([key,names]) =>
       [key,...names].map(name => [normalize(name),key])));
-    for (const [key, labels] of Object.entries({lp:['LPプレーヤー','レコードプレーヤー'],speaker:['スピーカ','Speaker'],opamp:['OP AMP','オペアンプIC']})) {
+    for (const [key, labels] of Object.entries({lp:['LPプレーヤー','レコードプレーヤー'],power:['メインアンプ'],speaker:['スピーカ','Speaker'],opamp:['OP AMP','オペアンプIC']})) {
       labels.forEach(label => categoryAliases.set(normalize(label),key));
     }
     const conditionAliases = new Map(conditions.flatMap(([key,...labels]) =>
       [key,...labels].map(label => [normalize(label), key])));
     const isObject = value => value && typeof value === 'object' && !Array.isArray(value);
 
-    function exportRows(saved) {
-      const header = columns.map(([,ja,en]) => tr(ja,en));
-      const rows = Object.entries(categories).flatMap(([category,names]) => modelsFor(saved,category).map(model => {
+    function exportRows(saved,sheetType) {
+      const outputColumns = sheetType ? columns.filter(([key]) => key !== 'category') : columns;
+      const header = outputColumns.map(([,ja,en]) => tr(ja,en));
+      const types = sheetType ? [[sheetType,categories[sheetType]]] : Object.entries(categories);
+      const rows = types.flatMap(([category,names]) => modelsFor(saved,category).map(model => {
         const purchase = model.purchase;
         const events = purchase?.events || [];
         const values = {
@@ -107,23 +109,50 @@ const equipmentTransfer = (() => {
         space.forEach(([key],index) => { values[key] = purchase?.space?.[index]; });
         fieldsFor(category).forEach(([ja],index) => { values['spec:'+ja] = model.specs?.[index]; });
         referenceFields.forEach(([key]) => { values[key] = safeReference(model[key]); });
-        return columns.map(([key]) => values[key] ?? '');
+        return outputColumns.map(([key]) => values[key] ?? '');
       }));
       return [header,...rows];
     }
 
-    function inspectRows(rows, saved, excelDate) {
+    function exportTables(saved,format) {
+      if (format === 'csv') return [{rows:exportRows(saved)}];
+      return Object.entries(categories).map(([category,names]) => ({
+        name:tr(...names),
+        rows:exportRows(saved,category)
+      }));
+    }
+
+    const legacyNames = new Set(['マイ機材','My Equipment'].map(normalize));
+    const legacyRepairNames = new Set(['購入・修理記録','Purchases and Repairs'].map(normalize));
+    function inspectTables({tables,excelDate},saved) {
+      const seen = new Map(Object.keys(categories).map(category => [category, [...modelsFor(saved,category)]]));
+      const legacyWorkbook = tables.some(({name}) => legacyNames.has(normalize(name)));
+      return tables.flatMap(({name,rows,firstRow = 0}) => {
+        if (legacyWorkbook && legacyRepairNames.has(normalize(name))) return [];
+        return inspectSheet(name,rows,firstRow,seen,excelDate,tables.length === 1);
+      });
+    }
+
+    function inspectSheet(name,rows,firstRow,seen,excelDate,allowLegacySingleSheet) {
       const headerIndex = rows.findIndex(row => row.some(value => text(value)));
-      if (headerIndex < 0) throw new Error(tr('ファイルが空です。','The file is empty.'));
+      if (headerIndex < 0) return [];
       const header = rows[headerIndex].map(name => aliases.get(normalize(name)));
-      if (!['brand','model','category'].every(key => header.includes(key))) {
-        throw new Error(tr('「メーカー」「型番」「登録する機器の種類」の列が必要です。テンプレートをご確認ください。','Manufacturer, Model, and Equipment type columns are required. Check the template.'));
+      const sheetType = categoryAliases.get(normalize(name));
+      const sheetError = message => [{sheet:name,line:firstRow + headerIndex + 1,details:[],reasons:[message]}];
+      const legacySheet = !name || legacyNames.has(normalize(name)) || (allowLegacySingleSheet && header.includes('category'));
+      if (!sheetType && !legacySheet) {
+        return sheetError(tr('シート名を機器の種類に合わせてください。','Use an equipment type as the worksheet name.'));
+      }
+      const required = sheetType ? ['brand','model'] : ['brand','model','category'];
+      if (!required.every(key => header.includes(key))) {
+        return sheetError(sheetType
+          ? tr('「メーカー」と「型番」の列が必要です。','Manufacturer and Model columns are required.')
+          : tr('「メーカー」「型番」「登録する機器の種類」の列が必要です。テンプレートをご確認ください。','Manufacturer, Model, and Equipment type columns are required. Check the template.'));
       }
       const recognized = header.filter(Boolean);
       if (new Set(recognized).size !== recognized.length) {
-        throw new Error(tr('同じ項目の列が複数あります。','The file has duplicate columns.'));
+        return sheetError(tr('同じ項目の列が複数あります。','The file has duplicate columns.'));
       }
-      const seen = new Map(Object.keys(categories).map(category => [category, [...modelsFor(saved,category)]]));
       const signature = purchase => JSON.stringify([
         purchase?.basePrice ?? purchase?.price ?? null, purchase?.shippingCost ?? null, purchase?.date || '',
         purchase?.condition || 'unknown', normalize(purchase?.shop)
@@ -132,11 +161,13 @@ const equipmentTransfer = (() => {
         if (!cells.some(value => text(value))) return [];
         const values = Object.fromEntries(header.flatMap((key,column) => key ? [[key,cells[column]]] : []));
         const report = {
-          line:headerIndex + index + 2,
+          sheet:name,
+          line:firstRow + headerIndex + index + 2,
           title:[text(values.brand), text(values.model)].filter(Boolean).join(' '),
           type:text(values.category),
           details:header.flatMap((key,column) =>
-            key && key !== 'backup' && text(cells[column]) ? [[text(rows[headerIndex][column]), text(cells[column])]] : []),
+            key && key !== 'backup' && !(sheetType && key === 'category') && text(cells[column])
+              ? [[text(rows[headerIndex][column]), text(cells[column])]] : []),
           reasons:[]
         };
         const error = message => report.reasons.push(message);
@@ -168,7 +199,7 @@ const equipmentTransfer = (() => {
           ? [text(rows[headerIndex][column]) || tr(`${column + 1}列目`, `column ${column + 1}`)] : []);
         if (unsupported.length) error(tr('対応していない列があります: ', 'Unsupported columns: ') + unsupported.join(' / '));
         const brand = standardBrand(text(values.brand)), model = text(values.model);
-        const category = categoryAliases.get(normalize(values.category));
+        const category = sheetType || categoryAliases.get(normalize(values.category));
         if (!brand || brand.length > 80) invalid('brand');
         if (!model || model.length > 100) invalid('model');
         if (!category) invalid('category');
@@ -248,27 +279,7 @@ const equipmentTransfer = (() => {
         return [{...report,category,entry}];
       });
     }
-    function repairRows(saved) {
-      const rows = [[tr('機器の種類','Equipment type'),tr('メーカー','Manufacturer'),tr('型番','Model'),
-        tr('購入日','Purchase date'),tr('購入価格（円）','Purchase price (JPY)'),tr('購入時の区分','Condition at purchase'),
-        tr('外寸 W × H × D（mm）','Dimensions W × H × D (mm)'),tr('記録日','Entry date'),tr('状態','Status'),
-        tr('症状','Symptoms'),tr('対処','Work done'),tr('直らなかった箇所','Remaining faults'),tr('店舗名','Store and branch')]];
-      for (const [category,names] of Object.entries(categories)) {
-        for (const {brand,model,purchase} of modelsFor(saved,category)) {
-          if (!purchase) continue;
-          const condition = conditions.find(([key]) => key === purchase.condition);
-          const size = purchase.dimensions?.some(Boolean) ? purchase.dimensions.map(value => value ?? '—').join(' × ') : '';
-          for (const event of purchase.events || []) {
-            const stage = stages.find(([key]) => key === event.stage);
-            rows.push([tr(...names),brand,model,purchase.date || '',purchase.price ?? '',
-              condition ? tr(...condition.slice(1)) : '',size,event.date,stage ? tr(...stage.slice(1)) : '',
-              event.symptoms,event.action,event.remaining,purchase.shop || '']);
-          }
-        }
-      }
-      return rows;
-    }
-    return {exportRows,inspectRows,repairRows};
+    return {exportTables,inspectTables};
   }
 
   function parseDate(value, excelDate) {
@@ -304,35 +315,35 @@ const equipmentTransfer = (() => {
 
   async function readFile(file) {
     const format = file.name.split('.').at(-1).toLowerCase();
-    if (format === 'csv') return {rows:readCsv(await file.arrayBuffer())};
+    if (format === 'csv') return {tables:[{rows:readCsv(await file.arrayBuffer())}]};
     if (format !== 'xlsx') throw new Error('Unsupported file extension');
     const [xlsx, bytes] = await Promise.all([loadExcel(),file.arrayBuffer()]);
     const workbook = xlsx.read(bytes);
-    const sheet = workbook.Sheets['マイ機材'] || workbook.Sheets['My Equipment'] || workbook.Sheets[workbook.SheetNames[0]];
     return {
-      rows:sheet ? xlsx.utils.sheet_to_json(sheet,{header:1,raw:true,defval:''}) : [],
+      tables:workbook.SheetNames.map(name => {
+        const sheet = workbook.Sheets[name];
+        const range = sheet?.['!ref'] && xlsx.utils.decode_range(sheet['!ref']);
+        const rows = range ? xlsx.utils.sheet_to_json(sheet,{header:1,raw:true,defval:''}) : [];
+        return {name,rows,firstRow:range ? range.s.r : 0};
+      }),
       excelDate:value => xlsx.SSF.parse_date_code(value,{date1904:Boolean(workbook.Workbook?.WBProps?.date1904)})
     };
   }
 
-  async function download(rows,format,name,sheetName,repairs,repairSheetName) {
+  async function download(tables,format,name) {
     if (format === 'xlsx') {
       const xlsx = await loadExcel();
       const workbook = xlsx.utils.book_new();
-      const sheet = xlsx.utils.aoa_to_sheet(rows);
-      sheet['!autofilter'] = {ref:sheet['!ref']};
-      sheet['!cols'] = rows[0].map(label => ({wch:Math.max(16,Math.min(42,label.length * 2))}));
-      xlsx.utils.book_append_sheet(workbook,sheet,sheetName);
-      if (repairs?.length > 1) {
-        const repairSheet = xlsx.utils.aoa_to_sheet(repairs);
-        repairSheet['!autofilter'] = {ref:repairSheet['!ref']};
-        repairSheet['!cols'] = [22,24,24,14,16,22,26,14,22,34,34,34,28].map(wch => ({wch}));
-        xlsx.utils.book_append_sheet(workbook,repairSheet,repairSheetName);
+      for (const {name:sheetName,rows} of tables) {
+        const sheet = xlsx.utils.aoa_to_sheet(rows);
+        sheet['!autofilter'] = {ref:sheet['!ref']};
+        sheet['!cols'] = rows[0].map(label => ({wch:Math.max(16,Math.min(42,label.length * 2))}));
+        xlsx.utils.book_append_sheet(workbook,sheet,sheetName);
       }
       xlsx.writeFile(workbook,name+'.xlsx',{compression:true});
       return;
     }
-    const url = URL.createObjectURL(new Blob([writeCsv(rows)],{type:'text/csv;charset=utf-8'}));
+    const url = URL.createObjectURL(new Blob([writeCsv(tables[0].rows)],{type:'text/csv;charset=utf-8'}));
     const link = document.createElement('a');
     link.href = url;
     link.download = name+'.csv';
@@ -350,7 +361,7 @@ const equipmentTransfer = (() => {
 
     const words = {
       'gear-transfer-title':['Excel・CSVで一括登録','Import equipment from Excel or CSV'],
-      'gear-transfer-help':['テンプレートにメーカー・型番・機器の種類を記入し、保存したファイルを選んでください。写真は一括登録・書き出しの対象外です。','Fill in the manufacturer, model, and equipment type in the template, then select the saved file. Photos are excluded from import and export.'],
+      'gear-transfer-help':['Excelは機器の種類に合うシートに機材を記入してください。CSVでは「登録する機器の種類」列も入力してください。写真は一括登録・書き出しの対象外です。','In Excel, enter the equipment on the worksheet for its type. In CSV, also fill in the Equipment type column. Photos are excluded from import and export.'],
       'gear-template-xlsx':['Excelテンプレート','Excel template'],
       'gear-template-csv':['CSVテンプレート','CSV template'],
       'gear-import-label':['読み込むファイル（.xlsx / .csv）','File to import (.xlsx / .csv)'],
@@ -373,8 +384,8 @@ const equipmentTransfer = (() => {
       preview.replaceChildren(...reports.map(row => {
         const item = document.createElement('li');
         const title = document.createElement('strong');
-        title.textContent = tr(`${row.line}行目`, `Row ${row.line}`) + ' · ' +
-          [row.title || tr('機材名なし','Unnamed equipment'),row.type].filter(Boolean).join(' · ');
+        const position = [row.sheet,tr(`${row.line}行目`, `Row ${row.line}`)].filter(Boolean).join(' ');
+        title.textContent = [position,row.title,row.type !== row.sheet ? row.type : ''].filter(Boolean).join(' · ');
         item.append(title);
         if (row.reasons.length) {
           const error = document.createElement('div');
@@ -414,7 +425,7 @@ const equipmentTransfer = (() => {
       }
       if (request !== reading) return;
       try {
-        display(codec.inspectRows(parsed.rows,getSaved(),parsed.excelDate));
+        display(codec.inspectTables(parsed,getSaved()));
         batch = parsed;
       } catch (error) {
         display([],error.message);
@@ -425,10 +436,11 @@ const equipmentTransfer = (() => {
       if (!batch || !canImport()) return;
       try {
         const current = getSaved();
-        const checked = codec.inspectRows(batch.rows,current,batch.excelDate);
+        const checked = codec.inspectTables(batch,current);
         const selected = checked.filter(row => row.entry);
         const previous = reports.filter(row => row.entry);
-        if (selected.length !== previous.length || selected.some((row,index) => row.line !== previous[index].line)) {
+        if (selected.length !== previous.length || selected.some((row,index) =>
+          row.sheet !== previous[index].sheet || row.line !== previous[index].line)) {
           display(checked,tr('登録済みの機材が変わりました。確認一覧を見直してください。','Saved equipment changed. Review the list again.'));
           return;
         }
@@ -453,8 +465,7 @@ const equipmentTransfer = (() => {
         try {
           const saved = isTemplate ? {} : getSaved();
           const name = isTemplate ? tr('マイ機材テンプレート','my-equipment-template') : tr('マイ機材','my-equipment');
-          await download(codec.exportRows(saved),format,name,tr('マイ機材','My Equipment'),
-            format === 'xlsx' && !isTemplate ? codec.repairRows(saved) : null,tr('購入・修理記録','Purchases and Repairs'));
+          await download(codec.exportTables(saved,format),format,name);
           report.textContent = tr(name+'.'+format+' をダウンロードしました。','Downloaded '+name+'.'+format+'.');
         } catch {
           report.textContent = tr('ファイルを作成できませんでした。','Could not create the file.');
