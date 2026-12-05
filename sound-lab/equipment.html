@@ -54,7 +54,11 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 #spec-type-control{margin-bottom:10px}
 #spec-type-control select{width:100%;max-width:360px;min-width:0}
 #spec-slots{grid-template-columns:repeat(2,minmax(0,1fr));min-width:0}
-#spec-slots label,#spec-slots select{width:100%;min-width:0;max-width:100%}
+#spec-slots :is(.spec-slot,label,select,input){width:100%;min-width:0;max-width:100%}
+#spec-slots .spec-slot{display:grid;gap:6px;align-content:start}
+#spec-slots :is(input,select,button){min-height:44px}
+#spec-slots .spec-add-online{justify-self:start}
+#spec-slots .spec-search-current:empty{display:none}
 @media(max-width:540px){#spec-slots{grid-template-columns:minmax(0,1fr)}}
 #spec-compare-panel table{table-layout:fixed}
 #spec-compare-panel :is(th,td){min-width:0;width:auto;overflow-wrap:anywhere;vertical-align:top}
@@ -194,9 +198,6 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
   <h2 id="compare-title"></h2>
   <label id="spec-type-control"><span id="spec-type-label">機器の種類</span><select id="spec-type"></select></label>
   <div class="fields" id="spec-slots"></div>
-  <p id="spec-public-status" role="status"></p>
-  <p id="spec-compare-status" role="status"></p>
-  <div id="compare"></div>
   <details id="spec-candidate" hidden>
     <summary id="spec-candidate-title"></summary>
     <form id="spec-candidate-form">
@@ -209,9 +210,12 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
       <p id="spec-candidate-status" role="status"></p>
     </form>
   </details>
+  <p id="spec-public-status" role="status"></p>
+  <p id="spec-compare-status" role="status"></p>
+  <div id="compare"></div>
 </section>
 <script src="opamp-data.js?v=45" defer></script>
 <script src="equipment-purchase.js?v=handoff-1" defer></script>
 <script src="equipment-photos.js?v=1" defer></script>
-<script src="equipment.js?v=spec-type-first-1" defer></script>
+<script src="equipment.js?v=spec-find-1" defer></script>
 </html>
