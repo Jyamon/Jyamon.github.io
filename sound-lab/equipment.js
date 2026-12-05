@@ -154,8 +154,11 @@ const specSelections = ["",""];
 const specPickers=[];
 let specTargetSlot=null;
 let specCategory=Object.hasOwn(categories,params.get("type"))?type:"";
-if(!myView&&specCategory&&params.has('compareMy')){
-  specSelections[0]=specKey('my',specCategory,params.get('compareMy'));
+const comparisonAnchor='#spec-compare-panel';
+const handoffPrefix=comparisonAnchor+'?';
+if(!myView&&specCategory&&location.hash.startsWith(handoffPrefix)){
+  const handoff=new URLSearchParams(location.hash.slice(handoffPrefix.length));
+  if(handoff.has('my'))specSelections[0]=specKey('my',specCategory,handoff.get('my'));
 }
 const specCandidates = new Map();
 let specPublished = [], specPublicReady = false, specPublicError = false;
@@ -666,8 +669,8 @@ function render() {
 function specPageUrl(category,key){
   const query=new URLSearchParams({lang:tr('ja','en')});
   if(category)query.set('type',category);
-  if(key)query.set('compareMy',key);
-  return 'equipment.html?'+query+'#spec-compare-panel';
+  const handoff=key?'?'+new URLSearchParams({my:key}):'';
+  return 'equipment.html?'+query+comparisonAnchor+handoff;
 }
 function specKey(source,category,key){
   return JSON.stringify([source,category,key]);
@@ -1449,6 +1452,9 @@ if(myView&&!shopView&&params.has('candidate')){
 
 initSpecCandidates();
 if(!myView){
+  if(location.hash===comparisonAnchor||location.hash.startsWith(handoffPrefix)){
+    requestAnimationFrame(()=>$('spec-compare-panel').scrollIntoView({block:'start'}));
+  }
   const readJSON=async path=>{
     const response=await fetch(path);
     if(!response.ok)throw Error(path);
