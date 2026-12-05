@@ -28,7 +28,7 @@ if(myView)document.body.classList.add('my-equipment-view');
 const gearIntro=$('my-gear-intro');
 if(myView && !shopView){
   document.body.classList.add('my-gear-start');
-  gearIntro.textContent=tr('あなたの機材を登録すると、コロ助の機材とスペックを比較できます。登録したデータは、あなたの端末の中にだけ保存されます。コロ助の機材とのスペックの違いを知ると、試聴で聴こえた差が自分の機材でもどの程度出そうかを考える目安になります。','Register your equipment to compare its specifications with Corosuke’s equipment. Your records are saved only on this device. Knowing the differences in specifications helps you gauge how much of a difference heard in the listening tests might carry over to your equipment.');
+  gearIntro.textContent=tr('あなたの機材を登録すると、SOUND LABのスペック比較で、コロ助の機材や購入候補とスペックを比べられます。登録したデータは、あなたの端末の中にだけ保存されます。','Register your equipment to compare its specifications with Corosuke’s equipment or purchase candidates in SOUND LAB’s specification comparison. Your records are saved only on this device.');
   gearIntro.hidden=false;
 }
 if(shopView){
@@ -953,7 +953,9 @@ function renderSpecComparison(){
       }
     }
   }
-  box.append(table);
+  const comparisonNote=document.createElement('p');
+  comparisonNote.textContent=tr('コロ助の機材とのスペックの違いを知ると、試聴で聴こえた差が自分の機材でもどの程度出るかを考える目安になります。','Knowing the differences in specifications helps you gauge how much of a difference heard in the listening tests might carry over to your equipment.');
+  box.append(comparisonNote,table);
 }
 const extraComparisonFields={
   cd:[['USB入力（PC接続・USB DAC）','USB input (PC / USB DAC)'],['USBメモリ再生','USB flash drive playback'],['SACD再生（SACD層）','SACD playback (SACD layer)']],
