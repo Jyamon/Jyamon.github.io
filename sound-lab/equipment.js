@@ -19,6 +19,8 @@ const categories = {
   speaker: ['スピーカー', 'Speakers'], opamp: ['オペアンプ', 'Op amps'], other: ['その他', 'Other']
 };
 const myView = params.get('view') === 'my';
+const specOnly=!myView&&(params.get('view')==='compare'||location.hash===comparisonAnchor||location.hash.startsWith(handoffPrefix));
+if(specOnly)document.body.classList.add('spec-only');
 const shopView = myView && params.get('mode') === 'shop';
 if(myView)document.body.classList.add('my-equipment-view');
 const gearIntro=$('my-gear-intro');
@@ -69,7 +71,7 @@ for (const [id, words] of Object.entries(labels)) $(id).textContent = tr(...word
 $('model-list-intro').textContent=tr('登録した機材の確認と比較への選択ができます。','Review the equipment in the list and select it for comparison.');
 if(myView&&!shopView){
   const link=$('spec-step-link');
-  link.href=specPageUrl(type);
+  link.href=specPageUrl();
   link.classList.add('my-compare-link');
   link.textContent=tr('スペック比較へ','Compare specifications');
 }else if(!myView){
@@ -458,7 +460,6 @@ if (myView) {
     fields = fieldsFor(type);
     personalModels = new Map(Array.isArray(saved[type]) ? saved[type].map(model => [model.key, model]) : []);
     temporaryModels.clear();
-    if(!shopView)$('spec-step-link').href=specPageUrl(type);
     renderSpecFields();
     applyPhotoArchitecture();
     updateCatalogReference();
@@ -667,7 +668,7 @@ function render() {
   renderSpecComparison();
 }
 function specPageUrl(category,key){
-  const query=new URLSearchParams({lang:tr('ja','en')});
+  const query=new URLSearchParams({view:'compare',lang:tr('ja','en')});
   if(category)query.set('type',category);
   const handoff=key?'?'+new URLSearchParams({my:key}):'';
   return 'equipment.html?'+query+comparisonAnchor+handoff;
@@ -900,11 +901,14 @@ function renderSpecComparison(){
   const entries=specOptions().filter(item=>item.category===specCategory);
   const typeSelect=$('spec-type');
   if(!typeSelect.options.length){
-    $('spec-type-label').textContent=tr('機器の種類','Equipment type');
+    $('spec-type-label').textContent=tr('機器の種類を選んでください','Choose an equipment type');
+    $('spec-pick-title').textContent=tr('機材1・機材2を選ぶ','Choose equipment 1 and 2');
+    $('spec-table-title').textContent=tr('比較表','Comparison table');
     typeSelect.append(new Option(tr('種類を選ぶ','Choose equipment type'),''),...Object.entries(categories).map(([id,label])=>new Option(tr(...label),id)));
     typeSelect.onchange=()=>{setSpecCategory(typeSelect.value);renderSpecComparison();};
   }
   typeSelect.value=specCategory;
+  root.hidden=$('spec-pick-title').hidden=$('spec-public-status').hidden=$('spec-compare-status').hidden=!specCategory;
   const candidate=$('spec-candidate');
   candidate.hidden=!specCategory;
   const candidateType=$('spec-candidate-type');
@@ -925,6 +929,7 @@ function renderSpecComparison(){
   const [left,right]=specSelections.map(key=>byKey.get(key));
   const box=$('compare'),status=$('spec-compare-status');
   box.replaceChildren();
+  $('spec-table-title').hidden=!(left&&right);
   status.textContent='';
   if(!left||!right){
     status.textContent=!specCategory?tr('最初に機器の種類を選んでください。','Choose an equipment type first.')
@@ -948,6 +953,7 @@ function initSpecCandidates(){
   const candidateForm=$('spec-candidate-form');
   if(!candidateForm||myView)return;
   $('spec-step-link').textContent=tr('STEP 3　スペック比較へ','STEP 3 — Compare specifications');
+  $('spec-step-link').href=specPageUrl(specCategory);
   $('spec-candidate-title').textContent=tr('メーカー・型番で購入候補を調べる','Look up a purchase candidate');
   $('spec-ai').textContent=tr('Perplexityで仕様を調べる ↗','Look up specs with Perplexity ↗');
   $('spec-add').textContent=tr('比較に入れる','Use in comparison');
@@ -1452,7 +1458,7 @@ if(myView&&!shopView&&params.has('candidate')){
 
 initSpecCandidates();
 if(!myView){
-  const openComparison=location.hash===comparisonAnchor||location.hash.startsWith(handoffPrefix);
+  const openComparison=!specOnly&&location.hash===comparisonAnchor;
   const readJSON=async path=>{
     const response=await fetch(path);
     if(!response.ok)throw Error(path);
