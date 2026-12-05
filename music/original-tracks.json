@@ -426,6 +426,98 @@
       "download_formats": [
         "mp3"
       ]
+    },
+    {
+      "id": "cval-legacy-check-bass",
+      "title": "低域チェック",
+      "title_en": "Bass Check",
+      "primary_genre": "その他・企画曲",
+      "evaluation_uses": [
+        "低域・重低音"
+      ],
+      "evaluation_uses_en": [
+        "Bass / sub-bass"
+      ],
+      "formats": {
+        "mp3": "../05-check-teiiki.mp3"
+      },
+      "genre_status": "provisional",
+      "original_music": true,
+      "evaluation_enabled": true,
+      "download_formats": [
+        "mp3"
+      ],
+      "legacy_test_track": true
+    },
+    {
+      "id": "cval-legacy-check-imaging",
+      "title": "定位チェック",
+      "title_en": "Stereo Imaging Check",
+      "primary_genre": "その他・企画曲",
+      "evaluation_uses": [
+        "定位・音場"
+      ],
+      "evaluation_uses_en": [
+        "Stereo imaging / soundstage"
+      ],
+      "formats": {
+        "mp3": "../06-check-teii.mp3"
+      },
+      "genre_status": "provisional",
+      "original_music": true,
+      "evaluation_enabled": true,
+      "download_formats": [
+        "mp3"
+      ],
+      "legacy_test_track": true
+    },
+    {
+      "id": "cval-legacy-check-jazzyrock",
+      "title": "評価用 Jazzy Rock",
+      "title_en": "Jazzy Rock – Test Track",
+      "primary_genre": "フュージョン",
+      "evaluation_uses": [
+        "総合評価・リズム",
+        "音源形式比較（WAV・MP3）"
+      ],
+      "evaluation_uses_en": [
+        "General listening / rhythm",
+        "Format comparison (WAV / MP3)"
+      ],
+      "formats": {
+        "mp3": "../07-check-jazzyrock.mp3",
+        "wav": "../07-check-jazzyrock.wav"
+      },
+      "genre_status": "provisional",
+      "original_music": true,
+      "evaluation_enabled": true,
+      "download_formats": [
+        "mp3",
+        "wav"
+      ],
+      "legacy_test_track": true
+    },
+    {
+      "id": "cval-legacy-check-classical",
+      "title": "評価用 クラシック",
+      "title_en": "Classical – Test Track",
+      "primary_genre": "クラシック",
+      "evaluation_uses": [
+        "強弱・音場"
+      ],
+      "evaluation_uses_en": [
+        "Dynamics / soundstage"
+      ],
+      "formats": {
+        "mp3": "../08-check-classic.mp3"
+      },
+      "genre_status": "provisional",
+      "original_music": true,
+      "evaluation_enabled": true,
+      "download_formats": [
+        "mp3"
+      ],
+      "legacy_test_track": true
     }
   ],
   "genres": [
