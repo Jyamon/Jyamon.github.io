@@ -32,14 +32,18 @@
         "重低音・低域"
       ],
       "formats": {
-        "mp3": "audio/ROMIJURI 2 deep night – DARK CLUB PIGMON MIX.mp3"
+        "mp3": "audio/ROMIJURI 2 deep night – DARK CLUB PIGMON MIX.mp3",
+        "m4a": "audio/ROMIJURI 2 deep night – DARK CLUB PIGMON MIX.m4a",
+        "wav": "audio/ROMIJURI 2 deep night – DARK CLUB PIGMON MIX.wav"
       },
       "title_en": "ROMIJURI 2 deep night – DARK CLUB PIGMON MIX",
       "evaluation_uses_en": [
         "Sub-bass / bass"
       ],
       "download_formats": [
-        "mp3"
+        "mp3",
+        "m4a",
+        "wav"
       ],
       "listening_guide": {
         "check": "重低音の伸び・量感・制動力",
@@ -100,7 +104,9 @@
         "ステレオ表現"
       ],
       "formats": {
-        "mp3": "audio/Sunset Sugar.mp3"
+        "mp3": "audio/Sunset Sugar.mp3",
+        "m4a": "audio/Sunset Sugar.m4a",
+        "wav": "audio/Sunset Sugar.wav"
       },
       "title_en": "Sunset Sugar",
       "evaluation_uses_en": [
@@ -108,7 +114,9 @@
         "Stereo presentation"
       ],
       "download_formats": [
-        "mp3"
+        "mp3",
+        "m4a",
+        "wav"
       ],
       "listening_guide": {
         "check": "ベースの輪郭、リズム、音の分離と広がり",
@@ -166,7 +174,8 @@
       ],
       "formats": {
         "mp3": "audio/This Road Leading to Tommorrow--明日へと続くこの道.mp3",
-        "m4a": "audio/This Road Leading to Tommorrow--明日へと続くこの道.m4a"
+        "m4a": "audio/This Road Leading to Tommorrow--明日へと続くこの道.m4a",
+        "wav": "audio/This Road Leading to Tommorrow--明日へと続くこの道.wav"
       },
       "title_en": "This Road Leading to Tommorrow",
       "evaluation_uses_en": [
@@ -174,7 +183,8 @@
       ],
       "download_formats": [
         "mp3",
-        "m4a"
+        "m4a",
+        "wav"
       ],
       "listening_guide": {
         "check": "ステレオ表現、広がり、音像の安定性",
@@ -216,14 +226,18 @@
         "ボーカル・中高域"
       ],
       "formats": {
-        "mp3": "audio/ことばより先に.mp3"
+        "mp3": "audio/ことばより先に.mp3",
+        "m4a": "audio/ことばより先に.m4a",
+        "wav": "audio/ことばより先に.wav"
       },
       "title_en": "Before Words",
       "evaluation_uses_en": [
         "Vocals / upper midrange"
       ],
       "download_formats": [
-        "mp3"
+        "mp3",
+        "m4a",
+        "wav"
       ],
       "listening_guide": {
         "check": "中高域の明瞭さ、声の質感、刺激感",
@@ -301,14 +315,18 @@
         "解像度・楽器の分離"
       ],
       "formats": {
-        "mp3": "audio/曲⑤【情報量・ポップス｜Detail Separation】.mp3"
+        "mp3": "audio/曲⑤【情報量・ポップス｜Detail Separation】.mp3",
+        "m4a": "audio/曲⑤【情報量・ポップス｜Detail Separation】.m4a",
+        "wav": "audio/曲⑤【情報量・ポップス｜Detail Separation】.wav"
       },
       "title_en": "Track 5 — Detail Separation",
       "evaluation_uses_en": [
         "Detail / instrument separation"
       ],
       "download_formats": [
-        "mp3"
+        "mp3",
+        "m4a",
+        "wav"
       ],
       "listening_guide": {
         "check": "解像度、重なった音の分離、情報量",
@@ -404,7 +422,9 @@
         "ボーカル"
       ],
       "formats": {
-        "mp3": "audio/透明な鼓動 — Translucent Heartbeat.mp3"
+        "mp3": "audio/透明な鼓動 — Translucent Heartbeat.mp3",
+        "m4a": "audio/透明な鼓動 — Translucent Heartbeat.m4a",
+        "wav": "audio/透明な鼓動 — Translucent Heartbeat.wav"
       },
       "title_en": "Translucent Heartbeat",
       "evaluation_uses_en": [
@@ -412,7 +432,9 @@
         "Vocals"
       ],
       "download_formats": [
-        "mp3"
+        "mp3",
+        "m4a",
+        "wav"
       ],
       "listening_guide": {
         "check": "強弱の表現、小音量再生、中域の質感",
@@ -625,6 +647,43 @@
         "listen_en": "Compare quiet details with louder passages. Listen for preserved individual timbres in overlapping sounds and natural decay.",
         "section_en": "Throughout (timings not analyzed)",
         "section_basis": "purpose_only"
+      }
+    },
+    {
+      "id": "cval-voice-instruments-starry-sky",
+      "title": "声と楽器の星空",
+      "title_en": "A Starry Sky of Voices and Instruments",
+      "primary_genre": "その他・企画曲",
+      "genre_status": "provisional",
+      "duration_seconds": 125,
+      "original_music": true,
+      "evaluation_enabled": true,
+      "evaluation_uses": [
+        "強弱・小音量",
+        "声と楽器の分離"
+      ],
+      "evaluation_uses_en": [
+        "Dynamics / low-volume listening",
+        "Voice / instrument separation"
+      ],
+      "formats": {
+        "mp3": "audio/声と楽器の星空.mp3",
+        "m4a": "audio/声と楽器の星空.m4a",
+        "wav": "audio/声と楽器の星空.wav"
+      },
+      "download_formats": [
+        "mp3",
+        "m4a",
+        "wav"
+      ],
+      "listening_guide": {
+        "check": "強弱の表現、小音量での細部、声と伴奏の分離",
+        "listen": "静かな区間で細かな音が消えず、音量が大きくなる区間でも声や伴奏を区別できるかを確認してください。WAVの1秒ごとのRMS音量を比較すると、P90とP10の差は約14.1 dBでした。音量を揃え、強弱の違いと機材の音量差を混同しないようにしてください。",
+        "section": "0:27〜0:34：静かな区間／0:57〜1:02：音量が大きい区間／0:41〜0:51：強弱の変化が大きい区間",
+        "check_en": "Dynamics, low-level detail, voice and accompaniment separation",
+        "listen_en": "Check whether fine details remain audible during quiet passages and whether the voice and accompaniment remain distinguishable in louder passages. One-second WAV RMS levels show a P90–P10 range of about 14.1 dB. Match playback levels before comparing equipment.",
+        "section_en": "0:27–0:34: quiet passage / 0:57–1:02: loud passage / 0:41–0:51: large level variation",
+        "section_basis": "wav_1s_rms_analysis"
       }
     }
   ],
