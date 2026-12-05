@@ -1,0 +1,264 @@
+{
+  "schema_version": 1,
+  "notes": "評価用途は音源解析に基づく試聴候補。実機差の検出は未検証。音源ファイル配置後に公開。",
+  "tracks": [
+    {
+      "id": "cval-446de00d-4de1-45e1-94ee-ec4591811168",
+      "title": "Espresso coffee (Remastered)",
+      "primary_genre": "ジャズ",
+      "genre_status": "provisional",
+      "duration_seconds": 202,
+      "original_music": true,
+      "evaluation_enabled": false,
+      "evaluation_uses": [],
+      "formats": {
+        "mp3": "audio/cval-446de00d-4de1-45e1-94ee-ec4591811168.mp3"
+      }
+    },
+    {
+      "id": "cval-ad1b27ae-c9b1-49e7-8192-d8f07b4ee726",
+      "title": "ROMIJURI 2 deep night – DARK CLUB PIGMON MIX",
+      "primary_genre": "ダンス・EDM",
+      "genre_status": "provisional",
+      "duration_seconds": 232,
+      "original_music": true,
+      "evaluation_enabled": true,
+      "evaluation_uses": [
+        "重低音・低域"
+      ],
+      "formats": {
+        "mp3": "audio/cval-ad1b27ae-c9b1-49e7-8192-d8f07b4ee726.mp3"
+      }
+    },
+    {
+      "id": "cval-df5ec888-d276-4f0e-a3e3-5785b3e29b04",
+      "title": "Reveal Cue",
+      "primary_genre": "映画音楽・劇伴",
+      "genre_status": "provisional",
+      "duration_seconds": 130,
+      "original_music": true,
+      "evaluation_enabled": false,
+      "evaluation_uses": [],
+      "formats": {
+        "mp3": "audio/cval-df5ec888-d276-4f0e-a3e3-5785b3e29b04.mp3"
+      }
+    },
+    {
+      "id": "cval-eaa1e9ae-df57-46a1-b3e0-3a794059179b",
+      "title": "Snow Bossa Serenade2— 軽やかでおしゃれなボサノバクリスマス",
+      "primary_genre": "ボサノバ",
+      "genre_status": "provisional",
+      "duration_seconds": 153,
+      "original_music": true,
+      "evaluation_enabled": false,
+      "evaluation_uses": [],
+      "formats": {
+        "mp3": "audio/cval-eaa1e9ae-df57-46a1-b3e0-3a794059179b.mp3"
+      }
+    },
+    {
+      "id": "cval-35e5a31d-a832-4b48-9239-b8e75e8930c3",
+      "title": "Sunset Sugar",
+      "primary_genre": "ファンク・ソウル",
+      "genre_status": "provisional",
+      "duration_seconds": 193,
+      "original_music": true,
+      "evaluation_enabled": true,
+      "evaluation_uses": [
+        "ベース・リズム",
+        "ステレオ表現"
+      ],
+      "formats": {
+        "mp3": "audio/cval-35e5a31d-a832-4b48-9239-b8e75e8930c3.mp3"
+      }
+    },
+    {
+      "id": "cval-47545276-d87c-442a-b384-c5a72c9dc9bf",
+      "title": "Temple of the Future",
+      "primary_genre": "映画音楽・劇伴",
+      "genre_status": "provisional",
+      "duration_seconds": 278,
+      "original_music": true,
+      "evaluation_enabled": true,
+      "evaluation_uses": [
+        "重低音",
+        "ステレオ表現"
+      ],
+      "formats": {
+        "mp3": "audio/cval-47545276-d87c-442a-b384-c5a72c9dc9bf.mp3"
+      }
+    },
+    {
+      "id": "cval-d124c019-2b8e-4651-96d0-e942bb5884ec",
+      "title": "This Road Leading to Tommorrow--明日へと続くこの道",
+      "primary_genre": "J-POP・ポップス",
+      "genre_status": "provisional",
+      "duration_seconds": 216,
+      "original_music": true,
+      "evaluation_enabled": true,
+      "evaluation_uses": [
+        "ステレオ表現・音場"
+      ],
+      "formats": {
+        "mp3": "audio/cval-d124c019-2b8e-4651-96d0-e942bb5884ec.mp3",
+        "m4a": "audio/cval-d124c019-2b8e-4651-96d0-e942bb5884ec.m4a"
+      }
+    },
+    {
+      "id": "cval-cd5fecbd-1984-4f24-ae07-21ec8f0ae1e0",
+      "title": "あの日の続き",
+      "primary_genre": "J-POP・ポップス",
+      "genre_status": "provisional",
+      "duration_seconds": 358,
+      "original_music": true,
+      "evaluation_enabled": false,
+      "evaluation_uses": [],
+      "formats": {
+        "mp3": "audio/cval-cd5fecbd-1984-4f24-ae07-21ec8f0ae1e0.mp3"
+      }
+    },
+    {
+      "id": "cval-2f667869-665b-498b-908d-4462ae4ab320",
+      "title": "ことばより先に",
+      "primary_genre": "バラード",
+      "genre_status": "provisional",
+      "duration_seconds": 220,
+      "original_music": true,
+      "evaluation_enabled": true,
+      "evaluation_uses": [
+        "ボーカル・中高域"
+      ],
+      "formats": {
+        "mp3": "audio/cval-2f667869-665b-498b-908d-4462ae4ab320.mp3"
+      }
+    },
+    {
+      "id": "cval-bb8826be-65c1-499e-924e-3792c1727efc",
+      "title": "会長流儀 - Chairman's Taste",
+      "primary_genre": "その他・企画曲",
+      "genre_status": "provisional",
+      "duration_seconds": 44,
+      "original_music": true,
+      "evaluation_enabled": false,
+      "evaluation_uses": [],
+      "formats": {
+        "mp3": "audio/cval-bb8826be-65c1-499e-924e-3792c1727efc.mp3"
+      }
+    },
+    {
+      "id": "cval-bf680c55-e39c-4f57-a9a3-84d398009fbc",
+      "title": "幻影のオペラ-Phantom Diva Ver",
+      "primary_genre": "J-POP・ポップス",
+      "genre_status": "provisional",
+      "duration_seconds": 255,
+      "original_music": true,
+      "evaluation_enabled": false,
+      "evaluation_uses": [],
+      "formats": {
+        "mp3": "audio/cval-bf680c55-e39c-4f57-a9a3-84d398009fbc.mp3"
+      }
+    },
+    {
+      "id": "cval-4581ebce-afe8-470d-bf39-b2a535ee9974",
+      "title": "星のきれいな夜には---On a Starry Night",
+      "primary_genre": "J-POP・ポップス",
+      "genre_status": "provisional",
+      "duration_seconds": 166,
+      "original_music": true,
+      "evaluation_enabled": false,
+      "evaluation_uses": [],
+      "formats": {
+        "mp3": "audio/cval-4581ebce-afe8-470d-bf39-b2a535ee9974.mp3"
+      }
+    },
+    {
+      "id": "cval-cf786cdb-9fc8-4943-9603-95a477dd00ce",
+      "title": "曲⑤【情報量・ポップス｜Detail Separation】",
+      "primary_genre": "J-POP・ポップス",
+      "genre_status": "provisional",
+      "duration_seconds": 130,
+      "original_music": true,
+      "evaluation_enabled": true,
+      "evaluation_uses": [
+        "解像度・楽器の分離"
+      ],
+      "formats": {
+        "mp3": "audio/cval-cf786cdb-9fc8-4943-9603-95a477dd00ce.mp3"
+      }
+    },
+    {
+      "id": "cval-7538f736-4499-4394-838a-88aa8b501066",
+      "title": "泰然自若（TA I ZEN JI JYA KU）",
+      "primary_genre": "ロック",
+      "genre_status": "provisional",
+      "duration_seconds": 189,
+      "original_music": true,
+      "evaluation_enabled": false,
+      "evaluation_uses": [],
+      "formats": {
+        "mp3": "audio/cval-7538f736-4499-4394-838a-88aa8b501066.mp3",
+        "m4a": "audio/cval-7538f736-4499-4394-838a-88aa8b501066.m4a"
+      }
+    },
+    {
+      "id": "cval-26cbef49-10f0-4db7-aaaf-566e35403801",
+      "title": "白い足跡 〜blanc〜",
+      "primary_genre": "J-POP・ポップス",
+      "genre_status": "provisional",
+      "duration_seconds": 370,
+      "original_music": true,
+      "evaluation_enabled": false,
+      "evaluation_uses": [],
+      "formats": {
+        "mp3": "audio/cval-26cbef49-10f0-4db7-aaaf-566e35403801.mp3"
+      }
+    },
+    {
+      "id": "cval-42a999e7-53b6-4329-8471-43c8c35b50ab",
+      "title": "破裂する衝動 – Explosive Instinct",
+      "primary_genre": "ロック",
+      "genre_status": "provisional",
+      "duration_seconds": 188,
+      "original_music": true,
+      "evaluation_enabled": true,
+      "evaluation_uses": [
+        "高域・密集音"
+      ],
+      "formats": {
+        "mp3": "audio/cval-42a999e7-53b6-4329-8471-43c8c35b50ab.mp3",
+        "m4a": "audio/cval-42a999e7-53b6-4329-8471-43c8c35b50ab.m4a"
+      }
+    },
+    {
+      "id": "cval-9fecf2db-e65c-4dd6-937c-ce04ad750533",
+      "title": "透明な鼓動 — Translucent Heartbeat",
+      "primary_genre": "バラード",
+      "genre_status": "provisional",
+      "duration_seconds": 73,
+      "original_music": true,
+      "evaluation_enabled": true,
+      "evaluation_uses": [
+        "強弱・小音量",
+        "ボーカル"
+      ],
+      "formats": {
+        "mp3": "audio/cval-9fecf2db-e65c-4dd6-937c-ce04ad750533.mp3"
+      }
+    },
+    {
+      "id": "cval-7de34e9f-fab0-40d3-b3d7-567120762e28",
+      "title": "遠くて近い、その場所の君と",
+      "primary_genre": "J-POP・ポップス",
+      "genre_status": "provisional",
+      "duration_seconds": 219,
+      "original_music": true,
+      "evaluation_enabled": false,
+      "evaluation_uses": [],
+      "formats": {
+        "mp3": "audio/cval-7de34e9f-fab0-40d3-b3d7-567120762e28.mp3",
+        "m4a": "audio/cval-7de34e9f-fab0-40d3-b3d7-567120762e28.m4a"
+      },
+      "existing_site_track": "02-tookute-chikai.mp3"
+    }
+  ]
+}
