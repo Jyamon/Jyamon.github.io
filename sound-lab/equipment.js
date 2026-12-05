@@ -1035,6 +1035,16 @@ function initSpecCandidates(){
     const input=document.createElement('input');input.type='number';input.min='1';input.step=['width','height','depth'].includes(name)?'any':'1';add(name,caption,input);
   }
   const specs=add('specifications',['仕様表を貼り付ける（項目・値・出典）','Paste the specifications table (item, value, source)'],document.createElement('textarea'));
+  const pasteNote=document.createElement('p');
+  pasteNote.id='spec-import-note';
+  pasteNote.style.gridColumn='1 / -1';
+  pasteNote.style.margin='0';
+  pasteNote.textContent=tr(
+    'このサイトは無料で運営しているため、スペックを自動では取り込めません。Perplexityの回答をコピーし、下の欄に貼り付けてください。',
+    'This site is free to use. To import specifications, copy the Perplexity response and paste it below.'
+  );
+  specs.parentElement.before(pasteNote);
+  specs.setAttribute('aria-describedby',pasteNote.id);
   specs.maxLength=16000;specs.rows=5;
   specs.placeholder=tr('Perplexityの表、または1行ずつ「項目：値」','Paste a Perplexity table or enter one “name: value” per line');
   $('spec-ai').onclick=()=>{
