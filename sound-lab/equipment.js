@@ -721,13 +721,17 @@ function specRows(left,right){
     const values=detail(entry,'dimensions');
     return Array.isArray(values)&&values.some(Boolean)?values.map(value=>value ?? '—').join(' × ')+' mm':'';
   };
+  const localizedValue=(entry,labels)=>{
+    const label=labels.find(name=>Object.hasOwn(entry.model.specifications||{},name));
+    return label?entry.model.specifications[label]:'';
+  };
   const basic=[
     [tr('メーカー','Manufacturer'),e=>e.model.brand],
     [tr('型番','Model'),e=>e.model.model],
     [tr('種類','Equipment type'),typeName],
-    [tr('定価','Original list price'),listPrice],
-    [tr('発売年','Release year'),e=>detail(e,'releaseYear')],
-    [tr('外寸（幅 × 高さ × 奥行）','Dimensions (W × H × D)'),size]
+    [tr(...comparisonCommonFields[0]),e=>listPrice(e)||localizedValue(e,comparisonCommonFields[0])],
+    [tr(...comparisonCommonFields[1]),e=>detail(e,'releaseYear')||localizedValue(e,comparisonCommonFields[1])],
+    [tr(...comparisonCommonFields[2]),e=>size(e)||localizedValue(e,comparisonCommonFields[2])]
   ].map(([label,read])=>[label,read(left),read(right)]);
   const normalizeLabel=label=>label.normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' ');
   const unitSuffix=/\s*(?:\(([^()]+)\)|\[([^\[\]]+)\])\s*$/;
@@ -740,7 +744,8 @@ function specRows(left,right){
     return {base:normalized.slice(0,match.index).trim(),unit:unit.replace(/\s+/g,'')};
   }
   const aliases=new Map();
-  const schema=fieldsFor(left.category);
+  const storedFields=fieldsFor(left.category);
+  const schema=comparisonFields(left.category);
   schema.forEach((labels,i)=>{
     for(const label of labels){
       const {base,unit}=parts(label);
@@ -769,8 +774,10 @@ function specRows(left,right){
     row.values[side]??=value;
   }
   [left,right].forEach((entry,side)=>{
-    schema.forEach((label,i)=>add(tr(...label),entry.model.specs?.[i],side,'field:'+i));
-    for(const [label,value] of Object.entries(entry.model.specifications||{}))add(label,value,side);
+    storedFields.forEach((label,i)=>add(tr(...label),entry.model.specs?.[i],side,'field:'+i));
+    for(const [label,value] of Object.entries(entry.model.specifications||{})){
+      if(!comparisonCommonFields.slice(0,3).some(names=>names.includes(label)))add(label,value,side);
+    }
   });
   return basic.concat([...rows.values()].map(({label,values})=>[label,...[values[0],values[1]]]));
 }
@@ -945,9 +952,60 @@ function renderSpecComparison(){
   for(const [label,a,b] of specRows(left,right)){
     const row=body.insertRow(),heading=document.createElement('th');
     heading.scope='row';heading.textContent=label;row.append(heading);
-    row.insertCell().textContent=a??'';row.insertCell().textContent=b??'';
+    for(const [entry,value] of [[left,a],[right,b]]){
+      const cell=row.insertCell();
+      cell.textContent=value??'';
+      const sources=entry.model.specSources||{};
+      const aliases=[...comparisonCommonFields,...comparisonFields(entry.category)].find(names=>names.includes(label));
+      const url=(aliases||[label]).map(name=>safeReference(sources[name]||'')).find(Boolean);
+      if(value&&url){
+        const link=document.createElement('a');
+        link.href=url;
+        link.target='_blank';
+        link.rel='noopener noreferrer';
+        link.textContent=tr('出典','Source');
+        cell.append(' ',link);
+      }
+    }
   }
   box.append(table);
+}
+const extraComparisonFields={
+  cd:[['USB入力（PC接続・USB DAC）','USB input (PC / USB DAC)'],['USBメモリ再生','USB flash drive playback'],['SACD再生（SACD層）','SACD playback (SACD layer)']],
+  lp:[['対応カートリッジ','Compatible cartridges'],['ワウ・フラッター','Wow and flutter']],
+  dac:[['対応PCM・DSD','Supported PCM and DSD formats'],['アナログ出力レベル','Analog output level']],
+  preamp:[['フォノ入力（MM／MC）','Phono input (MM / MC)']],
+  power:[['入力感度','Input sensitivity'],['対応負荷','Supported load']],
+  integrated:[['対応負荷','Supported load'],['フォノ入力（MM／MC）','Phono input (MM / MC)'],['デジタル入力','Digital inputs']],
+  speaker:[['方式','Enclosure type'],['ユニット構成','Driver configuration']]
+};
+const comparisonCommonFields=[
+  ['定価','Original list price'],['発売年','Release year'],
+  ['外寸（幅 × 高さ × 奥行）','Dimensions (W × H × D)'],['重量','Weight']
+];
+function comparisonFields(category){
+  return [...fieldsFor(category),...(extraComparisonFields[category]||[]),comparisonCommonFields[3]];
+}
+function parseComparisonSpecs(value){
+  const specs=new Map(),sources=new Map();
+  for(const raw of value.split(/\r?\n/)){
+    const line=raw.trim();
+    const cells=(line.includes('\t')?line.split('\t'):line.replace(/^\||\|$/g,'').split('|')).map(cell=>cell.trim());
+    let [label,result,source]=cells;
+    if(cells.length<2){
+      const pair=line.match(/^([^:：]+)[:：]\s*(.+)$/);
+      if(!pair)continue;
+      [,label,result]=pair;
+    }
+    label=label?.replaceAll('**','').trim();
+    result=result?.replaceAll('**','').trim();
+    if(!label||!result||/^(?:項目|仕様項目|item|specification)$/i.test(label)||/^:?-+:?$/.test(label))continue;
+    specs.set(label,result);
+    const url=source?.match(/https?:\/\/[^\s<>()[\]]+/i)?.[0];
+    const safe=url&&safeReference(url);
+    if(safe)sources.set(label,safe);
+  }
+  return {specifications:Object.fromEntries(specs),specSources:Object.fromEntries(sources)};
 }
 function initSpecCandidates(){
   const candidateForm=$('spec-candidate-form');
@@ -976,13 +1034,18 @@ function initSpecCandidates(){
   ]){
     const input=document.createElement('input');input.type='number';input.min='1';input.step=['width','height','depth'].includes(name)?'any':'1';add(name,caption,input);
   }
-  const specs=add('specifications',['主な仕様（1行に「項目：値」）','Main specs (one “name: value” per line)'],document.createElement('textarea'));
-  specs.maxLength=2400;specs.rows=3;
+  const specs=add('specifications',['仕様表を貼り付ける（項目・値・出典）','Paste the specifications table (item, value, source)'],document.createElement('textarea'));
+  specs.maxLength=16000;specs.rows=5;
+  specs.placeholder=tr('Perplexityの表、または1行ずつ「項目：値」','Paste a Perplexity table or enter one “name: value” per line');
   $('spec-ai').onclick=()=>{
     const name=[candidateForm.elements.brand.value.trim(),candidateForm.elements.model.value.trim()].filter(Boolean).join(' ');
     if(!candidateForm.elements.model.value.trim()){candidateForm.elements.model.focus();return;}
-    const prompt=tr('「'+name+'」の定価（発売当時・円）、発売年、外寸（幅×高さ×奥行、mm）、主な仕様を表形式で示してください。メーカー公式資料を優先し、出典URLを各行に示し、不明な値は推測しないでください。',
-      'For '+name+', show the original list price in JPY, release year, dimensions (W × H × D, mm), and main specifications in a table. Prefer manufacturer documents, cite a source URL for each row, and do not guess.');
+    const labels=[...comparisonCommonFields.slice(0,3),...comparisonFields(specCategory)].map(labels=>tr(...labels));
+    const cdNote=specCategory==='cd'?tr('USB入力はPC接続とUSBメモリ再生を区別し、SACDはSACD層の再生可否を示してください。','Distinguish PC USB audio, USB flash drive playback, and actual SACD layer playback. '):'';
+    const prompt=specCategory==='opamp'?tr('「'+name+'」の定価（発売当時・円）、発売年、外寸（幅×高さ×奥行、mm）、主な仕様を表形式で示してください。メーカー公式資料を優先し、出典URLを各行に示し、不明な値は推測しないでください。',
+      'For '+name+', show the original list price in JPY, release year, dimensions (W × H × D, mm), and main specifications in a table. Prefer manufacturer documents, cite a source URL for each row, and do not guess.'):tr(
+      '「'+name+'」の仕様を調べ、Markdown表だけを出力してください。列は「項目｜値｜出典URL」です。項目名は以下の表記を使い、定価は発売時の円、外寸は幅×高さ×奥行の順にmm、重量は単位付きで示してください。メーカー公式資料を優先し、各行に完全な出典URLを付け、不明な値は「確認できず」と表示してください。出力や感度は測定条件も併記してください。',
+      'Research '+name+' and return only a Markdown table with columns Item | Value | Source URL. Use the exact labels below. Give the launch price in JPY, dimensions in mm in W × H × D order, and weight with units. Prefer official manufacturer sources, include a full source URL on each row, and mark unknown values as Unverified. Include measurement conditions for output and sensitivity. ')+cdNote+tr('項目：','Items: ')+labels.join(tr('、',', '));
     window.open('https://www.perplexity.ai/search?q='+encodeURIComponent(prompt),'_blank','noopener,noreferrer');
   };
   candidateForm.onsubmit=event=>{
@@ -992,20 +1055,21 @@ function initSpecCandidates(){
     const status=$('spec-candidate-status'),category=specCategory;
     if(!category)return;
     const number=name=>Number(data.get(name))||null;
-    const specifications=Object.fromEntries(data.get('specifications').split(/\r?\n/).flatMap(line=>{
-      const match=line.match(/^\s*([^:：]+)[:：]\s*(.+)$/);
-      return match?[[match[1].trim(),match[2].trim()]]:[];
-    }));
+    const imported=parseComparisonSpecs(data.get('specifications'));
+    if(data.get('specifications').trim()&&!Object.keys(imported.specifications).length){
+      status.textContent=tr('仕様表の「項目・値・出典」を含めて貼り付けてください。','Paste the table including its item, value, and source columns.');
+      return;
+    }
     const details={listPrice:number('listPrice'),releaseYear:number('releaseYear'),dimensions:['width','height','depth'].map(number)};
     const id=crypto.randomUUID();
     if(event.submitter?.value==='want'){
       try{
-        saveWanted([{id,category,brand,model,specifications,record:{...details,id,date:new Date().toLocaleDateString('sv-SE'),condition:'unknown'}},...wanted]);
+        saveWanted([{id,category,brand,model,...imported,record:{...details,id,date:new Date().toLocaleDateString('sv-SE'),condition:'unknown'}},...wanted]);
       }catch{
         status.textContent=tr('WANT LISTに保存できませんでした。','Could not save to WANT LIST.');
         return;
       }
-    }else specCandidates.set(id,{category,brand,model,specifications,...details});
+    }else specCandidates.set(id,{category,brand,model,...imported,...details});
     const key=specKey('candidate',category,id);
     if(specTargetSlot!==null){
       const picker=specPickers[specTargetSlot];
@@ -1121,7 +1185,7 @@ form.onsubmit = async event => {
   for (const [name] of referenceFields) references[name] ||= existing?.[name] || '';
   const productDetails = myView && !purchase ? purchaseFlow.productDetails?.() : undefined;
   const entry = {...existing,key, brand, model, ...references, ...(purchase ? {purchase} : productDetails), ...(album ? {photos:album.refs} : {}),
-    ...(previousWant?.specifications?{specifications:previousWant.specifications}:{}),
+    ...(previousWant?.specifications?{specifications:previousWant.specifications,specSources:previousWant.specSources}:{}),
     specs:fields.map((_, i) => data.get('spec'+i).trim() || existing?.specs?.[i] || '')};
   temporaryModels.set(key, entry);
   if(!myView)chooseSpec(specKey('candidate',type,key));
