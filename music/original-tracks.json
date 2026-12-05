@@ -53,6 +53,16 @@
         "listen_en": "Rich in 20–60 Hz energy. Listen beyond impact: check bass definition, decay and masking of other sounds.",
         "section_en": "3:36–3:46: strong sub-bass",
         "section_basis": "decoded_mp3_signal_analysis"
+      },
+      "format_details": {
+        "m4a": {
+          "codec": "opus",
+          "container": "M4A / ISO base media",
+          "lossless": false,
+          "sample_rate_hz": 48000,
+          "channels": 2,
+          "bitrate_bps": 134755
+        }
       }
     },
     {
@@ -126,6 +136,16 @@
         "listen_en": "Listen for clearly defined rhythmic bass and separation across channels. Compare the treble-rich and bass-rich passages separately.",
         "section_en": "1:08–1:18: treble / 1:45–1:55: stereo difference / 2:18–2:28: sub-bass",
         "section_basis": "decoded_mp3_signal_analysis"
+      },
+      "format_details": {
+        "m4a": {
+          "codec": "opus",
+          "container": "M4A / ISO base media",
+          "lossless": false,
+          "sample_rate_hz": 48000,
+          "channels": 2,
+          "bitrate_bps": 141780
+        }
       }
     },
     {
@@ -194,6 +214,16 @@
         "listen_en": "The channels have low overall correlation. Check for width without diffuse images or a weak center. Distinguish channel differences from perceived localization.",
         "section_en": "3:20–3:30: large stereo difference / 2:32–2:42: strong midrange",
         "section_basis": "decoded_mp3_signal_analysis"
+      },
+      "format_details": {
+        "m4a": {
+          "codec": "opus",
+          "container": "M4A / ISO base media",
+          "lossless": false,
+          "sample_rate_hz": 48000,
+          "channels": 2,
+          "bitrate_bps": 139841
+        }
       }
     },
     {
@@ -247,6 +277,16 @@
         "listen_en": "In upper-frequency-rich passages, listen for the clarity of the voice or lead line, intelligibility of consonants, and any excessive sharpness. Do not equate brightness with resolution.",
         "section_en": "3:04–3:14: strong treble",
         "section_basis": "decoded_mp3_signal_analysis"
+      },
+      "format_details": {
+        "m4a": {
+          "codec": "opus",
+          "container": "M4A / ISO base media",
+          "lossless": false,
+          "sample_rate_hz": 48000,
+          "channels": 2,
+          "bitrate_bps": 135229
+        }
       }
     },
     {
@@ -336,6 +376,16 @@
         "listen_en": "Check whether sounds beyond the lead remain distinguishable and quiet details are not masked or made artificially harsh. Match listening levels.",
         "section_en": "1:59–2:09: strong midrange and treble / 0:49–0:59: large stereo difference",
         "section_basis": "decoded_mp3_signal_analysis"
+      },
+      "format_details": {
+        "m4a": {
+          "codec": "opus",
+          "container": "M4A / ISO base media",
+          "lossless": false,
+          "sample_rate_hz": 48000,
+          "channels": 2,
+          "bitrate_bps": 127102
+        }
       }
     },
     {
@@ -356,7 +406,17 @@
       "download_formats": [
         "mp3",
         "m4a"
-      ]
+      ],
+      "format_details": {
+        "m4a": {
+          "codec": "opus",
+          "container": "M4A / ISO base media",
+          "lossless": false,
+          "sample_rate_hz": 48000,
+          "channels": 2,
+          "bitrate_bps": 132195
+        }
+      }
     },
     {
       "id": "cval-26cbef49-10f0-4db7-aaaf-566e35403801",
@@ -407,6 +467,16 @@
         "listen_en": "In treble-rich dense passages, check for congestion, excessive sharpness and preserved bass definition. Compare at a comfortable matched level.",
         "section_en": "2:41–2:51: strong treble / 2:45–2:55: high overall level",
         "section_basis": "decoded_mp3_signal_analysis"
+      },
+      "format_details": {
+        "m4a": {
+          "codec": "opus",
+          "container": "M4A / ISO base media",
+          "lossless": false,
+          "sample_rate_hz": 48000,
+          "channels": 2,
+          "bitrate_bps": 117782
+        }
       }
     },
     {
@@ -444,6 +514,16 @@
         "listen_en": "One of the most dynamic tracks in this set. Check quiet detail, natural transitions to louder sounds and preservation of the lead or vocal texture at low volume.",
         "section_en": "0:41–0:51: high overall level / 0:59–1:11: large level variation",
         "section_basis": "decoded_mp3_signal_analysis"
+      },
+      "format_details": {
+        "m4a": {
+          "codec": "opus",
+          "container": "M4A / ISO base media",
+          "lossless": false,
+          "sample_rate_hz": 48000,
+          "channels": 2,
+          "bitrate_bps": 133695
+        }
       }
     },
     {
@@ -465,7 +545,17 @@
       "download_formats": [
         "mp3",
         "m4a"
-      ]
+      ],
+      "format_details": {
+        "m4a": {
+          "codec": "opus",
+          "container": "M4A / ISO base media",
+          "lossless": false,
+          "sample_rate_hz": 48000,
+          "channels": 2,
+          "bitrate_bps": 139122
+        }
+      }
     },
     {
       "id": "cval-legacy-egakikake",
@@ -684,6 +774,16 @@
         "listen_en": "Check whether fine details remain audible during quiet passages and whether the voice and accompaniment remain distinguishable in louder passages. One-second WAV RMS levels show a P90–P10 range of about 14.1 dB. Match playback levels before comparing equipment.",
         "section_en": "0:27–0:34: quiet passage / 0:57–1:02: loud passage / 0:41–0:51: large level variation",
         "section_basis": "wav_1s_rms_analysis"
+      },
+      "format_details": {
+        "m4a": {
+          "codec": "opus",
+          "container": "M4A / ISO base media",
+          "lossless": false,
+          "sample_rate_hz": 48000,
+          "channels": 2,
+          "bitrate_bps": 140012
+        }
       }
     }
   ],
