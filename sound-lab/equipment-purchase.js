@@ -87,7 +87,7 @@ const equipmentPurchase = (() => {
     const available = ['available-width','available-height','available-depth'].map(by);
     let photoFile, text = '', locationPin, locationRequest=0;
     const label = (id,ja,en) => { const element=by(id); if(element)element.textContent=tr(ja,en); };
-    const priceLabel = shopView ? tr('値札価格','Tag price') : tr('購入価格','Purchase price');
+    const priceLabel = shopView ? tr('値札価格','Tag price') : myGearView ? tr('自分の購入価格','Your purchase price') : tr('購入価格','Purchase price');
     by('purchase-price-label').textContent = priceLabel;
     label('purchase-shipping-label','送料（任意・円）','Shipping (optional, JPY)');
     label('purchase-list-price-label','定価（発売当時の価格・円）','Original list price (JPY)');
@@ -129,9 +129,12 @@ const equipmentPurchase = (() => {
     }
     if (myGearView) {
       const marketSearch = by('my-market-search');
-      marketSearch.append(aiSearch);
+      const quickMarketSearch = aiSearch.cloneNode(true);
+      quickMarketSearch.id = 'my-quick-market-search';
+      quickMarketSearch.textContent = tr('今の中古相場を調べる ↗','Check current used prices ↗');
+      quickMarketSearch.onclick = () => searchMarket(true);
+      marketSearch.append(quickMarketSearch);
       marketSearch.hidden = false;
-      label('market-ai-search','今の中古相場を調べる ↗','Check current used prices ↗');
       label('my-basic-hint','メーカー・型番・機器の種類で登録できます。','Choose the manufacturer and equipment type, and enter the model to register.');
       by('my-basic-hint').hidden = false;
       label('my-product-info-title','製品情報を追加（任意）','Add product information (optional)');
@@ -140,10 +143,11 @@ const equipmentPurchase = (() => {
       label('purchase-options-title','購入情報を追加（任意）','Add purchase information (optional)');
       purchaseOptions.append(purchase);
       purchaseOptions.hidden = false;
-      by('purchase-sold-search').parentElement.hidden = true;
-      by('market-hint').hidden = true;
+      const marketCheck = by('market-check');
+      totalDisplay.style.gridColumn = '1 / -1';
+      marketCheck.style.gridColumn = '1 / -1';
+      totalDisplay.after(marketCheck);
       by('purchase-shop-map').parentElement.hidden = true;
-      label('market-title','購入価格との比較（任意）','Compare with your purchase price (optional)');
       form.addEventListener('invalid', ({target}) => {
         const options = target.closest('#my-product-info, #purchase-options');
         if (options) options.open = true;
