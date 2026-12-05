@@ -109,6 +109,14 @@ const equipmentPurchase = (() => {
     label('purchase-notes-label',...(shopView?['状態・値札の備考','Condition / tag notes']:['購入時の症状・値札の備考','Symptoms / tag notes at purchase']));
     condition.replaceChildren(...conditions.filter(([key]) => key !== 'working').map(([key,ja,en]) => new Option(tr(ja,en),key)));
     const aiSearch = by('market-ai-search');
+    const directFields = by('direct-market-fields');
+    const productFields = by('product-details');
+    const productHome = productFields?.nextElementSibling;
+    const aiHome = aiSearch?.parentElement;
+    const productDetails = () => {
+      const year=positive(releaseYear?.value);
+      return {listPrice:positive(listPrice?.value),releaseYear:Number.isInteger(year)&&year<=9999?year:null};
+    };
     if (aiSearch) {
       label('market-title','中古市場の価格をチェック','Check used-market prices');
       label('market-ai-search','AI検索 ↗','AI search ↗');
@@ -189,6 +197,18 @@ const equipmentPurchase = (() => {
       mode.checked = enabled;
       purchase.hidden = !enabled;
       purchase.disabled = !enabled;
+      if(directFields && productFields && productHome && aiSearch && aiHome){
+        const direct=!enabled && !shopView && document.body.classList.contains('my-equipment-view');
+        directFields.hidden=!direct;
+        if(direct){
+          directFields.append(productFields,aiSearch);
+          label('market-ai-search','中古相場をAIで調べる ↗','Check used prices with AI ↗');
+        }else{
+          purchase.insertBefore(productFields,productHome);
+          aiHome.append(aiSearch);
+          label('market-ai-search','AI検索 ↗','AI search ↗');
+        }
+      }
       if (enabled && !date.value) date.value = isoToday();
       onMode(enabled);
       fill();
@@ -205,7 +225,7 @@ const equipmentPurchase = (() => {
       const model = form.elements.model;
       if (!model.value.trim()) { model.focus(); return; }
       const device = [form.elements.brand.value.trim(),model.value.trim()].filter(Boolean).join(' ');
-      const kind = {junk:'ジャンク',used:'中古',new:'新品'}[condition.value] || '中古';
+      const kind = (mode.checked ? {junk:'ジャンク',used:'中古',new:'新品'}[condition.value] : null) || '中古';
       if (!useAI) {
         window.open('https://netmall.hardoff.co.jp/search/?q='+encodeURIComponent(device)+'&s=7','_blank','noopener,noreferrer');
         return;
@@ -222,6 +242,7 @@ const equipmentPurchase = (() => {
     evaluate();
     return {
       enabled:() => mode.checked,
+      productDetails,
       selectMode,
       setPhoto(file) { photoFile = file; text = ''; },
       setText(value) { text = value; fill(); },
@@ -248,17 +269,16 @@ const equipmentPurchase = (() => {
         const purchaseDate = date.value || isoToday();
         const notes = by('purchase-notes').value.trim();
         const {basePrice,shippingCost,total} = priceParts();
-        const year = positive(releaseYear?.value);
         const record = {
           id, date:candidate ? isoToday() : purchaseDate, price:total, basePrice, shippingCost,
-          listPrice:positive(listPrice?.value), releaseYear:Number.isInteger(year)&&year<=9999?year:null,
+          ...productDetails(),
           condition:condition.value,
           shop:by('purchase-shop').value.trim(),
           ...(locationPin?{location:locationPin}:{}),
           dimensions:dimensions.map(input=>positive(input.value)),
           space:available.map(input=>positive(input.value))
         };
-        record.comparables = by('purchase-comps').value.trim().slice(0,1600);
+        record.comparables = by('purchase-comps').value.trim();
         if (candidate) {
           record.notes = notes;
         } else {
