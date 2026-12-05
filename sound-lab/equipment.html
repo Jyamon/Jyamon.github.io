@@ -54,11 +54,15 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 #spec-type-control{margin-bottom:10px}
 #spec-type-control select{width:100%;max-width:360px;min-width:0}
 #spec-slots{grid-template-columns:repeat(2,minmax(0,1fr));min-width:0}
-#spec-slots :is(.spec-slot,label,select,input){width:100%;min-width:0;max-width:100%}
+#spec-slots :is(.spec-slot,label,input){width:100%;min-width:0;max-width:100%}
 #spec-slots .spec-slot{display:grid;gap:6px;align-content:start}
 #spec-slots :is(input,select,button){min-height:44px}
 #spec-slots .spec-add-online{justify-self:start}
-#spec-slots .spec-search-current:empty{display:none}
+#spec-slots .spec-results{display:grid;gap:4px;max-height:16rem;overflow:auto;overscroll-behavior:contain}
+#spec-slots .spec-results button{width:100%;text-align:start;overflow-wrap:anywhere}
+#spec-slots .spec-results button[aria-selected=true]{outline:2px solid #e4bc8b;outline-offset:-3px}
+#spec-slots input{font-size:max(16px,1em)}
+#spec-step-link.my-compare-link{display:inline-flex;align-items:center;min-height:44px;padding:0 10px;border:1px solid #916d49;border-radius:6px;background:#34271c}
 @media(max-width:540px){#spec-slots{grid-template-columns:minmax(0,1fr)}}
 #spec-compare-panel table{table-layout:fixed}
 #spec-compare-panel :is(th,td){min-width:0;width:auto;overflow-wrap:anywhere;vertical-align:top}
@@ -79,6 +83,7 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 </section>
 <section id="model-list" aria-labelledby="choose-title">
   <h2 id="choose-title"></h2>
+  <p id="model-list-intro"></p>
   <div class="fields">
     <label><span id="maker-label"></span><select id="maker"></select></label>
     <label><span id="search-label"></span><input id="search" type="search"></label>
@@ -194,7 +199,7 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
   <div id="candidates-list"></div>
   <details id="shop-map-panel" hidden><summary id="shop-map-title"></summary><p id="shop-map-status" role="status"></p><div id="shop-map" hidden></div></details>
 </section>
-<section id="spec-compare-panel">
+<section id="spec-compare-panel" hidden>
   <h2 id="compare-title"></h2>
   <label id="spec-type-control"><span id="spec-type-label">機器の種類</span><select id="spec-type"></select></label>
   <div class="fields" id="spec-slots"></div>
@@ -217,5 +222,5 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 <script src="opamp-data.js?v=45" defer></script>
 <script src="equipment-purchase.js?v=handoff-1" defer></script>
 <script src="equipment-photos.js?v=1" defer></script>
-<script src="equipment.js?v=spec-find-1" defer></script>
+<script src="equipment.js?v=spec-picker-1" defer></script>
 </html>
