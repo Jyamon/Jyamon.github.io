@@ -11,9 +11,99 @@ const equipmentTransfer = (() => {
     ['spaceHeight', '置き場所の内寸 高さ（mm）', 'Available height (mm)'],
     ['spaceDepth', '置き場所の内寸 奥行（mm）', 'Available depth (mm)']
   ];
+  const excelSpecFields = {
+    cd:[
+      ['周波数特性','Frequency response','周波数特性・測定条件','Frequency response and test conditions'],
+      ['S/N比','S/N ratio','Signal-to-noise ratio'],
+      ['出力レベル','Output level','アナログ出力レベル','Analog output level'],
+      ['デジタル出力（光・同軸）','Digital outputs (optical / coaxial)','デジタル出力'],
+      ['対応ディスク','Supported discs']
+    ],
+    lp:[
+      ['回転数','Speeds'],
+      ['回転数偏差','Speed deviation'],
+      ['ワウ・フラッター','Wow and flutter'],
+      ['S/N比','S/N ratio','Signal-to-noise ratio'],
+      ['ドライブ方式','Drive type','駆動方式'],
+      ['トーンアーム形式','Tonearm type'],
+      ['カートリッジ','Cartridge','対応カートリッジ','Compatible cartridges']
+    ],
+    dac:[
+      ['入力（USB・光・同軸・Bluetooth）','Inputs (USB / optical / coaxial / Bluetooth)','入力端子','Inputs'],
+      ['対応フォーマット（PCM・DSDの上限）','Supported formats (max PCM / DSD)','対応PCM・DSD','Supported PCM and DSD formats','対応サンプリング周波数','Supported sample rates'],
+      ['出力端子（RCA・XLR）','Outputs (RCA / XLR)','出力端子','Outputs'],
+      ['出力レベル','Output level','アナログ出力レベル','Analog output level'],
+      ['DACチップ','DAC chip']
+    ],
+    preamp:[
+      ['入力端子数','Number of inputs'],
+      ['出力端子','Outputs'],
+      ['ゲイン','Gain','ゲイン（dB）','Gain (dB)'],
+      ['S/N比','S/N ratio','Signal-to-noise ratio'],
+      ['周波数特性','Frequency response','周波数特性・測定条件','Frequency response and test conditions'],
+      ['フォノ入力（MM・MC）','Phono input (MM / MC)','フォノ入力（MM／MC）']
+    ],
+    integrated:[
+      ['出力（W×ch）','Output (W × ch)','定格出力（W・負荷Ω・測定条件）','Rated power (W, load Ω and test conditions)'],
+      ['S/N比','S/N ratio','Signal-to-noise ratio'],
+      ['周波数特性','Frequency response','周波数特性・測定条件','Frequency response and test conditions'],
+      ['入力端子数','Number of inputs'],
+      ['フォノ入力（MM・MC）','Phono input (MM / MC)','フォノ入力（MM／MC）'],
+      ['トーンコントロール','Tone control']
+    ],
+    power:[
+      ['出力（W×ch）','Output (W × ch)','定格出力（W・負荷Ω・測定条件）','Rated power (W, load Ω and test conditions)'],
+      ['S/N比','S/N ratio','Signal-to-noise ratio'],
+      ['周波数特性','Frequency response','周波数特性・測定条件','Frequency response and test conditions'],
+      ['入力感度','Input sensitivity'],
+      ['ダンピングファクター','Damping factor']
+    ],
+    opamp:[
+      ['回路数','Channels'],
+      ['入力方式','Input architecture'],
+      ['スルーレート','Slew rate','スルーレート（V/µs）','Slew rate (V/µs)'],
+      ['GBW','GBW','ゲイン帯域幅（MHz）','Gain bandwidth (MHz)','ゲイン帯域幅','Gain bandwidth'],
+      ['電源電圧','Supply voltage'],
+      ['ノイズ','Noise','入力電圧ノイズ','Input voltage noise'],
+      ['パッケージ','Package']
+    ],
+    speaker:[
+      ['方式','Enclosure type'],
+      ['ユニット構成','Driver configuration'],
+      ['再生周波数帯域','Frequency range','周波数特性','Frequency response','周波数特性・測定条件','Frequency response and test conditions'],
+      ['能率','Sensitivity','感度（dB・測定条件）','Sensitivity (dB and test conditions)'],
+      ['インピーダンス','Impedance','公称インピーダンス（Ω）','Nominal impedance (Ω)'],
+      ['許容入力','Power handling']
+    ],
+    other:[['仕様（自由記入）','Specifications (free text)','仕様','Specifications']]
+  };
+  const excelCommonColumns = [
+    ['brand','メーカー','Manufacturer'], ['model','型番','Model'],
+    ['listPrice','定価','Original list price (JPY)'], ['releaseYear','発売年','Release year'],
+    ['basePrice','自分の購入価格','Purchase price before shipping (JPY)'], ['shippingCost','送料','Shipping (JPY)'],
+    ['date','購入日','Purchase date'], ['condition','購入時の区分','Condition at purchase'],
+    ['shop','店舗名','Store and branch'], ['size','外寸','Dimensions (W × H × D in mm)'], ['notes','備考','Notes']
+  ];
   const text = value => String(value ?? '').trim();
   const normalize = value => text(value).normalize('NFKC').toLowerCase().replace(/\s+/g, '');
   const modelsFor = (saved,category) => Array.isArray(saved[category]) ? saved[category] : [];
+  const specKey = label => 'named:' + label;
+  function formatSize(values) {
+    return values?.some(Boolean) ? values.map(value => value ?? '—').join(' × ') + ' mm' : '';
+  }
+  function readSize(value) {
+    const parts = text(value).normalize('NFKC').split(/[×xX*、,]/).map(part => part.trim());
+    if (parts.length !== 3) return null;
+    const match = part => part.match(/^(\d+(?:\.\d+)?)\s*(mm|cm|m)?$/i);
+    const overallUnit = match(parts[2])?.[2]?.toLowerCase() || 'mm';
+    const scale = {mm:1,cm:10,m:1000};
+    const values = parts.map(part => {
+      if (!part || /^[—–-]$/.test(part)) return null;
+      const parsed = match(part);
+      return parsed ? Number(parsed[1]) * scale[parsed[2]?.toLowerCase() || overallUnit] : NaN;
+    });
+    return values.every(value => value === null || (Number.isFinite(value) && value >= 0.1)) ? values : null;
+  }
   const unsafeCsv = /^[\s']*[=+\-@]|^[\t\r\n]/;
   const escapeCsv = value => {
     const raw = typeof value === 'string' && unsafeCsv.test(value) ? "'" + value : String(value ?? '');
@@ -78,7 +168,8 @@ const equipmentTransfer = (() => {
       ...referenceFields,
       ['backup','保存情報（自動出力）','Backup metadata (generated)']
     ];
-    const aliases = new Map(columns.flatMap(([key,...labels]) => labels.map(label => [normalize(label),key])));
+    const aliases = new Map([...columns,...excelCommonColumns].flatMap(([key,...labels]) => labels.map(label => [normalize(label),key])));
+    const commonKeys = new Set(excelCommonColumns.map(([key]) => key));
     const categoryAliases = new Map(Object.entries(categories).flatMap(([key,names]) =>
       [key,...names].map(name => [normalize(name),key])));
     for (const [key, labels] of Object.entries({lp:['LPプレーヤー','レコードプレーヤー'],power:['メインアンプ'],speaker:['スピーカ','Speaker'],opamp:['OP AMP','オペアンプIC']})) {
@@ -89,7 +180,10 @@ const equipmentTransfer = (() => {
     const isObject = value => value && typeof value === 'object' && !Array.isArray(value);
 
     function exportRows(saved,sheetType) {
-      const outputColumns = sheetType ? columns.filter(([key]) => key !== 'category') : columns;
+      const sheetSpecs = sheetType ? excelSpecFields[sheetType] : [];
+      const outputColumns = sheetType ? [
+        ...excelCommonColumns,...sheetSpecs.map(([ja,en]) => [specKey(ja),ja,en])
+      ] : columns;
       const header = outputColumns.map(([,ja,en]) => tr(ja,en));
       const types = sheetType ? [[sheetType,categories[sheetType]]] : Object.entries(categories);
       const rows = types.flatMap(([category,names]) => modelsFor(saved,category).map(model => {
@@ -105,10 +199,31 @@ const equipmentTransfer = (() => {
           backup:purchase || model.specSources ? JSON.stringify({id:purchase?.id, events:purchase?.events, location:purchase?.location, sources:model.specSources}) : ''
         };
         values.condition = tr(...values.condition) || '';
-        dimensions.forEach(([key],index) => { values[key] = (purchase?.dimensions ?? model.dimensions)?.[index]; });
-        space.forEach(([key],index) => { values[key] = purchase?.space?.[index]; });
-        fieldsFor(category).forEach(([ja],index) => { values['spec:'+ja] = model.specs?.[index]; });
-        referenceFields.forEach(([key]) => { values[key] = safeReference(model[key]); });
+        const size = purchase?.dimensions ?? model.dimensions;
+        if (sheetType) {
+          values.size = formatSize(size);
+          const formSpecs = fieldsFor(category).map((labels,index) => [labels,model.specs?.[index]])
+            .filter(([,value]) => text(value));
+          const namedSpecs = Object.entries(model.specifications || {}).filter(([,value]) => text(value));
+          const localized = formSpecs.flatMap(([labels,value]) => labels.map(label => [label,value]));
+          const known = new Map([...localized,...namedSpecs].map(([label,value]) => [normalize(label),value]));
+          values.notes ||= known.get(normalize('機能・備考')) || known.get(normalize('備考')) || known.get('notes');
+          for (const labels of sheetSpecs) {
+            const match = labels.map(normalize).find(label => known.has(label));
+            values[specKey(labels[0])] = known.get(match);
+          }
+          if (category === 'other' && !values[specKey('仕様（自由記入）')]) {
+            const fallback = [...formSpecs.map(([[ja,en],value]) => [tr(ja,en),value]),...namedSpecs];
+            values[specKey('仕様（自由記入）')] = fallback
+              .filter(([label]) => !['機能・備考','Features and notes','備考','Notes'].includes(label))
+              .map(([label,value]) => label + ': ' + value).join('\n');
+          }
+        } else {
+          dimensions.forEach(([key],index) => { values[key] = size?.[index]; });
+          space.forEach(([key],index) => { values[key] = purchase?.space?.[index]; });
+          fieldsFor(category).forEach(([ja],index) => { values['spec:'+ja] = model.specs?.[index]; });
+          referenceFields.forEach(([key]) => { values[key] = safeReference(model[key]); });
+        }
         return outputColumns.map(([key]) => values[key] ?? '');
       }));
       return [header,...rows];
@@ -136,8 +251,17 @@ const equipmentTransfer = (() => {
     function inspectSheet(name,rows,firstRow,seen,excelDate,allowLegacySingleSheet) {
       const headerIndex = rows.findIndex(row => row.some(value => text(value)));
       if (headerIndex < 0) return [];
-      const header = rows[headerIndex].map(name => aliases.get(normalize(name)));
       const sheetType = categoryAliases.get(normalize(name));
+      const sheetSpecs = excelSpecFields[sheetType] || [];
+      const namedHeaders = new Map(sheetSpecs.flatMap(([ja,en]) =>
+        [ja,en].map(label => [normalize(label),specKey(ja)])));
+      const normalizedHeaders = rows[headerIndex].map(normalize);
+      // Older workbooks used three separate columns for dimensions.
+      const typedLayout = sheetType && normalizedHeaders.some(label => aliases.get(label) === 'size');
+      const header = normalizedHeaders.map(label => {
+        const key = aliases.get(label);
+        return namedHeaders.get(label) || (!typedLayout || commonKeys.has(key) ? key : undefined);
+      });
       const sheetError = message => [{sheet:name,line:firstRow + headerIndex + 1,details:[],reasons:[message]}];
       const legacySheet = !name || legacyNames.has(normalize(name)) || (allowLegacySingleSheet && header.includes('category'));
       if (!sheetType && !legacySheet) {
@@ -172,7 +296,7 @@ const equipmentTransfer = (() => {
         };
         const error = message => report.reasons.push(message);
         const invalid = key => {
-          const [,ja,en] = columns.find(column => column[0] === key);
+          const [,ja,en] = [...excelCommonColumns,...columns].find(column => column[0] === key);
           error(tr(tr(ja,en) + 'の値を確認してください。', 'Check the value for ' + tr(ja,en) + '.'));
         };
         const number = (key, min, max = Number.MAX_SAFE_INTEGER, integer = true) => {
@@ -215,7 +339,12 @@ const equipmentTransfer = (() => {
         const shop = text(values.shop), notes = text(values.notes), comparables = text(values.comparables);
         if (shop.length > 120) invalid('shop');
         if (notes.length > 1200) invalid('notes');
-        const size = dimensions.map(([key]) => number(key,0.1,Number.MAX_SAFE_INTEGER,false));
+        const separateSize = dimensions.map(([key]) => number(key,0.1,Number.MAX_SAFE_INTEGER,false));
+        const combinedSize = text(values.size) ? readSize(values.size) : null;
+        if (text(values.size) && !combinedSize) {
+          error(tr('外寸は幅 × 高さ × 奥行（mm）で入力してください。','Enter dimensions as W × H × D in mm.'));
+        }
+        const size = combinedSize || separateSize;
         const available = space.map(([key]) => number(key,0.1,Number.MAX_SAFE_INTEGER,false));
         const backup = json('backup');
         const id = typeof backup.id === 'string' && /^[\w-]{1,128}$/.test(backup.id) ? backup.id : '';
@@ -241,6 +370,10 @@ const equipmentTransfer = (() => {
           if (pairs.every(Boolean)) specifications = Object.fromEntries(pairs.map(([,key,value]) => [key,value]));
           else specifications = { [tr('仕様','Specifications')]:specsText };
         }
+        specifications = {...specifications,...Object.fromEntries(sheetSpecs.flatMap(([ja]) => {
+          const value = text(values[specKey(ja)]);
+          return value ? [[ja,value]] : [];
+        }))};
         const references = Object.fromEntries(referenceFields.map(([key]) => {
           const value = text(values[key]), safe = safeReference(value);
           if (value && !safe) invalid(key);
@@ -361,7 +494,7 @@ const equipmentTransfer = (() => {
 
     const words = {
       'gear-transfer-title':['Excel・CSVで一括登録','Import equipment from Excel or CSV'],
-      'gear-transfer-help':['Excelは機器の種類に合うシートに機材を記入してください。CSVでは「登録する機器の種類」列も入力してください。写真は一括登録・書き出しの対象外です。','In Excel, enter the equipment on the worksheet for its type. In CSV, also fill in the Equipment type column. Photos are excluded from import and export.'],
+      'gear-transfer-help':['Excelは機器の種類に合うシートに記入し、外寸は幅 × 高さ × 奥行（mm）で入力してください。CSVでは「登録する機器の種類」列も入力してください。資料リンクや修理履歴を含めた書き出しにはCSVを使えます。写真は一括登録・書き出しの対象外です。','In Excel, use the worksheet for the equipment type. Enter dimensions as width × height × depth in mm. In CSV, also fill in the Equipment type column. Export CSV to include reference links and repair history. Photos are excluded from import and export.'],
       'gear-template-xlsx':['Excelテンプレート','Excel template'],
       'gear-template-csv':['CSVテンプレート','CSV template'],
       'gear-import-label':['読み込むファイル（.xlsx / .csv）','File to import (.xlsx / .csv)'],
