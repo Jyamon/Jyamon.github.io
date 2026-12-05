@@ -2,6 +2,8 @@
 const params = new URLSearchParams(location.search);
 const comparisonAnchor='#spec-compare-panel';
 const handoffPrefix=comparisonAnchor+'?';
+const comparisonHandoff=new URLSearchParams(location.hash.startsWith(handoffPrefix)?location.hash.slice(handoffPrefix.length):'');
+const wantCompareId=comparisonHandoff.get('want');
 const storageKey = 'sound-lab-my-equipment-v1';
 const $ = id => document.getElementById(id);
 let lang = params.get('lang');
@@ -159,8 +161,7 @@ const specPickers=[];
 let specTargetSlot=null;
 let specCategory=Object.hasOwn(categories,params.get("type"))?type:"";
 if(!myView&&specCategory&&location.hash.startsWith(handoffPrefix)){
-  const handoff=new URLSearchParams(location.hash.slice(handoffPrefix.length));
-  if(handoff.has('my'))specSelections[0]=specKey('my',specCategory,handoff.get('my'));
+  if(comparisonHandoff.has('my'))specSelections[0]=specKey('my',specCategory,comparisonHandoff.get('my'));
 }
 const specCandidates = new Map();
 let specPublished = [], specPublicReady = false, specPublicError = false;
@@ -336,7 +337,23 @@ function renderWanted() {
     const purchased=document.createElement('a');
     purchased.textContent=tr('購入したのでマイ機材へ →','Purchased: open My Equipment →');
     purchased.href=purchaseRegistrationURL(candidate.id);
-    entry.append(name,detail,open,purchased,deleteButton(name.textContent,()=>{
+    const compare=document.createElement('a');
+    compare.textContent=tr('比較に入れる','Add to comparison');
+    entry.append(name,detail,open);
+    if(Object.hasOwn(categories,candidate.category)){
+      compare.href=specPageUrl(candidate.category,candidate.id,'want');
+    }else{
+      const label=document.createElement('label'),select=document.createElement('select');
+      label.textContent=tr('比較する機器の種類','Equipment type for comparison');
+      select.append(new Option(tr('種類を選ぶ','Choose a type'),''),...Object.entries(categories).map(([key,words])=>new Option(tr(...words),key)));
+      select.onchange=()=>{
+        if(select.value)compare.href=specPageUrl(select.value,candidate.id,'want');
+        else compare.removeAttribute('href');
+      };
+      label.append(select);
+      entry.append(label);
+    }
+    entry.append(compare,purchased,deleteButton(name.textContent,()=>{
       saveWanted(wanted.filter(item=>item.id!==candidate.id));
       if(activeWanted?.id===candidate.id){
         activeWanted=undefined;
@@ -667,10 +684,10 @@ function render() {
   $('selected').textContent = myView ? tr('比較画面で、登録した機材を「マイ機材」から選べます。','Choose your registered equipment under My Equipment on the comparison page.') : tr('STEP 3で2機種を比較できます。','Compare two models in STEP 3.');
   renderSpecComparison();
 }
-function specPageUrl(category,key){
+function specPageUrl(category,key,source="my"){
   const query=new URLSearchParams({view:'compare',lang:tr('ja','en')});
   if(category)query.set('type',category);
-  const handoff=key?'?'+new URLSearchParams({my:key}):'';
+  const handoff=key?'?'+new URLSearchParams({[source]:key}):'';
   return 'equipment.html?'+query+comparisonAnchor+handoff;
 }
 function specKey(source,category,key){
@@ -684,13 +701,54 @@ function specOptions(){
   }
   for(const {category,model,key} of specPublished)add('public',category,model,key);
   for(const item of wanted){
-    if(Object.hasOwn(categories,item.category)&&item.record)add('candidate',item.category,{...item, ...item.record},item.id);
+    const category=Object.hasOwn(categories,item.category)?item.category:item.id===wantCompareId?params.get('type'):'';
+    if(Object.hasOwn(categories,category)&&item.record)add('candidate',category,{...item, ...item.record},item.id);
   }
   for(const [key,item] of specCandidates)add('candidate',item.category,item,key);
   for(const model of temporaryModels.values()){
     if(!personalModels.has(model.key))add('candidate',type,model);
   }
   return options;
+}
+function comparisonSessionKey(category){
+  return 'sound-lab-comparison:' + category;
+}
+function rememberComparison(byKey){
+  const selections=specSelections.map(key=>{
+    const item=byKey.get(key);
+    if(!item)return null;
+    return item.source==='candidate'&&!wanted.some(record=>record.id===JSON.parse(key)[2])
+      ? {key,temporary:{...item.model,category:item.category}}
+      : {key};
+  });
+  if(!selections.some(Boolean))return;
+  try{sessionStorage.setItem(comparisonSessionKey(specCategory),JSON.stringify(selections));}catch{}
+}
+function restoreWantComparison(){
+  if(!wantCompareId||!Object.hasOwn(categories,type))return;
+  const key=specKey('candidate',type,wantCompareId);
+  if(!specOptions().some(item=>item.key===key))return;
+  let previous=[];
+  try{
+    const stored=JSON.parse(sessionStorage.getItem(comparisonSessionKey(type))||'[]');
+    if(Array.isArray(stored))previous=stored.slice(0,2);
+  }catch{}
+  if(specCategory!==type)return;
+  for(const item of previous){
+    if(!item?.temporary||typeof item.key!=='string')continue;
+    try{
+      const [source,category,id]=JSON.parse(item.key);
+      if(source==='candidate'&&category===type&&item.temporary.category===type&&!wanted.some(record=>record.id===id)){
+        specCandidates.set(id,item.temporary);
+      }
+    }catch{}
+  }
+  const validKeys=new Set(specOptions().filter(item=>item.category===type).map(item=>item.key));
+  for(let index=0;index<2;index++){
+    const previousKey=previous[index]?.key;
+    if(!specSelections[index]&&validKeys.has(previousKey))specSelections[index]=previousKey;
+  }
+  chooseSpec(key);
 }
 function chooseSpec(key){
   const selected=specOptions().find(option=>option.key===key);
@@ -933,6 +991,7 @@ function renderSpecComparison(){
       const count=items.filter(item=>item.model.hasRecording).length;
       return tr('公開スペック '+items.length+' 機種／公開録音あり '+count+' 機種','Public specifications: '+items.length+' models / published recordings: '+count+' models');
     })() : '';
+  rememberComparison(byKey);
   const [left,right]=specSelections.map(key=>byKey.get(key));
   const box=$('compare'),status=$('spec-compare-status');
   box.replaceChildren();
@@ -1634,6 +1693,7 @@ if(!myView){
       }
     }
     specPublished=recordedSpecOptions(recordings.value?.recordings||[],catalogData,data);
+    restoreWantComparison();
     render();
     if(openComparison){
       requestAnimationFrame(()=>$('spec-compare-panel').scrollIntoView({block:'start'}));
