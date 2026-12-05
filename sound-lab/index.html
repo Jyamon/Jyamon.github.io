@@ -55,6 +55,10 @@
 </style><style>
 .audio-loading{display:flex;align-items:center;gap:.85rem;padding:.9rem 1rem;margin:.75rem 0;border:2px solid #e4a86d;border-radius:10px;background:#352719;color:#ffe0b8;font-weight:700;overflow-wrap:anywhere}
 .audio-loading::before{content:"";flex:none;width:1.1rem;height:1.1rem;border:3px solid #8a6642;border-top-color:#ffe0b8;border-radius:50%;animation:audio-loading-spin .85s linear infinite}
+.format-comparison-only main > :not(#listening-resources),
+.format-comparison-only #listening-resources > :not(#abx),
+.format-comparison-only #abx > [data-capture-selection]{display:none!important}
+.format-comparison-only #listening-resources{border:0;padding:0}
 @keyframes audio-loading-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.audio-loading::before{animation:none}}
 </style></head><body><header><div class="top"><a id="home" href="../#sound-lab" data-en="← Back to library">← ライブラリーへ</a><div><button id="ja" aria-pressed="true">日本語</button> <button id="en" aria-pressed="false">English</button> <button id="refresh" data-en="Refresh">更新</button></div></div><h1>SOUND LAB</h1><p data-en="Listen. Compare. Verify on your own audio system.">聴く。比べる。自分のオーディオで確かめる。</p><small>COROSUKE'S VINTAGE JUNK AUDIO LIBRARY</small></header>
@@ -269,6 +273,7 @@ function resetFormatPlayer(){
   drawAbxTitle();
 }
 function showFormatMode(enabled){
+  document.body.classList.toggle('format-comparison-only',enabled);
   if(enabled)$('listening-resources').open=true;
   formatMode=enabled;
   $('format-compare').hidden=!enabled;
