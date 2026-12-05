@@ -680,14 +680,15 @@
       "primary_genre": "フュージョン",
       "evaluation_uses": [
         "総合評価・リズム",
-        "音源形式比較（WAV・MP3）"
+        "音源形式比較（WAV・MP3・Opus）"
       ],
       "evaluation_uses_en": [
         "General listening / rhythm",
-        "Format comparison (WAV / MP3)"
+        "Format comparison (WAV / MP3 / Opus)"
       ],
       "formats": {
         "mp3": "../07-check-jazzyrock.mp3",
+        "m4a": "audio/評価JazzyRock.m4a",
         "wav": "../07-check-jazzyrock.wav"
       },
       "genre_status": "provisional",
@@ -695,17 +696,29 @@
       "evaluation_enabled": true,
       "download_formats": [
         "mp3",
+        "m4a",
         "wav"
       ],
       "legacy_test_track": true,
       "listening_guide": {
-        "check": "総合バランス、リズムの明瞭さ、楽器の分離、WAV・MP3比較",
-        "listen": "低域と中高域のバランス、リズムの立ち上がり、音が重なる場面でも各音が追えるかを確認。WAVとMP3は同じ区間・音量で切り替え、余韻や細かな音の違いに注目してください。",
+        "check": "総合バランス、リズムの明瞭さ、楽器の分離、WAV・MP3・Opus比較",
+        "listen": "低域と中高域のバランス、リズムの立ち上がり、音が重なる場面でも各音が追えるかを確認。WAV・MP3・Opusは同じ区間・音量で切り替え、余韻や細かな音の違いに注目してください。",
         "section": "全編（具体的な時刻は未解析）",
-        "check_en": "Overall balance, rhythmic clarity, separation, WAV/MP3 comparison",
-        "listen_en": "Check balance, rhythmic attacks and whether individual sounds remain distinguishable. Compare WAV and MP3 at matched levels and positions; focus on decay and fine detail.",
+        "check_en": "Overall balance, rhythmic clarity, separation, WAV/MP3/Opus comparison",
+        "listen_en": "Check balance, rhythmic attacks and whether individual sounds remain distinguishable. Compare WAV, MP3 and Opus at matched levels and positions; focus on decay and fine detail.",
         "section_en": "Throughout (timings not analyzed)",
         "section_basis": "purpose_only"
+      },
+      "format_details": {
+        "m4a": {
+          "codec": "opus",
+          "container": "M4A / ISO base media",
+          "lossless": false,
+          "sample_rate_hz": 48000,
+          "channels": 2,
+          "bitrate_bps": 131220,
+          "duration_seconds": 319
+        }
       }
     },
     {
@@ -858,9 +871,9 @@
       "track_id": "cval-legacy-check-jazzyrock",
       "rank": 1,
       "focus": "総合評価・基準音源",
-      "reason": "WAVとMP3を比較できる基準曲。バランス、リズム、楽器の分離を確認。",
+      "reason": "WAV・MP3・Opusの3形式を比較できる基準曲。バランス、リズム、楽器の分離を確認。",
       "focus_en": "Overall / reference",
-      "reason_en": "A reference track with WAV and MP3. Check balance, rhythmic clarity and separation."
+      "reason_en": "A reference track with WAV, MP3 and Opus. Check balance, rhythmic clarity and separation."
     },
     {
       "track_id": "cval-9fecf2db-e65c-4dd6-937c-ce04ad750533",
