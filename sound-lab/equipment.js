@@ -776,7 +776,7 @@ function specRows(left,right){
   [left,right].forEach((entry,side)=>{
     storedFields.forEach((label,i)=>add(tr(...label),entry.model.specs?.[i],side,'field:'+i));
     for(const [label,value] of Object.entries(entry.model.specifications||{})){
-      if(!comparisonCommonFields.slice(0,3).some(names=>names.includes(label)))add(label,value,side);
+      if(!comparisonIdentityKey(label)&&!comparisonCommonFields.slice(0,3).some(names=>names.includes(label)))add(label,value,side);
     }
   });
   return basic.concat([...rows.values()].map(({label,values})=>[label,...[values[0],values[1]]]));
@@ -986,8 +986,17 @@ const comparisonCommonFields=[
 function comparisonFields(category){
   return [...fieldsFor(category),...(extraComparisonFields[category]||[]),comparisonCommonFields[3]];
 }
+const comparisonIdentityFields={
+  brand:['メーカー','メーカー名','製造元','Manufacturer','Brand'],
+  model:['型番','機種名','機種','製品名','機材名・型番','モデル','製品型番','Model','Model number','Product name']
+};
+function comparisonIdentityKey(label){
+  const normalized=label.normalize('NFKC').toLowerCase().trim();
+  return Object.keys(comparisonIdentityFields).find(key=>
+    comparisonIdentityFields[key].some(alias=>alias.toLowerCase()===normalized));
+}
 function parseComparisonSpecs(value){
-  const specs=new Map(),sources=new Map();
+  const specs=new Map(),sources=new Map(),identity={};
   for(const raw of value.split(/\r?\n/)){
     const line=raw.trim();
     const cells=(line.includes('\t')?line.split('\t'):line.replace(/^\||\|$/g,'').split('|')).map(cell=>cell.trim());
@@ -1000,12 +1009,17 @@ function parseComparisonSpecs(value){
     label=label?.replaceAll('**','').trim();
     result=result?.replaceAll('**','').trim();
     if(!label||!result||/^(?:項目|仕様項目|item|specification)$/i.test(label)||/^:?-+:?$/.test(label))continue;
+    const identityKey=comparisonIdentityKey(label);
+    if(identityKey){
+      if(!/^(?:[—–-]+|不明|確認できず|unknown|unverified|n\/a)$/i.test(result))identity[identityKey]=result;
+      continue;
+    }
     specs.set(label,result);
     const url=source?.match(/https?:\/\/[^\s<>()[\]]+/i)?.[0];
     const safe=url&&safeReference(url);
     if(safe)sources.set(label,safe);
   }
-  return {specifications:Object.fromEntries(specs),specSources:Object.fromEntries(sources)};
+  return {identity,specifications:Object.fromEntries(specs),specSources:Object.fromEntries(sources)};
 }
 function initSpecCandidates(){
   const candidateForm=$('spec-candidate-form');
@@ -1014,7 +1028,8 @@ function initSpecCandidates(){
   $('spec-step-link').href=specPageUrl(specCategory);
   $('spec-candidate-title').textContent=tr('メーカー・型番で購入候補を調べる','Look up a purchase candidate');
   $('spec-ai').textContent=tr('Perplexityで仕様を調べる ↗','Look up specs with Perplexity ↗');
-  $('spec-add').textContent=tr('比較に入れる','Use in comparison');
+  $('spec-add').textContent=tr('この機材を使う','Use this equipment');
+  $('spec-card-title').textContent=tr('候補カード','Equipment candidate');
   $('spec-want').textContent=tr('WANT LISTに保存して比較','Save to WANT LIST and compare');
   const add=(name,caption,input)=>{
     const label=document.createElement('label');label.textContent=tr(...caption);input.name=name;label.append(input);$('spec-candidate-fields').append(label);return input;
@@ -1022,17 +1037,23 @@ function initSpecCandidates(){
   const textInput=(name,caption,required=false)=>{
     const input=document.createElement('input');input.required=required;input.maxLength=100;return add(name,caption,input);
   };
-  textInput('brand',['メーカー','Manufacturer'],true);
-  textInput('model',['機材名・型番','Equipment name or model'],true);
+  textInput('brand',['メーカー','Manufacturer']);
+  textInput('model',['機材名・型番','Equipment name or model']);
   const category=add('categoryDisplay',['種類','Equipment type'],document.createElement('input'));
   category.id='spec-candidate-type';
   category.readOnly=true;
   category.value=specCategory?tr(...categories[specCategory]):'';
+  const edit=document.createElement('details'),editTitle=document.createElement('summary'),editFields=document.createElement('div');
+  edit.id='spec-candidate-edit';
+  editTitle.textContent=tr('定価・発売年・外寸を手入力する','Enter price, year, and dimensions manually');
+  editFields.className='fields';
+  edit.append(editTitle,editFields);
+  $('spec-candidate-fields').append(edit);
   for(const [name,caption] of [
     ['listPrice',['定価（円）','Original list price (JPY)']],['releaseYear',['発売年','Release year']],
     ['width',['幅（mm）','Width (mm)']],['height',['高さ（mm）','Height (mm)']],['depth',['奥行（mm）','Depth (mm)']]
   ]){
-    const input=document.createElement('input');input.type='number';input.min='1';input.step=['width','height','depth'].includes(name)?'any':'1';add(name,caption,input);
+    const input=document.createElement('input');input.type='number';input.min='1';input.step=['width','height','depth'].includes(name)?'any':'1';editFields.append(add(name,caption,input).parentElement);
   }
   const specs=add('specifications',['仕様表を貼り付ける（項目・値・出典）','Paste the specifications table (item, value, source)'],document.createElement('textarea'));
   const pasteNote=document.createElement('p');
@@ -1043,10 +1064,78 @@ function initSpecCandidates(){
     'このサイトは無料で運営しているため、スペックを自動では取り込めません。Perplexityの回答をコピーし、下の欄に貼り付けてください。',
     'This site is free to use. To import specifications, copy the Perplexity response and paste it below.'
   );
-  specs.parentElement.before(pasteNote);
+  const steps=document.createElement('ol');
+  steps.id='spec-candidate-steps';
+  for(const step of [
+    tr('「Perplexityで仕様を調べる」を押して調べる','Select “Look up specs with Perplexity”.'),
+    tr('Perplexityの回答をコピーして、貼り付け欄に貼る','Copy the Perplexity answer and paste it below.'),
+    tr('候補カードの「この機材を使う」を押す','Select “Use this equipment” on the candidate card.')
+  ]){
+    const item=document.createElement('li');
+    item.textContent=step;
+    steps.append(item);
+  }
+  const pasteLabel=specs.parentElement;
+  pasteLabel.id='spec-paste-label';
+  candidateForm.before(steps);
+  const searchAction=document.createElement('div');
+  searchAction.className='row';
+  searchAction.style.gridColumn='1 / -1';
+  searchAction.append($('spec-ai'));
+  pasteLabel.before(searchAction,pasteNote);
   specs.setAttribute('aria-describedby',pasteNote.id);
   specs.maxLength=16000;specs.rows=5;
   specs.placeholder=tr('Perplexityの表、または1行ずつ「項目：値」','Paste a Perplexity table or enter one “name: value” per line');
+  const readCandidate=()=>{
+    const data=new FormData(candidateForm);
+    const {identity,...imported}=parseComparisonSpecs(data.get('specifications'));
+    return {
+      brand:identity.brand||data.get('brand').trim(),
+      model:identity.model||data.get('model').trim(),
+      imported,
+      details:{
+        listPrice:Number(data.get('listPrice'))||null,
+        releaseYear:Number(data.get('releaseYear'))||null,
+        dimensions:['width','height','depth'].map(name=>Number(data.get(name))||null)
+      }
+    };
+  };
+  const updateCard=()=>{
+    const {brand,model,imported,details}=readCandidate();
+    const preview=$('spec-candidate-preview');
+    $('spec-candidate-card').hidden=!(brand||model||specs.value.trim());
+    $('spec-card-name').textContent=[brand,model].filter(Boolean).join(' ')||tr('機材名を確認できませんでした','Equipment name not found');
+    $('spec-add').disabled=$('spec-want').disabled=!(brand&&model);
+    const rows=new Map(Object.entries(imported.specifications));
+    if(details.listPrice)rows.set(tr(...comparisonCommonFields[0]),details.listPrice+' '+tr('円','JPY'));
+    if(details.releaseYear)rows.set(tr(...comparisonCommonFields[1]),details.releaseYear);
+    if(details.dimensions.some(Boolean))rows.set(tr(...comparisonCommonFields[2]),details.dimensions.map(value=>value??'—').join(' × ')+' mm');
+    preview.replaceChildren(...Array.from(rows,([label,value])=>{
+      const item=document.createElement('li');
+      item.textContent=label+' · '+value;
+      return item;
+    }));
+  };
+  const hint=document.createElement('p');
+  hint.textContent=tr('メーカー・型番だけでも比較に入れられます。','Manufacturer and model are enough to add equipment.');
+  $('spec-candidate-card').before(hint);
+  specs.addEventListener('paste',event=>{
+    const html=event.clipboardData?.getData('text/html');
+    if(!html)return;
+    const doc=new DOMParser().parseFromString(html,'text/html');
+    const rows=Array.from(doc.querySelectorAll('table tr'),row=>
+      Array.from(row.cells,(cell,index)=>{
+        const text=cell.textContent.replace(/\s+/g,' ').trim();
+        return index===2?cell.querySelector('a[href]')?.getAttribute('href')||text:text;
+      }));
+    if(!rows.some(row=>comparisonIdentityKey(row[0]||'')||row.length>=3))return;
+    event.preventDefault();
+    const pasted=rows.map(row=>row.join('\t')).join('\n');
+    specs.setRangeText(pasted.slice(0,specs.maxLength),specs.selectionStart,specs.selectionEnd,'end');
+    updateCard();
+  });
+  candidateForm.addEventListener('input',updateCard);
+  updateCard();
   $('spec-ai').onclick=()=>{
     const name=[candidateForm.elements.brand.value.trim(),candidateForm.elements.model.value.trim()].filter(Boolean).join(' ');
     if(!candidateForm.elements.model.value.trim()){candidateForm.elements.model.focus();return;}
@@ -1056,21 +1145,14 @@ function initSpecCandidates(){
       'For '+name+', show the original list price in JPY, release year, dimensions (W × H × D, mm), and main specifications in a table. Prefer manufacturer documents, cite a source URL for each row, and do not guess.'):tr(
       '「'+name+'」の仕様を調べ、Markdown表だけを出力してください。列は「項目｜値｜出典URL」です。項目名は以下の表記を使い、定価は発売時の円、外寸は幅×高さ×奥行の順にmm、重量は単位付きで示してください。メーカー公式資料を優先し、各行に完全な出典URLを付け、不明な値は「確認できず」と表示してください。出力や感度は測定条件も併記してください。',
       'Research '+name+' and return only a Markdown table with columns Item | Value | Source URL. Use the exact labels below. Give the launch price in JPY, dimensions in mm in W × H × D order, and weight with units. Prefer official manufacturer sources, include a full source URL on each row, and mark unknown values as Unverified. Include measurement conditions for output and sensitivity. ')+cdNote+tr('項目：','Items: ')+labels.join(tr('、',', '));
-    window.open('https://www.perplexity.ai/search?q='+encodeURIComponent(prompt),'_blank','noopener,noreferrer');
+    const identityPrompt=tr(' 表の先頭に「メーカー」と「型番」を独立した2行で必ず入れてください。',' Include Manufacturer and Model as two separate rows at the start of the table.');
+    window.open('https://www.perplexity.ai/search?q='+encodeURIComponent(prompt+identityPrompt),'_blank','noopener,noreferrer');
   };
   candidateForm.onsubmit=event=>{
     event.preventDefault();
-    const data=new FormData(candidateForm),brand=data.get('brand').trim(),model=data.get('model').trim();
-    if(!brand||!model)return;
+    const {brand,model,imported,details}=readCandidate();
     const status=$('spec-candidate-status'),category=specCategory;
-    if(!category)return;
-    const number=name=>Number(data.get(name))||null;
-    const imported=parseComparisonSpecs(data.get('specifications'));
-    if(data.get('specifications').trim()&&!Object.keys(imported.specifications).length){
-      status.textContent=tr('仕様表の「項目・値・出典」を含めて貼り付けてください。','Paste the table including its item, value, and source columns.');
-      return;
-    }
-    const details={listPrice:number('listPrice'),releaseYear:number('releaseYear'),dimensions:['width','height','depth'].map(number)};
+    if(!brand||!model||!category)return;
     const id=crypto.randomUUID();
     if(event.submitter?.value==='want'){
       try{
@@ -1091,6 +1173,9 @@ function initSpecCandidates(){
       renderSpecComparison();
       picker.focus();
     }else chooseSpec(key);
+    specs.value='';
+    for(const name of ['brand','model','listPrice','releaseYear','width','height','depth'])candidateForm.elements[name].value='';
+    updateCard();
     status.textContent=tr('比較に追加しました。','Added to the comparison.');
   };
 }

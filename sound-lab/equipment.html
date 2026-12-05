@@ -51,6 +51,11 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 .shop-map-marker img{width:100%;height:100%;object-fit:cover}
 .purchase-handoff :is(#purchase-switch,.market-actions,#market-hint,#purchase-shop-map,#purchase-size-search,#lookup){display:none!important}
 #spec-compare-panel #compare{overflow:visible}
+#spec-candidate-steps{margin:0;padding-inline-start:1.6em}
+#spec-paste-label,#spec-candidate-edit{grid-column:1 / -1}
+#spec-candidate-card{margin:0;padding:12px;overflow-wrap:anywhere}
+#spec-candidate-card h3,#spec-candidate-card h4{margin:0 0 8px}
+#spec-candidate-preview{margin:0 0 10px;padding-inline-start:1.4em}
 .spec-only :is(#heading,#model-list,#add-panel,#candidate-panel){display:none!important}
 .spec-only #spec-compare-panel{margin-top:8px}
 #spec-type-control{margin-bottom:10px}
@@ -212,11 +217,16 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
     <summary id="spec-candidate-title"></summary>
     <form id="spec-candidate-form">
       <div class="fields" id="spec-candidate-fields"></div>
-      <div class="row">
-        <button id="spec-ai" type="button"></button>
-        <button id="spec-add" type="submit" value="compare"></button>
-        <button id="spec-want" type="submit" value="want"></button>
-      </div>
+      <section id="spec-candidate-card" aria-labelledby="spec-card-title" hidden>
+        <h3 id="spec-card-title"></h3>
+        <h4 id="spec-card-name"></h4>
+        <ul id="spec-candidate-preview"></ul>
+        <div class="row">
+          <button id="spec-add" type="submit" value="compare"></button>
+          <button id="spec-want" type="submit" value="want"></button>
+        </div>
+      </section>
+      <button id="spec-ai" type="button"></button>
       <p id="spec-candidate-status" role="status"></p>
     </form>
   </details>
@@ -228,5 +238,5 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 <script src="opamp-data.js?v=45" defer></script>
 <script src="equipment-purchase.js?v=handoff-1" defer></script>
 <script src="equipment-photos.js?v=1" defer></script>
-<script src="equipment.js?v=spec-import-note-1" defer></script>
+<script src="equipment.js?v=spec-card-1" defer></script>
 </html>
