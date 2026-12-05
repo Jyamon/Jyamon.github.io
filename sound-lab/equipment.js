@@ -18,6 +18,7 @@ const categories = {
 };
 const myView = params.get('view') === 'my';
 const shopView = myView && params.get('mode') === 'shop';
+if(myView)document.body.classList.add('my-equipment-view');
 if(shopView)document.body.classList.add('shop-view');
 let type = Object.hasOwn(categories, params.get('type')) ? params.get('type') : myView ? '' : 'other';
 const modelKey = (brand, model) => JSON.stringify([brand.trim().toLowerCase(), model.trim().toLowerCase()]);
@@ -266,6 +267,7 @@ function renderWanted() {
 async function openWanted(candidate) {
   if (form.dataset.saving) return;
   activeWanted = candidate;
+  if(myView&&!shopView)document.body.classList.add('purchase-handoff');
   resetPhotoPreview();
   photoAlbum.inherit(candidate.photos);
   $('photo-text').hidden = true;
@@ -308,6 +310,11 @@ async function saveStoreCheck(goToEquipment=false) {
     (!brand ? brandChoice.value === otherBrand ? brandInput : brandChoice : form.elements.model).focus();
     return;
   }
+  if(goToEquipment&&!Object.hasOwn(categories,$('category').value)){
+    status.textContent=tr('登録する機器の種類を選んでください。','Choose the equipment type before continuing.');
+    $('category').focus();
+    return;
+  }
   form.dataset.saving = 'true';
   photoButtons.forEach(button => { button.disabled = true; });
   const previous = activeWanted;
@@ -317,7 +324,7 @@ async function saveStoreCheck(goToEquipment=false) {
     record = await purchaseFlow.record(true,album.refs.tag);
     if (!record.tag && !photoAlbum.removed('tag') && previous?.record.tag) record.tag = previous.record.tag;
     const references = referenceValues(new FormData(form));
-    const candidate = {id:previous?.id || record.id,category:type,brand,model,record,references,photos:album.refs};
+    const candidate = {id:previous?.id || record.id,category:$('category').value,brand,model,record,references,photos:album.refs};
     saveWanted([candidate,...wanted.filter(item => item.id !== candidate.id)]);
     if (previous?.record.tag && previous.record.tag !== record.tag) equipmentPurchase.deleteTag(previous.record.tag).catch(() => {});
     if(goToEquipment){location.href=purchaseRegistrationURL(candidate.id);return;}
@@ -526,6 +533,11 @@ function render() {
       entry.append(editReferences(personal));
       const album = equipmentPhotos.render(personal.photos || {},tr);
       if (album) entry.append(album);
+      if(!personal.purchase && (personal.listPrice || personal.releaseYear)){
+        const details=document.createElement('p');
+        details.textContent=[personal.listPrice?tr('定価 '+new Intl.NumberFormat().format(personal.listPrice)+' 円','Original list price ¥'+new Intl.NumberFormat().format(personal.listPrice)):'',personal.releaseYear?tr('発売年 '+personal.releaseYear+' 年','Release year '+personal.releaseYear):''].filter(Boolean).join(' ・ ');
+        entry.append(details);
+      }
       if (personal.purchase) entry.append(equipmentPurchase.renderHistory(personal.purchase,tr,purchase => {
         const updated = {...personal,purchase};
         const next = {...saved,[type]:saved[type].map(item => item.key === personal.key ? updated : item)};
@@ -640,7 +652,8 @@ form.onsubmit = async event => {
   const key = purchase ? JSON.stringify([normalizedKey,purchase.id]) : existing?.key || normalizedKey;
   const references = referenceValues(data);
   for (const [name] of referenceFields) references[name] ||= existing?.[name] || '';
-  const entry = {...existing,key, brand, model, ...references, ...(purchase ? {purchase} : {}), ...(album ? {photos:album.refs} : {}),
+  const productDetails = myView && !purchase ? purchaseFlow.productDetails?.() : undefined;
+  const entry = {...existing,key, brand, model, ...references, ...(purchase ? {purchase} : productDetails), ...(album ? {photos:album.refs} : {}),
     specs:fields.map((_, i) => data.get('spec'+i).trim() || existing?.specs?.[i] || '')};
   temporaryModels.set(key, entry);
   if (chosen.size < 8) chosen.add(key);
@@ -662,6 +675,13 @@ form.onsubmit = async event => {
           }
         }
         activeWanted = undefined;
+        document.body.classList.remove('purchase-handoff');
+        if(params.has('candidate')){
+          params.delete('candidate');
+          const url=new URL(location.href);
+          url.searchParams.delete('candidate');
+          history.replaceState(history.state,'',url);
+        }
         savedThisSession++;
         form.reset();
         purchaseFlow.reset(shopView);
