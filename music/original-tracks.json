@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "notes": "評価用途は音源解析に基づく試聴候補。実機差の検出は未検証。音源ファイル配置後に公開。",
+  "notes": "オリジナル楽曲の共通管理データ。評価用途は試聴候補であり実機差の検出は未検証。MP3・M4A・WAVは同一曲IDに紐付ける。音源パスはこのJSONからの相対パス。",
   "tracks": [
     {
       "id": "cval-446de00d-4de1-45e1-94ee-ec4591811168",
@@ -12,8 +12,13 @@
       "evaluation_enabled": false,
       "evaluation_uses": [],
       "formats": {
-        "mp3": "audio/cval-446de00d-4de1-45e1-94ee-ec4591811168.mp3"
-      }
+        "mp3": "audio/Espresso coffee (Remastered).mp3"
+      },
+      "title_en": "Espresso coffee (Remastered)",
+      "evaluation_uses_en": [],
+      "download_formats": [
+        "mp3"
+      ]
     },
     {
       "id": "cval-ad1b27ae-c9b1-49e7-8192-d8f07b4ee726",
@@ -27,8 +32,15 @@
         "重低音・低域"
       ],
       "formats": {
-        "mp3": "audio/cval-ad1b27ae-c9b1-49e7-8192-d8f07b4ee726.mp3"
-      }
+        "mp3": "audio/ROMIJURI 2 deep night – DARK CLUB PIGMON MIX.mp3"
+      },
+      "title_en": "ROMIJURI 2 deep night – DARK CLUB PIGMON MIX",
+      "evaluation_uses_en": [
+        "Sub-bass / bass"
+      ],
+      "download_formats": [
+        "mp3"
+      ]
     },
     {
       "id": "cval-df5ec888-d276-4f0e-a3e3-5785b3e29b04",
@@ -40,8 +52,13 @@
       "evaluation_enabled": false,
       "evaluation_uses": [],
       "formats": {
-        "mp3": "audio/cval-df5ec888-d276-4f0e-a3e3-5785b3e29b04.mp3"
-      }
+        "mp3": "audio/Reveal Cue.mp3"
+      },
+      "title_en": "Reveal Cue",
+      "evaluation_uses_en": [],
+      "download_formats": [
+        "mp3"
+      ]
     },
     {
       "id": "cval-eaa1e9ae-df57-46a1-b3e0-3a794059179b",
@@ -53,8 +70,13 @@
       "evaluation_enabled": false,
       "evaluation_uses": [],
       "formats": {
-        "mp3": "audio/cval-eaa1e9ae-df57-46a1-b3e0-3a794059179b.mp3"
-      }
+        "mp3": "audio/Snow Bossa Serenade2— 軽やかでおしゃれなボサノバクリスマス.mp3"
+      },
+      "title_en": "Snow Bossa Serenade2 — Bossa Nova Christmas",
+      "evaluation_uses_en": [],
+      "download_formats": [
+        "mp3"
+      ]
     },
     {
       "id": "cval-35e5a31d-a832-4b48-9239-b8e75e8930c3",
@@ -69,8 +91,16 @@
         "ステレオ表現"
       ],
       "formats": {
-        "mp3": "audio/cval-35e5a31d-a832-4b48-9239-b8e75e8930c3.mp3"
-      }
+        "mp3": "audio/Sunset Sugar.mp3"
+      },
+      "title_en": "Sunset Sugar",
+      "evaluation_uses_en": [
+        "Bass / rhythm",
+        "Stereo presentation"
+      ],
+      "download_formats": [
+        "mp3"
+      ]
     },
     {
       "id": "cval-47545276-d87c-442a-b384-c5a72c9dc9bf",
@@ -85,8 +115,16 @@
         "ステレオ表現"
       ],
       "formats": {
-        "mp3": "audio/cval-47545276-d87c-442a-b384-c5a72c9dc9bf.mp3"
-      }
+        "mp3": "audio/Temple of the Future.mp3"
+      },
+      "title_en": "Temple of the Future",
+      "evaluation_uses_en": [
+        "Sub-bass",
+        "Stereo presentation"
+      ],
+      "download_formats": [
+        "mp3"
+      ]
     },
     {
       "id": "cval-d124c019-2b8e-4651-96d0-e942bb5884ec",
@@ -100,9 +138,17 @@
         "ステレオ表現・音場"
       ],
       "formats": {
-        "mp3": "audio/cval-d124c019-2b8e-4651-96d0-e942bb5884ec.mp3",
-        "m4a": "audio/cval-d124c019-2b8e-4651-96d0-e942bb5884ec.m4a"
-      }
+        "mp3": "audio/This Road Leading to Tommorrow--明日へと続くこの道.mp3",
+        "m4a": "audio/This Road Leading to Tommorrow--明日へと続くこの道.m4a"
+      },
+      "title_en": "This Road Leading to Tommorrow",
+      "evaluation_uses_en": [
+        "Stereo imaging / soundstage"
+      ],
+      "download_formats": [
+        "mp3",
+        "m4a"
+      ]
     },
     {
       "id": "cval-cd5fecbd-1984-4f24-ae07-21ec8f0ae1e0",
@@ -114,8 +160,13 @@
       "evaluation_enabled": false,
       "evaluation_uses": [],
       "formats": {
-        "mp3": "audio/cval-cd5fecbd-1984-4f24-ae07-21ec8f0ae1e0.mp3"
-      }
+        "mp3": "audio/あの日の続き.mp3"
+      },
+      "title_en": "The Continuation of That Day",
+      "evaluation_uses_en": [],
+      "download_formats": [
+        "mp3"
+      ]
     },
     {
       "id": "cval-2f667869-665b-498b-908d-4462ae4ab320",
@@ -129,8 +180,15 @@
         "ボーカル・中高域"
       ],
       "formats": {
-        "mp3": "audio/cval-2f667869-665b-498b-908d-4462ae4ab320.mp3"
-      }
+        "mp3": "audio/ことばより先に.mp3"
+      },
+      "title_en": "Before Words",
+      "evaluation_uses_en": [
+        "Vocals / upper midrange"
+      ],
+      "download_formats": [
+        "mp3"
+      ]
     },
     {
       "id": "cval-bb8826be-65c1-499e-924e-3792c1727efc",
@@ -142,8 +200,13 @@
       "evaluation_enabled": false,
       "evaluation_uses": [],
       "formats": {
-        "mp3": "audio/cval-bb8826be-65c1-499e-924e-3792c1727efc.mp3"
-      }
+        "mp3": "audio/会長流儀 - Chairman's Taste.mp3"
+      },
+      "title_en": "Chairman's Taste",
+      "evaluation_uses_en": [],
+      "download_formats": [
+        "mp3"
+      ]
     },
     {
       "id": "cval-bf680c55-e39c-4f57-a9a3-84d398009fbc",
@@ -155,8 +218,13 @@
       "evaluation_enabled": false,
       "evaluation_uses": [],
       "formats": {
-        "mp3": "audio/cval-bf680c55-e39c-4f57-a9a3-84d398009fbc.mp3"
-      }
+        "mp3": "audio/幻影のオペラ-Phantom Diva Ver.mp3"
+      },
+      "title_en": "Phantom Diva Ver",
+      "evaluation_uses_en": [],
+      "download_formats": [
+        "mp3"
+      ]
     },
     {
       "id": "cval-4581ebce-afe8-470d-bf39-b2a535ee9974",
@@ -168,8 +236,13 @@
       "evaluation_enabled": false,
       "evaluation_uses": [],
       "formats": {
-        "mp3": "audio/cval-4581ebce-afe8-470d-bf39-b2a535ee9974.mp3"
-      }
+        "mp3": "audio/星のきれいな夜には---On a Starry Night.mp3"
+      },
+      "title_en": "On a Starry Night",
+      "evaluation_uses_en": [],
+      "download_formats": [
+        "mp3"
+      ]
     },
     {
       "id": "cval-cf786cdb-9fc8-4943-9603-95a477dd00ce",
@@ -183,8 +256,15 @@
         "解像度・楽器の分離"
       ],
       "formats": {
-        "mp3": "audio/cval-cf786cdb-9fc8-4943-9603-95a477dd00ce.mp3"
-      }
+        "mp3": "audio/曲⑤【情報量・ポップス｜Detail Separation】.mp3"
+      },
+      "title_en": "Track 5 — Detail Separation",
+      "evaluation_uses_en": [
+        "Detail / instrument separation"
+      ],
+      "download_formats": [
+        "mp3"
+      ]
     },
     {
       "id": "cval-7538f736-4499-4394-838a-88aa8b501066",
@@ -196,9 +276,15 @@
       "evaluation_enabled": false,
       "evaluation_uses": [],
       "formats": {
-        "mp3": "audio/cval-7538f736-4499-4394-838a-88aa8b501066.mp3",
-        "m4a": "audio/cval-7538f736-4499-4394-838a-88aa8b501066.m4a"
-      }
+        "mp3": "audio/泰然自若（TA I ZEN JI JYA KU）.mp3",
+        "m4a": "audio/泰然自若（TA I ZEN JI JYA KU）.m4a"
+      },
+      "title_en": "TA I ZEN JI JYA KU",
+      "evaluation_uses_en": [],
+      "download_formats": [
+        "mp3",
+        "m4a"
+      ]
     },
     {
       "id": "cval-26cbef49-10f0-4db7-aaaf-566e35403801",
@@ -210,8 +296,13 @@
       "evaluation_enabled": false,
       "evaluation_uses": [],
       "formats": {
-        "mp3": "audio/cval-26cbef49-10f0-4db7-aaaf-566e35403801.mp3"
-      }
+        "mp3": "audio/白い足跡 〜blanc〜.mp3"
+      },
+      "title_en": "Blanc",
+      "evaluation_uses_en": [],
+      "download_formats": [
+        "mp3"
+      ]
     },
     {
       "id": "cval-42a999e7-53b6-4329-8471-43c8c35b50ab",
@@ -225,9 +316,17 @@
         "高域・密集音"
       ],
       "formats": {
-        "mp3": "audio/cval-42a999e7-53b6-4329-8471-43c8c35b50ab.mp3",
-        "m4a": "audio/cval-42a999e7-53b6-4329-8471-43c8c35b50ab.m4a"
-      }
+        "mp3": "audio/破裂する衝動 – Explosive Instinct.mp3",
+        "m4a": "audio/破裂する衝動 – Explosive Instinct.m4a"
+      },
+      "title_en": "Explosive Instinct",
+      "evaluation_uses_en": [
+        "Treble / dense arrangements"
+      ],
+      "download_formats": [
+        "mp3",
+        "m4a"
+      ]
     },
     {
       "id": "cval-9fecf2db-e65c-4dd6-937c-ce04ad750533",
@@ -242,8 +341,16 @@
         "ボーカル"
       ],
       "formats": {
-        "mp3": "audio/cval-9fecf2db-e65c-4dd6-937c-ce04ad750533.mp3"
-      }
+        "mp3": "audio/透明な鼓動 — Translucent Heartbeat.mp3"
+      },
+      "title_en": "Translucent Heartbeat",
+      "evaluation_uses_en": [
+        "Dynamics / low-volume listening",
+        "Vocals"
+      ],
+      "download_formats": [
+        "mp3"
+      ]
     },
     {
       "id": "cval-7de34e9f-fab0-40d3-b3d7-567120762e28",
@@ -255,10 +362,136 @@
       "evaluation_enabled": false,
       "evaluation_uses": [],
       "formats": {
-        "mp3": "audio/cval-7de34e9f-fab0-40d3-b3d7-567120762e28.mp3",
-        "m4a": "audio/cval-7de34e9f-fab0-40d3-b3d7-567120762e28.m4a"
+        "mp3": "audio/遠くて近い、その場所の君と.mp3",
+        "m4a": "audio/遠くて近い、その場所の君と.m4a"
       },
-      "existing_site_track": "02-tookute-chikai.mp3"
+      "existing_site_track": "02-tookute-chikai.mp3",
+      "title_en": "Far Away, Yet Close",
+      "evaluation_uses_en": [],
+      "download_formats": [
+        "mp3",
+        "m4a"
+      ]
+    },
+    {
+      "id": "cval-legacy-egakikake",
+      "title": "描きかけのストーリー",
+      "title_en": "An Unfinished Story",
+      "primary_genre": "J-POP・ポップス",
+      "genre_status": "provisional",
+      "original_music": true,
+      "evaluation_enabled": false,
+      "evaluation_uses": [],
+      "formats": {
+        "mp3": "../03-egakikake-no-story.mp3"
+      },
+      "existing_site_track": "03-egakikake-no-story.mp3",
+      "evaluation_uses_en": [],
+      "download_formats": [
+        "mp3"
+      ]
+    },
+    {
+      "id": "cval-legacy-tabidori",
+      "title": "旅鳥 (Tabidori)",
+      "title_en": "Tabidori (Wandering Bird)",
+      "primary_genre": "J-POP・ポップス",
+      "genre_status": "provisional",
+      "original_music": true,
+      "evaluation_enabled": false,
+      "evaluation_uses": [],
+      "formats": {
+        "mp3": "../04-tabidori.mp3"
+      },
+      "existing_site_track": "04-tabidori.mp3",
+      "evaluation_uses_en": [],
+      "download_formats": [
+        "mp3"
+      ]
+    },
+    {
+      "id": "cval-legacy-koete",
+      "title": "越えてゆけ (Go Beyond)",
+      "title_en": "Go Beyond",
+      "primary_genre": "J-POP・ポップス",
+      "genre_status": "provisional",
+      "original_music": true,
+      "evaluation_enabled": false,
+      "evaluation_uses": [],
+      "formats": {
+        "mp3": "../01-koete-yuke.mp3"
+      },
+      "existing_site_track": "01-koete-yuke.mp3",
+      "evaluation_uses_en": [],
+      "download_formats": [
+        "mp3"
+      ]
+    }
+  ],
+  "genres": [
+    {
+      "ja": "J-POP・ポップス",
+      "en": "J-POP / Pop"
+    },
+    {
+      "ja": "バラード",
+      "en": "Ballad"
+    },
+    {
+      "ja": "ジャズ",
+      "en": "Jazz"
+    },
+    {
+      "ja": "ボサノバ",
+      "en": "Bossa nova"
+    },
+    {
+      "ja": "フュージョン",
+      "en": "Fusion"
+    },
+    {
+      "ja": "ロック",
+      "en": "Rock"
+    },
+    {
+      "ja": "ファンク・ソウル",
+      "en": "Funk / Soul"
+    },
+    {
+      "ja": "ブルース",
+      "en": "Blues"
+    },
+    {
+      "ja": "レゲエ",
+      "en": "Reggae"
+    },
+    {
+      "ja": "ヒップホップ・ラップ",
+      "en": "Hip-hop / Rap"
+    },
+    {
+      "ja": "ダンス・EDM",
+      "en": "Dance / EDM"
+    },
+    {
+      "ja": "民謡・和風",
+      "en": "Folk / Japanese style"
+    },
+    {
+      "ja": "クラシック",
+      "en": "Classical"
+    },
+    {
+      "ja": "映画音楽・劇伴",
+      "en": "Film / Score"
+    },
+    {
+      "ja": "インストゥルメンタル",
+      "en": "Instrumental"
+    },
+    {
+      "ja": "その他・企画曲",
+      "en": "Other / Special projects"
     }
   ]
 }
