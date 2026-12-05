@@ -45,6 +45,10 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 #market-check .market-actions button{min-height:44px;line-height:1.25;padding:6px}
 #purchase-price-result[data-compared]{color:#ffe0b8;font-weight:700}
 .shop-view :is(#my-options,#model-list,#purchase-switch,#remember,#spec-compare-panel,.equipment-only,#add-title,#photo-architecture){display:none!important}
+#shop-intro{display:none}
+.shop-start #shop-intro{display:block;margin:0}
+.shop-start #add > :not(#shop-intro):not(.photo-actions),
+.shop-start #candidate-panel:not(:target){display:none!important}
 .shop-view #purchase-panel{border:0;padding:0}
 #shop-map{height:clamp(300px,50vh,500px);border-radius:8px;margin-top:8px;z-index:0}
 .shop-map-marker{background:#34271c;color:#fff;border:2px solid #e8b57d;border-radius:7px;display:grid;place-items:center;overflow:hidden}
@@ -105,6 +109,7 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 <details id="add-panel">
   <summary id="add-title"></summary>
   <form id="add">
+    <p id="shop-intro"></p>
     <div class="row photo-actions">
       <button id="take-photo" type="button"></button>
       <button id="choose-photo" type="button"></button>
@@ -238,5 +243,5 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 <script src="opamp-data.js?v=45" defer></script>
 <script src="equipment-purchase.js?v=handoff-1" defer></script>
 <script src="equipment-photos.js?v=1" defer></script>
-<script src="equipment.js?v=want-compare-1" defer></script>
+<script src="equipment.js?v=shop-start-1" defer></script>
 </html>
