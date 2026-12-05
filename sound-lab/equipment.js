@@ -1452,9 +1452,7 @@ if(myView&&!shopView&&params.has('candidate')){
 
 initSpecCandidates();
 if(!myView){
-  if(location.hash===comparisonAnchor||location.hash.startsWith(handoffPrefix)){
-    requestAnimationFrame(()=>$('spec-compare-panel').scrollIntoView({block:'start'}));
-  }
+  const openComparison=location.hash===comparisonAnchor||location.hash.startsWith(handoffPrefix);
   const readJSON=async path=>{
     const response=await fetch(path);
     if(!response.ok)throw Error(path);
@@ -1472,5 +1470,8 @@ if(!myView){
     }
     specPublished=recordedSpecOptions(recordings.value?.recordings||[],catalogData,data);
     render();
+    if(openComparison){
+      requestAnimationFrame(()=>$('spec-compare-panel').scrollIntoView({block:'start'}));
+    }
   });
 }
