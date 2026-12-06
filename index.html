@@ -529,7 +529,7 @@ html[lang="en"] #music .collection-name{display:none}
 html:not([lang="en"]) .news-border-note [lang="en"],html[lang="en"] .news-border-note [lang="ja"]{display:none}
 </style><style>#tab-repair .tab-en{white-space:normal;text-align:center}.shop-check-direct{text-decoration:none}.footer-about{display:inline-block;margin:0 0 10px;color:var(--accent);text-decoration:underline;text-underline-offset:.18em}
 </style><style>.cval-listening-guide{display:grid;gap:8px;margin:8px 0;padding:10px;border:1px solid #765a40;border-radius:8px;background:#2a2119;line-height:1.5}.cval-guide-row{min-width:0}.cval-guide-row strong{display:block;color:#e5bd8c;font-size:.84rem}.cval-guide-row p{margin:3px 0 0!important;font-size:.85rem;overflow-wrap:anywhere}</style><style>.cval-free-entry{display:flex;align-items:center;gap:12px;width:calc(100% - 32px);max-width:900px;margin:14px auto;padding:12px 16px;background:linear-gradient(115deg,#302116,#402b1b);border:1px solid var(--accent-light,#e0985c);border-radius:9px;color:var(--text,#f0e6d8);text-decoration:none;line-height:1.45;box-sizing:border-box}.cval-free-entry>svg{width:28px;height:28px;flex:none;color:var(--accent-light,#e0985c)}.cval-free-entry>span:nth-child(2){flex:1;min-width:0}.cval-free-entry strong{display:block;font-size:.8rem;letter-spacing:.13em;color:var(--accent-light,#e0985c)}.cval-free-entry .cval-free-ja,.cval-free-entry .cval-free-en{display:block;font-weight:600}.cval-free-entry small.cval-free-ja,.cval-free-entry small.cval-free-en{font-size:.75rem;font-weight:400;opacity:.9;margin-top:3px}html[lang="ja"] .cval-free-entry .cval-free-en,html[lang="en"] .cval-free-entry .cval-free-ja{display:none}.cval-free-arrow{font-size:1.6rem;color:var(--accent-light,#e0985c)}.cval-free-entry:hover,.cval-free-entry:focus-visible{background:#50351f;outline:1px solid var(--accent-light,#e0985c)}#free-audio{scroll-margin-top:90px}</style>
-</head>
+<style>.news-action-link{display:block;width:fit-content;max-width:100%;margin:8px 0 0;padding:7px 12px;border:1px solid #99734b;border-radius:6px;text-decoration:none;color:var(--accent-light);font-weight:600;line-height:1.5;overflow-wrap:anywhere}.news-action-link:hover,.news-action-link:focus-visible{background:#38281b;border-color:var(--accent-light)}</style></head>
 <body>
 
 <header>
@@ -928,7 +928,15 @@ function addLinkedText(el, text, label) {
       }
       var t = document.createElement('span');
       t.className = 'news-text';
-      addLinkedText(t, it.text, document.documentElement.lang==='en'?'Open link':'リンクを開く');
+      var linkPattern=/\[([^\]\r\n]+)\]\((https:\/\/[^\s)]+)\)/g, last=0, match;
+      var defaultLabel=document.documentElement.lang==='en'?'Open link':'リンクを開く';
+      while((match=linkPattern.exec(it.text))!==null){
+        addLinkedText(t,it.text.slice(last,match.index),defaultLabel);
+        var link=document.createElement('a');
+        link.href=match[2];link.textContent=match[1];link.className='news-action-link';
+        t.appendChild(link);last=linkPattern.lastIndex;
+      }
+      addLinkedText(t,it.text.slice(last),defaultLabel);
       li.appendChild(t);
       list.appendChild(li);
     });
@@ -1245,7 +1253,7 @@ var actions=root.querySelector('.music-search-actions');if(actions&&input){var e
 })();
 </script><link rel="stylesheet" href="music/music-stats.css?v=1"><script src="music/music-stats.js?v=1" defer></script><link rel="stylesheet" href="music/music-format-player.css?v=1"><script src="music/music-format-player.js?v=1" defer></script><script src="music/music-credit.js?v=2" defer></script><link rel="stylesheet" href="music/music-credit.css?v=1"><script id="cval-version-check">(function(){
 'use strict';
-const version=20261206103704;
+const version=20261206103705;
 let checking=null,latest=version,lastCheck=0,wasHidden=false;
 function target(u){return u.origin===location.origin&&['/','/index.html','/sound-lab/','/sound-lab/index.html'].includes(u.pathname);}
 function versionURL(raw,v){const u=new URL(raw,location.href);u.searchParams.set('_cv',String(v));return u;}
