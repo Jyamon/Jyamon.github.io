@@ -716,4 +716,43 @@ window.cvalStopMulti=()=>{if(playing)stop(false);};
 document.querySelectorAll('main audio').forEach(a=>a.addEventListener('play',window.cvalStopMulti));new MutationObserver(()=>{updateSelects();layout();}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 fetch('recordings.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error(r.status);return r.json();}).then(j=>{catalog=(j.recordings||[]).filter(r=>r&&typeof r.name==='string'&&typeof r.url==='string'&&url(r.url)&&cvalRecordingMatches(r));updateSelects();}).catch(()=>{message('公開音源一覧を取得できません。端末内の音源を利用できます。','Catalog unavailable. Local files can still be used.');});updateSelects();layout();
 })();
-</script><link rel="stylesheet" href="../music/music-stats.css?v=2"><script src="../music/music-stats.js?v=2" defer></script><link rel="stylesheet" href="../music/music-format-player.css?v=1"><script src="../music/music-format-player.js?v=1" defer></script><script src="../music/music-credit.js?v=2" defer></script><link rel="stylesheet" href="../music/music-credit.css?v=1"></body></html>
+</script><link rel="stylesheet" href="../music/music-stats.css?v=2"><script src="../music/music-stats.js?v=2" defer></script><link rel="stylesheet" href="../music/music-format-player.css?v=1"><script src="../music/music-format-player.js?v=1" defer></script><script src="../music/music-credit.js?v=2" defer></script><link rel="stylesheet" href="../music/music-credit.css?v=1"><script id="cval-version-check">(function(){
+'use strict';
+const version=20261206103701;
+let checking=null,latest=version,lastCheck=0,wasHidden=false;
+function target(u){return u.origin===location.origin&&['/','/index.html','/sound-lab/','/sound-lab/index.html'].includes(u.pathname);}
+function versionURL(raw,v){const u=new URL(raw,location.href);u.searchParams.set('_cv',String(v));return u;}
+function stampLinks(){
+ document.querySelectorAll('a[href]').forEach(a=>{
+  const raw=a.getAttribute('href');if(!raw||raw.startsWith('#')||a.hasAttribute('download'))return;
+  try{const u=new URL(raw,location.href);if(target(u)&&u.pathname!==location.pathname)a.href=versionURL(u.href,latest).href;}catch(e){}
+ });
+}
+function refreshIfNew(v){
+ if(!Number.isSafeInteger(v)||v<=version)return;
+ latest=Math.max(latest,v);
+ stampLinks();
+ // Preserve the selected tab, format mode, language, and anchor.
+ const next=versionURL(location.href,latest);
+ next.searchParams.set('_refresh',String(Date.now()));
+ location.replace(next.href);
+}
+function checkVersion(force){
+ if(checking)return checking;
+ if(!force&&Date.now()-lastCheck<15000)return Promise.resolve();
+ lastCheck=Date.now();
+ checking=fetch('/cval-site-version.json?_check='+Date.now(),{cache:'no-store',credentials:'same-origin'})
+  .then(r=>{if(!r.ok)throw Error('version check failed');return r.json();})
+  .then(j=>refreshIfNew(j.version))
+  .catch(()=>{}).finally(()=>{checking=null;});
+ return checking;
+}
+stampLinks();
+document.addEventListener('click',e=>{
+ const a=e.target.closest?.('a[href]');if(!a||a.hasAttribute('download'))return;
+ const raw=a.getAttribute('href');if(!raw||raw.startsWith('#'))return;
+ try{const u=new URL(raw,location.href);if(target(u)&&u.pathname!==location.pathname)a.href=versionURL(u.href,latest).href;}catch(e){}
+},true);
+window.addEventListener('pageshow',e=>{stampLinks();checkVersion(e.persisted);});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)wasHidden=true;else if(wasHidden){wasHidden=false;checkVersion(true);}});
+})();</script></body></html>
