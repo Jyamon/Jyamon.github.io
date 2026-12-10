@@ -798,6 +798,32 @@
           "bitrate_bps": 140012
         }
       }
+    },
+    {
+      "id": "cval-one-health",
+      "title": "ONE HEALTH — 叡智を結べ、未来を拓け —",
+      "title_en": "ONE HEALTH — Unite Wisdom, Open the Future —",
+      "primary_genre": "その他・企画曲",
+      "genre_status": "provisional",
+      "duration_seconds": 330,
+      "original_music": true,
+      "evaluation_enabled": false,
+      "evaluation_uses": [],
+      "evaluation_uses_en": [],
+      "formats": {
+        "mp3": "audio/one-health.mp3",
+        "wav": "audio/one-health.wav"
+      },
+      "download_formats": [
+        "mp3",
+        "wav"
+      ],
+      "video": {
+        "mp4": "audio/one-health.mp4",
+        "playback_only": true
+      },
+      "description": "ONE HEALTHをテーマにしたオリジナル楽曲とミュージックビデオ。",
+      "description_en": "An original song and music video inspired by the One Health concept."
     }
   ],
   "genres": [
