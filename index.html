@@ -729,6 +729,7 @@ html:not([lang="en"]) .news-border-note [lang="en"],html[lang="en"] .news-border
       <span style="display:block;color:var(--text-dim);font-size:.9rem;">複数の音源を比較し、好みの音響特性を楽曲制作へ</span>
       <strong style="display:block;margin-top:12px;color:var(--accent-light);">アプリを開く →</strong>
     </a>
+    <a id="head-sync-link" href="apps/head-sync/" style="display:block;margin-top:12px;border:1px solid var(--border);background:var(--bg-panel);border-radius:12px;padding:20px;color:var(--text);text-decoration:none;"><strong style="display:block;color:var(--accent-light);font-size:1.2rem;">頭ピタ HEAD SYNC</strong><span style="display:block;margin:8px 0;" data-en="Align the starts of recordings of the same song and compare them immediately.">同じ曲の音源の頭を自動で揃える道具。揃えたらそのまま聴き比べへ。</span><strong style="display:block;margin-top:12px;color:var(--accent-light);" data-en="Open app →">アプリを開く →</strong></a>
     <a id="stamp-lab-link" href="apps/stamp-lab/?from=audio" style="display:block;margin-top:12px;border:1px solid var(--border);background:var(--bg-panel);border-radius:12px;padding:20px;color:var(--text);text-decoration:none;"><strong style="display:block;color:var(--accent-light);font-size:1.2rem;">STAMP LAB</strong><span style="display:block;margin:8px 0;" data-en="Create original LINE stickers">オリジナルLINEスタンプ作成</span><span style="display:block;color:var(--text-dim);font-size:.9rem;" data-en="Transparent PNG, captions and ZIP export">画像の透過・文字入れ・申請用ZIPの作成</span><strong style="display:block;margin-top:12px;color:var(--accent-light);">アプリを開く →</strong></a>
   </section>
 
@@ -1311,7 +1312,7 @@ var actions=root.querySelector('.music-search-actions');if(actions&&input){var e
 })();
 </script><link rel="stylesheet" href="music/music-stats.css?v=1"><script src="music/music-stats.js?v=1" defer></script><link rel="stylesheet" href="music/music-format-player.css?v=1"><script src="music/music-format-player.js?v=1" defer></script><script src="music/music-credit.js?v=2" defer></script><link rel="stylesheet" href="music/music-credit.css?v=1"><script id="cval-version-check">(function(){
 'use strict';
-const version=20261211213701;
+const version=20261211215000;
 let checking=null,latest=version,lastCheck=0,wasHidden=false;
 function target(u){return u.origin===location.origin&&['/','/index.html','/sound-lab/','/sound-lab/index.html'].includes(u.pathname);}
 function versionURL(raw,v){const u=new URL(raw,location.href);u.searchParams.set('_cv',String(v));return u;}
