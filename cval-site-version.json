@@ -1,8 +1,8 @@
 {
-  "version": 20261211222600,
+  "version": 20261211235900,
   "scope": [
     "/",
     "/sound-lab/"
   ],
-  "description": "C-VAL homepage and sound lab page revision. Increase version whenever either page is changed. Deployment retry requested after Pages synchronization timeout."
+  "description": "C-VAL homepage and sound lab page revision. Increase version whenever either page is changed."
 }
