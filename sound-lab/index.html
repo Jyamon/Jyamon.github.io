@@ -1,7 +1,7 @@
 <!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#1a1512"><title>SOUND LAB | コロ助のジャンクオーディオライブラリー</title><link rel="icon" href="../apple-touch-icon.png"><style>
 :root{color-scheme:dark;--bg:#1a1512;--panel:#241d18;--accent:#e4a86d;--line:#53402e;--dim:#c2b09c}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f0e6d8;font:16px/1.7 system-ui,sans-serif}header,main,footer{max-width:960px;margin:auto;padding:20px}header{border-bottom:1px solid var(--line)}h1{font:700 clamp(2rem,7vw,3.8rem)/1.1 Georgia,serif;color:var(--accent);letter-spacing:.06em;margin:24px 0 8px}h2{font-size:1.25rem;color:var(--accent);margin:0 0 12px}a{color:var(--accent)}.top,.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.top{justify-content:space-between}.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;margin:16px 0}.dim,small{color:var(--dim)}button,select,.btn{font:inherit;color:inherit;background:#38281b;border:1px solid #765737;border-radius:7px;padding:9px 12px;cursor:pointer;text-decoration:none}button:disabled{opacity:.45;cursor:default}button[aria-pressed=true]{background:#694827;border-color:var(--accent)}:focus-visible{outline:2px solid var(--accent)}.pair,.tracks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}.pair label{display:grid;gap:6px;min-width:0}.pair input,.pair select,audio{width:100%;min-width:0}.track{padding:14px;border:1px solid var(--line);border-radius:8px}.track h3{margin:0}.track audio{margin:12px 0}.controls button{min-height:44px}input[type=range]{width:100%;accent-color:var(--accent)}[hidden]{display:none!important}footer{text-align:center;color:var(--dim);font-size:.85rem}@media(max-width:560px){header,main,footer{padding:14px}.panel{padding:14px}}
 .lab-shortcuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0 20px}.lab-shortcut{display:flex;flex-direction:column;align-items:center;text-align:center;justify-content:center;gap:5px;min-height:100px;padding:10px 5px;border:1px solid #805b36;border-radius:9px;background:linear-gradient(135deg,#332519,#241d18);color:#e4a86d;text-decoration:none}.lab-shortcut svg{width:24px;height:24px}.lab-shortcut strong{font-size:clamp(.68rem,1.3vw,.93rem);line-height:1.3;overflow-wrap:anywhere}.lab-shortcut span{font-size:.78rem;line-height:1.45;color:#e4d5c6}.lab-shortcut:hover,.lab-shortcut:focus-visible{background:#4b3523;border-color:#e4a86d}.lab-shortcut:focus-visible{outline:2px solid #e4a86d;outline-offset:2px}@media(max-width:640px){.lab-shortcuts{grid-template-columns:repeat(4,minmax(0,1fr))}.lab-shortcut{min-height:84px}}#wav-library,#abx,#sound-check,#recording-data{scroll-margin-top:12px}.lab-shortcut strong{font-size:clamp(.82rem,1.8vw,1.12rem);line-height:1.5;color:#f0ddc5}.lab-shortcut span{font-size:clamp(.58rem,1.1vw,.78rem);color:#e4a86d}.lab-shortcut{min-height:110px}@media(max-width:400px){.lab-shortcut{padding:9px 4px;min-height:95px}.lab-shortcut strong{font-size:.78rem}.lab-shortcut span{font-size:.62rem;overflow-wrap:anywhere}} .muses-official-links{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px}.muses-official-links a{border:1px solid #967042;border-radius:8px;padding:9px 12px;color:var(--accent);text-decoration:none}.muses-official-links a:first-child{background:#493320;color:#ffe2ad}.muses-tech-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px;margin:12px 0}.muses-tech-grid>div{border:1px solid var(--line,#514337);border-radius:9px;padding:12px}.muses-tech-grid h4{margin:0 0 6px;color:var(--accent)}#muses-official{scroll-margin-top:12px}#muses-official h3{margin-top:20px;color:var(--accent)}#maker-sound-text{white-space:pre-line}
-#compare{scroll-margin-top:12px}.vc-settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}.vc-settings label{display:flex;flex-direction:column;gap:4px;font-size:.85rem}.vc-settings input[type=number]{width:100%;min-width:0;font:inherit;color:inherit;background:#38281b;border:1px solid #765737;border-radius:7px;padding:9px}.vc-settings label.vc-check{flex-direction:row;align-items:center}.vc-files{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:16px 0}.vc-file{display:grid;min-width:0;gap:6px;border:1px solid var(--line);padding:8px;border-radius:8px}.vc-file select,.vc-file input{width:100%;min-width:0;font-size:.8rem}.vc-stage{margin:12px 0;padding:16px 10px;text-align:center;border:1px solid var(--line);border-radius:12px;background:#18130f}.vc-stage #vc-now{font-size:clamp(1.3rem,5vw,2.8rem);font-weight:750;color:var(--accent);overflow-wrap:anywhere}.vc-stage #vc-clock{font-variant-numeric:tabular-nums;font-size:1.15rem}.vc-slots{display:flex;gap:5px;margin:12px 0}.vc-slots button{flex:1;min-width:0;padding:8px 3px;overflow-wrap:anywhere;font-size:.8rem;min-height:48px}.vc-slots button[aria-pressed=true]{background:#78532d;border-color:#ffd49d}.vc-settings select{width:100%;min-width:0}#vc-status{min-height:1.7em}#vc-auto{background:#634323} @media(max-width:420px){.vc-settings label{font-size:.76rem}.vc-settings select{font-size:.8rem}.vc-file{padding:6px}}.vc-offset-label{display:grid;gap:4px;font-size:.75rem}.vc-offset-label input{width:100%;background:#38281b;color:inherit;border:1px solid #765737;border-radius:6px;padding:6px;font:inherit}#vc-align{border-color:var(--accent)}#vc-stage small{display:block}.vc-mode-choice{grid-column:1/-1;border:1px solid #967042;border-radius:10px;background:#302419;padding:12px}.vc-mode-choice label{font-weight:700;color:var(--accent);font-size:.94rem}.vc-mode-choice select{font-size:clamp(.82rem,2.5vw,1rem);font-weight:700;margin-top:3px;min-height:46px}.vc-mode-description{font-size:.82rem;color:#e4d5c6;margin:8px 0}.vc-mode-timeline{display:flex;gap:5px}.vc-mode-timeline>div{flex:1;min-width:0;display:flex;flex-direction:column;text-align:center;padding:7px 2px;border:1px solid #805b36;border-radius:6px;background:#211910}.vc-mode-timeline strong{color:var(--accent)}.vc-mode-timeline span{font-size:.72rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.vc-active-mode{font-size:.86rem;font-weight:700;color:#ffdbab;border-bottom:1px solid var(--line);padding-bottom:7px;margin-bottom:10px}#cval-scan-overlay{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.65);display:grid;place-items:center;padding:20px}#cval-scan-overlay[hidden]{display:none!important}.cval-scan-card{width:min(360px,100%);border:1px solid #e4a86d;border-radius:14px;background:#30251c;padding:20px;color:#f0e6d8;box-shadow:0 10px 40px #0008;text-align:center}.cval-scan-card progress{display:block;width:100%;margin:14px 0 8px;accent-color:#e4a86d}.cval-scan-card p{font-size:.85rem;margin:6px 0 14px}.cval-scan-card button{width:100%}#player[data-compare-method="spectrum"] #cval-normal-pane{border:1px solid #715335;border-radius:10px;padding:8px;margin:8px 0;background:#221c16}#cval-listen-heading{display:block;font-size:.86rem;color:#e4a86d}#cval-listen-heading[hidden]{display:none!important}#player[data-compare-method="spectrum"] #cval-analysis-host{margin-top:8px}#cval-spectrum-quick{margin:6px 0}#player[data-compare-method="spectrum"] #cval-normal-pane{background:transparent;border:0;padding:0;margin:2px 0 5px}#player[data-compare-method="spectrum"] #cval-normal-pane>:not(#audio-recovery){display:none!important}#player[data-compare-method="spectrum"] #cval-normal-pane>#source-controls,#player[data-compare-method="spectrum"] #cval-normal-pane>.transport-controls{margin:3px 0;gap:4px}#player[data-compare-method="spectrum"] #cval-normal-pane>#source-controls button,#player[data-compare-method="spectrum"] #cval-normal-pane>.transport-controls button{padding:4px 3px;font-size:.77rem;min-height:32px}#player[data-compare-method="spectrum"] #cval-normal-pane #seek{margin:4px 0;width:100%}#player[data-compare-method="spectrum"] #cval-normal-pane #clock{font-size:.75rem;display:inline-block;vertical-align:middle;margin-right:5px}#cval-spectrum-capture{display:none}#player[data-compare-method="spectrum"] #cval-spectrum-capture:not([hidden]){display:inline-flex;align-items:center;justify-content:center;padding:4px 7px;min-height:30px;font-size:.73rem;background:#604323;border-color:#e4a86d;color:#ffe7c9;vertical-align:middle}#player[data-compare-method="spectrum"] #cval-normal-pane #cval-listen-heading{font-size:.78rem;margin-bottom:2px}#player[data-compare-method="spectrum"] #cval-spectrum-quick{display:none!important}#player[data-compare-method="spectrum"] #audio-recovery{margin:3px 0}#player[data-compare-method="spectrum"] #cval-analysis-host{margin-top:3px}</style><style>.lab-shortcuts{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:700px;margin:14px auto}.lab-shortcut{aspect-ratio:1/1;min-height:0;min-width:0;padding:8px 5px;box-sizing:border-box;gap:5px}.lab-shortcut svg{width:clamp(22px,5vw,34px);height:clamp(22px,5vw,34px)}.lab-shortcut strong{font-size:clamp(.73rem,2.1vw,1.15rem);line-height:1.35}.lab-shortcut span{font-size:clamp(.58rem,1.3vw,.78rem)}.lab-tile-status{font-size:clamp(.6rem,1.4vw,.78rem);color:#e7c39a;line-height:1.2}.lab-menu-status{max-width:700px;margin:12px auto 20px}@media(max-width:420px){.lab-shortcuts{gap:6px}.lab-shortcut{padding:5px 3px;gap:3px}}</style><style>
+#compare{scroll-margin-top:12px}.vc-settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}.vc-settings label{display:flex;flex-direction:column;gap:4px;font-size:.85rem}.vc-settings input[type=number]{width:100%;min-width:0;font:inherit;color:inherit;background:#38281b;border:1px solid #765737;border-radius:7px;padding:9px}.vc-settings label.vc-check{flex-direction:row;align-items:center}.vc-files{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:16px 0}.vc-file{display:grid;min-width:0;gap:6px;border:1px solid var(--line);padding:8px;border-radius:8px}.vc-file select,.vc-file input{width:100%;min-width:0;font-size:.8rem}.vc-stage{margin:12px 0;padding:16px 10px;text-align:center;border:1px solid var(--line);border-radius:12px;background:#18130f}.vc-stage #vc-now{font-size:clamp(1.3rem,5vw,2.8rem);font-weight:750;color:var(--accent);overflow-wrap:anywhere}.vc-stage #vc-clock{font-variant-numeric:tabular-nums;font-size:1.15rem}.vc-slots{display:flex;gap:5px;margin:12px 0}.vc-slots button{flex:1;min-width:0;padding:8px 3px;overflow-wrap:anywhere;font-size:.8rem;min-height:48px}.vc-slots button[aria-pressed=true]{background:#78532d;border-color:#ffd49d}.vc-settings select{width:100%;min-width:0}#vc-status{min-height:1.7em}#vc-auto{background:#634323} @media(max-width:420px){.vc-settings label{font-size:.76rem}.vc-settings select{font-size:.8rem}.vc-file{padding:6px}}.vc-offset-label{display:grid;gap:4px;font-size:.75rem}.vc-offset-label input{width:100%;background:#38281b;color:inherit;border:1px solid #765737;border-radius:6px;padding:6px;font:inherit}#vc-align{border-color:var(--accent)}#vc-stage small{display:block}.vc-mode-choice{grid-column:1/-1;border:1px solid #967042;border-radius:10px;background:#302419;padding:12px}.vc-mode-choice label{font-weight:700;color:var(--accent);font-size:.94rem}.vc-mode-choice select{font-size:clamp(.82rem,2.5vw,1rem);font-weight:700;margin-top:3px;min-height:46px}.vc-mode-description{font-size:.82rem;color:#e4d5c6;margin:8px 0}.vc-mode-timeline{display:flex;gap:5px}.vc-mode-timeline>div{flex:1;min-width:0;display:flex;flex-direction:column;text-align:center;padding:7px 2px;border:1px solid #805b36;border-radius:6px;background:#211910}.vc-mode-timeline strong{color:var(--accent)}.vc-mode-timeline span{font-size:.72rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.vc-active-mode{font-size:.86rem;font-weight:700;color:#ffdbab;border-bottom:1px solid var(--line);padding-bottom:7px;margin-bottom:10px}#cval-scan-overlay{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.65);display:grid;place-items:center;padding:20px}#cval-scan-overlay[hidden]{display:none!important}.cval-scan-card{width:min(360px,100%);border:1px solid #e4a86d;border-radius:14px;background:#30251c;padding:20px;color:#f0e6d8;box-shadow:0 10px 40px #0008;text-align:center}.cval-scan-card progress{display:block;width:100%;margin:14px 0 8px;accent-color:#e4a86d}.cval-scan-card p{font-size:.85rem;margin:6px 0 14px}.cval-scan-card button{width:100%}#player[data-compare-method="spectrum"] #cval-normal-pane{border:1px solid #715335;border-radius:10px;padding:8px;margin:8px 0;background:#221c16}#cval-listen-heading{display:block;font-size:.86rem;color:#e4a86d}#cval-listen-heading[hidden]{display:none!important}#player[data-compare-method="spectrum"] #cval-analysis-host{margin-top:8px}#cval-spectrum-quick{margin:6px 0}#player[data-compare-method="spectrum"] #cval-normal-pane{background:transparent;border:0;padding:0;margin:2px 0 5px}#player[data-compare-method="spectrum"] #cval-normal-pane>:not(#audio-recovery){display:none!important}#player[data-compare-method="spectrum"] #cval-normal-pane>#source-controls,#player[data-compare-method="spectrum"] #cval-normal-pane>.transport-controls{margin:3px 0;gap:4px}#player[data-compare-method="spectrum"] #cval-normal-pane>#source-controls button,#player[data-compare-method="spectrum"] #cval-normal-pane>.transport-controls button{padding:4px 3px;font-size:.77rem;min-height:32px}#player[data-compare-method="spectrum"] #cval-normal-pane #seek{margin:4px 0;width:100%}#player[data-compare-method="spectrum"] #cval-normal-pane #clock{font-size:.75rem;display:inline-block;vertical-align:middle;margin-right:5px}#cval-spectrum-capture{display:none}#player[data-compare-method="spectrum"] #cval-spectrum-capture:not([hidden]){display:inline-flex;align-items:center;justify-content:center;padding:4px 7px;min-height:30px;font-size:.73rem;background:#604323;border-color:#e4a86d;color:#ffe7c9;vertical-align:middle}#player[data-compare-method="spectrum"] #cval-normal-pane #cval-listen-heading{font-size:.78rem;margin-bottom:2px}#player[data-compare-method="spectrum"] #cval-spectrum-quick{display:none!important}#player[data-compare-method="spectrum"] #audio-recovery{margin:3px 0}#player[data-compare-method="spectrum"] #cval-analysis-host{margin-top:3px}#abx-file-pair .cval-file-format{display:block;min-width:0;max-width:100%;font-size:.75rem;color:#e9b57d;overflow-wrap:anywhere;line-height:1.35}#abx-file-pair .cval-file-format[hidden]{display:none!important}#player .source-controls button{white-space:normal;overflow-wrap:anywhere;word-break:break-word}#player #cval-current-track,#player #cval-current-source{min-width:0;overflow-wrap:anywhere}</style><style>.lab-shortcuts{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:700px;margin:14px auto}.lab-shortcut{aspect-ratio:1/1;min-height:0;min-width:0;padding:8px 5px;box-sizing:border-box;gap:5px}.lab-shortcut svg{width:clamp(22px,5vw,34px);height:clamp(22px,5vw,34px)}.lab-shortcut strong{font-size:clamp(.73rem,2.1vw,1.15rem);line-height:1.35}.lab-shortcut span{font-size:clamp(.58rem,1.3vw,.78rem)}.lab-tile-status{font-size:clamp(.6rem,1.4vw,.78rem);color:#e7c39a;line-height:1.2}.lab-menu-status{max-width:700px;margin:12px auto 20px}@media(max-width:420px){.lab-shortcuts{gap:6px}.lab-shortcut{padding:5px 3px;gap:3px}}</style><style>
 #comparison-categories{scroll-margin-top:12px;margin:18px 0}.gear-step-one{padding:clamp(12px,3vw,24px);border:1px solid #68523d;border-radius:14px;background:#211a14}
 #comparison-category-title{display:flex;align-items:center;gap:10px;margin:0;color:#f2dfca;font-size:clamp(1rem,4.2vw,1.35rem)}
 .gear-step{flex:none;padding:3px 8px;border:1px solid #98734d;border-radius:5px;color:#ecc18b;font-size:.7em;letter-spacing:.06em}
@@ -162,6 +162,67 @@ function cvalRenderCapture(){
     element.textContent=tr('録音の種類：','Recording type: ')+tr(...cvalCaptureLabel)+selection+unavailable;
   });
 }
+
+const cvalAudioMeta=new Map(),cvalLocalMeta=new WeakMap();
+function audioFormatHint(name,type=''){
+ const ext=(name||'').toLowerCase().split(/[?#]/)[0].split('.').pop(),mime=type.toLowerCase();
+ if(/opus/.test(mime)||ext==='opus')return 'Opus';
+ if(/flac/.test(mime)||ext==='flac')return 'FLAC';
+ if(/wav/.test(mime)||ext==='wav'||ext==='wave')return 'WAV';
+ if(/mpeg|mp3/.test(mime)||ext==='mp3')return 'MP3';
+ if(/aac|mp4a\.40/.test(mime)||ext==='aac')return 'AAC';
+ if(ext==='m4a'||ext==='mp4'||/mp4|m4a/.test(mime))return 'M4A';
+ if(ext==='ogg'||ext==='oga'||/ogg/.test(mime))return 'Ogg';
+ if(ext==='aif'||ext==='aiff')return 'AIFF';
+ return ext&&ext.length<8?ext.toUpperCase():'Audio';
+}
+function inspectAudioFormat(data,hint,complete=true){
+ const b=new Uint8Array(data),v=new DataView(data),n=b.length,txt=(p,k)=>p>=0&&p+k<=n?String.fromCharCode(...b.subarray(p,p+k)):'';
+ let format=hint,bitrateKbps=null,approx=false;
+ if(txt(0,4)==='RIFF'&&txt(8,4)==='WAVE')format='WAV';
+ else if(txt(0,4)==='fLaC')format='FLAC';
+ else if(txt(0,4)==='OggS'){
+  format='Ogg';for(let p=0;p<Math.min(n-8,65536);p++){if(txt(p,8)==='OpusHead'){format='Opus';break;}if(b[p]===1&&txt(p+1,6)==='vorbis'){format='Vorbis';break;}}
+ }else if(txt(4,4)==='ftyp'){
+  format='M4A';
+  function boxes(start,end,depth){
+   if(depth>8)return;
+   for(let p=start;p+8<=end;){
+    let size=v.getUint32(p),head=8;const kind=txt(p+4,4);
+    if(size===1){if(p+16>end)break;size=v.getUint32(p+8)*4294967296+v.getUint32(p+12);head=16;}
+    if(size===0)size=end-p;if(size<head||p+size>end)break;
+    const a=p+head,z=p+size;
+    if(['moov','trak','mdia','minf','stbl'].includes(kind))boxes(a,z,depth+1);
+    if(kind==='stsd'&&a+8<=z){for(let q=a+8;q+8<=z;){const len=v.getUint32(q),codec=txt(q+4,4);if(len<8||q+len>z)break;
+      if(codec==='Opus'||codec==='opus')format='Opus';
+      else if(codec==='alac')format='ALAC';
+      else if(codec==='fLaC')format='FLAC';
+      else if(codec==='.mp3')format='MP3';
+      else if(codec==='mp4a'){
+       for(let k=q+8;k+12<q+len;k++)if(txt(k,4)==='esds'){
+        const limit=Math.min(q+len,k-4+v.getUint32(k-4));
+        for(let h=k+8;h+4<limit;h++)if(b[h]===4){let j=h+1,count=0;while(j<limit&&(b[j++]&128)&&++count<4){}if(j<limit&&[0x40,0x66,0x67,0x68].includes(b[j])){format='AAC';break;}}
+       }
+      }
+      q+=len;
+    }}
+    p=z;
+   }
+  }boxes(0,n,0);
+ }else if(hint==='MP3'||txt(0,3)==='ID3'||(b[0]===255&&(b[1]&224)===224)){
+  let off=0;if(txt(0,3)==='ID3'&&n>=10)off=10+((b[6]&127)<<21)+((b[7]&127)<<14)+((b[8]&127)<<7)+(b[9]&127)+((b[5]&16)?10:0);
+  function frame(p){if(p+4>n||b[p]!==255||(b[p+1]&224)!==224)return null;const ver=(b[p+1]>>3)&3,layer=(b[p+1]>>1)&3,bi=b[p+2]>>4,si=(b[p+2]>>2)&3;if(ver===1||layer!==1||bi===0||bi===15||si===3)return null;
+   const rates=ver===3?[0,32,40,48,56,64,80,96,112,128,160,192,224,256,320]:[0,8,16,24,32,40,48,56,64,80,96,112,128,144,160],rate=rates[bi],sr=[44100,48000,32000][si]/(ver===3?1:ver===2?2:4);return {rate,len:Math.floor((ver===3?144000:72000)*rate/sr)+((b[p+2]>>1)&1)};
+  }
+  let p=off;for(;p<Math.min(n-4,off+65536);p++){const a=frame(p);if(a&&frame(p+a.len))break;}
+  const first=frame(p);if(first&&frame(p+first.len)){format='MP3';let count=0,rates=new Set();while(p+4<=n){const a=frame(p);if(!a||p+a.len>n)break;if(count>0)rates.add(a.rate);count++;p+=a.len;}if(complete&&count>=3&&rates.size===1&&n-p<65536)bitrateKbps=[...rates][0];}
+ }
+ return {format,bitrateKbps,approx};
+}
+function audioMetaLabel(meta){return meta.format+(meta.bitrateKbps?' '+(meta.approx?'約':'')+meta.bitrateKbps+'kbps':'');}
+function localAudioName(file,meta=cvalLocalMeta.get(file)){return audioMetaLabel(meta||{format:audioFormatHint(file.name,file.type)})+'（'+file.name+'）';}
+function publishedAudioMeta(pair,key){const href=pair?.files[key];return cvalAudioMeta.get(href)||pair?.metadata?.[key]||{format:formatLabels[key]||key.toUpperCase()};}
+
 let formatMode=false,activeFormatPair=null;
 let formatPairs=new Map();
 let localOnly=false, localCountChosen=false;
@@ -180,8 +241,8 @@ function findFormatPairs(published){
     if(match[1].toLowerCase()==='m4a'&&!item.article)return;
     const stem=path.origin+path.pathname.slice(0,-match[0].length);
     const key=JSON.stringify([item.trackId||stem,item.session||'',item.capture||'',item.opamp||'',item.model||'']);
-    if(!groups.has(key))groups.set(key,{ja:item.ja,en:item.en,trackId:item.trackId,files:{}});
-    groups.get(key).files[match[1].toLowerCase()]=href;
+    if(!groups.has(key))groups.set(key,{ja:item.ja,en:item.en,trackId:item.trackId,files:{},metadata:{}});
+    const formatKey=match[1].toLowerCase();groups.get(key).files[formatKey]=href;const declared=Number(item.bitrateKbps);if(Number.isFinite(declared)&&declared>0)groups.get(key).metadata[formatKey]={format:item.codec||formatLabels[formatKey],bitrateKbps:declared,approx:false};
     trackKeys.set(item.record||item.article, [...(trackKeys.get(item.record||item.article)||[]),key]);
   }
   for(const track of soundCheckTracks)for(const src of track.urls)add({...track,url:src});
@@ -218,7 +279,7 @@ function updatePurposeUI(){
   btn.setAttribute('aria-pressed',String(song.value===key));
   const title=document.createElement('strong');title.textContent=formatName(pair);
   const sub=document.createElement('small'),guide=purposeGuides[pair.trackId];
-  sub.textContent=(guide?tr(guide.check,guide.checkEn):tr('評価項目未設定','Listening focus not assigned'))+' ｜ '+formatTitle(formatKeys(pair));
+  sub.textContent=(guide?tr(guide.check,guide.checkEn):tr('評価項目未設定','Listening focus not assigned'))+' ｜ '+formatTitle(formatKeys(pair),pair);
   btn.append(title,sub);
   btn.onclick=()=>{if(busy||song.value===key)return;song.value=key;song.onchange();};
   list.append(btn);
@@ -232,13 +293,13 @@ function updateListeningTip(){
  $('format-listening-tip').hidden=!formatMode||abx||!guide;
  if(guide)$('format-listening-text').textContent=tr(guide.listen,guide.listenEn);
 }
-const formatLabels={wav:'WAV',mp3:'MP3',m4a:'Opus'};
+const formatLabels={wav:'WAV',mp3:'MP3',m4a:'M4A'};
 function formatKeys(pair){return ['wav','mp3','m4a'].filter(f=>pair&&pair.files[f]);}
-function formatTitle(keys){return keys.map(f=>formatLabels[f]).join(' vs ');}
+function formatTitle(keys,pair){return keys.map(f=>audioMetaLabel(publishedAudioMeta(pair,f))).join(' vs ');}
 function updateFormatSets(preferred){
  const set=$('format-set'),pair=formatPairs.get($('format-song').value),keys=formatKeys(pair),previous=preferred||set.value;
  const options=keys.length===3?[keys,...keys.flatMap((f,i)=>keys.slice(i+1).map(g=>[f,g]))]:keys.length===2?[keys]:[];
- set.replaceChildren(...options.map(fs=>new Option(formatTitle(fs)+(fs.length===3?tr('',''):tr('','')),fs.join(','))));
+ set.replaceChildren(...options.map(fs=>new Option(formatTitle(fs,pair)+(fs.length===3?tr('',''):tr('','')),fs.join(','))));
  if(options.some(fs=>fs.join(',')===previous))set.value=previous;
  set.disabled=busy||!options.length;
  $('format-load').disabled=busy||!options.length;
@@ -255,7 +316,7 @@ function addFormatButton(article,key){
     button.dataset.formatPair='';
     article.append(button);
   }
-  button.textContent=formatTitle(formatKeys(formatPairs.get(key)))+tr(' を比べる',' — Compare');
+  button.textContent=formatTitle(formatKeys(formatPairs.get(key)),formatPairs.get(key))+tr(' を比べる',' — Compare');
   button.onclick=()=>openFormatComparison(key);
 }
 let formatCatalog=[];
@@ -357,7 +418,7 @@ function chooseCvalMethod(method){
  const keepPlaying=!abx&&method!=='abx';
  if(!keepPlaying||method==='spectrum')stop();cvalRemoveAnalysis();cvalMethod=method;if(method==='spectrum'){offset=0;rewindReference=null;}
  if(method==='spectrum'||method==='null'){
-   cvalAnalysisSnapshot=buffers;const frame=document.createElement('iframe');frame.id='cval-analysis-frame';frame.title=method==='null'?'差分音比較 / Residual comparison':'周波数比較 / Frequency comparison';frame.src='comparison-analysis.html?v=202612111916&mode='+method;
+   cvalAnalysisSnapshot=buffers;const frame=document.createElement('iframe');frame.id='cval-analysis-frame';frame.title=method==='null'?'差分音比較 / Residual comparison':'周波数比較 / Frequency comparison';frame.src='comparison-analysis.html?v=202612112137&mode='+method;
    frame.addEventListener('load',()=>{if($('cval-analysis-frame')!==frame||method!=='spectrum')return;try{const doc=frame.contentDocument;if(cvalAnalysisObserver)cvalAnalysisObserver.disconnect();cvalAnalysisObserver=new MutationObserver(syncQuickSpectrum);for(const id of ['run','cancel','analysis-interval','status','from','range','recommend-progress','recommend-meter','recommend-progress-text']){const el=doc?.getElementById(id);if(el)cvalAnalysisObserver.observe(el,{attributes:true,attributeFilter:['hidden','disabled','value'],childList:true,subtree:true,characterData:true});}frame.contentWindow?.cvalSyncRecommendSource?.();}catch(e){}syncQuickSpectrum();});
    $('cval-analysis-host').append(frame);
  }
@@ -556,7 +617,7 @@ $('format-instructions').hidden=true;
 sourceButtons.forEach((id,i)=>{
   const button=$(id),index=sequence[i];
   button.hidden=i>=(abx?2:sequence.length);
-  button.textContent=abx?['A','B'][i]:index===undefined?'':formatMode?names[index]:(sequence.length!==names.length&&index===0?tr('基準 ','Reference '):tr('音源','Recording ')+(index+1)+' ')+(names[index]);
+  button.textContent=abx?(['A','B'][i]+(answered&&names[mapping[i]]?'：'+names[mapping[i]]:'')):index===undefined?'':(formatMode||localOnly)?names[index]:(sequence.length!==names.length&&index===0?tr('基準 ','Reference '):tr('音源','Recording ')+(index+1)+' ')+(names[index]);
   button.setAttribute('aria-pressed',String(slot===i));
 });
 $('x').hidden=!abx;
@@ -564,9 +625,15 @@ $('x').setAttribute('aria-pressed',String(abx&&slot===2));
 $('identity').hidden=!abx||answered;
 rewindButtons.forEach(button=>{button.disabled=!buffers.length||busy});$('x').disabled=!abx;updateABXControls();$('play').disabled=!!src||playPending;$('pause').disabled=!src&&!playPending;$('seek').max=duration||1;$('seek').value=pos();$('clock').textContent=fmt(pos())+' / '+fmt(duration);$('answers').hidden=!abx;$('guessA').disabled=answered;$('guessB').disabled=answered;$('next').disabled=!answered;$('score').textContent=tr('正答 ','Correct ')+correct+' / '+total;$('identity').textContent=abx?tr('音源名は非表示','Recording identities hidden'):names.length?'A: '+names[0]+' / B: '+names[1]:'';syncComparisonMethods();}
 function state(j,e){$('state').textContent=tr(j,e)}
+function updateFileFormatLabel(i){
+ const file=$('file'+i).files[0],label=$('abx-input'+i);let out=label.querySelector('.cval-file-format');
+ if(!out){out=document.createElement('small');out.className='cval-file-format';label.append(out);}
+ out.hidden=!file;out.textContent=file?localAudioName(file):'';
+}
+async function inspectSelectedFile(i){const file=$('file'+i).files[0];updateFileFormatLabel(i);if(!file)return;try{const data=await file.slice(0,262144).arrayBuffer(),meta=inspectAudioFormat(data,audioFormatHint(file.name,file.type),false);if(!cvalLocalMeta.has(file))cvalLocalMeta.set(file,meta);if($('file'+i).files[0]===file)updateFileFormatLabel(i);}catch(e){}}
 function selectedRecording(i){
   const file=$('file'+i).files[0], value=$('sel'+i).value;
-  if(file)return {name:file.name,file};
+  if(file)return {name:localAudioName(file),file};
   if(!localOnly&&value!=='')return comparisonRecords()[Number(value)];
   throw Error(tr('音源'+i+'を選んでください','Select recording '+i));
 }
@@ -605,8 +672,8 @@ async function loadRecordings(select,alternate=false){
     for(const [index,record] of selected.entries()){
       state('音源を読み込み中（'+(index+1)+'/'+selected.length+'） '+record.name,'Loading recording '+(index+1)+'/'+selected.length+' · '+record.name);
       const key=record.file||url(record.url);
-      if(!cache.has(key))cache.set(key,await ctx.decodeAudioData(await readRecording(record)));
-      decoded.push(cache.get(key));
+      if(!cache.has(key)){const data=await readRecording(record),bytes=data.byteLength;let meta=null;if(record.file||formatMode){try{meta=inspectAudioFormat(data,audioFormatHint(record.file?.name||record.url,record.file?.type||''));}catch(e){meta={format:audioFormatHint(record.file?.name||record.url,record.file?.type||'')};}}const buffer=await ctx.decodeAudioData(data);if(meta&&!meta.bitrateKbps&&['MP3','AAC','Opus','Vorbis'].includes(meta.format)&&buffer.duration>0){meta.bitrateKbps=Math.round(bytes*8/buffer.duration/1000);meta.approx=true;}cache.set(key,{buffer,meta});}
+      const entry=cache.get(key);decoded.push(entry.buffer);if(entry.meta){if(record.file){cvalLocalMeta.set(record.file,entry.meta);record.name=localAudioName(record.file,entry.meta);updateFileFormatLabel(index+1);}else if(formatMode){const declared=record.metadata;const meta=declared?.bitrateKbps&&declared.format===entry.meta.format?declared:entry.meta;cvalAudioMeta.set(url(record.url),meta);record.name=audioMetaLabel(meta);}}
     }
     buffers=decoded;
     names=selected.map(record=>record.name);
@@ -700,7 +767,7 @@ function playFormatPair(key){
   drawAbxTitle();
   const available=formatKeys(activeFormatPair),requested=$('format-set').value.split(',').filter(f=>available.includes(f));
   const keys=requested.length>=2?requested:available;
-  loadRecordings(()=>keys.map(f=>({name:formatLabels[f],url:activeFormatPair.files[f]})));
+  loadRecordings(()=>keys.map(f=>({name:audioMetaLabel(publishedAudioMeta(activeFormatPair,f)),url:activeFormatPair.files[f],metadata:activeFormatPair.metadata?.[f]})));
 }
 $('format-step').onclick=event=>{
   if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
@@ -716,7 +783,7 @@ $('format-song').onchange=()=>{
 };
 $('format-set').onchange=()=>{if(busy)return;resetFormatPlayer();playFormatPair($('format-song').value);};
 $('format-load').onclick=()=>playFormatPair($('format-song').value);
-for(let i=1;i<=8;i++){$('file'+i).onchange=()=>{$('sel'+i).value='';if(!busy){resetFormatPlayer();updateLocalFileProgress();}};$('sel'+i).onchange=()=>{$('file'+i).value='';if(!busy){resetFormatPlayer();updateLocalFileProgress();}};}
+for(let i=1;i<=8;i++){$('file'+i).onchange=()=>{$('sel'+i).value='';inspectSelectedFile(i);if(!busy){resetFormatPlayer();updateLocalFileProgress();}};$('sel'+i).onchange=()=>{$('file'+i).value='';updateFileFormatLabel(i);if(!busy){resetFormatPlayer();updateLocalFileProgress();}};}
 sourceButtons.forEach((id,i)=>{$(id).onclick=()=>change(i)});$('x').onclick=()=>change(2);$('play').onclick=play;$('pause').onclick=()=>{stop();if(!abx)state('一時停止中','Paused');};$('restart').onclick=()=>{rewindReference=null;const was=!!src;stop();offset=0;if(was)play();draw()};$('seek').oninput=()=>{rewindReference=null;const v=Number($('seek').value),was=!!src;stop();offset=v;if(was&&v<duration)play();draw()};
 rewindButtons.forEach(button=>{
   button.onclick=()=>{
@@ -848,7 +915,7 @@ fetch('recordings.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error(r.stat
 })();
 </script><link rel="stylesheet" href="../music/music-stats.css?v=2"><script src="../music/music-stats.js?v=2" defer></script><link rel="stylesheet" href="../music/music-format-player.css?v=1"><script src="../music/music-format-player.js?v=1" defer></script><script src="../music/music-credit.js?v=2" defer></script><link rel="stylesheet" href="../music/music-credit.css?v=1"><script id="cval-version-check">(function(){
 'use strict';
-const version=20261211191600;
+const version=20261211213700;
 let checking=null,latest=version,lastCheck=0,wasHidden=false;
 function target(u){return u.origin===location.origin&&['/','/index.html','/sound-lab/','/sound-lab/index.html'].includes(u.pathname);}
 function versionURL(raw,v){const u=new URL(raw,location.href);u.searchParams.set('_cv',String(v));return u;}
