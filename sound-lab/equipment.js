@@ -25,6 +25,7 @@ const specOnly=!myView&&(params.get('view')==='compare'||location.hash===compari
 if(specOnly)document.body.classList.add('spec-only');
 const shopView = myView && params.get('mode') === 'shop';
 if(myView)document.body.classList.add('my-equipment-view');
+if(myView && !shopView && $('shop-want-link'))$('shop-want-link').href='equipment.html?view=my&mode=shop&lang='+tr('ja','en')+'#candidate-panel';
 const gearIntro=$('my-gear-intro');
 if(myView && !shopView){
   document.body.classList.add('my-gear-start');
