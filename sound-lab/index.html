@@ -346,7 +346,7 @@ function syncComparisonMethods(){
  const note=abx?tr('ABX中は解析結果を表示しません。通常比較に戻ると利用できます。','Analysis is hidden during ABX. Return to normal comparison to use it.'):buffers.length>2?tr('3〜8音源：通常・周波数・差分音比較が可能。ABXは2音源限定。','3–8 tracks: normal, frequency and residual comparison. ABX needs two tracks.'):tr('選択した音源をそのまま各比較方法で使えます。','Use the selected recordings in each comparison method.');
  if($('cval-compare-method-note').textContent!==note)$('cval-compare-method-note').textContent=note;
 }
-window.cvalGetAnalysisInput=()=>!abx&&!busy&&cvalAnalysisSnapshot===buffers&&buffers.length>=2&&ctx?{buffers:buffers.slice(),names:names.slice(),ctx,position:()=>pos(),playbackState:()=>({index:sequence[slot],playing:!!src,pending:playPending}),selectSource:i=>{const n=sequence.indexOf(i);if(!busy&&!abx&&n>=0&&n!==slot)change(n);},playPassage:(i,t)=>{const n=sequence.indexOf(i);if(busy||abx||n<0)return;stop();slot=n;offset=Math.max(0,Math.min(duration,Number(t)||0));rewindReference=null;draw();play();},seek:(t,listen=false)=>{const wasPlaying=!!src||playPending;stop();offset=Math.max(0,Math.min(duration,Number(t)||0));rewindReference=null;draw();if(listen||wasPlaying)play();},stopOther:()=>{if(typeof window.cvalStopMulti==='function')window.cvalStopMulti();document.querySelectorAll('main audio').forEach(a=>a.pause());if(src||playPending)stop();}}:null;
+window.cvalGetAnalysisInput=()=>!abx&&!busy&&cvalAnalysisSnapshot===buffers&&buffers.length>=2&&ctx?{buffers:buffers.slice(),names:names.slice(),ctx,position:()=>pos(),playbackState:()=>({index:sequence[slot],playing:!!src,pending:playPending}),selectSource:i=>{const n=sequence.indexOf(i);if(!busy&&!abx&&n>=0&&n!==slot)change(n);},playPassage:(i,t,end)=>{const n=sequence.indexOf(i);if(busy||abx||n<0)return;stop();slot=n;offset=Math.max(0,Math.min(duration,Number(t)||0));rewindReference=null;draw();play(end);},seek:(t,listen=false)=>{const wasPlaying=!!src||playPending;stop();offset=Math.max(0,Math.min(duration,Number(t)||0));rewindReference=null;draw();if(listen||wasPlaying)play();},stopOther:()=>{if(typeof window.cvalStopMulti==='function')window.cvalStopMulti();document.querySelectorAll('main audio').forEach(a=>a.pause());if(src||playPending)stop();}}:null;
 function chooseCvalMethod(method){
  if(busy||buffers.length<2||$('player').hidden)return;
  if(method==='abx'){if(abx)return;if(!abxAvailable())return;cvalRemoveAnalysis();cvalMethod='normal';$('blind').click();return;}
@@ -355,7 +355,7 @@ function chooseCvalMethod(method){
  const keepPlaying=!abx&&method!=='abx';
  if(!keepPlaying)stop();cvalRemoveAnalysis();cvalMethod=method;
  if(method==='spectrum'||method==='null'){
-   cvalAnalysisSnapshot=buffers;const frame=document.createElement('iframe');frame.id='cval-analysis-frame';frame.title=method==='null'?'差分音比較 / Residual comparison':'周波数比較 / Frequency comparison';frame.src='comparison-analysis.html?v=202612111615&mode='+method;
+   cvalAnalysisSnapshot=buffers;const frame=document.createElement('iframe');frame.id='cval-analysis-frame';frame.title=method==='null'?'差分音比較 / Residual comparison':'周波数比較 / Frequency comparison';frame.src='comparison-analysis.html?v=202612111620&mode='+method;
    frame.addEventListener('load',()=>{if($('cval-analysis-frame')!==frame||method!=='spectrum')return;try{const doc=frame.contentDocument;if(cvalAnalysisObserver)cvalAnalysisObserver.disconnect();cvalAnalysisObserver=new MutationObserver(syncQuickSpectrum);for(const id of ['run','cancel','analysis-interval','status','recommend-progress','recommend-meter','recommend-progress-text']){const el=doc?.getElementById(id);if(el)cvalAnalysisObserver.observe(el,{attributes:true,attributeFilter:['hidden','disabled','value'],childList:true,subtree:true,characterData:true});}const run=doc?.getElementById('run');if(run&&!run.disabled&&!run.hidden)run.click();}catch(e){}syncQuickSpectrum();});
    $('cval-analysis-host').append(frame);
  }
@@ -432,7 +432,7 @@ function applyFormatSelection(){
     gain.gain.setValueAtTime(index===selected?1:0,now);
   });
 }
-function playFormatSources(){
+function playFormatSources(endAt=duration){
   // All versions share a start time and stay running during A/B or ABX switching.
   started=ctx.currentTime+0.015;
   formatSources=buffers.map(buffer=>{
@@ -446,12 +446,12 @@ function playFormatSources(){
   src=formatSources[0].source;
   src.onended=()=>{
     src=null;
-    offset=duration;
+    offset=endAt;
     releaseFormatSources(false);
     draw();
   };
   try{
-    formatSources.forEach(({source})=>source.start(started,offset,duration-offset));
+    formatSources.forEach(({source})=>source.start(started,offset,endAt-offset));
   }catch(error){
     src=null;
     releaseFormatSources(true);
@@ -470,7 +470,7 @@ function stop(){
   draw();
 }
 window.cvalStopABX=()=>{cvalStopResidual();if(src||playPending)stop()};
-async function play(){
+async function play(endAt=duration){
   if(!buffers.length||src||playPending||busy)return;
   cvalStopResidual();
   const request=++playRequest;
@@ -482,14 +482,15 @@ async function play(){
     await ensurePlaybackContext();
     if(request!==playRequest)return;
     if(offset>=duration)offset=0;
-    if(formatMode)playFormatSources();
+    endAt=typeof endAt==='number'&&Number.isFinite(endAt)&&endAt>offset?Math.min(duration,endAt):duration;
+    if(formatMode)playFormatSources(endAt);
     else{
       const source=ctx.createBufferSource();
       source.buffer=buffers[abx?mapping[slot===2?target:slot]:sequence[slot]];
       source.connect(ctx.destination);
       src=source;started=ctx.currentTime;
-      source.onended=()=>{if(src===source){src=null;offset=duration;draw()}source.disconnect()};
-      source.start(0,offset,duration-offset);
+      source.onended=()=>{if(src===source){src=null;offset=endAt;draw()}source.disconnect()};
+      source.start(0,offset,endAt-offset);
     }
     if(!abx)state('再生中','Playing');
   }catch(error){
@@ -845,7 +846,7 @@ fetch('recordings.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error(r.stat
 })();
 </script><link rel="stylesheet" href="../music/music-stats.css?v=2"><script src="../music/music-stats.js?v=2" defer></script><link rel="stylesheet" href="../music/music-format-player.css?v=1"><script src="../music/music-format-player.js?v=1" defer></script><script src="../music/music-credit.js?v=2" defer></script><link rel="stylesheet" href="../music/music-credit.css?v=1"><script id="cval-version-check">(function(){
 'use strict';
-const version=20261211161500;
+const version=20261211162000;
 let checking=null,latest=version,lastCheck=0,wasHidden=false;
 function target(u){return u.origin===location.origin&&['/','/index.html','/sound-lab/','/sound-lab/index.html'].includes(u.pathname);}
 function versionURL(raw,v){const u=new URL(raw,location.href);u.searchParams.set('_cv',String(v));return u;}
