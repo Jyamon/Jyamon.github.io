@@ -331,10 +331,10 @@ function syncComparisonMethods(){
  const active=abx?'abx':cvalMethod,isAnalysis=ready&&!abx&&(active==='spectrum'||active==='null');$('player').dataset.compareMethod=active;
  for(const m of ['normal','abx','spectrum','null']){const b=$('cval-mode-'+m);b.setAttribute('aria-pressed',String(m===active));b.disabled=!ready||(m==='abx'&&!abxAvailable()&&!abx)||((m==='spectrum'||m==='null')&&abx);}
  // The spectrum view uses the original player; residual playback remains separate.
- $('cval-normal-pane').hidden=isAnalysis&&active==='null';$('cval-listen-heading').hidden=active!=='spectrum';$('cval-analysis-host').hidden=!isAnalysis;
- $('cval-spectrum-listen-note').hidden=true;syncQuickSpectrum();$('switch-tip').hidden=abx||active==='spectrum';if(active==='spectrum')$('format-listening-tip').hidden=true;else updateListeningTip();
+ $('cval-normal-pane').hidden=false;$('cval-listen-heading').hidden=active!=='spectrum'&&active!=='null';$('cval-analysis-host').hidden=!isAnalysis;
+ $('cval-spectrum-listen-note').hidden=true;syncQuickSpectrum();$('switch-tip').hidden=abx||active==='spectrum'||active==='null';if(active==='spectrum'||active==='null')$('format-listening-tip').hidden=true;else updateListeningTip();
  const currentIndex=sequence[slot],currentName=names[currentIndex]||'';
- $('cval-now-playing').hidden=!ready||abx||!currentName||active==='null';
+ $('cval-now-playing').hidden=!ready||abx||!currentName;
  const setText=(id,value)=>{const el=$(id);if(el.textContent!==value)el.textContent=value;};
  if(ready&&!abx&&currentName){const title=formatMode&&activeFormatPair?formatName(activeFormatPair):currentName;
    setText('cval-play-status',src?tr('▶ 再生中','▶ Playing'):playPending?tr('準備中','Loading'):tr('選択中','Selected'));
@@ -350,10 +350,10 @@ function chooseCvalMethod(method){
  if(method==='abx'){if(abx)return;if(!abxAvailable())return;cvalRemoveAnalysis();cvalMethod='normal';$('blind').click();return;}
  if(abx){if(method!=='normal')return;$('blind').click();}
  if(method===cvalMethod)return;
- const keepPlaying=(cvalMethod==='normal'||cvalMethod==='spectrum')&&(method==='normal'||method==='spectrum');
+ const keepPlaying=!abx&&method!=='abx';
  if(!keepPlaying)stop();cvalRemoveAnalysis();cvalMethod=method;
  if(method==='spectrum'||method==='null'){
-   cvalAnalysisSnapshot=buffers;const frame=document.createElement('iframe');frame.id='cval-analysis-frame';frame.title=method==='null'?'差分音比較 / Residual comparison':'周波数比較 / Frequency comparison';frame.src='comparison-analysis.html?v=202612111205&mode='+method;
+   cvalAnalysisSnapshot=buffers;const frame=document.createElement('iframe');frame.id='cval-analysis-frame';frame.title=method==='null'?'差分音比較 / Residual comparison':'周波数比較 / Frequency comparison';frame.src='comparison-analysis.html?v=202612111210&mode='+method;
    frame.addEventListener('load',()=>{if($('cval-analysis-frame')!==frame||method!=='spectrum')return;try{const doc=frame.contentDocument;if(cvalAnalysisObserver)cvalAnalysisObserver.disconnect();cvalAnalysisObserver=new MutationObserver(syncQuickSpectrum);for(const id of ['run','cancel','analysis-interval','status','recommend-progress','recommend-meter','recommend-progress-text']){const el=doc?.getElementById(id);if(el)cvalAnalysisObserver.observe(el,{attributes:true,attributeFilter:['hidden','disabled','value'],childList:true,subtree:true,characterData:true});}const run=doc?.getElementById('run');if(run&&!run.disabled&&!run.hidden)run.click();}catch(e){}syncQuickSpectrum();});
    $('cval-analysis-host').append(frame);
  }
@@ -470,6 +470,7 @@ function stop(){
 window.cvalStopABX=()=>{cvalStopResidual();if(src||playPending)stop()};
 async function play(){
   if(!buffers.length||src||playPending||busy)return;
+  cvalStopResidual();
   const request=++playRequest;
   playPending=true;
   draw();
