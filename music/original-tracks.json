@@ -12,7 +12,7 @@
       "evaluation_enabled": false,
       "evaluation_uses": [],
       "formats": {
-        "mp3": "audio/Espresso coffee (Remastered).mp3"
+        "mp3": "/cval-media/music/audio/Espresso%20coffee%20(Remastered).mp3"
       },
       "title_en": "Espresso coffee (Remastered)",
       "evaluation_uses_en": [],
@@ -32,9 +32,9 @@
         "重低音・低域"
       ],
       "formats": {
-        "mp3": "audio/ROMIJURI 2 deep night – DARK CLUB PIGMON MIX.mp3",
-        "m4a": "audio/ROMIJURI 2 deep night – DARK CLUB PIGMON MIX.m4a",
-        "wav": "audio/ROMIJURI 2 deep night – DARK CLUB PIGMON MIX.wav"
+        "mp3": "/cval-media/music/audio/ROMIJURI%202%20deep%20night%20%E2%80%93%20DARK%20CLUB%20PIGMON%20MIX.mp3",
+        "m4a": "/cval-media/music/audio/ROMIJURI%202%20deep%20night%20%E2%80%93%20DARK%20CLUB%20PIGMON%20MIX.m4a",
+        "wav": "/cval-media/music/audio/ROMIJURI%202%20deep%20night%20%E2%80%93%20DARK%20CLUB%20PIGMON%20MIX.wav"
       },
       "title_en": "ROMIJURI 2 deep night – DARK CLUB PIGMON MIX",
       "evaluation_uses_en": [
@@ -75,7 +75,7 @@
       "evaluation_enabled": false,
       "evaluation_uses": [],
       "formats": {
-        "mp3": "audio/Reveal Cue.mp3"
+        "mp3": "/cval-media/music/audio/Reveal%20Cue.mp3"
       },
       "title_en": "Reveal Cue",
       "evaluation_uses_en": [],
@@ -93,7 +93,7 @@
       "evaluation_enabled": false,
       "evaluation_uses": [],
       "formats": {
-        "mp3": "audio/Snow Bossa Serenade2— 軽やかでおしゃれなボサノバクリスマス.mp3"
+        "mp3": "/cval-media/music/audio/Snow%20Bossa%20Serenade2%E2%80%94%20%E8%BB%BD%E3%82%84%E3%81%8B%E3%81%A7%E3%81%8A%E3%81%97%E3%82%83%E3%82%8C%E3%81%AA%E3%83%9C%E3%82%B5%E3%83%8E%E3%83%90%E3%82%AF%E3%83%AA%E3%82%B9%E3%83%9E%E3%82%B9.mp3"
       },
       "title_en": "Snow Bossa Serenade2 — Bossa Nova Christmas",
       "evaluation_uses_en": [],
@@ -114,9 +114,9 @@
         "ステレオ表現"
       ],
       "formats": {
-        "mp3": "audio/Sunset Sugar.mp3",
-        "m4a": "audio/Sunset Sugar.m4a",
-        "wav": "audio/Sunset Sugar.wav"
+        "mp3": "/cval-media/music/audio/Sunset%20Sugar.mp3",
+        "m4a": "/cval-media/music/audio/Sunset%20Sugar.m4a",
+        "wav": "/cval-media/music/audio/Sunset%20Sugar.wav"
       },
       "title_en": "Sunset Sugar",
       "evaluation_uses_en": [
@@ -161,7 +161,7 @@
         "ステレオ表現"
       ],
       "formats": {
-        "mp3": "audio/Temple of the Future.mp3"
+        "mp3": "/cval-media/music/audio/Temple%20of%20the%20Future.mp3"
       },
       "title_en": "Temple of the Future",
       "evaluation_uses_en": [
@@ -193,9 +193,9 @@
         "ステレオ表現・音場"
       ],
       "formats": {
-        "mp3": "audio/This Road Leading to Tommorrow--明日へと続くこの道.mp3",
-        "m4a": "audio/This Road Leading to Tommorrow--明日へと続くこの道.m4a",
-        "wav": "audio/This Road Leading to Tommorrow--明日へと続くこの道.wav"
+        "mp3": "/cval-media/music/audio/This%20Road%20Leading%20to%20Tommorrow--%E6%98%8E%E6%97%A5%E3%81%B8%E3%81%A8%E7%B6%9A%E3%81%8F%E3%81%93%E3%81%AE%E9%81%93.mp3",
+        "m4a": "/cval-media/music/audio/This%20Road%20Leading%20to%20Tommorrow--%E6%98%8E%E6%97%A5%E3%81%B8%E3%81%A8%E7%B6%9A%E3%81%8F%E3%81%93%E3%81%AE%E9%81%93.m4a",
+        "wav": "/cval-media/music/audio/This%20Road%20Leading%20to%20Tommorrow--%E6%98%8E%E6%97%A5%E3%81%B8%E3%81%A8%E7%B6%9A%E3%81%8F%E3%81%93%E3%81%AE%E9%81%93.wav"
       },
       "title_en": "This Road Leading to Tommorrow",
       "evaluation_uses_en": [
@@ -236,7 +236,7 @@
       "evaluation_enabled": false,
       "evaluation_uses": [],
       "formats": {
-        "mp3": "audio/あの日の続き.mp3"
+        "mp3": "/cval-media/music/audio/%E3%81%82%E3%81%AE%E6%97%A5%E3%81%AE%E7%B6%9A%E3%81%8D.mp3"
       },
       "title_en": "The Continuation of That Day",
       "evaluation_uses_en": [],
@@ -256,9 +256,9 @@
         "ボーカル・中高域"
       ],
       "formats": {
-        "mp3": "audio/ことばより先に.mp3",
-        "m4a": "audio/ことばより先に.m4a",
-        "wav": "audio/ことばより先に.wav"
+        "mp3": "/cval-media/music/audio/%E3%81%93%E3%81%A8%E3%81%B0%E3%82%88%E3%82%8A%E5%85%88%E3%81%AB.mp3",
+        "m4a": "/cval-media/music/audio/%E3%81%93%E3%81%A8%E3%81%B0%E3%82%88%E3%82%8A%E5%85%88%E3%81%AB.m4a",
+        "wav": "/cval-media/music/audio/%E3%81%93%E3%81%A8%E3%81%B0%E3%82%88%E3%82%8A%E5%85%88%E3%81%AB.wav"
       },
       "title_en": "Before Words",
       "evaluation_uses_en": [
@@ -299,7 +299,7 @@
       "evaluation_enabled": false,
       "evaluation_uses": [],
       "formats": {
-        "mp3": "audio/会長流儀 - Chairman's Taste.mp3"
+        "mp3": "/cval-media/music/audio/%E4%BC%9A%E9%95%B7%E6%B5%81%E5%84%80%20-%20Chairman%27s%20Taste.mp3"
       },
       "title_en": "Chairman's Taste",
       "evaluation_uses_en": [],
@@ -317,7 +317,7 @@
       "evaluation_enabled": false,
       "evaluation_uses": [],
       "formats": {
-        "mp3": "audio/幻影のオペラ-Phantom Diva Ver.mp3"
+        "mp3": "/cval-media/music/audio/%E5%B9%BB%E5%BD%B1%E3%81%AE%E3%82%AA%E3%83%9A%E3%83%A9-Phantom%20Diva%20Ver.mp3"
       },
       "title_en": "Phantom Diva Ver",
       "evaluation_uses_en": [],
@@ -335,7 +335,7 @@
       "evaluation_enabled": false,
       "evaluation_uses": [],
       "formats": {
-        "mp3": "audio/星のきれいな夜には---On a Starry Night.mp3"
+        "mp3": "/cval-media/music/audio/%E6%98%9F%E3%81%AE%E3%81%8D%E3%82%8C%E3%81%84%E3%81%AA%E5%A4%9C%E3%81%AB%E3%81%AF---On%20a%20Starry%20Night.mp3"
       },
       "title_en": "On a Starry Night",
       "evaluation_uses_en": [],
@@ -355,9 +355,9 @@
         "解像度・楽器の分離"
       ],
       "formats": {
-        "mp3": "audio/曲⑤【情報量・ポップス｜Detail Separation】.mp3",
-        "m4a": "audio/曲⑤【情報量・ポップス｜Detail Separation】.m4a",
-        "wav": "audio/曲⑤【情報量・ポップス｜Detail Separation】.wav"
+        "mp3": "/cval-media/music/audio/%E6%9B%B2%E2%91%A4%E3%80%90%E6%83%85%E5%A0%B1%E9%87%8F%E3%83%BB%E3%83%9D%E3%83%83%E3%83%97%E3%82%B9%EF%BD%9CDetail%20Separation%E3%80%91.mp3",
+        "m4a": "/cval-media/music/audio/%E6%9B%B2%E2%91%A4%E3%80%90%E6%83%85%E5%A0%B1%E9%87%8F%E3%83%BB%E3%83%9D%E3%83%83%E3%83%97%E3%82%B9%EF%BD%9CDetail%20Separation%E3%80%91.m4a",
+        "wav": "/cval-media/music/audio/%E6%9B%B2%E2%91%A4%E3%80%90%E6%83%85%E5%A0%B1%E9%87%8F%E3%83%BB%E3%83%9D%E3%83%83%E3%83%97%E3%82%B9%EF%BD%9CDetail%20Separation%E3%80%91.wav"
       },
       "title_en": "Track 5 — Detail Separation",
       "evaluation_uses_en": [
@@ -398,8 +398,8 @@
       "evaluation_enabled": false,
       "evaluation_uses": [],
       "formats": {
-        "mp3": "audio/泰然自若（TA I ZEN JI JYA KU）.mp3",
-        "m4a": "audio/泰然自若（TA I ZEN JI JYA KU）.m4a"
+        "mp3": "/cval-media/music/audio/%E6%B3%B0%E7%84%B6%E8%87%AA%E8%8B%A5%EF%BC%88TA%20I%20ZEN%20JI%20JYA%20KU%EF%BC%89.mp3",
+        "m4a": "/cval-media/music/audio/%E6%B3%B0%E7%84%B6%E8%87%AA%E8%8B%A5%EF%BC%88TA%20I%20ZEN%20JI%20JYA%20KU%EF%BC%89.m4a"
       },
       "title_en": "TA I ZEN JI JYA KU",
       "evaluation_uses_en": [],
@@ -428,7 +428,7 @@
       "evaluation_enabled": false,
       "evaluation_uses": [],
       "formats": {
-        "mp3": "audio/白い足跡 〜blanc〜.mp3"
+        "mp3": "/cval-media/music/audio/%E7%99%BD%E3%81%84%E8%B6%B3%E8%B7%A1%20%E3%80%9Cblanc%E3%80%9C.mp3"
       },
       "title_en": "Blanc",
       "evaluation_uses_en": [],
@@ -448,8 +448,8 @@
         "高域・密集音"
       ],
       "formats": {
-        "mp3": "audio/破裂する衝動 – Explosive Instinct.mp3",
-        "m4a": "audio/破裂する衝動 – Explosive Instinct.m4a"
+        "mp3": "/cval-media/music/audio/%E7%A0%B4%E8%A3%82%E3%81%99%E3%82%8B%E8%A1%9D%E5%8B%95%20%E2%80%93%20Explosive%20Instinct.mp3",
+        "m4a": "/cval-media/music/audio/%E7%A0%B4%E8%A3%82%E3%81%99%E3%82%8B%E8%A1%9D%E5%8B%95%20%E2%80%93%20Explosive%20Instinct.m4a"
       },
       "title_en": "Explosive Instinct",
       "evaluation_uses_en": [
@@ -492,9 +492,9 @@
         "ボーカル"
       ],
       "formats": {
-        "mp3": "audio/透明な鼓動 — Translucent Heartbeat.mp3",
-        "m4a": "audio/透明な鼓動 — Translucent Heartbeat.m4a",
-        "wav": "audio/透明な鼓動 — Translucent Heartbeat.wav"
+        "mp3": "/cval-media/music/audio/%E9%80%8F%E6%98%8E%E3%81%AA%E9%BC%93%E5%8B%95%20%E2%80%94%20Translucent%20Heartbeat.mp3",
+        "m4a": "/cval-media/music/audio/%E9%80%8F%E6%98%8E%E3%81%AA%E9%BC%93%E5%8B%95%20%E2%80%94%20Translucent%20Heartbeat.m4a",
+        "wav": "/cval-media/music/audio/%E9%80%8F%E6%98%8E%E3%81%AA%E9%BC%93%E5%8B%95%20%E2%80%94%20Translucent%20Heartbeat.wav"
       },
       "title_en": "Translucent Heartbeat",
       "evaluation_uses_en": [
@@ -536,10 +536,10 @@
       "evaluation_enabled": false,
       "evaluation_uses": [],
       "formats": {
-        "mp3": "audio/遠くて近い、その場所の君と.mp3",
-        "m4a": "audio/遠くて近い、その場所の君と.m4a"
+        "mp3": "/cval-media/music/audio/%E9%81%A0%E3%81%8F%E3%81%A6%E8%BF%91%E3%81%84%E3%80%81%E3%81%9D%E3%81%AE%E5%A0%B4%E6%89%80%E3%81%AE%E5%90%9B%E3%81%A8.mp3",
+        "m4a": "/cval-media/music/audio/%E9%81%A0%E3%81%8F%E3%81%A6%E8%BF%91%E3%81%84%E3%80%81%E3%81%9D%E3%81%AE%E5%A0%B4%E6%89%80%E3%81%AE%E5%90%9B%E3%81%A8.m4a"
       },
-      "existing_site_track": "02-tookute-chikai.mp3",
+      "existing_site_track": "/cval-media/02-tookute-chikai.mp3",
       "title_en": "Far Away, Yet Close",
       "evaluation_uses_en": [],
       "download_formats": [
@@ -567,9 +567,9 @@
       "evaluation_enabled": false,
       "evaluation_uses": [],
       "formats": {
-        "mp3": "../03-egakikake-no-story.mp3"
+        "mp3": "/cval-media/03-egakikake-no-story.mp3"
       },
-      "existing_site_track": "03-egakikake-no-story.mp3",
+      "existing_site_track": "/cval-media/03-egakikake-no-story.mp3",
       "evaluation_uses_en": [],
       "download_formats": [
         "mp3"
@@ -585,9 +585,9 @@
       "evaluation_enabled": false,
       "evaluation_uses": [],
       "formats": {
-        "mp3": "../04-tabidori.mp3"
+        "mp3": "/cval-media/04-tabidori.mp3"
       },
-      "existing_site_track": "04-tabidori.mp3",
+      "existing_site_track": "/cval-media/04-tabidori.mp3",
       "evaluation_uses_en": [],
       "download_formats": [
         "mp3"
@@ -603,9 +603,9 @@
       "evaluation_enabled": false,
       "evaluation_uses": [],
       "formats": {
-        "mp3": "../01-koete-yuke.mp3"
+        "mp3": "/cval-media/01-koete-yuke.mp3"
       },
-      "existing_site_track": "01-koete-yuke.mp3",
+      "existing_site_track": "/cval-media/01-koete-yuke.mp3",
       "evaluation_uses_en": [],
       "download_formats": [
         "mp3"
@@ -623,7 +623,7 @@
         "Bass / sub-bass"
       ],
       "formats": {
-        "mp3": "../05-check-teiiki.mp3"
+        "mp3": "/cval-media/05-check-teiiki.mp3"
       },
       "genre_status": "provisional",
       "original_music": true,
@@ -654,7 +654,7 @@
         "Stereo imaging / soundstage"
       ],
       "formats": {
-        "mp3": "../06-check-teii.mp3"
+        "mp3": "/cval-media/06-check-teii.mp3"
       },
       "genre_status": "provisional",
       "original_music": true,
@@ -687,9 +687,9 @@
         "Format comparison (WAV / MP3 / Opus)"
       ],
       "formats": {
-        "mp3": "../07-check-jazzyrock.mp3",
-        "m4a": "audio/評価JazzyRock.m4a",
-        "wav": "../07-check-jazzyrock.wav"
+        "mp3": "/cval-media/07-check-jazzyrock.mp3",
+        "m4a": "/cval-media/music/audio/%E8%A9%95%E4%BE%A1JazzyRock.m4a",
+        "wav": "/cval-media/07-check-jazzyrock.wav"
       },
       "genre_status": "provisional",
       "original_music": true,
@@ -733,7 +733,7 @@
         "Dynamics / soundstage"
       ],
       "formats": {
-        "mp3": "../08-check-classic.mp3"
+        "mp3": "/cval-media/08-check-classic.mp3"
       },
       "genre_status": "provisional",
       "original_music": true,
@@ -770,9 +770,9 @@
         "Voice / instrument separation"
       ],
       "formats": {
-        "mp3": "audio/声と楽器の星空.mp3",
-        "m4a": "audio/声と楽器の星空.m4a",
-        "wav": "audio/声と楽器の星空.wav"
+        "mp3": "/cval-media/music/audio/%E5%A3%B0%E3%81%A8%E6%A5%BD%E5%99%A8%E3%81%AE%E6%98%9F%E7%A9%BA.mp3",
+        "m4a": "/cval-media/music/audio/%E5%A3%B0%E3%81%A8%E6%A5%BD%E5%99%A8%E3%81%AE%E6%98%9F%E7%A9%BA.m4a",
+        "wav": "/cval-media/music/audio/%E5%A3%B0%E3%81%A8%E6%A5%BD%E5%99%A8%E3%81%AE%E6%98%9F%E7%A9%BA.wav"
       },
       "download_formats": [
         "mp3",
@@ -811,8 +811,8 @@
       "evaluation_uses": [],
       "evaluation_uses_en": [],
       "formats": {
-        "mp3": "audio/one-health.mp3",
-        "wav": "audio/one-health.wav"
+        "mp3": "/cval-media/music/audio/one-health.mp3",
+        "wav": "/cval-media/music/audio/one-health.wav"
       },
       "download_formats": [
         "mp3",

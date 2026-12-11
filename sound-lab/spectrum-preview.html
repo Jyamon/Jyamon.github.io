@@ -15,7 +15,7 @@
 <script>
 'use strict';
 const $=id=>document.getElementById(id), N=8192,H=N/2;
-const tracks=[{name:'WAV',url:'../07-check-jazzyrock.wav',color:'#69b9ff'},{name:'MP3',url:'../07-check-jazzyrock.mp3',color:'#ffae63'},{name:'M4A (サイト表記 Opus)',url:'../music/audio/%E8%A9%95%E4%BE%A1JazzyRock.m4a',color:'#60d7a4'}];
+const tracks=[{name:'WAV',url:'/cval-media/07-check-jazzyrock.wav',color:'#69b9ff'},{name:'MP3',url:'/cval-media/07-check-jazzyrock.mp3',color:'#ffae63'},{name:'M4A (サイト表記 Opus)',url:'/cval-media/music/audio/%E8%A9%95%E4%BE%A1JazzyRock.m4a',color:'#60d7a4'}];
 const audio=$('audio');let sel=0, switchId=0;
 tracks.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t.name;b.setAttribute('aria-pressed',String(i===0));b.onclick=()=>{if(i===sel)return;const p=audio.currentTime||0, playing=!audio.paused, id=++switchId;sel=i;[...$('listen').children].forEach((x,j)=>x.setAttribute('aria-pressed',String(i===j)));audio.src=t.url;audio.addEventListener('loadedmetadata',()=>{if(id!==switchId)return;audio.currentTime=Math.min(p,Number.isFinite(audio.duration)?audio.duration:p);if(playing)audio.play().catch(()=>{});},{once:true});};$('listen').append(b);});audio.src=tracks[0].url;
 $('from').onclick=()=>{$('start').value=(audio.currentTime||0).toFixed(1)};
