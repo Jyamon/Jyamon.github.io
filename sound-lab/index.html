@@ -345,7 +345,7 @@ function syncComparisonMethods(){
  const note=abx?tr('ABX中は解析結果を表示しません。通常比較に戻ると利用できます。','Analysis is hidden during ABX. Return to normal comparison to use it.'):buffers.length>2?tr('3〜8音源：通常・周波数・差分音比較が可能。ABXは2音源限定。','3–8 tracks: normal, frequency and residual comparison. ABX needs two tracks.'):tr('選択した音源をそのまま各比較方法で使えます。','Use the selected recordings in each comparison method.');
  if($('cval-compare-method-note').textContent!==note)$('cval-compare-method-note').textContent=note;
 }
-window.cvalGetAnalysisInput=()=>!abx&&!busy&&cvalAnalysisSnapshot===buffers&&buffers.length>=2&&ctx?{buffers:buffers.slice(),names:names.slice(),ctx,position:()=>pos(),seek:t=>{const wasPlaying=!!src||playPending;stop();offset=Math.max(0,Math.min(duration,Number(t)||0));draw();if(wasPlaying)play();},stopOther:()=>{if(typeof window.cvalStopMulti==='function')window.cvalStopMulti();document.querySelectorAll('main audio').forEach(a=>a.pause());if(src||playPending)stop();}}:null;
+window.cvalGetAnalysisInput=()=>!abx&&!busy&&cvalAnalysisSnapshot===buffers&&buffers.length>=2&&ctx?{buffers:buffers.slice(),names:names.slice(),ctx,position:()=>pos(),seek:(t,listen=false)=>{const wasPlaying=!!src||playPending;stop();offset=Math.max(0,Math.min(duration,Number(t)||0));rewindReference=null;draw();if(listen||wasPlaying)play();},stopOther:()=>{if(typeof window.cvalStopMulti==='function')window.cvalStopMulti();document.querySelectorAll('main audio').forEach(a=>a.pause());if(src||playPending)stop();}}:null;
 function chooseCvalMethod(method){
  if(busy||buffers.length<2||$('player').hidden)return;
  if(method==='abx'){if(abx)return;if(!abxAvailable())return;cvalRemoveAnalysis();cvalMethod='normal';$('blind').click();return;}
@@ -354,7 +354,7 @@ function chooseCvalMethod(method){
  const keepPlaying=!abx&&method!=='abx';
  if(!keepPlaying)stop();cvalRemoveAnalysis();cvalMethod=method;
  if(method==='spectrum'||method==='null'){
-   cvalAnalysisSnapshot=buffers;const frame=document.createElement('iframe');frame.id='cval-analysis-frame';frame.title=method==='null'?'差分音比較 / Residual comparison':'周波数比較 / Frequency comparison';frame.src='comparison-analysis.html?v=202612111220&mode='+method;
+   cvalAnalysisSnapshot=buffers;const frame=document.createElement('iframe');frame.id='cval-analysis-frame';frame.title=method==='null'?'差分音比較 / Residual comparison':'周波数比較 / Frequency comparison';frame.src='comparison-analysis.html?v=202612111235&mode='+method;
    frame.addEventListener('load',()=>{if($('cval-analysis-frame')!==frame||method!=='spectrum')return;try{const doc=frame.contentDocument;if(cvalAnalysisObserver)cvalAnalysisObserver.disconnect();cvalAnalysisObserver=new MutationObserver(syncQuickSpectrum);for(const id of ['run','cancel','analysis-interval','status','recommend-progress','recommend-meter','recommend-progress-text']){const el=doc?.getElementById(id);if(el)cvalAnalysisObserver.observe(el,{attributes:true,attributeFilter:['hidden','disabled','value'],childList:true,subtree:true,characterData:true});}const run=doc?.getElementById('run');if(run&&!run.disabled&&!run.hidden)run.click();}catch(e){}syncQuickSpectrum();});
    $('cval-analysis-host').append(frame);
  }
