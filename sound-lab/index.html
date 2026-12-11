@@ -444,7 +444,7 @@ function chooseCvalMethod(method){
  const keepPlaying=!abx&&method!=='abx';
  if(!keepPlaying||method==='spectrum')stop();cvalRemoveAnalysis();cvalMethod=method;if(method==='spectrum'){offset=0;rewindReference=null;}
  if(method==='spectrum'||method==='null'){
-   cvalAnalysisSnapshot=buffers;const frame=document.createElement('iframe');frame.id='cval-analysis-frame';frame.title=method==='null'?'差分音比較 / Residual comparison':'周波数比較 / Frequency comparison';frame.src='comparison-analysis.html?v=20261212084401&mode='+method;
+   cvalAnalysisSnapshot=buffers;const frame=document.createElement('iframe');frame.id='cval-analysis-frame';frame.title=method==='null'?'差分音比較 / Residual comparison':'周波数比較 / Frequency comparison';frame.src='comparison-analysis.html?v=20261212084402&mode='+method;
    frame.addEventListener('load',()=>{if($('cval-analysis-frame')!==frame||method!=='spectrum')return;try{const doc=frame.contentDocument;if(cvalAnalysisObserver)cvalAnalysisObserver.disconnect();cvalAnalysisObserver=new MutationObserver(syncQuickSpectrum);for(const id of ['run','cancel','analysis-interval','status','from','range','recommend-progress','recommend-meter','recommend-progress-text']){const el=doc?.getElementById(id);if(el)cvalAnalysisObserver.observe(el,{attributes:true,attributeFilter:['hidden','disabled','value'],childList:true,subtree:true,characterData:true});}frame.contentWindow?.cvalSyncRecommendSource?.();}catch(e){}syncQuickSpectrum();});
    $('cval-analysis-host').append(frame);
  }
@@ -586,7 +586,7 @@ async function play(endAt=duration){
   }catch(error){
     if(request===playRequest){
       stop();
-      state('音声出力を開始できません。「音声を復旧する（音が出ないとき）」または「音が出ないとき」から復旧してください。','Audio could not start. Use the audio recovery option.');
+      state('音声出力を開始できません。「音が出ない？ ここをタップ！」または「音が出ないとき」から復旧してください。','Audio could not start. Use the audio recovery option.');
       $('audio-recovery').open=true;
     }
   }finally{
@@ -999,7 +999,7 @@ fetch('recordings.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error(r.stat
 })();
 </script><link rel="stylesheet" href="../music/music-stats.css?v=2"><script src="../music/music-stats.js?v=2" defer></script><link rel="stylesheet" href="../music/music-format-player.css?v=1"><script src="../music/music-format-player.js?v=1" defer></script><script src="../music/music-credit.js?v=2" defer></script><link rel="stylesheet" href="../music/music-credit.css?v=1"><script id="cval-version-check">(function(){
 'use strict';
-const version=20261212084401;
+const version=20261212084402;
 let checking=null,latest=version,lastCheck=0,wasHidden=false;
 function target(u){return u.origin===location.origin&&['/','/index.html','/sound-lab/','/sound-lab/index.html'].includes(u.pathname);}
 function versionURL(raw,v){const u=new URL(raw,location.href);u.searchParams.set('_cv',String(v));return u;}
