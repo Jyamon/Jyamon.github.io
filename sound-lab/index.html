@@ -182,7 +182,7 @@ function inspectAudioFormat(data,hint,complete=true){
  if(txt(0,4)==='RIFF'&&txt(8,4)==='WAVE')format='WAV';
  else if(txt(0,4)==='fLaC')format='FLAC';
  else if(txt(0,4)==='OggS'){
-  format='Ogg';for(let p=0;p<Math.min(n-8,65536);p++){if(txt(p,8)==='OpusHead'){format='Opus';break;}if(b[p]===1&&txt(p+1,6)==='vorbis'){format='Vorbis';break;}}
+  format='Ogg';for(let p=0;p<=Math.min(n-8,65535);p++){if(txt(p,8)==='OpusHead'){format='Opus';break;}if(b[p]===1&&txt(p+1,6)==='vorbis'){format='Vorbis';break;}}
  }else if(txt(4,4)==='ftyp'){
   format='M4A';
   function boxes(start,end,depth){
@@ -915,7 +915,7 @@ fetch('recordings.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error(r.stat
 })();
 </script><link rel="stylesheet" href="../music/music-stats.css?v=2"><script src="../music/music-stats.js?v=2" defer></script><link rel="stylesheet" href="../music/music-format-player.css?v=1"><script src="../music/music-format-player.js?v=1" defer></script><script src="../music/music-credit.js?v=2" defer></script><link rel="stylesheet" href="../music/music-credit.css?v=1"><script id="cval-version-check">(function(){
 'use strict';
-const version=20261211213700;
+const version=20261211213701;
 let checking=null,latest=version,lastCheck=0,wasHidden=false;
 function target(u){return u.origin===location.origin&&['/','/index.html','/sound-lab/','/sound-lab/index.html'].includes(u.pathname);}
 function versionURL(raw,v){const u=new URL(raw,location.href);u.searchParams.set('_cv',String(v));return u;}
