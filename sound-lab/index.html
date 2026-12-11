@@ -353,7 +353,7 @@ function chooseCvalMethod(method){
  const keepPlaying=(cvalMethod==='normal'||cvalMethod==='spectrum')&&(method==='normal'||method==='spectrum');
  if(!keepPlaying)stop();cvalRemoveAnalysis();cvalMethod=method;
  if(method==='spectrum'||method==='null'){
-   cvalAnalysisSnapshot=buffers;const frame=document.createElement('iframe');frame.id='cval-analysis-frame';frame.title=method==='null'?'差分音比較 / Residual comparison':'周波数比較 / Frequency comparison';frame.src='comparison-analysis.html?v=202612110805&mode='+method;
+   cvalAnalysisSnapshot=buffers;const frame=document.createElement('iframe');frame.id='cval-analysis-frame';frame.title=method==='null'?'差分音比較 / Residual comparison':'周波数比較 / Frequency comparison';frame.src='comparison-analysis.html?v=202612111205&mode='+method;
    frame.addEventListener('load',()=>{if($('cval-analysis-frame')!==frame||method!=='spectrum')return;try{const doc=frame.contentDocument;if(cvalAnalysisObserver)cvalAnalysisObserver.disconnect();cvalAnalysisObserver=new MutationObserver(syncQuickSpectrum);for(const id of ['run','cancel','analysis-interval','status','recommend-progress','recommend-meter','recommend-progress-text']){const el=doc?.getElementById(id);if(el)cvalAnalysisObserver.observe(el,{attributes:true,attributeFilter:['hidden','disabled','value'],childList:true,subtree:true,characterData:true});}const run=doc?.getElementById('run');if(run&&!run.disabled&&!run.hidden)run.click();}catch(e){}syncQuickSpectrum();});
    $('cval-analysis-host').append(frame);
  }
