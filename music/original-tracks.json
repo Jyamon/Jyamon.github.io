@@ -819,7 +819,7 @@
         "wav"
       ],
       "video": {
-        "mp4": "audio/one-health.mp4",
+        "mp4": "https://korosuke-lab.github.io/ERIC/one-health.mp4",
         "playback_only": true
       },
       "description": "ONE HEALTHをテーマにしたオリジナル楽曲とミュージックビデオ。",
