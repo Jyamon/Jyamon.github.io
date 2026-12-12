@@ -76,3 +76,29 @@
 .venue-ready .venue{width:100%;min-width:0}
 .real-stage.venue-ready .photo-fallback{font-size:clamp(16px,4vw,31px)}
 .live-gallery+ .placeholder{display:none}
+.scene .pin{z-index:3}
+.scene .pin-name{position:absolute;top:calc(50% + clamp(7px,.83vw,11px));left:50%;transform:translateX(-50%);font:500 clamp(9px,1.04vw,13px)/1.4 system-ui,sans-serif;color:#fff7dd;background:#210d0bba;border-radius:5px;padding:1px 5px;white-space:nowrap;text-shadow:0 1px 3px #000}
+.scene .pin:hover:before,.scene .pin:focus-visible:before{box-shadow:0 0 0 4px #eb9b585c,0 0 0 5px #ffedae,0 0 18px 6px #ffc574}
+.scene .pin:is(:hover,:focus-visible):after{display:none}
+.scene .pin:is(:hover,:focus-visible) .pin-name{background:#ffedc3;color:#431a16;text-shadow:none}
+.artist-spot,.cone{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .7s}
+.artist-spot{background:radial-gradient(ellipse 18% 16% at 45% 79%,#ffe8a99c,transparent 80%)}
+.cone{background:linear-gradient(180deg,#ffdf92e0,#ffd68a75 50%,#ffce7522);clip-path:polygon(39% 9%,40.1% 9%,61% 81%,29% 81%)}
+.performer{position:absolute;left:45%;top:54%;width:19%;aspect-ratio:1;transform:translate(-50%,-46%) scale(.95);border-radius:50%;overflow:hidden;background:#49241c url('https://pbs.twimg.com/profile_images/1841074863848767489/wd6xAr5g.jpg') center/cover;border:1px solid #fff4cf;box-shadow:0 0 0 3px #f9cd845e,0 0 24px #ffdc8cde;transition:transform .95s}
+.performer video{display:block;width:100%;height:100%;object-fit:cover}
+.performer small{position:absolute;bottom:4%;left:50%;transform:translateX(-50%);font:9px system-ui;padding:0 4px;border-radius:6px;background:#170804a1;color:#ffeddd}
+.singing .artist-spot,.singing .cone{opacity:1}
+.singing .performer{transform:translate(-50%,-50%)}
+.singing .rays:before{clip-path:polygon(28% 0,29% 0,39% 100%,23% 100%);opacity:.32}
+.singing .rays:after{opacity:.25}
+.stage-spotify{max-width:780px;width:100%;margin:auto;padding:10px 14px;font:13px/1.6 system-ui;color:#fff3d8;text-align:center}
+.stage-spotify iframe{width:100%;height:352px;margin:8px auto}
+.stage-mode[hidden],.stage-spotify[hidden]{display:none}
+@media(max-width:960px){.stage-spotify{order:1}.slate{order:2}.showtime .slate{order:4}}
+@media(max-width:420px){.scene .pin-name{padding:1px 3px}.housebar .stage-mode{font-size:11px}}
+.scene .pin[href="#mv"] .pin-name{left:calc(50% + 10px)}
+.scene .pin[href="#songs"] .pin-name{left:calc(50% - 9px)}
+.scene .rays:before,.scene .rays:after{opacity:.2}
+.singing .rays:before,.singing .rays:after{opacity:.13}
+.artist-spot{filter:drop-shadow(0 0 9px #ffd79470)}
+.singing .cone{opacity:.8}

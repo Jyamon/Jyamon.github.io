@@ -16,11 +16,67 @@ const covers={
 const shell=make('div','venue',header);
 shell.innerHTML=`<div class="room-grid"><div class="scene"><div class="rays"></div><div class="bloom"></div></div>
 <aside class="slate"><b>NEXT LIVE</b><div class="gig"></div></aside></div>
-<div class="housebar"><button class="start-show" aria-pressed="false">LIVE START</button><span data-ja="ステージの小物はショートカット。下のメニューからも選べます。" data-en="Tap objects for shortcuts or use the full menu below."></span></div><div class="live-slot"></div>`;
+<div class="housebar"><button class="start-show" aria-pressed="false">LIVE START</button><span data-ja="光る目印はショートカットです。下のメニューからも選べます。" data-en="Tap objects for shortcuts or use the full menu below."></span></div><div class="live-slot"></div>`;
 const scene=$('.scene'),start=$('.start-show'),credit=$('.stage-credit');
+const names=[['オリジナル曲','Songs'],['ライブ・MV','Live & MV'],['出演予定','Events'],['セトリ','Setlist'],['曲リスト','Repertoire'],['ラジオ','Radio'],['写真','Photos'],['グッズ','Shop'],['ゲーム','Games'],['プロフィール','About']];
+const star=make('div','artist-spot',scene);
+star.setAttribute('aria-hidden','true');
+star.innerHTML='<div class="cone"></div><div class="performer"><video muted playsinline preload="none" src="Umeno-Guitar-v2.mp4"></video><small>AI</small></div>';
+const clip=star.querySelector('video'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
+clip.muted=true;
+function perform(on){
+ scene.classList.toggle('singing',on);
+ if(!on){clip.pause();return}
+ if(reduce.matches){if(!clip.readyState)clip.load();return}
+ clip.currentTime=0;clip.play().catch(()=>{});
+}
+const mode=make('button','stage-mode',$('.housebar'));
+const spotify=make('div','stage-spotify',shell);spotify.hidden=true;
+let api=null,controller=null,loading=false,serial=0;
+function modeLabel(){
+ mode.textContent=spotify.hidden?'Spotify Live':t('CDショップ','CD Shop');
+ mode.hidden=!live;
+}
+function closeSpotify(){
+ serial++;if(controller){controller.destroy();controller=null}
+ spotify.replaceChildren();spotify.hidden=true;modeLabel();
+}
+function openSpotify(){
+ closeSpotify();const token=serial;
+ album.replaceChildren();shop.remove();spotify.hidden=false;modeLabel();perform(false);
+ const notice=make('div','',spotify,t('Spotifyで再生すると、ステージが点灯します。','Press play in Spotify to light up the stage.'));
+ const mount=make('div','',spotify);
+ const failed=()=>{if(token===serial)notice.textContent=t('プレーヤーを開けない場合はCDショップをお試しください。','If the player is unavailable, try the CD shop.')};
+ function attach(){
+ if(token!==serial)return;
+ try{api.createController(mount,{uri:'spotify:artist:675u01eZvAaVxurY0DkzP8',width:'100%',height:352},c=>{
+ if(token!==serial){c.destroy();return}
+ controller=c;let active=false,track='';
+ function sync(on,uri){
+  if(token!==serial)return;
+  if(active!==on||(on&&uri&&uri!==track))perform(on);
+  active=on;if(uri)track=uri;
+ }
+ c.addListener('playback_started',e=>sync(true,e.data?.playingURI));
+ c.addListener('playback_update',({data:d})=>{
+ if(!d||d.isBuffering)return;
+ sync(d.isPaused===false&&(!d.duration||d.position<d.duration),d.playingURI);
+ });
+ })}catch{failed()}
+ }
+ if(api){attach();return}
+ window.onSpotifyIframeApiReady=value=>{loading=false;api=value;attach()};
+ if(!loading){
+ loading=true;const s=make('script','',document.head);s.src='https://open.spotify.com/embed/iframe-api/v1';s.async=true;
+ s.onerror=()=>{loading=false;failed();s.remove()};
+ }
+ setTimeout(()=>{if(!controller)failed()},10000);
+}
+mode.onclick=()=>{if(spotify.hidden)openSpotify();else{dock(true);perform(true)}};
+
 const points=[
 [33,61,'songs','ギター · オリジナル15曲','Guitar · 15 songs'],
-[53,32,'mv','マイク · ライブ映像・MV','Mic · Live & MV'],
+[54,26,'mv','マイク · ライブ映像・MV','Mic · Live & MV'],
 [12,20,'calendar','カレンダー · 出演予定','Calendar · Events'],
 [65,49,'setlist','譜面台 · 当日セトリ','Music stand · Setlist'],
 [13,70,'repertoire','本棚 · 曲リスト','Books · Repertoire'],
@@ -28,10 +84,10 @@ const points=[
 [87,31,'photos','壁の写真 · ギャラリー','Frame · Gallery'],
 [86,58,'shop','物販テーブル · グッズ','Table · Shop'],
 [68,13,'game','梅の花 · ゲーム','Blossom · Games'],
-[45,91,'intro','客席 · プロフィール','Seats · About']];
+[45,86,'intro','客席 · プロフィール','Seats · About']];
 const pins=points.map(([x,y,id])=>{
  const a=make('a','pin',scene);a.href='#'+id;a.style.left=x+'%';a.style.top=y+'%';
- if(x<20)a.classList.add('edge-left');if(x>80)a.classList.add('edge-right');
+ make('span','pin-name',a);if(x<20)a.classList.add('edge-left');if(x>80)a.classList.add('edge-right');
  if(id==='songs')a.addEventListener('click',()=>dock(false));
  return a;
 });
@@ -54,7 +110,7 @@ const records=releases.map((release,i)=>{
  return {release,id,title,info,btn,img};
 });
 function select(i,play){
- chosen=i;const {release,id,title,info,img}=records[i];
+ if(live&&play)perform(true);chosen=i;const {release,id,title,info,img}=records[i];
  records.forEach((r,k)=>r.btn.setAttribute('aria-pressed',String(k===i)));
  document.querySelectorAll('.original-release details[open]').forEach(d=>d.open=false);
  album.replaceChildren();
@@ -78,12 +134,13 @@ function select(i,play){
  if(play&&matchMedia('(max-width:700px)').matches)album.scrollIntoView({block:'start'});
 }
 function dock(top){
+ if(!spotify.hidden){closeSpotify();perform(live)}
  const slot=top?$('.live-slot'):home;
  if(shop.parentNode!==slot)slot.append(shop);
  if(chosen===-1||!album.querySelector('iframe'))select(Math.max(0,chosen),false);
 }
 function lighting(on){
- live=on;header.classList.toggle('showtime',on);
+ live=on;closeSpotify();perform(on);header.classList.toggle('showtime',on);
  start.textContent=on?'LIVE END':'LIVE START';start.setAttribute('aria-pressed',on);
  if(on){dock(true)}
  else{album.replaceChildren();home.append(shop);chosen=-1;records.forEach(r=>r.btn.setAttribute('aria-pressed','false'));if(!songs.hidden)dock(false)}
@@ -120,8 +177,9 @@ function board(){
  make('a','calendar-jump',box,t('出演予定一覧 →','All events →')).href='#calendar';
 }
 function language(){
+ modeLabel();
  document.querySelectorAll('.venue [data-ja],.cd-room [data-ja]').forEach(el=>el.textContent=el.dataset[en()?'en':'ja']);
- pins.forEach((a,i)=>{const str=points[i][en()?4:3];a.setAttribute('aria-label',str);a.dataset.tip=str});
+ pins.forEach((a,i)=>{const str=points[i][en()?4:3];a.setAttribute('aria-label',str);a.dataset.tip=str;a.firstChild.textContent=names[i][en()?1:0]});
  radio.replaceChildren();make('h3','',radio,t('ラジオ出演・配信','Radio & streams'));
  ext(radio,'https://fm-egao.jp/timetable.php?day=0',t('エフエムEGAO 番組表','FM EGAO schedule'));
  ext(radio,'https://www.youtube.com/channel/UC9O9IVPjeAZTZvRlDPhsyRw','EGAO TV');
