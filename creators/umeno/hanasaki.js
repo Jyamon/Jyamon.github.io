@@ -108,19 +108,20 @@ function renderMusic(index){
   const spotify=$('hg-spotify-primary');
   spotify.href=link.href;
   spotify.textContent=tr('Spotify本体で開く（別画面）','Open in Spotify (separate screen)');
-  $('hg-listen').textContent=tr('今日の曲を聴く','Listen to today’s song');
+  $('hg-listen').textContent=playerFailed?tr('再試行','Retry'):tr('今日の曲を聴く','Listen to today’s song');
   link.setAttribute('aria-label',tr(title+'をSpotifyで開く','Open '+title+' on Spotify'));
   size.textContent=preview.classList.contains('hg-player-large')?tr('小さくする','Make smaller'):tr('大きくする','Expand');
   $('hg-preview-close').textContent=tr('閉じる','Close player');
   $('hg-player-help').textContent=playerFailed
-    ?tr('小窓を読み込めませんでした。曲名からSpotifyで開けます。','Could not load the player. Use the title to open Spotify.')
+    ?tr('小窓を読み込めませんでした。「再試行」を押してください。Spotify本体でも聴けますが、育成には小窓での再生が必要です。','Player failed to load. Tap Retry. Growth requires playback in the mini player.')
     :playing?'':tr('再生が始まらないときは、小窓の再生ボタンを押してください。','If playback does not start, press play in the mini player.');
 }
 function loadSpotify(){
   if(!spotifyReady)spotifyReady=new Promise((resolve,reject)=>{
     const script=document.createElement('script');
     script.src='https://open.spotify.com/embed/iframe-api/v1';
-    const timeout=setTimeout(()=>{script.remove();reject()},10000);
+    script.async=true;
+    const timeout=setTimeout(()=>{script.remove();reject()},30000);
     script.onerror=()=>{clearTimeout(timeout);script.remove();reject()};
     window.onSpotifyIframeApiReady=api=>{clearTimeout(timeout);resolve(api)};
     document.head.append(script);
@@ -206,7 +207,7 @@ function playbackDelta(previous,current){
 function updatePlayback(index,uri,state){
   const d=day();
   if(!dlg.open||preview.hidden||document.hidden||d!==sessionDay||todaySong(d)!==index||
-    state?.playingURI!==uri||!Number.isFinite(state.position)){
+    (state?.playingURI&&state.playingURI!==uri)||!Number.isFinite(state?.position)){
     sample=null;
     return;
   }
@@ -237,17 +238,16 @@ $('hg-powder').onclick=()=>{
 $('hg-listen').onclick=()=>{
   render();
   const index=todaySong(day());
-  preparePlayer(index);
   preview.hidden=false;
+  preparePlayer(index);
   $('hg-listen').setAttribute('aria-expanded','true');
   requestedPlay=true;
-  if(ready)controller.play();
+  if(ready&&controller)controller.play();
   renderMusic(index);
 };
 launch.onclick=()=>{
   render();
   if(!dlg.open)dlg.showModal();
-  preparePlayer(todaySong(day()));
 };
 document.querySelectorAll('[data-hg-open]').forEach(el=>el.addEventListener('click',()=>launch.click()));
 dlg.querySelector('.hg-close').onclick=()=>dlg.close();
