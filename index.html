@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>コロ助のジャンクオーディオライブラリー</title>
+<title>コロ助のジャンクオーディオライブラリー</title><link rel="stylesheet" href="/cval-developer-credit.css?v=1">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="コロ助ライブラリー">
@@ -884,7 +884,7 @@ html:not([lang="en"]) .news-border-note [lang="en"],html[lang="en"] .news-border
     <div class="meter-note" id="visitor-note">ご訪問ありがとうございます。</div>
   </div>
   <div><a class="footer-about" href="https://jyamon.github.io/about/">ABOUT サイト紹介</a></div>
-<section class="cval-stream-credit" aria-label="動画・配信で使う方へ" lang="ja"><h2>動画・配信で使う方へ</h2><p>このホームページの音源比較ソフト（聴き比べ・頭ピタ・周波数解析・ABX）は、YouTube動画や配信の中で自由に使っていただいて構いません。</p><p>その際は、画面上か概要欄で「コロ助のジャンクオーディオlibraryのホームページの音源比較ソフト」と分かるように紹介し、このホームページへのリンクを貼っていただけると嬉しいです。</p><p class="cval-stream-url"><a href="https://jyamon.github.io/">https://jyamon.github.io/</a></p></section>
+<section class="cval-stream-credit" aria-label="動画・配信で使う方へ" lang="ja"><h2>動画・配信で使う方へ</h2><p>このホームページの音源比較ソフト（聴き比べ・頭ピタ・周波数解析・ABX）は、YouTube動画や配信の中で自由に使っていただいて構いません。</p><p>その際は、画面上か概要欄で「コロ助のジャンクオーディオlibraryのホームページの音源比較ソフト」と分かるように紹介し、このホームページへのリンクを貼っていただけると嬉しいです。</p><p class="cval-stream-url"><a href="https://jyamon.github.io/">https://jyamon.github.io/</a></p><div class="cval-developer-credit"><span class="cval-credit-signature">Developed by C-VAL / コロ助</span><a class="cval-credit-link" href="https://www.youtube.com/channel/UCtiFADFOIigfYPlEWlqKv_Q" target="_blank" rel="noopener noreferrer" aria-label="コロ助のジャンクオーディオlibrary YouTubeチャンネル（別タブ）"><span class="cval-credit-play" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12" focusable="false" aria-hidden="true"><path d="M5 2.5L13 8L5 13.5Z" fill="#fff"/></svg></span><span class="cval-credit-channel">コロ助のジャンクオーディオlibrary</span></a></div></section>
   <div>&copy; Corosuke's Vintage Junk Audio Library</div>
 <div class="cval-footer-credit"><span class="jazz-ja">音楽制作：NICK JYAMON · 音楽生成：Suno</span><span class="jazz-en">Music by NICK JYAMON · Generated using Suno</span> · <a href="#music-usage" class="cval-usage-link"><span class="jazz-ja">音源利用条件</span><span class="jazz-en">Music use and credits</span></a></div></footer>
 
@@ -1315,7 +1315,7 @@ var actions=root.querySelector('.music-search-actions');if(actions&&input){var e
 })();
 </script><link rel="stylesheet" href="music/music-stats.css?v=1"><script src="music/music-stats.js?v=1" defer></script><link rel="stylesheet" href="music/music-format-player.css?v=1"><script src="music/music-format-player.js?v=1" defer></script><script src="music/music-credit.js?v=2" defer></script><link rel="stylesheet" href="music/music-credit.css?v=1"><script id="cval-version-check">(function(){
 'use strict';
-const version=20261212084404;
+const version=20261212084405;
 let checking=null,latest=version,lastCheck=0,wasHidden=false;
 function target(u){return u.origin===location.origin&&['/','/index.html','/sound-lab/','/sound-lab/index.html'].includes(u.pathname);}
 function versionURL(raw,v){const u=new URL(raw,location.href);u.searchParams.set('_cv',String(v));return u;}

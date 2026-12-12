@@ -1,0 +1,18 @@
+/* C-VAL developer attribution: independent blue play icon. */
+.cval-developer-credit{box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;column-gap:10px;row-gap:4px;max-width:100%;min-width:0;margin:5px 0 9px;text-align:left;font:400 .75rem/1.45 system-ui,sans-serif;color:#c6b9aa;letter-spacing:normal;overflow-wrap:anywhere}
+.cval-developer-credit .cval-credit-signature{display:block;flex:0 1 auto;color:#edbd7b;font-weight:600;font-size:inherit;line-height:inherit}
+.cval-developer-credit .cval-credit-link{display:inline-flex;align-items:center;gap:5px;max-width:100%;min-width:0;color:#70b8f5;font:inherit;text-decoration:none;letter-spacing:normal;line-height:1.45;transition:color .18s ease}
+.cval-developer-credit .cval-credit-channel{min-width:0;overflow-wrap:anywhere;font:inherit}
+.cval-developer-credit .cval-credit-play{display:inline-flex;align-items:center;justify-content:center;flex:0 0 23px;width:23px;height:17px;border-radius:5px;background:#378bd4;transition:background-color .18s ease,box-shadow .18s ease,transform .18s ease}
+.cval-developer-credit .cval-credit-play svg{display:block;width:12px;height:12px;flex:none}
+@media(hover:hover){.cval-developer-credit .cval-credit-link:hover{color:#50c5ff}.cval-developer-credit .cval-credit-link:hover .cval-credit-play{background:#29b6ff;box-shadow:0 0 10px rgba(41,182,255,.35);transform:translateY(-1px)}}
+.cval-developer-credit .cval-credit-link:active,.cval-developer-credit .cval-credit-link:focus-visible{color:#50c5ff}
+.cval-developer-credit .cval-credit-link:active .cval-credit-play,.cval-developer-credit .cval-credit-link:focus-visible .cval-credit-play{background:#29b6ff;box-shadow:0 0 10px rgba(41,182,255,.35);transform:translateY(-1px)}
+.cval-developer-credit .cval-credit-link:focus-visible{outline:2px solid #50c5ff;outline-offset:3px;border-radius:4px}
+.cval-developer-credit.cval-credit-compact{font-size:.7rem;margin:2px 0 6px;column-gap:8px}
+.cval-developer-credit.cval-credit-compact .cval-credit-play{width:20px;height:15px;flex-basis:20px;border-radius:4px}
+.cval-developer-credit.cval-credit-compact .cval-credit-play svg{width:10px;height:10px}
+.cval-stream-credit .cval-developer-credit .cval-credit-link{color:#70b8f5;text-decoration:none}
+.cval-stream-credit .cval-developer-credit .cval-credit-link:active,.cval-stream-credit .cval-developer-credit .cval-credit-link:focus-visible{color:#50c5ff}
+@media(hover:hover){.cval-stream-credit .cval-developer-credit .cval-credit-link:hover{color:#50c5ff}}
+@media(prefers-reduced-motion:reduce){.cval-developer-credit .cval-credit-play,.cval-developer-credit .cval-credit-link{transition:none;transform:none!important}}
