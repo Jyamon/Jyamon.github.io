@@ -80,10 +80,12 @@ const dlg=document.createElement('dialog');dlg.id='hg-dialog';dlg.setAttribute('
 const $=id=>document.getElementById(id);
 const preview=$('hg-player'),embed=$('hg-embed'),size=$('hg-preview-size');
 let controller=null, spotifyReady, embedIndex=null, requestedPlay=false, ready=false;
+let playerTimer=null;
 let request=0, seconds=0, sample=null, cursor=null, sessionDay=null, playerFailed=false, playing=false;
 function destroyPlayer(){
   request++;
-  if(controller)controller.destroy();
+  clearTimeout(playerTimer);
+  if(controller){try{controller.destroy()}catch(e){}}
   controller=null;
   embed.replaceChildren();
   embedIndex=null;
@@ -114,14 +116,14 @@ function renderMusic(index){
   $('hg-preview-close').textContent=tr('閉じる','Close player');
   $('hg-player-help').textContent=playerFailed
     ?tr('小窓を読み込めませんでした。「再試行」を押してください。Spotify本体でも聴けますが、育成には小窓での再生が必要です。','Player failed to load. Tap Retry. Growth requires playback in the mini player.')
-    :playing?'':tr('再生が始まらないときは、小窓の再生ボタンを押してください。','If playback does not start, press play in the mini player.');
+    :playing?'':!ready?tr('Spotifyを読み込み中…','Loading Spotify…'):tr('表示されたSpotifyプレーヤーの▶で再生できます。','Use play on the visible Spotify player.');
 }
 function loadSpotify(){
   if(!spotifyReady)spotifyReady=new Promise((resolve,reject)=>{
     const script=document.createElement('script');
     script.src='https://open.spotify.com/embed/iframe-api/v1';
     script.async=true;
-    const timeout=setTimeout(()=>{script.remove();reject()},30000);
+    const timeout=setTimeout(()=>{script.remove();reject()},15000);
     script.onerror=()=>{clearTimeout(timeout);script.remove();reject()};
     window.onSpotifyIframeApiReady=api=>{clearTimeout(timeout);resolve(api)};
     document.head.append(script);
@@ -133,27 +135,30 @@ function preparePlayer(index){
   destroyPlayer();
   embedIndex=index;playerFailed=false;
   const token=request,uri='spotify:track:'+spotifyTracks[index];
+  embed.style.minHeight='152px';
+  const fail=()=>{if(token!==request||ready)return;clearTimeout(playerTimer);playerFailed=true;embedIndex=null;embed.replaceChildren();embed.style.minHeight='0';renderMusic(index)};
+  playerTimer=setTimeout(fail,20000);
   loadSpotify().then(api=>{
-    if(token!==request)return;
+    if(token!==request||playerFailed)return;
     const target=document.createElement('div');
     embed.append(target);
     api.createController(target,{uri,width:'100%',height:152},player=>{
-      if(token!==request){player.destroy();return}
+      if(token!==request||playerFailed){player.destroy();return}
       controller=player;
       player.addListener('ready',()=>{
         if(token!==request)return;
+        if(playerFailed)return;
+        clearTimeout(playerTimer);
         ready=true;
-        if(requestedPlay)player.play();
+        renderMusic(index);
+        if(requestedPlay){try{player.play()}catch(e){}}
       });
       player.addListener('playback_update',event=>{
         if(token!==request)return;
         updatePlayback(index,uri,event.data);
       });
     });
-  }).catch(()=>{
-    if(token!==request)return;
-    playerFailed=true;embedIndex=null;renderMusic(index);
-  });
+  }).catch(fail);
 }
 size.onclick=()=>{
   const expanded=preview.classList.toggle('hg-player-large');
