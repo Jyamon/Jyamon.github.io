@@ -16,7 +16,7 @@ const covers={
 const shell=make('div','venue',header);
 shell.innerHTML=`<div class="room-grid"><div class="scene"><div class="rays"></div><div class="bloom"></div></div>
 <aside class="slate"><b>NEXT LIVE</b><div class="gig"></div></aside></div>
-<div class="housebar"><button class="start-show" aria-pressed="false">LIVE START</button><span data-ja="光る目印はショートカットです。下のメニューからも選べます。" data-en="Tap objects for shortcuts or use the full menu below."></span></div><div class="live-slot"></div>`;
+<div class="housebar"><button class="start-show" aria-pressed="false">LIVE START</button><span data-ja="LIVE START で万博のライブ映像を音声付きで再生します。" data-en="LIVE START plays the Expo concert with sound."></span></div><div class="live-slot"></div>`;
 const scene=$('.scene'),start=$('.start-show'),credit=$('.stage-credit');
 const names=[['オリジナル曲','Songs'],['ライブ・MV','Live & MV'],['出演予定','Events'],['セトリ','Setlist'],['曲リスト','Repertoire'],['ラジオ','Radio'],['写真','Photos'],['グッズ','Shop'],['ゲーム','Games'],['プロフィール','About']];
 const star=make('div','artist-spot',scene);
@@ -30,50 +30,117 @@ function perform(on){
  if(reduce.matches){if(!clip.readyState)clip.load();return}
  clip.currentTime=0;clip.play().catch(()=>{});
 }
-const mode=make('button','stage-mode',$('.housebar'));
+const bar=$('.housebar'), mode=make('button','stage-mode',bar),cd=make('button','stage-cd',bar);
+const screen=make('div','expo-screen',scene),hint=make('div','expo-hint',shell);
+screen.hidden=hint.hidden=true;
+const message=make('span','',hint);
+ext(hint,'https://www.youtube.com/watch?v=2ZRPjnm-LC8','YouTube');
 const spotify=make('div','stage-spotify',shell);spotify.hidden=true;
-let api=null,controller=null,loading=false,serial=0;
+const notice=make('div','',spotify),mount=make('div','',spotify);
+const retry=make('button','audio-retry',spotify);
+spotify.insertBefore(retry,mount);
+let controller,ready=false,wanted=false,loading=false,yt,round=0,kind='',playing=false;
 function modeLabel(){
- mode.textContent=spotify.hidden?'Spotify Live':t('CDショップ','CD Shop');
- mode.hidden=!live;
+ mode.textContent=kind==='songs'?t('■ 停止','■ Stop'):t('▶ オリジナル曲','▶ Songs');
+ cd.textContent=t('CDショップ','CD shop');
+ start.textContent=kind==='expo'?'LIVE END':'LIVE START';
+ start.setAttribute('aria-pressed',String(kind==='expo'));
+ mode.setAttribute('aria-pressed',String(kind==='songs'));
+ retry.textContent=t('▶ 音を出す','▶ Play');
 }
-function closeSpotify(){
- serial++;if(controller){controller.destroy();controller=null}
- spotify.replaceChildren();spotify.hidden=true;modeLabel();
+function quiet(){
+ round++;kind='';live=false;wanted=playing=false;
+ if(controller&&ready)controller.pause();
+ spotify.hidden=true;perform(false);
+ header.classList.remove('showtime','expo-on');
+ screen.hidden=hint.hidden=true;
+ if(yt){yt.destroy();yt=null}
+ screen.replaceChildren();
+ modeLabel();
 }
-function openSpotify(){
- closeSpotify();const token=serial;
- album.replaceChildren();shop.remove();spotify.hidden=false;modeLabel();perform(false);
- const notice=make('div','',spotify,t('Spotifyで再生すると、ステージが点灯します。','Press play in Spotify to light up the stage.'));
- const mount=make('div','',spotify);
- const failed=()=>{if(token===serial)notice.textContent=t('プレーヤーを開けない場合はCDショップをお試しください。','If the player is unavailable, try the CD shop.')};
- function attach(){
- if(token!==serial)return;
+function begin(type){
+ quiet();
+ document.querySelectorAll('.original-release details[open]').forEach(d=>d.open=false);
+ album.replaceChildren();records.forEach(r=>r.btn.setAttribute('aria-pressed','false'));
+ const mv=$('#mv iframe');if(mv&&!$('#mv').hidden)mv.src=mv.src;
+ kind=type;live=true;header.classList.add('showtime');modeLabel();
+}
+function focusStage(){
+ const rect=scene.getBoundingClientRect();
+ if(rect.top<0||rect.bottom>innerHeight-160)scene.scrollIntoView({block:'start',behavior:'instant'});
+}
+function listen(){
+ if(kind!=='songs')return;
+ wanted=true;
+ notice.textContent=t('音が出ないときは、下の曲名の横の ▶ を押してください。','If silent, press ▶ beside a song below.');
+ if(ready){wanted=false;controller.play()}
+ else prepare();
+}
+function prepare(){
+ if(loading||controller)return;
+ loading=true;
+ const fail=()=>{loading=false;notice.textContent=t('Spotifyを開けない場合は、CDショップで試聴できます。','Try the CD shop if Spotify is unavailable.')};
+ function attach(api){
  try{api.createController(mount,{uri:'spotify:artist:675u01eZvAaVxurY0DkzP8',width:'100%',height:352},c=>{
- if(token!==serial){c.destroy();return}
- controller=c;let active=false,track='';
+ controller=c;let track='';
+ c.addListener('ready',()=>{ready=true;loading=false;if(wanted)listen()});
  function sync(on,uri){
-  if(token!==serial)return;
-  if(active!==on||(on&&uri&&uri!==track))perform(on);
-  active=on;if(uri)track=uri;
+ if(kind!=='songs'){if(on)c.pause();return}
+ if(playing!==on||(on&&uri&&uri!==track))perform(on);
+ playing=on;if(uri)track=uri;
+ retry.hidden=on;
+ notice.textContent=on?t('再生中 · Spotify','Playing · Spotify'):t('下の曲名の横の ▶ で試聴できます。','Press ▶ beside a song below.');
  }
  c.addListener('playback_started',e=>sync(true,e.data?.playingURI));
  c.addListener('playback_update',({data:d})=>{
- if(!d||d.isBuffering)return;
- sync(d.isPaused===false&&(!d.duration||d.position<d.duration),d.playingURI);
+ if(d&&!d.isBuffering)sync(d.isPaused===false&&(!d.duration||d.position<d.duration),d.playingURI);
  });
- })}catch{failed()}
+ })}catch{fail()}
  }
- if(api){attach();return}
- window.onSpotifyIframeApiReady=value=>{loading=false;api=value;attach()};
- if(!loading){
- loading=true;const s=make('script','',document.head);s.src='https://open.spotify.com/embed/iframe-api/v1';s.async=true;
- s.onerror=()=>{loading=false;failed();s.remove()};
- }
- setTimeout(()=>{if(!controller)failed()},10000);
+ window.onSpotifyIframeApiReady=attach;
+ const s=make('script','',document.head);s.src='https://open.spotify.com/embed/iframe-api/v1';s.async=true;s.onerror=fail;
+ setTimeout(()=>{if(!ready)fail()},12000);
 }
-mode.onclick=()=>{if(spotify.hidden)openSpotify();else{dock(true);perform(true)}};
-
+function originals(){
+ begin('songs');spotify.hidden=false;retry.hidden=false;perform(true);focusStage();listen();
+}
+retry.onclick=listen;
+mode.onclick=()=>kind==='songs'?quiet():originals();
+if('IntersectionObserver' in window){
+ const near=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){near.disconnect();prepare()}},{rootMargin:'350px'});
+ near.observe(scene);
+}
+function expo(){
+ begin('expo');const tag=round;
+ screen.hidden=hint.hidden=false;header.classList.add('expo-on');
+ const help=()=>{if(tag===round)message.textContent=t('音が出ないときは映像の ▶ と音量をご確認ください。','Use the play and volume controls in the video.')};
+ help();
+ const frame=make('iframe','',screen);
+ frame.title='古舞梅乃 · EXPO 2025 LIVE';
+ frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';frame.allowFullscreen=true;
+ frame.referrerPolicy='strict-origin-when-cross-origin';
+ frame.src='https://www.youtube-nocookie.com/embed/2ZRPjnm-LC8?autoplay=1&playsinline=1&enablejsapi=1&origin='+encodeURIComponent(location.origin);
+ focusStage();
+ function bind(){
+ if(tag!==round)return;
+ yt=new YT.Player(frame,{events:{
+ onReady(e){if(tag!==round)return;const p=e.target;p.unMute();if(p.getVolume()===0)p.setVolume(55);if(p.getPlayerState()===-1||p.getPlayerState()===5)p.playVideo()},
+ onAutoplayBlocked:help,
+ onStateChange(e){if(tag!==round)return;
+ if(e.data===0){screen.classList.add('curtain-up');setTimeout(()=>{if(tag===round)quiet()},reduce.matches?0:650)}
+ if(e.data===1){if(e.target.isMuted())help();else message.textContent=t('大阪・関西万博  ·  魔法のスパイス ／ 笑顔のファンファーレ','Expo 2025 · Mahou no Spice / Egao no Fanfare')}
+ },
+ onError(){if(tag===round)message.textContent=t('再生できない場合はYouTubeでご覧ください。','Watch directly on YouTube if unavailable.')}
+ }});
+ }
+ screen.classList.remove('curtain-up');
+ if(window.YT?.Player)bind();
+ else{window.onYouTubeIframeAPIReady=bind;
+ if(!document.querySelector('script[src="https://www.youtube.com/iframe_api"]')){
+ const script=make('script','',document.head);script.src='https://www.youtube.com/iframe_api';script.onerror=()=>script.remove();
+ }}
+}
+start.onclick=()=>kind==='expo'?quiet():expo();
 const points=[
 [33,61,'songs','ギター · オリジナル15曲','Guitar · 15 songs'],
 [54,26,'mv','マイク · ライブ映像・MV','Mic · Live & MV'],
@@ -88,7 +155,7 @@ const points=[
 const pins=points.map(([x,y,id])=>{
  const a=make('a','pin',scene);a.href='#'+id;a.style.left=x+'%';a.style.top=y+'%';
  make('span','pin-name',a);if(x<20)a.classList.add('edge-left');if(x>80)a.classList.add('edge-right');
- if(id==='songs')a.addEventListener('click',()=>dock(false));
+ if(id==='songs')a.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();originals()});
  return a;
 });
 for(let i=0;i<15;i++){
@@ -110,7 +177,7 @@ const records=releases.map((release,i)=>{
  return {release,id,title,info,btn,img};
 });
 function select(i,play){
- if(live&&play)perform(true);chosen=i;const {release,id,title,info,img}=records[i];
+ if(live&&play)quiet();chosen=i;const {release,id,title,info,img}=records[i];
  records.forEach((r,k)=>r.btn.setAttribute('aria-pressed',String(k===i)));
  document.querySelectorAll('.original-release details[open]').forEach(d=>d.open=false);
  album.replaceChildren();
@@ -133,26 +200,21 @@ function select(i,play){
  const f=make('iframe','',player);f.title='TuneCore · '+title;f.src='https://linkco.re/embed/'+id+'?lang='+document.documentElement.lang;f.allow='encrypted-media';f.referrerPolicy='strict-origin-when-cross-origin';
  if(play&&matchMedia('(max-width:700px)').matches)album.scrollIntoView({block:'start'});
 }
-function dock(top){
- if(!spotify.hidden){closeSpotify();perform(live)}
- const slot=top?$('.live-slot'):home;
- if(shop.parentNode!==slot)slot.append(shop);
- if(chosen===-1||!album.querySelector('iframe'))select(Math.max(0,chosen),false);
+function dock(){
+ if(shop.parentNode!==home)home.append(shop);
+ if(!album.querySelector('iframe'))select(Math.max(0,chosen),false);
 }
-function lighting(on){
- live=on;closeSpotify();perform(on);header.classList.toggle('showtime',on);
- start.textContent=on?'LIVE END':'LIVE START';start.setAttribute('aria-pressed',on);
- if(on){dock(true)}
- else{album.replaceChildren();home.append(shop);chosen=-1;records.forEach(r=>r.btn.setAttribute('aria-pressed','false'));if(!songs.hidden)dock(false)}
-}
-start.onclick=()=>lighting(!live);
+cd.onclick=()=>{quiet();dock();if(songs.hidden)$('#artistMenu a[href="#songs"]').click();else home.scrollIntoView({block:'start'})};
+$('.hero-copy a[href="#songs"]').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();originals()});
+const listenBtn=make('button','listen-top',home);home.prepend(listenBtn);
+listenBtn.dataset.ja='▶ ステージでオリジナル曲を聴く';listenBtn.dataset.en='▶ Play songs on stage';listenBtn.textContent=t(listenBtn.dataset.ja,listenBtn.dataset.en);listenBtn.onclick=originals;
 new MutationObserver(()=>{
- if(!songs.hidden)dock(false);else releases.forEach(r=>r.querySelector('details').open=false);
- if(songs.hidden&&live)dock(true);
- else if(songs.hidden){album.replaceChildren();records.forEach(r=>r.btn.setAttribute('aria-pressed','false'))}
+ if(!songs.hidden){quiet();dock()}
+ else {album.replaceChildren();releases.forEach(r=>r.querySelector('details').open=false)}
 }).observe(songs,{attributes:true,attributeFilter:['hidden']});
+new MutationObserver(()=>{if(!$('#mv').hidden)quiet()}).observe($('#mv'),{attributes:true,attributeFilter:['hidden']});
 releases.forEach(r=>r.querySelector('details').addEventListener('toggle',e=>{
- if(!e.target.open)return;
+ if(!e.target.open)return;quiet();
  album.replaceChildren();records.forEach(r=>r.btn.setAttribute('aria-pressed','false'));
  releases.forEach(other=>{if(other!==r)other.querySelector('details').open=false});
 }));
@@ -192,5 +254,5 @@ function language(){
 document.addEventListener('umeno-events',e=>{events=e.detail.slice().sort((a,b)=>(a[0]+a[1]).localeCompare(b[0]+b[1]));board()});
 setInterval(board,60000);
 new MutationObserver(language).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
-language();if(!songs.hidden)dock(false);header.classList.add('venue-ready');
+language();if(!songs.hidden)dock();header.classList.add('venue-ready');
 })();

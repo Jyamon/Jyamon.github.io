@@ -102,3 +102,19 @@
 .singing .rays:before,.singing .rays:after{opacity:.13}
 .artist-spot{filter:drop-shadow(0 0 9px #ffd79470)}
 .singing .cone{opacity:.8}
+.expo-screen{position:absolute;inset:0;z-index:8;display:grid;place-items:center;background:#190b1399;animation:drop-screen .65s ease-out}
+.expo-screen iframe{margin:0;width:81%;height:91%;box-shadow:0 0 0 3px #dabc82,0 6px 24px #000;background:#120d0e}
+.expo-screen.curtain-up{animation:lift-screen .65s ease-in both}
+@keyframes drop-screen{from{transform:translateY(-102%)}to{transform:translateY(0)}}
+@keyframes lift-screen{to{transform:translateY(-102%)}}
+.expo-on .pin{visibility:hidden}
+.expo-hint{padding:8px 10px;text-align:center;font-size:12px;color:#fff4dd}
+.expo-hint a{color:#ffda99;margin-left:12px}
+.expo-screen[hidden],.expo-hint[hidden],.expo-on .housebar span,.showtime .housebar span,.audio-retry[hidden]{display:none}
+.housebar{flex-wrap:wrap}
+.audio-retry,.listen-top{background:#753650;color:white;border:1px solid #e8b999;border-radius:22px;padding:8px 15px;cursor:pointer;margin:6px auto}
+.listen-top{display:block;margin:4px auto 14px}
+.scene,.cd-home{scroll-margin-top:12px}
+.cd-home{scroll-margin-top:170px}
+@media(max-width:960px){.expo-hint{order:1}.showtime .slate{order:4}}
+@media(max-width:700px){.housebar{gap:6px;padding:9px 4px}.housebar button,.housebar .stage-mode{font-size:11px;padding:9px 8px}.housebar .start-show{font-size:12px;letter-spacing:.06em;padding:8px 10px}.expo-on .scene{min-height:226px}.expo-screen iframe{width:96%;min-height:200px}.expo-hint,.stage-spotify{font-size:11px}}
