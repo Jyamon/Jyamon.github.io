@@ -80,12 +80,10 @@ const dlg=document.createElement('dialog');dlg.id='hg-dialog';dlg.setAttribute('
 const $=id=>document.getElementById(id);
 const preview=$('hg-player'),embed=$('hg-embed'),size=$('hg-preview-size');
 let controller=null, spotifyReady, embedIndex=null, requestedPlay=false, ready=false;
-let playerTimer=null;
 let request=0, seconds=0, sample=null, cursor=null, sessionDay=null, playerFailed=false, playing=false;
 function destroyPlayer(){
   request++;
-  clearTimeout(playerTimer);
-  if(controller){try{controller.destroy()}catch(e){}}
+  if(controller)controller.destroy();
   controller=null;
   embed.replaceChildren();
   embedIndex=null;
@@ -110,44 +108,51 @@ function renderMusic(index){
   const spotify=$('hg-spotify-primary');
   spotify.href=link.href;
   spotify.textContent=tr('Spotify本体で開く（別画面）','Open in Spotify (separate screen)');
-  $('hg-listen').textContent=playerFailed?tr('再試行','Retry'):tr('今日の曲を聴く','Listen to today’s song');
+  $('hg-listen').textContent=tr('今日の曲を聴く','Listen to today’s song');
   link.setAttribute('aria-label',tr(title+'をSpotifyで開く','Open '+title+' on Spotify'));
   size.textContent=preview.classList.contains('hg-player-large')?tr('小さくする','Make smaller'):tr('大きくする','Expand');
   $('hg-preview-close').textContent=tr('閉じる','Close player');
   $('hg-player-help').textContent=playerFailed
-    ?tr('小窓を読み込めませんでした。「再試行」を押してください。Spotify本体でも聴けますが、育成には小窓での再生が必要です。','Player failed to load. Tap Retry. Growth requires playback in the mini player.')
-    :playing?'':!ready?tr('Spotifyを読み込み中…','Loading Spotify…'):tr('表示されたSpotifyプレーヤーの▶で再生できます。','Use play on the visible Spotify player.');
+    ?tr('小窓を読み込めませんでした。曲名からSpotifyで開けます。','Could not load the player. Use the title to open Spotify.')
+    :playing?'':tr('再生が始まらないときは、小窓の再生ボタンを押してください。','If playback does not start, press play in the mini player.');
 }
-function loadSpotify(){return window.loadUmenoSpotify();}
+function loadSpotify(){
+  if(!spotifyReady)spotifyReady=new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    script.src='https://open.spotify.com/embed/iframe-api/v1';
+    const timeout=setTimeout(()=>{script.remove();reject()},10000);
+    script.onerror=()=>{clearTimeout(timeout);script.remove();reject()};
+    window.onSpotifyIframeApiReady=api=>{clearTimeout(timeout);resolve(api)};
+    document.head.append(script);
+  }).catch(error=>{spotifyReady=null;throw error});
+  return spotifyReady;
+}
 function preparePlayer(index){
   if(embedIndex===index)return;
   destroyPlayer();
   embedIndex=index;playerFailed=false;
   const token=request,uri='spotify:track:'+spotifyTracks[index];
-  embed.style.minHeight='152px';
-  const fail=()=>{if(token!==request||ready)return;clearTimeout(playerTimer);playerFailed=true;embedIndex=null;embed.replaceChildren();embed.style.minHeight='0';renderMusic(index)};
-  playerTimer=setTimeout(fail,20000);
   loadSpotify().then(api=>{
-    if(token!==request||playerFailed)return;
+    if(token!==request)return;
     const target=document.createElement('div');
     embed.append(target);
     api.createController(target,{uri,width:'100%',height:152},player=>{
-      if(token!==request||playerFailed){player.destroy();return}
+      if(token!==request){player.destroy();return}
       controller=player;
       player.addListener('ready',()=>{
         if(token!==request)return;
-        if(playerFailed)return;
-        clearTimeout(playerTimer);
         ready=true;
-        renderMusic(index);
-        if(requestedPlay){try{player.play()}catch(e){}}
+        if(requestedPlay)player.play();
       });
       player.addListener('playback_update',event=>{
         if(token!==request)return;
         updatePlayback(index,uri,event.data);
       });
     });
-  }).catch(fail);
+  }).catch(()=>{
+    if(token!==request)return;
+    playerFailed=true;embedIndex=null;renderMusic(index);
+  });
 }
 size.onclick=()=>{
   const expanded=preview.classList.toggle('hg-player-large');
@@ -201,7 +206,7 @@ function playbackDelta(previous,current){
 function updatePlayback(index,uri,state){
   const d=day();
   if(!dlg.open||preview.hidden||document.hidden||d!==sessionDay||todaySong(d)!==index||
-    (state?.playingURI&&state.playingURI!==uri)||!Number.isFinite(state?.position)){
+    state?.playingURI!==uri||!Number.isFinite(state.position)){
     sample=null;
     return;
   }
@@ -232,16 +237,17 @@ $('hg-powder').onclick=()=>{
 $('hg-listen').onclick=()=>{
   render();
   const index=todaySong(day());
-  preview.hidden=false;
   preparePlayer(index);
+  preview.hidden=false;
   $('hg-listen').setAttribute('aria-expanded','true');
   requestedPlay=true;
-  if(ready&&controller)controller.play();
+  if(ready)controller.play();
   renderMusic(index);
 };
 launch.onclick=()=>{
   render();
   if(!dlg.open)dlg.showModal();
+  preparePlayer(todaySong(day()));
 };
 document.querySelectorAll('[data-hg-open]').forEach(el=>el.addEventListener('click',()=>launch.click()));
 dlg.querySelector('.hg-close').onclick=()=>dlg.close();
