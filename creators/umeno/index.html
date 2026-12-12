@@ -155,7 +155,21 @@ main{max-width:1080px;padding:20px 18px 60px}section{border-radius:20px;border:1
 @media(prefers-reduced-motion:reduce){#ume-motion{transition:none}}
 </style>
 <link rel="stylesheet" href="live.css?v=1212f">
-<style>#artist-refresh{position:absolute;top:12px;right:12px;z-index:20;background:#fff8f4;color:#79334c;border:1px solid #b98a99;border-radius:999px;padding:6px 13px;box-shadow:0 2px 8px #0002;cursor:pointer}.stage-hero{position:relative}</style></head><body>
+<style>#artist-refresh{position:absolute;top:12px;right:12px;z-index:20;background:#fff8f4;color:#79334c;border:1px solid #b98a99;border-radius:999px;padding:6px 13px;box-shadow:0 2px 8px #0002;cursor:pointer}.stage-hero{position:relative}</style><script>
+window.loadUmenoSpotify=function(){
+ if(window.umenoSpotifyAPI)return Promise.resolve(window.umenoSpotifyAPI);
+ if(!window.umenoSpotifyPromise){
+ window.umenoSpotifyPromise=new Promise((resolve,reject)=>{
+ const script=document.createElement('script');
+ const fail=()=>{clearTimeout(timer);script.remove();reject(new Error('Spotify API unavailable'))};
+ const timer=setTimeout(fail,15000);
+ window.onSpotifyIframeApiReady=api=>{clearTimeout(timer);window.umenoSpotifyAPI=api;resolve(api)};
+ script.src='https://open.spotify.com/embed/iframe-api/v1';script.async=true;script.onerror=fail;document.head.append(script);
+ }).catch(e=>{window.umenoSpotifyPromise=null;throw e});
+ }
+ return window.umenoSpotifyPromise;
+};
+</script></head><body>
 <div class="draft" data-ja="C-VALによる非公式応援サイト・ご本人確認前の試作版" data-en="Unofficial C-VAL fan-site prototype · awaiting artist review">C-VALによる非公式応援サイト・ご本人確認前の試作版</div>
 <header class="hero stage-hero real-stage"><button id="artist-refresh" type="button" title="最新版を読み込む" aria-label="ページを更新"><span aria-hidden="true">↻</span> <span data-ja="更新" data-en="Refresh">更新</span></button><div class="real-stage-image" aria-hidden="true"></div><div class="stage-lighting" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
 <div class="hero-inner">
@@ -289,7 +303,7 @@ var platforms=document.querySelector('#songs .original-platforms');if(platforms)
 var list=document.getElementById('songList');function decorate(){if(!list)return;list.querySelectorAll('li').forEach(function(li){if(li.querySelector('.stream-links'))return;var a=li.querySelector('.spotify-link'),t=li.querySelector('.rep-song strong'),artist=li.querySelector('.rep-song small');if(!a||!t||!artist)return;var box=group();a.before(box);box.append(a);addLinks(box,artist.textContent+' '+t.textContent);});}
 if(list){decorate();new MutationObserver(decorate).observe(list,{childList:true});}
 })();
-</script><script src="hanasaki.js?v=20261213-03" defer></script>
+</script><script src="hanasaki.js?v=20261213-04" defer></script>
 <script>
 (()=>{
  const video=document.getElementById('ume-motion'),button=document.getElementById('ume-play');
@@ -313,5 +327,5 @@ if(list){decorate();new MutationObserver(decorate).observe(list,{childList:true}
  window.addEventListener('pagehide',reset);
 })();
 </script>
-<script src="live.js?v=1212f"></script>
+<script src="live.js?v=20261213-04"></script>
 </body></html>
