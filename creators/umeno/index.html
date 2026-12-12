@@ -303,7 +303,7 @@ var platforms=document.querySelector('#songs .original-platforms');if(platforms)
 var list=document.getElementById('songList');function decorate(){if(!list)return;list.querySelectorAll('li').forEach(function(li){if(li.querySelector('.stream-links'))return;var a=li.querySelector('.spotify-link'),t=li.querySelector('.rep-song strong'),artist=li.querySelector('.rep-song small');if(!a||!t||!artist)return;var box=group();a.before(box);box.append(a);addLinks(box,artist.textContent+' '+t.textContent);});}
 if(list){decorate();new MutationObserver(decorate).observe(list,{childList:true});}
 })();
-</script><script src="hanasaki.js?v=20261213-04" defer></script>
+</script><script src="hanasaki.js?v=20261213-rollback1" defer></script>
 <script>
 (()=>{
  const video=document.getElementById('ume-motion'),button=document.getElementById('ume-play');
@@ -327,5 +327,5 @@ if(list){decorate();new MutationObserver(decorate).observe(list,{childList:true}
  window.addEventListener('pagehide',reset);
 })();
 </script>
-<script src="live.js?v=20261213-04"></script>
+<!-- Stage script temporarily disabled to isolate garden playback regression -->
 </body></html>
