@@ -5,13 +5,13 @@ const en=()=>document.documentElement.lang==='en', t=(ja,eng)=>en()?eng:ja;
 const make=(tag,cls,parent,txt='')=>{const e=document.createElement(tag);e.className=cls;e.textContent=txt;parent.append(e);return e};
 const ext=(parent,url,label)=>{if(!/^https:\/\//.test(url))return; const a=make('a','',parent,label+' ↗');a.href=url;a.target='_blank';a.rel='noopener noreferrer'};
 const covers={
- ce4SaAXE:['221/v4/3f/cd/8f/3fcd8f19-c9a4-8146-8264-31b0694a42b4/4550709805735_cover.png',1819860513,'晴れの日のお祝いに、笑顔を贈りたいときに。2025年のシングル。','A 2025 single for celebrating a special day.'],
- XUM8ynSq:['211/v4/b1/ef/93/b1ef93de-bdc5-3a7f-4543-005fc53eeef5/0198448460521_cover.png',1749918616,'コーヒーから始まり、時を越えて最寄駅へ。曲名をたどるだけでも小さな物語が浮かぶ3曲。','Coffee, time travel and the nearest station. Three titles that suggest a little story.'],
- UnxY6bev:['221/v4/51/4d/af/514daf9a-81f1-2b7a-5ba8-4019a5e7c6d7/0198448293563_cover.png',1743980536,'新しい一日を始める朝に選びたい、天気予報を思わせるタイトルの一曲。','A weather-inspired title to start your morning.'],
- PbNPZ87z:['124/v4/30/cc/15/30cc15db-e2ab-b56c-2c2b-c3785326af83/859756357162_cover.png',1542008083,'笑顔を誰かに手渡すように。大切な人と一緒に聴きたい2020年のシングル。','A 2020 single to share with someone who makes you smile.'],
- d1XEsNDC:['123/v4/a2/4c/42/a24c4279-e495-0b16-49de-43e351974394/859755923818_cover.jpg',1518971262,'「Fuzzy」「echo」から「ハローをありがとう」へ。3曲続けて、言葉の響きの変化も楽しんで。','Listen for the changing sound of the words across Fuzzy, echo and the closing track.'],
- n0pTXfdt:['113/v4/32/c9/28/32c92849-f566-d5c6-5c21-82d6d273c371/859755898390_cover.jpg',1517277326,'魔法、メルヘン、ユートピア。想像が広がる3つのタイトルを集めた2019年の作品。','Magic, fairy tales and utopia meet in this three-song collection from 2019.'],
- q1sfMfHp:['113/v4/de/02/d9/de02d93c-91c0-b1bb-4d73-a0b18bb352df/859755829387_cover.jpg',1515428958,'須坂市役所のテーマソングにもなった表題曲と、「やさしい日」「カレバナ」を収録。','The theme song for Suzaka City Hall, paired with Yasashii Hi and Karebana.']
+ ce4SaAXE:['221/v4/3f/cd/8f/3fcd8f19-c9a4-8146-8264-31b0694a42b4/4550709805735_cover.png',1402210,'晴れの日のお祝いに、笑顔を贈りたいときに。2025年のシングル。','A 2025 single for celebrating a special day.'],
+ XUM8ynSq:['211/v4/b1/ef/93/b1ef93de-bdc5-3a7f-4543-005fc53eeef5/0198448460521_cover.png',1187292,'コーヒーから始まり、時を越えて最寄駅へ。曲名をたどるだけでも小さな物語が浮かぶ3曲。','Coffee, time travel and the nearest station. Three titles that suggest a little story.'],
+ UnxY6bev:['221/v4/51/4d/af/514daf9a-81f1-2b7a-5ba8-4019a5e7c6d7/0198448293563_cover.png',1173278,'新しい一日を始める朝に選びたい、天気予報を思わせるタイトルの一曲。','A weather-inspired title to start your morning.'],
+ PbNPZ87z:['124/v4/30/cc/15/30cc15db-e2ab-b56c-2c2b-c3785326af83/859756357162_cover.png',713188,'笑顔を誰かに手渡すように。大切な人と一緒に聴きたい2020年のシングル。','A 2020 single to share with someone who makes you smile.'],
+ d1XEsNDC:['123/v4/a2/4c/42/a24c4279-e495-0b16-49de-43e351974394/859755923818_cover.jpg',655935,'「Fuzzy」「echo」から「ハローをありがとう」へ。3曲続けて、言葉の響きの変化も楽しんで。','Listen for the changing sound of the words across Fuzzy, echo and the closing track.'],
+ n0pTXfdt:['113/v4/32/c9/28/32c92849-f566-d5c6-5c21-82d6d273c371/859755898390_cover.jpg',652742,'魔法、メルヘン、ユートピア。想像が広がる3つのタイトルを集めた2019年の作品。','Magic, fairy tales and utopia meet in this three-song collection from 2019.'],
+ q1sfMfHp:['113/v4/de/02/d9/de02d93c-91c0-b1bb-4d73-a0b18bb352df/859755829387_cover.jpg',643518,'須坂市役所のテーマソングにもなった表題曲と、「やさしい日」「カレバナ」を収録。','The theme song for Suzaka City Hall, paired with Yasashii Hi and Karebana.']
 };
 const shell=make('div','venue',header);header.prepend(shell);
 shell.innerHTML=`<div class="room-grid"><div class="scene"><div class="rays"></div><div class="bloom"></div></div>
@@ -66,15 +66,15 @@ function select(i,play){
  const list=make('ol','',text);
  release.querySelectorAll('li>span:first-child').forEach(li=>make('li','',list,li.textContent));
  const services=make('div','stores',left);
- ext(services,'https://music.apple.com/jp/album/'+info[1],'Apple Music');
- const query=encodeURIComponent('古舞梅乃 '+title);
- ext(services,'https://open.spotify.com/search/'+query,'Spotify');
- ext(services,'https://music.youtube.com/search?q='+query,'YouTube Music');
+ const storeUrl=service=>'https://www.tunecore.co.jp/to/'+service+'/'+info[1]+'?lang='+document.documentElement.lang;
+ ext(services,storeUrl('apple_music'),'Apple Music');
+ ext(services,storeUrl('spotify'),'Spotify');
+ ext(services,storeUrl('youtube_music_key'),'YouTube Music');
  const buy=make('div','buy-links',left);
  ext(buy,'https://linkco.re/'+id,t('公式配信・購入','Official stores'));
  ext(buy,'https://komaiumeno.thebase.in/',t('公式ショップ','Artist shop'));
  const player=make('div','official',album);
- const f=make('iframe','',player);f.title='TuneCore · '+title;f.src='https://linkco.re/embed/'+id;f.allow='encrypted-media';f.referrerPolicy='strict-origin-when-cross-origin';
+ const f=make('iframe','',player);f.title='TuneCore · '+title;f.src='https://linkco.re/embed/'+id+'?lang='+document.documentElement.lang;f.allow='encrypted-media';f.referrerPolicy='strict-origin-when-cross-origin';
  if(play&&matchMedia('(max-width:700px)').matches)album.scrollIntoView({block:'start'});
 }
 function dock(top){
@@ -132,7 +132,9 @@ function language(){
  ext(radio,'https://www.youtube.com/channel/UC9O9IVPjeAZTZvRlDPhsyRw','EGAO TV');
  ext(radio,'https://muchulive.com/web-profile/55','MuchU LIVE');
  view(original);board();
- if(album.firstChild){const buy=$('.buy-links').children;buy[0].textContent=t('公式配信・購入','Official stores')+' ↗';buy[1].textContent=t('公式ショップ','Artist shop')+' ↗'}
+ if(album.firstChild){
+ album.querySelectorAll('.stores a').forEach(a=>{a.search='?lang='+document.documentElement.lang});
+ const buy=$('.buy-links').children;buy[0].textContent=t('公式配信・購入','Official stores')+' ↗';buy[1].textContent=t('公式ショップ','Artist shop')+' ↗'}
 }
 document.addEventListener('umeno-events',e=>{events=e.detail.slice().sort((a,b)=>(a[0]+a[1]).localeCompare(b[0]+b[1]));board()});
 setInterval(board,60000);
