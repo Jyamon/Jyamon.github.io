@@ -342,4 +342,30 @@ if(list){decorate();new MutationObserver(decorate).observe(list,{childList:true}
  const u=new URL(location.href);u.searchParams.set('_refresh',String(Date.now()));location.replace(u.href);
  });
 })();
+</script><style>
+#stage-panel-dialog{width:min(94vw,760px);max-height:88dvh;padding:0;border:1px solid #c9a6ad;border-radius:18px;background:#fffaf4;color:#382630;overflow:auto;overscroll-behavior:contain}
+#stage-panel-dialog::backdrop{background:#251321b8}
+#stage-panel-dialog .stage-dialog-head{position:sticky;top:0;z-index:5;display:flex;justify-content:flex-end;padding:8px 12px;background:#fffaf4;border-bottom:1px solid #e6d5d7}
+#stage-panel-dialog .stage-dialog-head button{border:1px solid #c9a6ad;border-radius:20px;padding:7px 15px;background:#fff;color:#79334c;font-weight:700}
+#stage-panel-dialog .artist-panel,#stage-panel-dialog .artist-intro{margin:0;padding:16px;max-width:none;box-shadow:none}
+#stage-panel-dialog .panel-close{display:none}
+</style><script>
+(function(){
+ const dialog=document.createElement('dialog');dialog.id='stage-panel-dialog';dialog.setAttribute('aria-label','ライブステージのメニュー');
+ const head=document.createElement('div');head.className='stage-dialog-head';const close=document.createElement('button');close.type='button';close.textContent='閉じる ×';head.append(close);dialog.append(head);document.body.append(dialog);
+ let panel,marker,wasHidden,scrollY,focus;
+ function restore(){if(!panel)return;marker.replaceWith(panel);panel.hidden=wasHidden;panel=null;document.body.style.overflow=previousOverflow;window.scrollTo(0,scrollY);focus?.focus({preventScroll:true});}
+ let previousOverflow='';
+ close.onclick=()=>dialog.close();dialog.addEventListener('close',restore);
+ dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}});
+ document.addEventListener('click',e=>{
+ const pin=e.target.closest?.('a.pin');if(!pin||!pin.hash)return;
+ const id=pin.hash.slice(1);if(id==='songs'||id==='game')return;
+ const target=document.getElementById(id);if(!target||dialog.open)return;
+ e.preventDefault();e.stopImmediatePropagation();
+ panel=target;wasHidden=panel.hidden;scrollY=window.scrollY;focus=pin;previousOverflow=document.body.style.overflow;
+ marker=document.createComment('stage panel original position');panel.before(marker);dialog.append(panel);panel.hidden=false;
+ close.textContent=document.documentElement.lang==='en'?'Close ×':'閉じる ×';dialog.showModal();document.body.style.overflow='hidden';dialog.scrollTop=0;
+ },true);
+})();
 </script></body></html>
