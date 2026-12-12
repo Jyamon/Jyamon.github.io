@@ -103,8 +103,7 @@ function prepare(){
  });
  })}catch{fail()}
  }
- window.onSpotifyIframeApiReady=attach;
- const s=make('script','',document.head);s.src='https://open.spotify.com/embed/iframe-api/v1';s.async=true;s.onerror=fail;
+ window.loadUmenoSpotify().then(attach).catch(fail);
  setTimeout(()=>{if(!ready)fail()},12000);
 }
 function originals(){
