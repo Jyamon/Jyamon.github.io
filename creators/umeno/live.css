@@ -1,8 +1,5 @@
 .venue{display:none}
 .venue-ready .venue{display:block;position:relative;z-index:2;background:#281220;color:#fff1db}
-.real-stage.venue-ready .hero-inner{padding-top:14px}
-.venue-ready:not(.photo-mode) .real-stage-image,.photo-mode .room-grid{display:none}
-.real-stage.photo-mode .venue{margin-top:var(--stage-height)}
 .room-grid{display:grid;grid-template-columns:minmax(0,1fr) 270px;max-width:1360px;align-items:center;margin:auto;background:linear-gradient(100deg,#1b0d10,#301810)}
 .scene{position:relative;isolation:isolate;aspect-ratio:2;background:center/cover url(house.webp);overflow:hidden}
 .scene:before,.rays,.bloom{content:'';position:absolute;inset:0;pointer-events:none}
@@ -77,6 +74,5 @@
 .album{scroll-margin-top:165px}
 @media(max-width:960px){.venue-ready .venue{display:flex;flex-direction:column}.room-grid{display:contents}.scene{width:100%}.slate{order:2}.live-slot{order:3}.housebar{order:1}}
 .venue-ready .venue{width:100%;min-width:0}
-.venue-ready.photo-mode .room-grid{display:none}
 .real-stage.venue-ready .photo-fallback{font-size:clamp(16px,4vw,31px)}
 .live-gallery+ .placeholder{display:none}

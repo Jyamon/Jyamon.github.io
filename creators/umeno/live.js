@@ -13,11 +13,11 @@ const covers={
  n0pTXfdt:['113/v4/32/c9/28/32c92849-f566-d5c6-5c21-82d6d273c371/859755898390_cover.jpg',652742,'魔法、メルヘン、ユートピア。想像が広がる3つのタイトルを集めた2019年の作品。','Magic, fairy tales and utopia meet in this three-song collection from 2019.'],
  q1sfMfHp:['113/v4/de/02/d9/de02d93c-91c0-b1bb-4d73-a0b18bb352df/859755829387_cover.jpg',643518,'須坂市役所のテーマソングにもなった表題曲と、「やさしい日」「カレバナ」を収録。','The theme song for Suzaka City Hall, paired with Yasashii Hi and Karebana.']
 };
-const shell=make('div','venue',header);header.prepend(shell);
+const shell=make('div','venue',header);
 shell.innerHTML=`<div class="room-grid"><div class="scene"><div class="rays"></div><div class="bloom"></div></div>
 <aside class="slate"><b>NEXT LIVE</b><div class="gig"></div></aside></div>
-<div class="housebar"><button class="start-show" aria-pressed="false">LIVE START</button><span data-ja="ステージの小物はショートカット。下のメニューからも選べます。" data-en="Tap objects for shortcuts or use the full menu below."></span><button class="swap"></button></div><div class="live-slot"></div>`;
-const scene=$('.scene'),start=$('.start-show'),swap=$('.swap'),credit=$('.stage-credit');
+<div class="housebar"><button class="start-show" aria-pressed="false">LIVE START</button><span data-ja="ステージの小物はショートカット。下のメニューからも選べます。" data-en="Tap objects for shortcuts or use the full menu below."></span></div><div class="live-slot"></div>`;
+const scene=$('.scene'),start=$('.start-show'),credit=$('.stage-credit');
 const points=[
 [33,61,'songs','ギター · オリジナル15曲','Guitar · 15 songs'],
 [53,32,'mv','マイク · ライブ映像・MV','Mic · Live & MV'],
@@ -46,7 +46,7 @@ const home=make('div','cd-home',songs);songs.querySelector('h2').after(home);
 const shop=make('div','cd-room',home);
 shop.innerHTML=`<div class="cd-head"><strong>UMENO <i>CD SHOP</i></strong><small data-ja="ジャケットを選んで試聴" data-en="Choose a cover to preview"></small></div><div class="rack"></div><div class="album"></div>`;
 const rack=$('.rack'),album=$('.album');
-let chosen=-1,live=false,original=false;
+let chosen=-1,live=false;
 const records=releases.map((release,i)=>{
  const id=release.querySelector('[data-embed]').dataset.embed,title=release.querySelector('h3').textContent,info=covers[id],btn=make('button','sleeve',rack);
  const img=make('img','',btn);img.alt='';img.loading='lazy';img.src='https://is1-ssl.mzstatic.com/image/thumb/Music'+info[0]+(id==='XUM8ynSq'?'/316x316bb.webp':'/316x316bf.webp');
@@ -85,14 +85,9 @@ function dock(top){
 function lighting(on){
  live=on;header.classList.toggle('showtime',on);
  start.textContent=on?'LIVE END':'LIVE START';start.setAttribute('aria-pressed',on);
- if(on){view(false);dock(true)}
+ if(on){dock(true)}
  else{album.replaceChildren();home.append(shop);chosen=-1;records.forEach(r=>r.btn.setAttribute('aria-pressed','false'));if(!songs.hidden)dock(false)}
 }
-function view(photo){
- original=photo;header.classList.toggle('photo-mode',photo);credit.hidden=!photo;
- swap.textContent=photo?t('ステージへ','Stage'):t('ライブ写真','Live photo');
-}
-swap.onclick=()=>{if(live)lighting(false);view(!original)};
 start.onclick=()=>lighting(!live);
 new MutationObserver(()=>{
  if(!songs.hidden)dock(false);else releases.forEach(r=>r.querySelector('details').open=false);
@@ -131,7 +126,7 @@ function language(){
  ext(radio,'https://fm-egao.jp/timetable.php?day=0',t('エフエムEGAO 番組表','FM EGAO schedule'));
  ext(radio,'https://www.youtube.com/channel/UC9O9IVPjeAZTZvRlDPhsyRw','EGAO TV');
  ext(radio,'https://muchulive.com/web-profile/55','MuchU LIVE');
- view(original);board();
+ board();
  if(album.firstChild){
  album.querySelectorAll('.stores a').forEach(a=>{a.search='?lang='+document.documentElement.lang});
  const buy=$('.buy-links').children;buy[0].textContent=t('公式配信・購入','Official stores')+' ↗';buy[1].textContent=t('公式ショップ','Artist shop')+' ↗'}
