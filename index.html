@@ -1315,7 +1315,7 @@ var actions=root.querySelector('.music-search-actions');if(actions&&input){var e
 })();
 </script><link rel="stylesheet" href="music/music-stats.css?v=1"><script src="music/music-stats.js?v=1" defer></script><link rel="stylesheet" href="music/music-format-player.css?v=1"><script src="music/music-format-player.js?v=1" defer></script><script src="music/music-credit.js?v=2" defer></script><link rel="stylesheet" href="music/music-credit.css?v=1"><script id="cval-version-check">(function(){
 'use strict';
-const version=20261212084406;
+const version=20261212084407;
 let checking=null,latest=version,lastCheck=0,wasHidden=false;
 function target(u){return u.origin===location.origin&&['/','/index.html','/sound-lab/','/sound-lab/index.html'].includes(u.pathname);}
 function versionURL(raw,v){const u=new URL(raw,location.href);u.searchParams.set('_cv',String(v));return u;}
