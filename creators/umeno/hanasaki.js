@@ -118,18 +118,7 @@ function renderMusic(index){
     ?tr('小窓を読み込めませんでした。「再試行」を押してください。Spotify本体でも聴けますが、育成には小窓での再生が必要です。','Player failed to load. Tap Retry. Growth requires playback in the mini player.')
     :playing?'':!ready?tr('Spotifyを読み込み中…','Loading Spotify…'):tr('表示されたSpotifyプレーヤーの▶で再生できます。','Use play on the visible Spotify player.');
 }
-function loadSpotify(){
-  if(!spotifyReady)spotifyReady=new Promise((resolve,reject)=>{
-    const script=document.createElement('script');
-    script.src='https://open.spotify.com/embed/iframe-api/v1';
-    script.async=true;
-    const timeout=setTimeout(()=>{script.remove();reject()},15000);
-    script.onerror=()=>{clearTimeout(timeout);script.remove();reject()};
-    window.onSpotifyIframeApiReady=api=>{clearTimeout(timeout);resolve(api)};
-    document.head.append(script);
-  }).catch(error=>{spotifyReady=null;throw error});
-  return spotifyReady;
-}
+function loadSpotify(){return window.loadUmenoSpotify();}
 function preparePlayer(index){
   if(embedIndex===index)return;
   destroyPlayer();
