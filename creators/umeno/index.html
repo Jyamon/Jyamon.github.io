@@ -360,7 +360,7 @@ if(list){decorate();new MutationObserver(decorate).observe(list,{childList:true}
  dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}});
  document.addEventListener('click',e=>{
  const pin=e.target.closest?.('a.pin');if(!pin||!pin.hash)return;
- const id=pin.hash.slice(1);if(id==='songs'||id==='game')return;
+ const id=pin.hash.slice(1);if(id==='songs')return;
  const target=document.getElementById(id);if(!target||dialog.open)return;
  e.preventDefault();e.stopImmediatePropagation();
  panel=target;wasHidden=panel.hidden;scrollY=window.scrollY;focus=pin;previousOverflow=document.body.style.overflow;
