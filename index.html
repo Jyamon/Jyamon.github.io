@@ -1358,5 +1358,18 @@ document.addEventListener('click',e=>{
 },true);
 window.addEventListener('pageshow',e=>{stampLinks();checkVersion(e.persisted);});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)wasHidden=true;else if(wasHidden){wasHidden=false;checkVersion(true);}});
-})();</script></body>
+})();</script><script>
+(function(){
+ const selector="#creator-umeno-link";
+ document.addEventListener('click',function(e){
+ const a=e.target.closest?.(selector);if(!a||e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+ const u=new URL(a.href,location.href);u.searchParams.set('_refresh',String(Date.now()));
+ e.preventDefault();location.assign(u.href);
+ });
+ window.addEventListener('pageshow',function(e){
+ if(!e.persisted)return;
+ const u=new URL(location.href);u.searchParams.set('_refresh',String(Date.now()));location.replace(u.href);
+ });
+})();
+</script></body>
 </html>
