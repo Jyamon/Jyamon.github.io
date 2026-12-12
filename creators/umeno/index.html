@@ -329,4 +329,17 @@ if(list){decorate();new MutationObserver(decorate).observe(list,{childList:true}
 })();
 </script>
 <script src="live.js?v=20261213-isolated1"></script>
-</body></html>
+<script>
+(function(){
+ const selector="a[href=\"../../#creators\"]";
+ document.addEventListener('click',function(e){
+ const a=e.target.closest?.(selector);if(!a||e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+ const u=new URL(a.href,location.href);u.searchParams.set('_refresh',String(Date.now()));
+ e.preventDefault();location.assign(u.href);
+ });
+ window.addEventListener('pageshow',function(e){
+ if(!e.persisted)return;
+ const u=new URL(location.href);u.searchParams.set('_refresh',String(Date.now()));location.replace(u.href);
+ });
+})();
+</script></body></html>
