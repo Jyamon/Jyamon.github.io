@@ -85,36 +85,32 @@ function listen(){
 function prepare(){
  if(loading||controller)return;
  loading=true;
- const fail=()=>{loading=false;notice.textContent=t('Spotifyを開けない場合は、CDショップで試聴できます。','Try the CD shop if Spotify is unavailable.')};
- function attach(api){
- try{api.createController(mount,{uri:'spotify:artist:675u01eZvAaVxurY0DkzP8',width:'100%',height:352},c=>{
- controller=c;let track='';
- c.addListener('ready',()=>{ready=true;loading=false;if(wanted)listen()});
- function sync(on,uri){
- if(kind!=='songs'){if(on)c.pause();return}
- if(playing!==on||(on&&uri&&uri!==track))perform(on);
- playing=on;if(uri)track=uri;
- retry.hidden=on;
- notice.textContent=on?t('再生中 · Spotify','Playing · Spotify'):t('下の曲名の横の ▶ で試聴できます。','Press ▶ beside a song below.');
+ const frame=make('iframe','',mount);
+ frame.title='古舞梅乃 · Spotify';
+ frame.style.cssText='width:100%;height:352px;border:0;border-radius:12px';
+ frame.allow='autoplay; encrypted-media; fullscreen; picture-in-picture';
+ frame.src='stage-spotify.html';
+ const send=action=>frame.contentWindow?.postMessage({type:'umeno-stage-command',action},location.origin);
+ controller={play:()=>send('play'),pause:()=>send('pause')};
+ window.addEventListener('message',e=>{
+ if(e.origin!==location.origin||e.source!==frame.contentWindow)return;
+ const d=e.data;if(d?.type!=='umeno-stage-status')return;
+ if(d.status==='ready'){ready=true;loading=false;if(wanted&&kind==='songs')listen();return}
+ if(d.status==='error'){notice.textContent=t('Spotifyを開けない場合は、CDショップで試聴できます。','Try the CD shop if Spotify is unavailable.');return}
+ if(d.status==='playback'){
+ if(kind!=='songs'){if(d.playing)controller.pause();return}
+ if(playing!==d.playing)perform(d.playing);
+ playing=d.playing;retry.hidden=playing;
+ notice.textContent=playing?t('再生中 · Spotify','Playing · Spotify'):t('プレーヤーの ▶ で試聴できます。','Press play in the player.');
  }
- c.addListener('playback_started',e=>sync(true,e.data?.playingURI));
- c.addListener('playback_update',({data:d})=>{
- if(d&&!d.isBuffering)sync(d.isPaused===false&&(!d.duration||d.position<d.duration),d.playingURI);
  });
- })}catch{fail()}
- }
- window.loadUmenoSpotify().then(attach).catch(fail);
- setTimeout(()=>{if(!ready)fail()},12000);
 }
 function originals(){
  begin('songs');spotify.hidden=false;retry.hidden=false;perform(true);focusStage();listen();
 }
 retry.onclick=listen;
 mode.onclick=()=>kind==='songs'?quiet():originals();
-if('IntersectionObserver' in window){
- const near=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){near.disconnect();prepare()}},{rootMargin:'350px'});
- near.observe(scene);
-}
+
 function expo(){
  begin('expo');const tag=round;let started=false;
  screen.hidden=hint.hidden=false;header.classList.add('expo-on');
