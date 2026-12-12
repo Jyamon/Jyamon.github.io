@@ -544,7 +544,14 @@ html:not([lang="en"]) .news-border-note [lang="en"],html[lang="en"] .news-border
 </style><style>.cval-listening-guide{display:grid;gap:8px;margin:8px 0;padding:10px;border:1px solid #765a40;border-radius:8px;background:#2a2119;line-height:1.5}.cval-guide-row{min-width:0}.cval-guide-row strong{display:block;color:#e5bd8c;font-size:.84rem}.cval-guide-row p{margin:3px 0 0!important;font-size:.85rem;overflow-wrap:anywhere}</style><style>.cval-free-entry{display:flex;align-items:center;gap:12px;width:calc(100% - 32px);max-width:900px;margin:14px auto;padding:12px 16px;background:linear-gradient(115deg,#302116,#402b1b);border:1px solid var(--accent-light,#e0985c);border-radius:9px;color:var(--text,#f0e6d8);text-decoration:none;line-height:1.45;box-sizing:border-box}.cval-free-entry>svg{width:28px;height:28px;flex:none;color:var(--accent-light,#e0985c)}.cval-free-entry>span:nth-child(2){flex:1;min-width:0}.cval-free-entry strong{display:block;font-size:.8rem;letter-spacing:.13em;color:var(--accent-light,#e0985c)}.cval-free-entry .cval-free-ja,.cval-free-entry .cval-free-en{display:block;font-weight:600}.cval-free-entry small.cval-free-ja,.cval-free-entry small.cval-free-en{font-size:.75rem;font-weight:400;opacity:.9;margin-top:3px}html[lang="ja"] .cval-free-entry .cval-free-en,html[lang="en"] .cval-free-entry .cval-free-ja{display:none}.cval-free-arrow{font-size:1.6rem;color:var(--accent-light,#e0985c)}.cval-free-entry:hover,.cval-free-entry:focus-visible{background:#50351f;outline:1px solid var(--accent-light,#e0985c)}#free-audio{scroll-margin-top:90px}</style>
 <style>.news-action-link{display:block;width:fit-content;max-width:100%;margin:8px 0 0;padding:7px 12px;border:1px solid #99734b;border-radius:6px;text-decoration:none;color:var(--accent-light);font-weight:600;line-height:1.5;overflow-wrap:anywhere}.news-action-link:hover,.news-action-link:focus-visible{background:#38281b;border-color:var(--accent-light)}
 .cval-stream-credit{box-sizing:border-box;width:100%;max-width:760px;min-width:0;margin:16px auto;padding:10px 12px;border:1px solid rgba(150,112,75,.55);border-radius:8px;text-align:left;font-size:.85rem;line-height:1.65;font-weight:400;color:#c6b9aa;overflow-wrap:anywhere}.cval-stream-credit h2{margin:0 0 6px;font-size:.95rem;line-height:1.5;font-weight:650;color:#edbd7b;text-align:left}.cval-stream-credit p{margin:5px 0;font-size:inherit;line-height:inherit;color:inherit}.cval-stream-credit .cval-stream-url{margin-bottom:0}.cval-stream-credit a{color:#edbd7b;text-decoration:underline;overflow-wrap:anywhere}@media(max-width:480px){.cval-stream-credit{margin:12px auto;padding:9px 10px}}
-</style></head>
+</style><style>
+header.has-room .site-hero,#cval-room[hidden]{display:none!important}
+header.has-room .hero-tools{top:8px;bottom:auto!important}
+header.has-room .hero-tools button{min-height:32px}
+.library-tabs .lit{outline:1px solid #e5b15f;outline-offset:-2px}
+</style>
+<script src="listening-room/room.js?v=1" defer></script>
+</head>
 <body>
 
 <header>
@@ -576,6 +583,7 @@ html:not([lang="en"]) .news-border-note [lang="en"],html[lang="en"] .news-border
   <h1>コロ助のジャンクオーディオライブラリー</h1>
   <p>Corosuke's Vintage Junk Audio Library &amp; Repair</p>
   <div class="header-divider">― R E P A I R  ・  L I S T E N  ・  E N J O Y ―</div>
+  <div id="cval-room" hidden></div>
   <picture class="site-hero" hidden>
     <source media="(max-width: 640px)" srcset="hero-mobile.jpg">
     <img src="hero-pc.jpg" alt="暖かな照明の屋根裏オーディオルーム。レコード棚とターンテーブル。" width="1672" height="941" fetchpriority="high" decoding="async">
