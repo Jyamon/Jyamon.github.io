@@ -34,6 +34,12 @@ const bar=$('.housebar'), mode=make('button','stage-mode',bar),cd=make('button',
 const screen=make('div','expo-screen',scene),hint=make('div','expo-hint',shell);
 screen.hidden=hint.hidden=true;
 const message=make('span','',hint);
+const playConcert=make('button','audio-retry',hint);
+playConcert.onclick=()=>{
+ if(yt&&typeof yt.playVideo==='function'){
+ yt.unMute();if(yt.getVolume()===0)yt.setVolume(55);yt.playVideo();
+ }else expo();
+};
 ext(hint,'https://www.youtube.com/watch?v=2ZRPjnm-LC8','YouTube');
 const spotify=make('div','stage-spotify',shell);spotify.hidden=true;
 const notice=make('div','',spotify),mount=make('div','',spotify);
@@ -111,10 +117,15 @@ if('IntersectionObserver' in window){
  near.observe(scene);
 }
 function expo(){
- begin('expo');const tag=round;
+ begin('expo');const tag=round;let started=false;
  screen.hidden=hint.hidden=false;header.classList.add('expo-on');
  const help=()=>{if(tag===round)message.textContent=t('音が出ないときは映像の ▶ と音量をご確認ください。','Use the play and volume controls in the video.')};
- help();
+ playConcert.textContent=t('▶ 音声付きで再生','▶ Play with sound');
+ playConcert.hidden=false;help();
+ setTimeout(()=>{
+ if(tag!==round||started)return;
+ message.textContent=t('始まらないときは「音声付きで再生」を押すか、「オリジナル曲」で歌を聴けます。','Press Play with sound or choose Songs for a preview.');
+ },6500);
  const frame=make('iframe','',screen);
  frame.title='古舞梅乃 · EXPO 2025 LIVE';
  frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';frame.allowFullscreen=true;
@@ -124,11 +135,11 @@ function expo(){
  function bind(){
  if(tag!==round)return;
  yt=new YT.Player(frame,{events:{
- onReady(e){if(tag!==round)return;const p=e.target;p.unMute();if(p.getVolume()===0)p.setVolume(55);if(p.getPlayerState()===-1||p.getPlayerState()===5)p.playVideo()},
+ onReady(e){if(tag!==round)return;const p=e.target;p.unMute();if(p.getVolume()===0)p.setVolume(55);if(p.getPlayerState()!==1)p.playVideo()},
  onAutoplayBlocked:help,
  onStateChange(e){if(tag!==round)return;
  if(e.data===0){screen.classList.add('curtain-up');setTimeout(()=>{if(tag===round)quiet()},reduce.matches?0:650)}
- if(e.data===1){if(e.target.isMuted())help();else message.textContent=t('大阪・関西万博  ·  魔法のスパイス ／ 笑顔のファンファーレ','Expo 2025 · Mahou no Spice / Egao no Fanfare')}
+ if(e.data===1){started=true;playConcert.hidden=!e.target.isMuted();if(e.target.isMuted())help();else message.textContent=t('大阪・関西万博  ·  魔法のスパイス ／ 笑顔のファンファーレ','Expo 2025 · Mahou no Spice / Egao no Fanfare')}
  },
  onError(){if(tag===round)message.textContent=t('再生できない場合はYouTubeでご覧ください。','Watch directly on YouTube if unavailable.')}
  }});

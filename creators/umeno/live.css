@@ -118,3 +118,4 @@
 .cd-home{scroll-margin-top:170px}
 @media(max-width:960px){.expo-hint{order:1}.showtime .slate{order:4}}
 @media(max-width:700px){.housebar{gap:6px;padding:9px 4px}.housebar button,.housebar .stage-mode{font-size:11px;padding:9px 8px}.housebar .start-show{font-size:12px;letter-spacing:.06em;padding:8px 10px}.expo-on .scene{min-height:226px}.expo-screen iframe{width:96%;min-height:200px}.expo-hint,.stage-spotify{font-size:11px}}
+.expo-hint button{margin:3px 9px;font-size:12px}.expo-hint span{display:block}
