@@ -79,7 +79,59 @@ function player(){
 }
 let delayNode,lag=0,received=false,direct=false,signalAt=0,plain=$('#plain'),sources=[],watch
 function currentAudio(){return direct?plain:tracks[which]}
-function switchDirect(){
+const bg=document.createElement('button')
+bg.id='bgListen';bg.type='button'
+$('#recover').before(bg)
+const bgStyle=document.createElement('style')
+bgStyle.textContent='#bgListen{display:block;margin:8px auto 3px;border:1px solid #aa8350;color:#ffe2ac;background:linear-gradient(#352d21,#191712);border-radius:20px;padding:8px 12px;min-height:38px;max-width:100%;font-size:12px;line-height:1.35;letter-spacing:0}#bgListen.active{background:#16352b;color:#adffdc;border-color:#70cdaa}#plain:not([hidden]){display:block;margin:auto}#recover[hidden]{display:none}'
+root.append(bgStyle)
+let background=false,oldSession
+function bgLabel(){
+ const en=document.documentElement.lang==='en'
+ bg.textContent=background?(plain.paused?(en?'Resume playback':'▶ 再開'):(en?'Pause background audio':'Ⅱ 一時停止')):(en?'Background playback':'バックグラウンド再生')
+ bg.classList.toggle('active',background)
+ $('#recover').hidden=background
+}
+function sessionInfo(){
+ if(!background)return
+ const idx=which===2?catalog.findIndex(r=>r[0]===names[2])+2:which
+ const image=artFiles[idx]
+ try{
+ const ms=navigator.mediaSession
+ if(!ms)return
+ ms.metadata=new MediaMetadata({title:names[which],artist:which?'NICK JYAMON':'コロ助',album:'C-VAL',artwork:image?[{src:new URL('listening-room/'+image,document.baseURI).href}]:[]})
+ ms.setActionHandler('play',()=>plain.play().catch(()=>{}))
+ ms.setActionHandler('pause',()=>plain.pause())
+ }catch{}
+}
+// Device changes can include Bluetooth disconnection. Never restart on reconnection.
+navigator.mediaDevices?.addEventListener?.('devicechange',()=>{
+ if(!on)return
+ if(direct){plain.pause();return}
+ toggle()
+})
+function endBG(){
+ if(!background)return
+ background=false
+ try{if(oldSession!=null)navigator.audioSession.type=oldSession}catch{}
+ try{const ms=navigator.mediaSession;ms.metadata=null;ms.setActionHandler('play',null);ms.setActionHandler('pause',null)}catch{}
+ bgLabel()
+}
+bg.onclick=()=>{
+ if(background){if(plain.paused)plain.play().catch(()=>{});else plain.pause();return}
+ background=true
+ try{oldSession=navigator.audioSession.type;navigator.audioSession.type='playback'}catch{}
+ if(on&&direct){
+   if(plain.paused)plain.play().catch(()=>{})
+ }else if(on){
+   const a=tracks[which]
+   const pos=Math.max(0,a.currentTime-lag+(a.ended&&tailTime?(performance.now()-tailTime)/1000:0))
+   switchDirect(pos)
+ }else{direct=true;toggle()}
+ if(ctx&&ctx.state==='running')ctx.suspend().catch(()=>{})
+ sessionInfo();bgLabel()
+}
+function switchDirect(position=0){
  const a=tracks[which]
  if(!on){direct=true;toggle();return}
  serial++;clearTimeout(watch);clearTimeout(timer)
@@ -87,11 +139,16 @@ function switchDirect(){
  direct=true;lag=0;phase='play';motion=null;lift=0;swing=.48
  plain.src=a.src;plain.hidden=false;plain.controls=true;plain.volume=Number($('input').value)/100
  $('#status').textContent='直接再生を準備中…'
+ if(typeof position==='number'&&position>0){
+   const ticket=serial
+   const seek=()=>{if(ticket===serial&&direct&&on)plain.currentTime=Math.min(position,plain.duration||position)}
+   if(plain.readyState)seek();else plain.addEventListener('loadedmetadata',seek,{once:true})
+ }
  plain.play().catch(()=>{if(direct&&on)$('#status').textContent='下の ▶ を押して再生してください'})
 }
 $('#recover').onclick=switchDirect
-plain.onplaying=()=>{$('#status').textContent='直接再生中　•　'+names[which]}
-plain.onpause=()=>{if(on&&direct&&!plain.ended)$('#status').textContent='一時停止中'}
+plain.onplaying=()=>{bgLabel();$('#status').textContent=background?(document.documentElement.lang==='en'?'Lock your screen. Keep this tab open.':'バックグラウンド再生中'):'直接再生中　•　'+names[which]}
+plain.onpause=()=>{bgLabel();if(on&&direct&&plain.paused&&!plain.ended)$('#status').textContent=document.documentElement.lang==='en'?'Paused':'一時停止中'}
 plain.onended=()=>{if(on&&direct)toggle()}
 plain.onerror=()=>{if(on&&direct)$('#status').textContent='音源を読み込めません。曲切替または再読み込みをお試しください'}
 function cue(start){
@@ -99,7 +156,7 @@ function cue(start){
  clearTimeout(watch);received=false;clearTimeout(timer)
  if(delayNode){delayNode.disconnect();delayNode=null}
  for(const source of sources)source.disconnect()
- if(!start){direct=false;plain.pause();plain.hidden=true;plain.removeAttribute('src');plain.load()}
+ if(!start){endBG();direct=false;plain.pause();plain.hidden=true;plain.removeAttribute('src');plain.load()}
  if(cueSound){try{cueSound.stop()}catch{}cueSound=null}
  if(ctx&&musicBus){const gain=musicBus.gain;gain.cancelScheduledValues(ctx.currentTime);gain.setValueAtTime(1,ctx.currentTime)}
  a.pause()
@@ -114,8 +171,8 @@ function cue(start){
  delayNode=ctx.createDelay(5);delayNode.delayTime.value=lag
  sources[which].connect(delayNode);delayNode.connect(fft)
  a.currentTime=0
- a.play().catch(()=>{if(on&&token===serial)switchDirect()})
- watch=setTimeout(()=>{if(on&&token===serial&&!received&&+$("input").value>0)switchDirect()},lag*1000+6000)
+ a.play().catch(e=>{if(on&&token===serial){if(e.name==='AbortError')toggle();else switchDirect()}})
+ watch=setTimeout(()=>{if(on&&!a.paused&&token===serial&&!received&&+$("input").value>0)switchDirect()},lag*1000+6000)
  }
  }
  if(!raf)raf=requestAnimationFrame(frame)
@@ -156,11 +213,12 @@ function frame(t){advance(t);let dt=Math.min(.08,(t-last)/1000);last=t;speed=Mat
 function tick(){let o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=870;g.gain.value=.21;g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.035);o.connect(g).connect(vol);o.start();o.stop(ctx.currentTime+.04)}
 function volume(){plain.volume=Number($('input').value)/100;if(vol)vol.gain.setTargetAtTime(+$('input').value/100,ctx.currentTime,.03)}
 function toggle(){
+ if(!background){
  try{if(!ctx){ctx=new(window.AudioContext||window.webkitAudioContext)();vol=ctx.createGain();vol.gain.value=0;vol.connect(ctx.destination);volume();fft=ctx.createAnalyser();fft.fftSize=2048;fft.smoothingTimeConstant=.62;data=new Uint8Array(fft.frequencyBinCount);musicBus=ctx.createGain();fft.connect(musicBus);musicBus.connect(vol);for(let a of tracks)sources.push(ctx.createMediaElementSource(a))}
- ctx.resume();tick()}catch(e){direct=true}on=!on;clearTimeout(timer);$('main').classList.toggle('on',on);$('#power').setAttribute('aria-pressed',on);
+ ctx.resume();tick()}catch(e){direct=true}}on=!on;clearTimeout(timer);$('main').classList.toggle('on',on);$('#power').setAttribute('aria-pressed',on);
  cue(on)
 }
-$('#disc').onclick=$('#power').onclick=toggle;$('input').oninput=()=>{if(ctx)volume()};
+$('#disc').onclick=$('#power').onclick=toggle;$('input').oninput=()=>{volume()};
 $('#change').onclick=()=>{let was=on;if(was)toggle();which=which===0?1:0;tracks[which].currentTime=0;$('strong').textContent=names[which];$('#tag').textContent='SIDE '+(which?'B':'A')+'　/　33⅓ RPM';if(was)toggle()};
 mq.addEventListener('change',size);size()
 
@@ -321,6 +379,7 @@ root.querySelectorAll('#albums b').forEach((b,i)=>{b.style.background=artwork(i)
 updateCover();listSongs()
 
 function setRoomLanguage(){
+ bgLabel()
  const english=document.documentElement.lang==='en'
  const hints=root.querySelectorAll('#roomHelp div')
  hints[0].innerHTML=english?'<b>Light points are shortcuts.</b> Open the record shelf to play a track.':'<b>写真の光はショートカット</b>　レコード棚を押すと、すぐに選曲できます。'
