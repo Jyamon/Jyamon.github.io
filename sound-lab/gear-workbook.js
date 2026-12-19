@@ -40,7 +40,7 @@ function mount(){
  if(!data||data.version!==1||data.format!=='CVAL-GEAR'||!data.owned||typeof data.owned!=='object'||Array.isArray(data.owned)||!Array.isArray(data.wanted))throw Error('形式が違います');
  const ids=new Set();let count=0;
  function check(item,id){if(!item||typeof item!=='object'||typeof item.brand!=='string'||typeof item.model!=='string'||typeof id!=='string'||!id||ids.has(id))throw Error('機材IDの欠落・重複、または不正な記録');ids.add(id);count++;}
- for(const [category,items] of Object.entries(data.owned)){if(['__proto__','constructor','prototype'].includes(category)||!Array.isArray(items))throw Error('不正な分類');for(const item of items){if(typeof item?.key!=='string'||!item.key)throw Error('個体キーなし');check(item,item.gearId||JSON.stringify(['OWNED',category,item.key]));}}
+ for(const [category,items] of Object.entries(data.owned)){if(['__proto__','constructor','prototype'].includes(category)||!Array.isArray(items))throw Error('不正な分類');const keys=new Set();for(const item of items){if(typeof item?.key!=='string'||!item.key||keys.has(item.key))throw Error('個体キーの欠落・重複');keys.add(item.key);check(item,item.gearId||JSON.stringify(['OWNED',category,item.key]));}}
  for(const item of data.wanted)check(item,item?.gearId||item?.id);
  return count;
  }
@@ -53,11 +53,11 @@ function mountBackup(){
  const input=document.createElement('input');input.type='file';input.accept='.json,application/json';
  const restore=document.createElement('button');restore.type='button';restore.textContent='確認して復元';restore.disabled=true;
  const status=document.createElement('p');status.setAttribute('role','status');box.append(save,input,restore,status);anchor.parentElement.after(box);
- let pending=null;
+ let pending=null,readToken=0;
  const read=()=>({owned:JSON.parse(localStorage.getItem(ownedKey)||'{}'),wanted:JSON.parse(localStorage.getItem(wantKey)||'[]')});
 
  save.onclick=()=>{try{const data={format:'CVAL-GEAR',version:1,createdAt:new Date().toISOString(),...read()};validate(data);const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='CVAL-GEAR-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);status.textContent='バックアップを作成しました。';}catch(e){status.textContent=e.message;}};
- input.onchange=async()=>{pending=null;restore.disabled=true;try{const file=input.files[0];if(!file)return;if(file.size>20*1024*1024)throw Error('ファイルが大きすぎます');const data=JSON.parse(await file.text());const count=validate(data);pending=data;status.textContent=count+' 件の機材記録を確認しました。';restore.disabled=false;}catch(e){status.textContent='読み込み失敗：'+e.message;}};
+ input.onchange=async()=>{const token=++readToken;pending=null;restore.disabled=true;try{const file=input.files[0];if(!file)return;if(file.size>20*1024*1024)throw Error('ファイルが大きすぎます');const data=JSON.parse(await file.text());const count=validate(data);if(token!==readToken)return;pending=data;status.textContent=count+' 件の機材記録を確認しました。';restore.disabled=false;}catch(e){if(token===readToken)status.textContent='読み込み失敗：'+e.message;}};
  restore.onclick=()=>{if(!pending)return;try{const current=read();if(Object.values(current.owned).some(v=>!Array.isArray(v)||v.length)||current.wanted.length)throw Error('既存データがあるため復元を中止しました');if(!confirm('空の機材一覧に復元しますか？'))return;
  const oldOwned=localStorage.getItem(ownedKey),oldWanted=localStorage.getItem(wantKey);
  try{localStorage.setItem(ownedKey,JSON.stringify(pending.owned));localStorage.setItem(wantKey,JSON.stringify(pending.wanted));}catch(e){for(const [k,v] of [[ownedKey,oldOwned],[wantKey,oldWanted]]){if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}throw e;}
