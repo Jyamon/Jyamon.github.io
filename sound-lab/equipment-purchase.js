@@ -80,6 +80,13 @@ const equipmentPurchase = (() => {
         const device=match[1].toUpperCase(),negative=/できない|出来ない|しない|不可/.test(match[0]);
         summary.set('play:'+device,device+(negative?'再生不可':'再生の調子が悪い'));matched=true;
       }
+      // A short explicit power-failure remark can include OCR variants of 電.
+      if(/(?:通[電雷竜龍]|逝電|通電)(?:は|が)?し(?:な|奈)[いぃ]|(?:電源|通電)(?:が|は)?入[らリ]?(?:ない|りません)/.test(line)){
+        const note=/ジャンク|ジ[ャヤ][ンソ][クケ]/.test(line)?'通電しないためジャンク':'通電しない';
+        if(!summary.has('power')||note.includes('ジャンク'))summary.set('power',note);
+        matched=true;
+        if(!/音出|出力|ノイズ|ガリ|固着|異音|破損|欠品|液漏れ|腐食|ショート|プロテクション|保護回路|ヒューズ|再生|録音|端子|接触|部品|パーツ/.test(line))continue;
+      }
       // The same narrow tag row is read several times. Common OCR substitutions
       // in speaker/connection/terminal must not become extra fault descriptions.
       const speakerConnector=/(?:ス[ピヒビ]ーカー|スピーカ)との.{0,6}続.{0,2}子(?:も|の)?(?:状態(?:が)?悪い|不良|(?:の)?接触不良)/.test(line);
@@ -168,6 +175,52 @@ const equipmentPurchase = (() => {
       if(!distinct.some(other=>key(other.name)===key(item.name)&&Math.abs(item.lat-other.lat)<.003&&Math.abs(item.lng-other.lng)<.003))distinct.push(item);
     }
     return distinct.slice(0,5);
+  }
+  let exifReaderPromise;
+  function getExifReader(){
+    if(window.exifr?.gps)return Promise.resolve(window.exifr);
+    if(!exifReaderPromise){
+      exifReaderPromise=new Promise((resolve,reject)=>{
+        const script=document.createElement('script');
+        script.src='https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js';
+        script.referrerPolicy='no-referrer';
+        const timer=setTimeout(()=>{script.remove();reject(Error('EXIF reader timeout'));},10000);
+        script.onload=()=>{clearTimeout(timer);window.exifr?.gps?resolve(window.exifr):reject(Error('EXIF reader missing'));};
+        script.onerror=()=>{clearTimeout(timer);script.remove();reject(Error('EXIF reader failed'));};
+        document.head.append(script);
+      }).catch(error=>{exifReaderPromise=null;throw error;});
+    }
+    return exifReaderPromise;
+  }
+  function validPhotoGPS(gps){
+    const latitude=gps?.latitude,longitude=gps?.longitude;
+    return Number.isFinite(latitude)&&Number.isFinite(longitude)&&Math.abs(latitude)<=90&&Math.abs(longitude)<=180&&(latitude!==0||longitude!==0)
+      ? {latitude,longitude}:null;
+  }
+  async function photoGPSInput(file){
+    // WebP EXIF chunks may wrap TIFF data in an optional Exif header.
+    const head=new Uint8Array(await file.slice(0,12).arrayBuffer());
+    const ascii=(bytes,offset,length)=>String.fromCharCode(...bytes.slice(offset,offset+length));
+    if(ascii(head,0,4)!=='RIFF'||ascii(head,8,4)!=='WEBP')return file;
+    let offset=12;
+    while(offset+8<=file.size){
+      const header=await file.slice(offset,offset+8).arrayBuffer();
+      const bytes=new Uint8Array(header),size=new DataView(header).getUint32(4,true);
+      const start=offset+8;
+      if(start+size>file.size)break;
+      if(ascii(bytes,0,4)==='EXIF'){
+        const prefix=new Uint8Array(await file.slice(start,start+6).arrayBuffer());
+        return file.slice(start+(ascii(prefix,0,4)==='Exif'?6:0),start+size);
+      }
+      offset=start+size+(size%2);
+    }
+    return null;
+  }
+  async function readPhotoGPS(file){
+    const input=await photoGPSInput(file);
+    if(!input)return null;
+    const reader=await getExifReader();
+    return validPhotoGPS(await reader.gps(input));
   }
   let hardOffStoreRequest;
   async function loadHardOffStores(){
@@ -336,7 +389,7 @@ const equipmentPurchase = (() => {
       }
     }
     by('purchase-product-search')?.addEventListener('click',()=>search(tr('発売年 発売当時 定価 メーカー カタログ','release year original list price manufacturer catalog')));
-    shop.addEventListener('input',()=>{if(shopMessage)shopMessage.textContent='';clearBranchSearch();});
+    shop.addEventListener('input',()=>{if(shopMessage)shopMessage.textContent='';if(photoAutoPin){setLocation(undefined);photoAutoPin=false;}clearBranchSearch();});
     const confirmedComps=by('purchase-comps-confirmed'),recommendation=by('purchase-recommendation'),rawCondition=by('purchase-condition-ocr'),conditionReview=by('purchase-condition-review');
     const hasPurchaseInfo = () => tagMode || (myGearView && (
       condition.value !== 'unknown' ||
@@ -455,13 +508,102 @@ const equipmentPurchase = (() => {
       const status=by('shop-location-status');
       if(status)status.textContent=pin?tr('地図に記録する位置を取得しました。','Location ready to save on the map.'):'';
     }
-    const findBranch=by('shop-find-branch'),branchResults=by('shop-branch-results'),branchStatus=by('shop-branch-status');
-    let branchRequest=0;
+    const findBranch=by('shop-find-branch'),findPhotoBranch=by('shop-find-photo-branch'),branchResults=by('shop-branch-results'),branchStatus=by('shop-branch-status'),photoGPSStatus=by('shop-photo-gps-status');
+    let branchRequest=0, photoRequest=0, photoCoords=null, photoOCRReady=false, photoHardOff=false, photoLookupStarted=false, photoAutoPin=false;
     function clearBranchSearch(){
       branchRequest++;
       if(branchResults){branchResults.replaceChildren();branchResults.hidden=true;}
       if(branchStatus)branchStatus.textContent='';
       if(findBranch)findBranch.disabled=false;
+      if(findPhotoBranch)findPhotoBranch.disabled=!photoCoords;
+    }
+    function resetPhotoGPS(){
+      photoRequest++;photoCoords=null;photoOCRReady=false;photoHardOff=false;photoLookupStarted=false;
+      if(photoAutoPin){setLocation(undefined);photoAutoPin=false;}
+      if(photoGPSStatus)photoGPSStatus.textContent='';
+      clearBranchSearch();
+      if(findPhotoBranch)findPhotoBranch.hidden=true;
+    }
+    function beginPhotoGPS(file){
+      if(!shopView||!photoGPSStatus)return;
+      resetPhotoGPS();
+      const request=photoRequest;
+      photoGPSStatus.textContent=tr('写真の位置情報を確認中…','Checking photo location…');
+      readPhotoGPS(file).then(coords=>{
+        if(request!==photoRequest)return;
+        photoCoords=coords;
+        if(!coords){
+          photoGPSStatus.textContent=tr('写真に位置情報がありません。現在地または手入力で店舗を指定できます。','No photo GPS. Use current location or enter the branch manually.');
+          return;
+        }
+        photoGPSStatus.textContent=tr('写真の撮影位置を取得しました。','Photo GPS found.');
+        if(findPhotoBranch){findPhotoBranch.hidden=false;findPhotoBranch.disabled=false;}
+        maybeLookupPhoto();
+      }).catch(()=>{
+        if(request===photoRequest)photoGPSStatus.textContent=tr('写真の位置情報を読み取れませんでした。現在地または手入力を利用してください。','Could not read photo GPS. Use current location or manual entry.');
+      });
+    }
+    function maybeLookupPhoto(){
+      if(photoCoords&&photoOCRReady&&photoHardOff&&!photoLookupStarted&&findPhotoBranch&&!findBranch?.disabled){
+        photoLookupStarted=true;
+        lookupPhotoBranch();
+      }
+    }
+    function lookupPhotoBranch(){
+      if(!photoCoords||!findPhotoBranch)return;
+      clearBranchSearch();
+      findPhotoBranch.disabled=true;
+      if(findBranch)findBranch.disabled=true;
+      matchBranches(photoCoords,branchRequest,'photo');
+    }
+    async function matchBranches(coords,request,source){
+      if(request!==branchRequest)return;
+      const fromPhoto=source==='photo';
+      branchStatus.textContent=fromPhoto?tr('撮影場所周辺の店舗データを照合中…','Matching stores near photo location…'):tr('現在地周辺の店舗データを照合中…','Matching nearby stores…');
+      try{
+        const stores=nearbyHardOff(await loadHardOffStores(),coords.latitude,coords.longitude);
+        if(request!==branchRequest)return;
+        if(!stores.length){
+          branchStatus.textContent=tr('50 km以内に支店名の登録がありません。地図で確認してください。','No named branches in the map data within 50 km. Check the map.');return;
+        }
+        const nearest=stores[0],closeUnique=nearest.meters<=150&&(!stores[1]||stores[1].meters-nearest.meters>=300);
+        if(fromPhoto&&photoHardOff&&closeUnique&&(!shop.value||shop.value===autoShop&&/^(?:ハードオフ|hard[ -]?off)$/i.test(shop.value))){
+          shop.value=nearest.name;autoShop=shop.value;
+          if(shopMessage)shopMessage.textContent=tr('写真のGPSから最寄り店舗を推定しました。店名を確認してください。','Closest branch inferred from photo GPS. Please verify.');
+          locationRequest++;setLocation({lat:nearest.lat,lng:nearest.lng});photoAutoPin=true;
+        }
+        branchStatus.textContent=(fromPhoto?tr('撮影場所から近い順です。実際に撮った店舗を選んでください（直線距離）。','Choose the photographed store, sorted by distance from the photo.'):tr('現在地から近い順です。実際にいる店舗を選んでください（直線距離）。','Choose the actual store, sorted by distance from your location.'))+
+          (coords.accuracy>200?tr(' ※位置情報の誤差が大きいため要確認。',' Location accuracy is low; verify carefully.'):'');
+        for(const store of stores){
+          const button=document.createElement('button');
+          button.type='button';
+          button.style.cssText='display:block;width:100%;text-align:left;margin:6px 0';
+          const distance=store.meters<1000?Math.round(store.meters/10)*10+' m':(store.meters/1000).toFixed(1)+' km';
+          button.textContent=store.name+'（'+distance+'）';
+          button.onclick=()=>{
+            if(request!==branchRequest)return;
+            shop.value=store.name;autoShop='';photoAutoPin=false;
+            clearBranchSearch();
+            if(shopMessage)shopMessage.textContent=tr('選択した支店名を入力しました。','Selected branch entered.');
+            locationRequest++;setLocation({lat:store.lat,lng:store.lng});
+            const status=by('shop-location-status');
+            if(status)status.textContent=tr('選択した店舗の位置を地図記録に使用します。','The selected store location will be used for the map record.');
+          };
+          branchResults.append(button);
+        }
+        branchResults.hidden=false;
+      }catch(error){
+        if(request===branchRequest)branchStatus.textContent=tr('店舗データを取得できませんでした。地図で探すか店名を手入力してください。','Could not retrieve store data. Use the map or enter the name manually.');
+      }finally{
+        if(request===branchRequest){
+          if(findBranch)findBranch.disabled=false;
+          if(findPhotoBranch)findPhotoBranch.disabled=!photoCoords;
+        }
+      }
+    }
+    if(findPhotoBranch){
+      label('shop-find-photo-branch','写真の撮影場所から支店名を探す','Find branch using photo GPS');
+      findPhotoBranch.onclick=lookupPhotoBranch;
     }
     if(findBranch&&branchResults&&branchStatus){
       label('shop-find-branch','現在地から支店名を探す','Find nearby Hard Off branches');
@@ -470,44 +612,12 @@ const equipmentPurchase = (() => {
         const request=branchRequest;
         if(!navigator.geolocation){branchStatus.textContent=tr('位置情報を利用できません。店名を手入力してください。','Location unavailable. Enter the branch manually.');return;}
         findBranch.disabled=true;
+        if(findPhotoBranch)findPhotoBranch.disabled=true;
         branchStatus.textContent=tr('現在地を取得中…','Getting your location…');
-        navigator.geolocation.getCurrentPosition(async({coords})=>{
-          if(request!==branchRequest)return;
-          branchStatus.textContent=tr('店舗データを取得・照合中…','Matching nearby stores…');
-          try{
-            const stores=nearbyHardOff(await loadHardOffStores(),coords.latitude,coords.longitude);
-            if(request!==branchRequest)return;
-            if(!stores.length){
-              branchStatus.textContent=tr('50 km以内に支店名の登録がありません。地図で確認してください。','No named branches in the map data within 50 km. Check the map.');return;
-            }
-            branchStatus.textContent=tr('近い順です。実際にいる店舗を選んでください（直線距離）。','Choose the actual store, sorted by straight-line distance.')+
-              (coords.accuracy>200?tr(' ※位置情報の誤差が大きいため要確認。',' Location accuracy is low; verify carefully.'):'');
-            for(const store of stores){
-              const button=document.createElement('button');
-              button.type='button';
-              button.style.cssText='display:block;width:100%;text-align:left;margin:6px 0';
-              const distance=store.meters<1000?Math.round(store.meters/10)*10+' m':(store.meters/1000).toFixed(1)+' km';
-              button.textContent=store.name+'（'+distance+'）';
-              button.onclick=()=>{
-                if(request!==branchRequest)return;
-                shop.value=store.name;
-                autoShop='';
-                clearBranchSearch();
-                if(shopMessage)shopMessage.textContent=tr('選択した支店名を入力しました。','Selected branch entered.');
-                // Store the selected shop's map position, not the device's GPS coordinates.
-                locationRequest++;setLocation({lat:store.lat,lng:store.lng});
-                const status=by('shop-location-status');
-                if(status)status.textContent=tr('選択した店舗の位置を地図記録に使用します。','The selected store location will be used for the map record.');
-              };
-              branchResults.append(button);
-            }
-            branchResults.hidden=false;
-          }catch(error){
-            if(request===branchRequest)branchStatus.textContent=tr('店舗データを取得できませんでした。地図で探すか店名を手入力してください。','Could not retrieve store data. Use the map or enter the name manually.');
-          }finally{if(request===branchRequest)findBranch.disabled=false;}
-        },()=>{
+        navigator.geolocation.getCurrentPosition(({coords})=>matchBranches(coords,request,'current'),()=>{
           if(request!==branchRequest)return;
           findBranch.disabled=false;
+          if(findPhotoBranch)findPhotoBranch.disabled=!photoCoords;
           branchStatus.textContent=tr('位置情報を取得できません。位置情報の許可を確認するか、地図で探してください。','Could not get location. Check permission or use the map.');
         },{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
       };
@@ -589,7 +699,7 @@ const equipmentPurchase = (() => {
       productDetails,
       selectMode,
       setPhoto(file) {
-        clearBranchSearch();
+        resetPhotoGPS();
         photoFile = file;text='';conditionText='';
         if(autoShop&&shop.value===autoShop)shop.value='';
         autoShop='';if(shopMessage)shopMessage.textContent='';
@@ -598,12 +708,13 @@ const equipmentPurchase = (() => {
         autoNotes='';autoCondition='';
         if(conditionReview)conditionReview.hidden=true;
         if(confirmedComps)confirmedComps.checked=false;
+        beginPhotoGPS(file);
       },
-      setText(value, priceHint = null, detail='',hardOffTag=false) { text = value;conditionText=detail;fill(priceHint);fillShop(hardOffTag); },
+      setText(value, priceHint = null, detail='',hardOffTag=false) { text = value;conditionText=detail;fill(priceHint);fillShop(hardOffTag);photoOCRReady=true;photoHardOff=hardOffTag||hardOffName.test(shop.value);maybeLookupPhoto(); },
       updateProductReference,
-      reset(keepMode) { clearBranchSearch();productKey='';autoPrice='';autoYear='';autoShop='';if(productMessage)productMessage.textContent='';if(productSource)productSource.hidden=true;if(shopMessage)shopMessage.textContent='';photoFile = null;text='';conditionText='';autoNotes='';autoCondition='';if(conditionReview)conditionReview.hidden=true;if(confirmedComps)confirmedComps.checked=false;locationRequest++;setLocation(undefined);selectMode(keepMode);evaluate(); },
+      reset(keepMode) { resetPhotoGPS();productKey='';autoPrice='';autoYear='';autoShop='';if(productMessage)productMessage.textContent='';if(productSource)productSource.hidden=true;if(shopMessage)shopMessage.textContent='';photoFile = null;text='';conditionText='';autoNotes='';autoCondition='';if(conditionReview)conditionReview.hidden=true;if(confirmedComps)confirmedComps.checked=false;locationRequest++;setLocation(undefined);selectMode(keepMode);evaluate(); },
       restore(record) {
-        clearBranchSearch();locationRequest++;
+        resetPhotoGPS();locationRequest++;
         autoPrice='';autoYear='';autoShop='';productKey='';if(shopMessage)shopMessage.textContent='';
         text='';conditionText='';autoNotes='';autoCondition='';if(conditionReview)conditionReview.hidden=true;if(confirmedComps)confirmedComps.checked=false;
         selectMode(true);
