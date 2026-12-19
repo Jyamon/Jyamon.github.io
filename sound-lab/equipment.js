@@ -1574,7 +1574,10 @@ async function readTagHeading(worker,image,modelWorker,needHeading=true,priceTop
           await worker.setParameters({tessedit_pageseg_mode:'6'});
           const compressed=await read(r.left-r.width*.025,top,r.right+r.width*.025,bottom,false,worker,1.25,.66);
           const faultBand=await read(r.left-r.width*.018,Math.max(top,end-r.width*.27),r.right+r.width*.018,end-r.width*.015,false,worker,1.2,.85);
-          output.conditionText=[lastLine.text,faultBand.text,compressed.text,output.conditionText].filter(Boolean).join('\n').trim();
+          // First description line often starts after the printed checkbox label.
+          await worker.setParameters({tessedit_pageseg_mode:'7'});
+          const firstNote=await read(r.left+r.width*.20,Math.max(top,end-r.width*.315),r.right+r.width*.02,end-r.width*.212,false,worker,1.15,.72);
+          output.conditionText=[firstNote.text,lastLine.text,faultBand.text,compressed.text,output.conditionText].filter(Boolean).join('\n').trim();
           if(!equipmentPurchase.tagCondition(output.conditionText).notes){
             // If the block read failed, isolate the individual description lines.
             await worker.setParameters({tessedit_pageseg_mode:'7'});
