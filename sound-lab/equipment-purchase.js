@@ -158,7 +158,7 @@ const equipmentPurchase = (() => {
     }
     return '';
   }
-  function nearbyHardOff(elements,lat,lng){
+  function nearbyHardOff(elements,lat,lng,maxMeters=50000){
     const rad=Math.PI/180;
     const distance=(a,b)=>{
       const v=Math.sin((a-lat)*rad/2)**2+Math.cos(lat*rad)*Math.cos(a*rad)*Math.sin((b-lng)*rad/2)**2;
@@ -170,7 +170,7 @@ const equipmentPurchase = (() => {
       const a=element.lat??element.center?.lat,b=element.lon??element.center?.lon;
       if(!name||!Number.isFinite(a)||!Number.isFinite(b)||tags.disused==='yes'||tags.abandoned==='yes'||tags.shop==='vacant'||tags.shop==='closed')continue;
       const meters=distance(a,b);
-      if(meters<=50000)stores.push({name,lat:a,lng:b,meters});
+      if(meters<=maxMeters)stores.push({name,lat:a,lng:b,meters});
     }
     stores.sort((a,b)=>a.meters-b.meters);
     const distinct=[];
@@ -578,10 +578,10 @@ const equipmentPurchase = (() => {
       const fromPhoto=source==='photo';
       branchStatus.textContent=fromPhoto?tr('撮影場所周辺の店舗データを照合中…','Matching stores near photo location…'):tr('現在地周辺の店舗データを照合中…','Matching nearby stores…');
       try{
-        const stores=nearbyHardOff(await loadHardOffStores(),coords.latitude,coords.longitude);
+        const stores=nearbyHardOff(await loadHardOffStores(),coords.latitude,coords.longitude,fromPhoto?Infinity:50000);
         if(request!==branchRequest)return;
         if(!stores.length){
-          branchStatus.textContent=tr('50 km以内に支店名の登録がありません。地図で確認してください。','No named branches in the map data within 50 km. Check the map.');return;
+          branchStatus.textContent=fromPhoto?tr('店舗データ内に支店が見つかりません。地図で確認してください。','No branches found in the store data. Check the map.'):tr('50 km以内に支店名の登録がありません。地図で確認してください。','No named branches in the map data within 50 km. Check the map.');return;
         }
         const nearest=stores[0],closeUnique=nearest.meters<=150&&(!stores[1]||stores[1].meters-nearest.meters>=300);
         const formatDistance=store=>store.meters<1000?Math.round(store.meters)+' m':(store.meters/1000).toFixed(1)+' km';
@@ -597,7 +597,7 @@ const equipmentPurchase = (() => {
           locationRequest++;setLocation({lat:nearest.lat,lng:nearest.lng});photoAutoPin=true;
         }
         branchStatus.textContent=(fromPhoto?tr('撮影場所から近い順（直線距離）。違う場合は下の店舗を選び直せます。','Closest branches by straight-line distance from photo; tap to correct.'):tr('現在地から近い順です。実際にいる店舗を選んでください（直線距離）。','Choose the actual store, sorted by distance from your location.'))+
-          (coords.accuracy>200?tr(' ※位置情報の誤差が大きいため要確認。',' Location accuracy is low; verify carefully.'):'');
+          (coords.accuracy>200?tr(' ※位置情報の誤差が大きいため要確認。',' Location accuracy is low; verify carefully.'):'')+(fromPhoto&&nearest.meters>1000?tr(' ※最寄り店舗まで1 km以上あります。撮影店舗か要確認。',' The nearest branch is more than 1 km away; verify the photographed store.'):'');
         for(const store of stores){
           const button=document.createElement('button');
           button.type='button';
