@@ -18,3 +18,13 @@ assert.equal(sheet('売却')[1][6],25000);
 assert.equal(sheet('WANTS')[1][0],'unit-c');
 assert.equal(JSON.parse(sheet('MY GEAR')[1][5]).gearId,'unit-a');
 console.log('Workbook identity and history tests passed');
+
+const validate=ctx.CvalGearWorkbook.validate;
+const backup={format:'CVAL-GEAR',version:1,owned,wanted};
+assert.equal(validate(JSON.parse(JSON.stringify(backup))),3);
+assert.throws(()=>validate({...backup,version:2}));
+assert.throws(()=>validate({...backup,wanted:[{...wanted[0],gearId:'unit-a'}]}));
+assert.throws(()=>validate({...backup,owned:{amp:[{brand:'Test',model:'A'}]}}));
+assert.throws(()=>validate({...backup,owned:JSON.parse('{"__proto__":[]}')}));
+assert.equal(validate({format:'CVAL-GEAR',version:1,owned:{},wanted:[]}),0);
+console.log('Backup validation and duplicate rejection passed');
