@@ -413,6 +413,25 @@ plain.addEventListener('ended',()=>{if(host.hasAttribute('data-player')){if(repe
 const clock=t=>Number.isFinite(t)?Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'0:00';
 setInterval(()=>{if(!host.hasAttribute('data-player'))return;const a=currentAudio();$('#elapsed').textContent=clock(a.currentTime);$('#duration').textContent=clock(a.duration);if(root.activeElement!==$('#seek'))$('#seek').value=Number.isFinite(a.duration)&&a.duration>0?Math.round(1000*a.currentTime/a.duration):0;$('#playpause').textContent=on&&!a.paused?'Ⅱ':'▶'},500);
 
+// Room themes share the existing player. Only geometry-compatible, verified assets may be enabled.
+const roomPicture=root.querySelector('#room picture');
+if(roomPicture){
+ const photo=roomPicture.querySelector('img'), mobilePhoto=roomPicture.querySelector('source');
+ if(photo&&mobilePhoto){
+ const original={pc:photo.getAttribute('src'),mobile:mobilePhoto.getAttribute('srcset')};
+ const roomThemes=[{id:'original',ja:'コロ助の隠れ家',en:'Original',...original},{id:'coast',ja:'海辺の喫茶店',en:'Seaside café'},{id:'modern',ja:'夜景のリスニングルーム',en:'City lights'},{id:'jazz',ja:'昭和のジャズ喫茶',en:'Vintage jazz café'},{id:'mountain',ja:'山のカフェ',en:'Mountain café'}];
+ const picker=document.createElement('div');picker.id='cval-theme-picker';
+ const label=document.createElement('label');label.htmlFor='cval-theme-select';
+ const select=document.createElement('select');select.id='cval-theme-select';
+ picker.append(label,select);main.insertBefore(picker,main.firstChild);
+ const style=document.createElement('style');style.textContent='#cval-theme-picker{display:none}:host([data-player]) #cval-theme-picker{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;background:#151a16;color:#dfb46b;font-size:13px}#cval-theme-select{max-width:70%;min-height:44px;background:#20251f;color:#dfb46b;border:1px solid #806744;border-radius:8px;padding:6px;font:inherit}';root.append(style);
+ let active='original';
+ function chooseRoom(id){const t=roomThemes.find(x=>x.id===id&&x.pc&&x.mobile);if(!t)return;mobilePhoto.setAttribute('srcset',t.mobile);photo.setAttribute('src',t.pc);active=t.id;select.value=active;try{localStorage.setItem('cval-room-theme',active)}catch(e){}}
+ function themeLabels(){const en=document.documentElement.lang==='en';label.textContent=en?'Listening room':'試聴室の着せ替え';select.replaceChildren(...roomThemes.map(t=>{const o=document.createElement('option');o.value=t.id;o.disabled=!(t.pc&&t.mobile);o.textContent=(en?t.en:t.ja)+(o.disabled?(en?' · Coming soon':'（準備中）'):'');return o}));select.value=active}
+ select.addEventListener('change',()=>chooseRoom(select.value));themeLabels();try{const saved=localStorage.getItem('cval-room-theme');if(saved&&saved!=='original')chooseRoom(saved)}catch(e){}
+ new MutationObserver(themeLabels).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+ }
+}
 setRoomLanguage()
 new MutationObserver(setRoomLanguage).observe(document.documentElement,{attributes:true,attributeFilter:['lang']})
 function reveal(){if($('#room img').naturalWidth){host.hidden=false;host.closest('header').classList.add('has-room')}}
