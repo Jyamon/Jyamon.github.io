@@ -65,17 +65,42 @@ const equipmentPurchase = (() => {
       /動作不良|動作不可|動作しない|動きません|通電確認済|音出し確認済|動作確認済|動作未確認のため/
     ];
     const lines=[...normalize(detail).split(/\n/),...full.split(/\n/)];
-    const found=[],seen=new Set();
+    const found=[],seen=new Set(),summary=new Map();
     for(const raw of lines){
       const line=raw.trim().replace(/^[□☐☑✓○◯●・]+\s*/,'').replace(/[ \t　]+/g,'');
       if(!line||line.length>180||/^状態欄の読み取り/.test(line)||/保証するものでは|返品・交換|商品保証|買い取り時|返品返金不可だけ/.test(line))continue;
       // The form itself lists 動作未確認／電源は入りました／動作確認; don't interpret those options as checked.
+      // Summarize only clearly recognized facts; do not infer a negative test from "チェック".
+      let matched=false;
+      for(const match of line.matchAll(/(CD|MD|DVD|カセット|テープ)(?:は|の)?(?:未チェック|未確認|チェック未)/gi)){
+        const device=match[1].toUpperCase();
+        summary.set('unchecked:'+device,device+'未チェック');matched=true;
+      }
+      for(const match of line.matchAll(/(CD|MD|DVD|カセット|テープ)(?:の)?再生(?:の)?(?:調子(?:が)?悪い|不良|不安定|誤動作|できない|出来ない|しない|不可)/gi)){
+        const device=match[1].toUpperCase(),negative=/できない|出来ない|しない|不可/.test(match[0]);
+        summary.set('play:'+device,device+(negative?'再生不可':'再生の調子が悪い'));matched=true;
+      }
+      if(/接続端子(?:も|の)?状態(?:が)?悪い|接続端子不良|接続端子(?:の)?接触不良/.test(line)){
+        const note=/(?:スピーカー|スヒーカー)との接続端子/.test(line)?'スピーカーとの接続端子の状態が悪い':'接続端子の状態が悪い';
+        if(!summary.has('connector')||note.startsWith('スピーカー'))summary.set('connector',note);
+        matched=true;
+      }
+      if(/(?:パーツ|部品)取[りリ]/.test(line)){
+        const note=/直せる方|修理できる方/.test(line)?'修理できる方・部品取りにおすすめ':'部品取りの記載あり';
+        if(!summary.has('parts')||note.startsWith('修理'))summary.set('parts',note);
+        matched=true;
+      }
+      if(matched&&!/ガリ|固着|ノイズ|ハム音|異音|歪み|破損|欠品|液漏れ|腐食|ショート|保護回路|プロテクション|ヒューズ切れ|電源[^。]{0,15}(?:落ち|切れ|入らない)|通電しない/.test(line))continue;
       if(!patterns.some(pattern=>pattern.test(line)))continue;
-      const key=line.replace(/[、。,.]/g,'');
-      if(!seen.has(key)){seen.add(key);found.push(line);}
-      if(found.length>=6)break;
+      const cleaned=line.replace(/^[^A-Za-z0-9一-龯ぁ-んァ-ヶ]+|[^A-Za-z0-9一-龯ぁ-んァ-ヶ。？！]+$/g,'');
+      const key=cleaned.replace(/[、。,.]/g,'');
+      if(!seen.has(key)&&found.length<6){seen.add(key);found.push(cleaned);}
     }
-    return {kind,notes:found.join('\n')};
+    const order=[...summary.entries()].sort((a,b)=>{
+      const rank=key=>key.startsWith('unchecked:')?0:key.startsWith('play:')?1:key==='connector'?2:3;
+      return rank(a[0])-rank(b[0]);
+    }).map(([,value])=>value);
+    return {kind,notes:[...order,...found].slice(0,8).join('\n')};
   }
   function suggestedCeiling(prices,condition,confirmed) {
     const values=prices.filter(n=>Number.isFinite(n)&&n>0).sort((a,b)=>a-b);
