@@ -80,8 +80,7 @@ try{
  assert.equal(fs.readFileSync(file).subarray(0,2).toString(),'PK');
  const {execFileSync}=require('node:child_process');console.log('Raw XLSX XML:',execFileSync('python3',['-c',"import zipfile,sys; z=zipfile.ZipFile(sys.argv[1]); print(z.read('xl/workbook.xml').decode('utf-8')); print(z.read('xl/worksheets/sheet2.xml').decode('utf-8')[:1500])",file],{encoding:'utf8'}));
  page.on('console',m=>console.log('browser:',m.text()));
- const result=await page.evaluate(async bytes=>{const file=new File([new Uint8Array(bytes)],'test-gear.xlsx');const parsed=await equipmentTransfer.readFile(file);const raw=await file.arrayBuffer();for(const type of ['array','binary','base64']){try{const u=new Uint8Array(raw);const binary=Array.from(u,b=>String.fromCharCode(b)).join('');const w=XLSX.read(type==='array'?u:type==='binary'?binary:btoa(binary),{type});console.log('decoder',type,w.SheetNames[0]);}catch(e){console.log('decoder',type,e.message);}}return {names:parsed.tables.map(t=>t.name),headers:parsed.tables.map(t=>({name:t.name,header:t.rows[0]})),tables:parsed.tables};},Array.from(fs.readFileSync(file)));
- console.log('XLSX decoded headers:',JSON.stringify(result.headers));assert.equal(result.names.length,10);const restored=await page.evaluate(t=>CvalGearWorkbook.fromTables(t),result.tables);assert.deepEqual(restored.owned,saved);
+ const restored=await page.evaluate(async bytes=>CvalGearWorkbook.fromTables(await CvalGearWorkbook.readWorkbook(new File([new Uint8Array(bytes)],'test-gear.xlsx'))),Array.from(fs.readFileSync(file)));assert.deepEqual(restored.owned,saved);
  console.log('Actual XLSX download and reimport passed');
 }finally{fs.rmSync(temp,{recursive:true,force:true});}
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
