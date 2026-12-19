@@ -116,6 +116,19 @@ try{
  await actual.reload();
  await actual.locator('#models').getByText(/Actual amp/).first().waitFor();
  assert.equal(await actual.evaluate(()=>typeof CvalGearWorkbook.readWorkbook),'function');
+ await actual.getByText('機材データのバックアップ・復元',{exact:true}).click();
+ const realDownload=actual.waitForEvent('download');
+ await actual.getByRole('button',{name:'記録バックアップを保存'}).click();
+ const backupFile=await (await realDownload).path();
+ const backup=JSON.parse(fs.readFileSync(backupFile,'utf8'));
+ assert.equal(backup.owned.power[0].gearId,'actual-a');
+ await actual.locator('input[accept*=".xlsx"]').setInputFiles({name:'backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});
+ await actual.getByText('1 件の機材記録を確認しました。').waitFor();
+ await actual.getByRole('button',{name:'確認して復元'}).click();
+ await actual.getByText(/既存データがあるため復元を中止/).waitFor();
+ assert.equal(await actual.evaluate(()=>JSON.parse(localStorage.getItem('sound-lab-my-equipment-v1')).power[0].gearId),'actual-a');
+ console.log('Actual MY GEAR backup and overwrite protection passed');
+
  assert.deepEqual(errors,[]);
  await actual.goto(origin+'/sound-lab/shop-check.html?view=my&mode=shop');
  await actual.locator('#brand-choice').waitFor({state:'attached'});
