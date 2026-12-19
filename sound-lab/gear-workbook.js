@@ -13,7 +13,7 @@ function tables(owned,wanted){
  sheets['全機材'].push([...b,item.key||item.id||'']);
  sheets[want?'WANTS':'MY GEAR'].push([...b,json(item)]);
  const d=want?item.record:item.discoveryRecord;
- if(d)sheets['発見・価格履歴'].push([...b,json(d),json(d.marketHistory||d.priceHistory)]);
+ if(d)sheets['発見・価格履歴'].push([...b,json(d),json({marketListings:d.marketListings||d.marketHistory||[],observations:d.observations||d.priceHistory||[]})]);
  const p=item.purchase;if(p){sheets['購入'].push([...b,p.date||'',p.price??'',json(p)]);for(const e of p.events||[])if(e.stage!=='purchased')sheets['修理'].push([...b,e.date||'',e.stage||'',e.symptoms||'',e.action||'',e.remaining||'']);}
  for(const e of events){if(e.type==='listening')sheets['試聴'].push([...b,e.date||'',e.sessionId||e.id||'',e.music||'',e.conditions||'',e.notes||'',json(e.gear),json(e.analysis)]);if(e.type==='sale')sheets['売却'].push([...b,e.date||'',e.price??'',e.fees??'',e.shipping??'',e.notes||'']);}
  sheets['仕様'].push([...b,json(item.specs||item)]);
