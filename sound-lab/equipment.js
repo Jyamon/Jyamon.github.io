@@ -275,7 +275,7 @@ function saveWanted(next) {
 }
 function deleteUnusedPhotos(removed){
   const remaining=[...wanted,...Object.values(saved).filter(Array.isArray).flat()];
-  const refs=item=>[...Object.values(item.photos||{}),item.record?.tag,item.purchase?.tag].filter(Boolean);
+  const refs=item=>[...Object.values(item.photos||{}),item.record?.tag,item.purchase?.tag,item.discoveryRecord?.tag].filter(Boolean);
   const used=new Set(remaining.flatMap(refs));
   equipmentPhotos.discard([...new Set(refs(removed))].filter(id=>!used.has(id)));
 }
@@ -441,7 +441,7 @@ async function saveStoreCheck(goToEquipment=false) {
     const references = referenceValues(new FormData(form));
     const candidate = {id:previous?.id || record.id,gearId:previous?.gearId || previous?.id || record.id,category:$('category').value,brand,model,record,references,photos:album.refs,...(previous?.specifications?{specifications:previous.specifications}:{})};
     saveWanted([candidate,...wanted.filter(item => item.id !== candidate.id)]);
-    if (previous?.record.tag && previous.record.tag !== record.tag) equipmentPurchase.deleteTag(previous.record.tag).catch(() => {});
+    if (previous?.record.tag && previous.record.tag !== record.tag) deleteUnusedPhotos(previous);
     if(goToEquipment){location.href=purchaseRegistrationURL(candidate.id);return;}
     activeWanted = undefined;
     form.reset();
@@ -1249,6 +1249,7 @@ form.onsubmit = async event => {
   if (!brand || !model || !type) return;
   const buying = myView && purchaseFlow.hasPurchaseInfo();
   const previousWant = activeWanted;
+  if(myView && previousWant && !buying){$('notice').textContent=tr('購入情報を入力してから登録してください。','Enter purchase information before transferring this candidate.');return;}
   const normalizedKey = modelKey(brand, model);
   const matches = !buying && myView && !previousWant ? [...personalModels.values()].filter(item => modelKey(standardBrand(item.brand), item.model) === normalizedKey) : [];
   let existing;
@@ -1281,7 +1282,7 @@ form.onsubmit = async event => {
   const references = referenceValues(data);
   for (const [name] of referenceFields) references[name] ||= existing?.[name] || '';
   const productDetails = myView && !purchase ? purchaseFlow.productDetails?.() : undefined;
-  const entry = {...existing,key, ...(myView?{gearId,...(previousWant?{discoveryRecord:previousWant.record}: {})}:{}), brand, model, ...references, ...(purchase ? {purchase} : productDetails), ...(album ? {photos:album.refs} : {}),
+  const entry = {...existing,key, ...(myView?{gearId,...(previousWant?{discoveryRecord:previousWant.record,discoveryReferences:previousWant.references||{}}: {})}:{}), brand, model, ...references, ...(purchase ? {purchase} : productDetails), ...(album ? {photos:album.refs} : {}),
     ...(previousWant?.specifications?{specifications:previousWant.specifications,specSources:previousWant.specSources}:{}),
     specs:fields.map((_, i) => data.get('spec'+i).trim() || existing?.specs?.[i] || '')};
   temporaryModels.set(key, entry);
@@ -1299,7 +1300,7 @@ form.onsubmit = async event => {
         if (purchase && previousWant) {
           try {
             saveWanted(wanted.filter(item => item.id !== previousWant.id));
-            if (previousWant.record.tag && previousWant.record.tag !== purchase.tag) equipmentPurchase.deleteTag(previousWant.record.tag).catch(() => {});
+            // Keep the discovery tag: discoveryRecord retains its original reference.
           } catch {
             message += tr(' WANT LISTには候補が残っています。',' The original is still in WANT LIST.');
           }
