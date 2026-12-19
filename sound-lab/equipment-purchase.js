@@ -48,7 +48,7 @@ const equipmentPurchase = (() => {
     return values.length===1?values[0]:null;
   }
   // Printed checkboxes are not evidence of a checked status. Extract only explicit symptom phrases.
-  function tagCondition(text, detail='') {
+  function tagCondition(text, detail='', primary='') {
     const normalize=value=>String(value||'').normalize('NFKC');
     const full=normalize(text),compact=full.replace(/[\s　]+/g,'');
     const kind=/ジ[ャヤ][ンソ][クケ]品?|\bJUNK\b|AS[ -]IS/i.test(compact)?'junk':
@@ -62,7 +62,9 @@ const equipmentPurchase = (() => {
       /(?:端子|接続|状態|接触)[^。\n]{0,16}(?:悪い|悪く|不良|腐食|破損|折れ|ぐらつ|取れ)/,
       /(?:CD|MD|DVD|カセット|テープ)[^。\n]{0,15}(?:未チェック|未確認|チェック未|読まない|再生せず)/i,
       /パーツ取り|部品取り|修理できる方|直せる方|修理前提|要修理/,
-      /動作不良|動作不可|動作しない|動きません|通電確認済|音出し確認済|動作確認済|動作未確認のため/
+      /動作不良|動作不可|動作しない|動きません|通電確認済|音出し確認済|動作確認済|動作未確認のため/,
+      /(?:音量|ボリューム|VOL)[^。\n]{0,22}(?:音(?:が)?出|鳴[るり]|音漏れ|下がらない|効かない)/i,
+      /(?:AUX|CD|LINE|PHONO|入力|チェック時|確認時)[^。\n]{0,24}(?:音(?:が)?出(?:ま[しす]|た|る)|音出し(?:確認)?|出力確認)/i
     ];
     const lines=[...normalize(detail).split(/[\n。！？]/),...full.split(/[\n。！？]/)];
     const found=[],seen=new Set(),summary=new Map();
@@ -90,6 +92,12 @@ const equipmentPurchase = (() => {
         matched=true;
         if(!/音出|出力|ノイズ|ガリ|固着|異音|破損|欠品|液漏れ|腐食|ショート|プロテクション|保護回路|ヒューズ|再生|録音|端子|接触|部品|パーツ/.test(line))continue;
       }
+      // A positive output test is a condition observation, not a promise of normal operation.
+      const inputTest=line.match(/(?:チェック時|確認時|点検時)?[、,:：]?(AUX|CD|LINE|PHONO|TUNER)(?:入力)?(?:から|で|にて)音(?:が)?出(?:ました|た|ます|る)/i);
+      const zeroSound=/(?:音量|ボリューム|VOL)(?:を)?(?:0|ゼロ)(?:にしても|でも|にしているのに|に下げても)[^。\n]{0,20}(?:音(?:が)?出(?:ます|ました|る|た)|鳴(?:ります|る)|音漏れ)/i.test(line);
+      if(inputTest){summary.set('input-test:'+inputTest[1].toUpperCase(),inputTest[1].toUpperCase()+'入力で音出し確認');matched=true;}
+      if(zeroSound){summary.set('zero-sound',/ス[ピヒビ]ーカー/.test(line)?'音量0でもスピーカーから音が出る':'音量0でも音が出る');matched=true;}
+      if((inputTest||zeroSound)&&!/ガリ|固着|ノイズ|ハム音|異音|歪み|破損|欠品|液漏れ|腐食|ショート|保護回路|プロテクション|ヒューズ切れ|再生|録音|端子|接触|落ち|切れ/.test(line))continue;
       // Recognize explicit notes (rather than the preprinted checkbox options). 
       // Group equivalent facts from overlapping OCR passes, without adding unchecked items.
       let generalFact=false;
@@ -149,7 +157,31 @@ const equipmentPurchase = (() => {
       if(summary.has('parts')&&/^(?:直せる方|修理できる方)[、。,.：:・]?[0-9０-９\s、。,.：:・]*$/.test(line))return false;
       return !order.some(other=>similar(other,line))&&!found.slice(0,index).some(other=>similar(other,line));
     });
-    return {kind,notes:[...order,...uniqueFaults].slice(0,8).join('\n')};
+    const recognized=[...order,...uniqueFaults];
+    // Preserve unfamiliar condition descriptions from the isolated description region.
+    // This is OCR evidence, not generated text; exclude only form labels, prices and non-text noise.
+    const cleanDescription=value=>String(value||'').split(/[\n。！？]/).map(raw=>raw.normalize('NFKC').trim()
+      .replace(/^[□☐☑✓○◯●・\s]+/,'')
+      .replace(/^(?:(?:動作未確認|電源は入りました|動作確認)[□☐☑✓○◯●・\s]*)+/, '')
+      .trim()).filter(line=>{
+        const jp=(line.match(/[一-龯ぁ-んァ-ヶ]/g)||[]).length;
+        if(jp<4||line.length>180||jp/Math.max(1,line.length)<.32)return false;
+        if(/保証するものでは|返品・交換|商品保証|買い取り時|返品返金不可だけ|本体価格|税込|メーカー名|^型番|^品名|^ハードオフ|^状態欄の読み取り|^ジャンク品$|^中古品$|^新品$|^プリメインアンプ$/.test(line))return false;
+        if(/^(?:動作未確認|電源は入りました|動作確認|通電確認|チェック時|確認時|点検時)[\s・]*$/.test(line))return false;
+        return /[ぁ-ん]{2,}|(?:不良|確認|不可|欠品|破損|現状|異音|出力|端子|ガリ|入力|ノイズ|操作|動作|音量|接続)/.test(line);
+      });
+    let originals=cleanDescription(primary);
+    // If none of the focused text made it through, retain recognizable original
+    // lines from the alternate condition-region reads rather than returning blank.
+    if(!originals.length&&!recognized.length)originals=cleanDescription(detail);
+    originals=originals.filter((line,index)=>!originals.slice(0,index).some(other=>similar(other,line)));
+    const covered=new Set();
+    for(const line of originals){
+      const known=tagCondition(line).notes.split('\n').filter(Boolean);
+      for(const note of known)for(const candidate of recognized)if(similar(candidate,note)||candidate===note)covered.add(candidate);
+    }
+    const combined=[...originals,...recognized.filter(line=>!covered.has(line)&&!originals.some(other=>similar(other,line)))];
+    return {kind,notes:combined.join('\n')};
   }
   function suggestedCeiling(prices,condition,confirmed) {
     const values=prices.filter(n=>Number.isFinite(n)&&n>0).sort((a,b)=>a-b);
@@ -349,7 +381,7 @@ const equipmentPurchase = (() => {
     const condition = by('purchase-condition');
     const dimensions = ['purchase-width','purchase-height','purchase-depth'].map(by);
     const available = ['available-width','available-height','available-depth'].map(by);
-    let photoFile, text = '', conditionText='', autoNotes='', autoCondition='', locationPin, locationRequest=0;
+    let photoFile, text = '', conditionText='', conditionPrimary='', autoNotes='', autoCondition='', locationPin, locationRequest=0;
     const label = (id,ja,en) => { const element=by(id); if(element)element.textContent=tr(ja,en); };
     const priceLabel = shopView ? tr('値札価格','Tag price') : myGearView ? tr('自分の購入価格','Your purchase price') : tr('購入価格','Purchase price');
     by('purchase-price-label').textContent = priceLabel;
@@ -540,7 +572,7 @@ const equipmentPurchase = (() => {
       tagDimensions(text).forEach((number,index) => {
         if (number && !dimensions[index].value) dimensions[index].value = number;
       });
-      const detected=tagCondition(text,conditionText);
+      const detected=tagCondition(text,conditionText,conditionPrimary);
       if(condition.value==='unknown'&&detected.kind!=='unknown'){condition.value=detected.kind;autoCondition=detected.kind;}
       if(shopView&&text){
         if(detected.notes&&(!notes.value||notes.value===autoNotes)){notes.value=detected.notes;autoNotes=detected.notes;}
@@ -755,7 +787,7 @@ const equipmentPurchase = (() => {
       selectMode,
       setPhoto(file) {
         resetPhotoGPS();
-        photoFile = file;text='';conditionText='';
+        photoFile = file;text='';conditionText='';conditionPrimary='';
         if(autoShop&&shop.value===autoShop)shop.value='';
         autoShop='';if(shopMessage)shopMessage.textContent='';
         if(notes.value===autoNotes)notes.value='';
@@ -765,13 +797,13 @@ const equipmentPurchase = (() => {
         if(confirmedComps)confirmedComps.checked=false;
         beginPhotoGPS(file);
       },
-      setText(value, priceHint = null, detail='',hardOffTag=false) { text = value;conditionText=detail;fill(priceHint);fillShop(hardOffTag);photoOCRReady=true;photoHardOff=hardOffTag||hardOffName.test(shop.value);maybeLookupPhoto(); },
+      setText(value, priceHint = null, detail='',hardOffTag=false,primary='') { text = value;conditionText=detail;conditionPrimary=primary;fill(priceHint);fillShop(hardOffTag);photoOCRReady=true;photoHardOff=hardOffTag||hardOffName.test(shop.value);maybeLookupPhoto(); },
       updateProductReference,
-      reset(keepMode) { resetPhotoGPS();productKey='';autoPrice='';autoYear='';autoShop='';if(productMessage)productMessage.textContent='';if(productSource)productSource.hidden=true;if(shopMessage)shopMessage.textContent='';photoFile = null;text='';conditionText='';autoNotes='';autoCondition='';if(conditionReview)conditionReview.hidden=true;if(confirmedComps)confirmedComps.checked=false;locationRequest++;setLocation(undefined);selectMode(keepMode);evaluate(); },
+      reset(keepMode) { resetPhotoGPS();productKey='';autoPrice='';autoYear='';autoShop='';if(productMessage)productMessage.textContent='';if(productSource)productSource.hidden=true;if(shopMessage)shopMessage.textContent='';photoFile = null;text='';conditionText='';conditionPrimary='';autoNotes='';autoCondition='';if(conditionReview)conditionReview.hidden=true;if(confirmedComps)confirmedComps.checked=false;locationRequest++;setLocation(undefined);selectMode(keepMode);evaluate(); },
       restore(record) {
         resetPhotoGPS();locationRequest++;
         autoPrice='';autoYear='';autoShop='';productKey='';if(shopMessage)shopMessage.textContent='';
-        text='';conditionText='';autoNotes='';autoCondition='';if(conditionReview)conditionReview.hidden=true;if(confirmedComps)confirmedComps.checked=false;
+        text='';conditionText='';conditionPrimary='';autoNotes='';autoCondition='';if(conditionReview)conditionReview.hidden=true;if(confirmedComps)confirmedComps.checked=false;
         selectMode(true);
         date.value = isoToday();
         by('purchase-shop').value = record.shop || '';
