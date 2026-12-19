@@ -102,7 +102,7 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 </style>
 <a id="back" href="./#comparison-categories">← 機器の種類へ</a>
 <h1 id="heading"></h1>
-<p id="shop-revision" style="margin:-8px 0 10px;color:#c7a58b;font-size:.8rem">認識版 9 / OCR v9</p>
+<p id="shop-revision" style="margin:-8px 0 10px;color:#c7a58b;font-size:.8rem">認識版 10 / OCR v10</p>
 <p id="my-gear-intro" hidden></p>
 <section id="my-options" hidden>
   <details id="gear-transfer" hidden>
@@ -192,6 +192,9 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
         <label><span id="purchase-shipping-label"></span><input id="purchase-shipping" type="number" min="0" step="1" inputmode="numeric"></label>
         <p id="purchase-total" aria-live="polite"></p>
         <label><span id="purchase-condition-label"></span><select id="purchase-condition"></select></label>
+        <label style="grid-column:1/-1"><span id="purchase-notes-label"></span><textarea id="purchase-notes" rows="3" maxlength="1200"></textarea></label>
+        <p id="purchase-recommendation" role="status" style="grid-column:1/-1;font-weight:700;color:#ffe0b8"></p>
+        <details id="purchase-condition-review" hidden style="grid-column:1/-1"><summary>状態欄のOCR原文（要確認） / Condition OCR</summary><p id="purchase-condition-ocr" style="white-space:pre-wrap;overflow-wrap:anywhere"></p></details>
         <label class="equipment-only"><span id="purchase-date-label"></span><input id="purchase-date" type="date"></label>
       </div>
       <div class="fields" id="product-details">
@@ -211,6 +214,7 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
         </div>
         <p id="market-hint"><small id="market-hint-text"></small></p>
         <label><span id="purchase-comps-label"></span><textarea id="purchase-comps" rows="2" inputmode="decimal"></textarea></label>
+        <label style="display:flex;align-items:flex-start;gap:8px"><input type="checkbox" id="purchase-comps-confirmed" style="width:20px;height:20px;flex:none"><span id="purchase-comps-confirmed-label"></span></label>
         <p id="purchase-price-result" role="status"></p>
       </div>
       <div><div class="row"><button id="purchase-size-search" type="button"></button></div>
@@ -228,7 +232,7 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
         <input id="available-depth" placeholder="奥行 / D" aria-label="置き場所の奥行 / available depth" type="number" min="0.1" step="any" inputmode="decimal">
       </div>
       <p id="purchase-fit" role="status"></p></div>
-      <label><span id="purchase-notes-label"></span><textarea id="purchase-notes" rows="2" maxlength="1200"></textarea></label>
+
     </fieldset>
     <details class="extra-specs equipment-only">
       <summary id="references-title"></summary>
@@ -284,8 +288,8 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
   <div id="compare"></div>
 </section>
 <script src="opamp-data.js?v=45" defer></script>
-<script src="equipment-purchase.js?v=tag-ocr-20261219-heading4" defer></script>
+<script src="equipment-purchase.js?v=tag-ocr-20261219-condition10" defer></script>
 <script src="equipment-photos.js?v=1" defer></script>
 <script src="equipment-transfer.js?v=3" defer></script>
-<script src="equipment.js?v=tag-ocr-20261219-r9" defer></script>
+<script src="equipment.js?v=tag-ocr-20261219-r10" defer></script>
 </html>
