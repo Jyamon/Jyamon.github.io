@@ -1381,7 +1381,7 @@ function photoCandidates(text) {
     || uppercase.match(/\b(JFET|MOSFET|CMOS|FET|BJT)\b/)?.[1]
     || (isTexasInstruments && /(?:^|[\n|])\s*FET(?:A|ATZ)\b|TEXAS[ \t]+INSTRUMENTS?[^\n]*\bFETA\b/m.test(uppercase) ? 'FET' : '');
   const types = [
-    ['integrated',/プリ\s*メイン\s*アンプ|INTEGRATED\s+AMP/i],
+    ['integrated',/プリメイ[ンソ]ア[ンソ]プ|INTEGRATED\s*AMP/i],
     ['power',/パワー\s*アンプ|POWER\s+AMP/i],['preamp',/プリアンプ|PRE[- ]?AMP/i],
     ['cd',/CD\s*プレー[ヤイ]ー|CD\s+PLAYER/i],['lp',/レコード\s*プレー[ヤイ]ー|ターンテーブル|TURNTABLE/i],
     ['speaker',/スピーカー|LOUDSPEAKER/i],['dac',/D\/?A\s*コンバータ|DIGITAL[- ]TO[- ]ANALOG/i]
@@ -1389,7 +1389,7 @@ function photoCandidates(text) {
   const opamp = catalogModels.length>0 || /OP\s*アンプ|オペアンプ|\bOP(?:ERATIONAL)?[ -]+AMP(?:LIFIER)?\b/i.test(normalized);
   return {brand, model:best?.token||'', labeled:best?.labeled?best.token:'', candidates,
     trusted:Boolean(best && (best.labeled||best.record||best.brand) && brand), score:(best?.score||0)+(brand?5:0),
-    candidateBrands:Object.fromEntries(ranked.filter(item=>item.brand).map(item=>[item.token,item.brand])), architecture, opamp, category:opamp?'opamp':types.find(([,pattern])=>pattern.test(text))?.[0]||''};
+    candidateBrands:Object.fromEntries(ranked.filter(item=>item.brand).map(item=>[item.token,item.brand])), architecture, opamp, category:opamp?'opamp':types.find(([,pattern])=>pattern.test(text)||pattern.test(text.normalize('NFKC').replace(/[\s　]+/g,'')))?.[0]||''};
 }
 async function readLabelCrop(worker, image, top, bottom) {
   if (!image.complete || !image.naturalWidth) await image.decode();
@@ -1416,6 +1416,74 @@ async function readLabelCrop(worker, image, top, bottom) {
   context.putImageData(pixels, 0, 0);
   const {data:scan} = await worker.recognize(canvas);
   return scan.text;
+}
+// Enlarge the colored store-label header and the product name beneath it.
+async function readTagHeading(worker,image) {
+  if (!image.complete || !image.naturalWidth) await image.decode();
+  const source=document.createElement('canvas'),scale=Math.min(1,1800/Math.max(image.naturalWidth,image.naturalHeight));
+  const w=source.width=Math.round(image.naturalWidth*scale),h=source.height=Math.round(image.naturalHeight*scale);
+  const c=source.getContext('2d',{willReadFrequently:true});c.drawImage(image,0,0,w,h);
+  const d=c.getImageData(0,0,w,h),row=new Uint32Array(h),mask=new Uint8Array(w*h);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const n=y*w+x,i=n*4,r=d.data[i],g=d.data[i+1],b=d.data[i+2];
+    if(g>50&&g-r>22&&g-b>6&&g>r*1.2){mask[n]=1;row[y]++;}
+  }
+  const bands=[];
+  let start=-1,last=-1;
+  for(let y=0;y<h;y++)if(row[y]>w*.075){
+    if(start<0||y-last>Math.max(2,h*.003)){if(start>=0)bands.push([start,last+1]);start=y;}
+    last=y;
+  }
+  if(start>=0)bands.push([start,last+1]);
+  const regions=[];
+  for(const [top,bottom] of bands){
+    const height=bottom-top;
+    if(height<Math.max(5,h*.006)||height>h*.26)continue;
+    let left=w,right=-1,area=0;
+    for(let x=0;x<w;x++){
+      let count=0;for(let y=top;y<bottom;y++)count+=mask[y*w+x];
+      if(count>=height*.13){left=Math.min(left,x);right=Math.max(right,x);area+=count;}
+    }
+    const width=right-left+1;
+    if(width<w*.12||width/height<2||width/height>14||area<width*height*.24)continue;
+    regions.push({left,right,top,bottom,height,width,area});
+  }
+  regions.sort((a,b)=>b.area-a.area||a.top-b.top);
+  const r=regions[0];
+  const read=async (left,top,right,bottom,invert=false)=>{
+    left=Math.max(0,Math.floor(left));top=Math.max(0,Math.floor(top));
+    right=Math.min(w,Math.ceil(right));bottom=Math.min(h,Math.ceil(bottom));
+    if(right-left<5||bottom-top<5)return '';
+    const canvas=document.createElement('canvas'),pad=16;
+    const factor=Math.min(8,Math.max(1,1250/(right-left)));
+    const dw=Math.round((right-left)*factor),dh=Math.round((bottom-top)*factor);
+    canvas.width=dw+pad*2;canvas.height=dh+pad*2;
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.imageSmoothingQuality='high';
+    ctx.drawImage(source,left,top,right-left,bottom-top,pad,pad,dw,dh);
+    const data=ctx.getImageData(pad,pad,dw,dh);
+    for(let i=0;i<data.data.length;i+=4){
+      let gray=.299*data.data[i]+.587*data.data[i+1]+.114*data.data[i+2];
+      if(invert)gray=255-gray;
+      gray=Math.max(0,Math.min(255,(gray-105)*2+128));
+      data.data[i]=data.data[i+1]=data.data[i+2]=gray;
+    }
+    ctx.putImageData(data,pad,pad);
+    const {data:scan}=await worker.recognize(canvas);
+    return scan.text||'';
+  };
+  try{
+    await worker.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:''});
+    if(r){
+      const heading=await read(r.left,r.top,r.right+1,r.bottom,true);
+      await worker.setParameters({tessedit_pageseg_mode:'6'});
+      const title=await read(r.left-r.width*.03,r.bottom-r.height*.06,r.right+r.width*.03,r.bottom+r.height*1.65);
+      return heading+'\n'+title;
+    }
+    await worker.setParameters({tessedit_pageseg_mode:'6'});
+    return await read(w*.08,h*.04,w*.92,h*.67);
+  }finally{await worker.setParameters({tessedit_pageseg_mode:'11',tessedit_char_whitelist:''});}
 }
 async function readRedTagPrice(worker,image) {
   if (!image.complete || !image.naturalWidth) await image.decode();
@@ -1651,6 +1719,17 @@ async function scanPhoto(event, role = 'label') {
         }
       }catch(error){console.warn('Additional label OCR failed',error);}
     }
+    if(role==='tag' && (!result.category || !/ジャンク|ジヤンク|JUNK|中古|新品/i.test(texts.join('').replace(/\s/g,'')))){
+      try{
+        $('photo-status').textContent=tr('機器の種類と状態を再確認しています…','Checking equipment type and condition…');
+        if(!ocrWorker)ocrWorker=await window.Tesseract.createWorker(['jpn','eng']);
+        const heading=await readTagHeading(ocrWorker,thumbnail);
+        if(heading.trim()){
+          texts.push(heading);
+          result.category ||= photoCandidates(heading).category;
+        }
+      }catch(error){console.warn('Tag heading OCR failed',error);}
+    }
     if(role==='tag'){
       try{
         $('photo-status').textContent=tr('値札の価格を読み取っています…','Reading the price…');
@@ -1665,7 +1744,7 @@ async function scanPhoto(event, role = 'label') {
     $('photo-architecture').hidden = !detectedArchitecture;
     $('photo-architecture').textContent = tr('読み取った入力方式：','Detected input architecture: ') + detectedArchitecture;
     if (!result.category && result.brand && result.model) {
-      if ((result.brand==='Sansui' && /^AU[-A]/i.test(result.model)) || (result.brand==='Yamaha' && /^A-S\d/i.test(result.model)) || (result.brand==='DENON' && /^PMA-/i.test(result.model))) result.category='integrated';
+      if ((result.brand==='Sansui' && /^AU[-A]/i.test(result.model)) || (result.brand==='Yamaha' && /^A-S\d/i.test(result.model)) || (result.brand==='DENON' && /^PMA-/i.test(result.model)) || (result.brand==='Pioneer' && /^SA-\d{3,5}[A-Z]*$/i.test(result.model))) result.category='integrated';
     }
     if (myView && !type && result.category) {
       $('category').value = result.category;
@@ -1690,7 +1769,7 @@ async function scanPhoto(event, role = 'label') {
     hints.hidden = !alternatives.length;
     $('photo-text').hidden = !$('read-text').value;
     $('photo-status').textContent = result.trusted
-      ? (role==='tag' && !$('purchase-price').value ? tr('メーカー・型番を認識しました。価格は読み取れなかったため、値札を確認して入力してください。','Model detected; please enter the price from the tag.') : tr('写真と照らし合わせて、メーカー・型番・価格を確認してください。','Check the manufacturer, model and price against the photo.'))
+      ? (role==='tag' && !$('purchase-price').value ? tr('メーカー・型番を認識しました。価格は読み取れなかったため、値札を確認して入力してください。','Model detected; please enter the price from the tag.') : tr('写真と照らし合わせて、メーカー・型番・価格・状態を確認してください。','Check the manufacturer, model, price and condition against the photo.'))
       : tr('型番を読み取れませんでした。写真を見ながら入力できます。','No model was recognized. You can enter it using the photo.');
   } catch {
     try { await ocrWorker?.terminate(); } catch {}
