@@ -47,3 +47,6 @@ b7db1c73a322872f3c4e3fa9a2c06ff10f5708b3 gear-card.js追加、5db42d0bf7b9efbd6f
 
 ## 費用集計・売却一覧
 ffcadd8d9601b15f0f27d03b2d87f34658d6469e：購入費＋追加費用、売却手取り、実質所有費をカルテに表示。未入力費用は未確定として扱う。c018e6e9eb9dbabdc5d6444ae3862cb9b3aacb8a：売却済みをMY GEARの折りたたみ一覧に分離、履歴保持。修理費は現状追加費用入力、比較選択からの売却機材除外・売却取消・実行検証は未実施。本番未反映。
+
+## SOUND LAB共通試聴記録 初期版
+894eff9a0f7b56a0e4415b669499b128debe3fdd：gear-session.js、85e7dc64dbcd817a8d0462691f89931051a0178c：SOUND LABに追加。所有機材複数選択（売却済み除外）、曲名・収録条件・感想/解析結果手入力、共通sessionIdで一括localStorage保存。fec6e01d11a1cbf90c18d273ff6ecf162059caaf：カルテに組合せ表示、36e8108306aada2a55c9f11b7c24ab735b5ad46e：キャッシュ更新。自動解析値・音源参照・Excel・複数タブ競合・実機検証は未対応。本番未反映。既存比較アルゴリズム・OCR変更なし。
