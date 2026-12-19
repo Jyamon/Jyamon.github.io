@@ -115,7 +115,7 @@ const photoAlbum = equipmentPhotos.mount($('equipment-photos'),tr,
   key => { if (key === 'tag') purchaseFlow.setPhoto(null); });
 const knownBrands = [
   'Accuphase','AIYIMA','AKAI','Analog Devices','Audio-Technica','Bose','Cambridge Audio',
-  'DENON','ELAC','Focal','Fosi Audio','JBL','JVC','KEF','Kenwood','LUXMAN','Marantz',
+  'DENON','ELAC','Focal','Fosi Audio','JBL','JVC','KEF','Kenwood','LSA','LUXMAN','Marantz',
   'McIntosh','NAD','Nisshinbo Micro Devices','Onkyo','Panasonic','Pioneer','Rotel','Sansui',
   'Sharp','Shure','SMSL','Sony','SOULNOTE','STMicroelectronics','TEAC','Technics',
   'Texas Instruments','Topping','Yamaha'
@@ -1516,7 +1516,7 @@ async function readTagHeading(worker,image,modelWorker,needHeading=true,priceTop
     const {data:scan}=await engine.recognize(canvas);
     return {text:scan.text||'',confidence:scan.confidence||0};
   };
-  const output={heading:'',categoryText:'',category:'',conditionText:'',modelReads:[],junkHeader:matchesJunkHeader(mask,w,h,r)};
+  const output={heading:'',categoryText:'',category:'',conditionText:'',modelReads:[],brandReads:[],junkHeader:matchesJunkHeader(mask,w,h,r)};
   if(r&&modelWorker){
     // On this label format, the model is to the right of the manufacturer,
     // beneath the colored header. Read the row and the narrower model zone separately.
@@ -1526,6 +1526,8 @@ async function readTagHeading(worker,image,modelWorker,needHeading=true,priceTop
       await modelWorker.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-./ '});
       output.modelReads.push(await read(r.left+r.width*.48,r.bottom+r.height*.40,r.right+r.width*.03,r.bottom+r.height*.95,false,modelWorker,1.1));
       output.modelReads.push(await read(r.left+r.width*.55,r.bottom+r.height*.40,r.right+r.width*.03,r.bottom+r.height*.95,false,modelWorker,1.3));
+      output.brandReads.push(await read(r.left+r.width*.10,r.bottom+r.height*.39,r.left+r.width*.48,r.bottom+r.height*1.04,false,modelWorker,1.15));
+      output.brandReads.push(await read(r.left+r.width*.12,r.bottom+r.height*.34,r.left+r.width*.49,r.bottom+r.height*1.14,false,modelWorker,1.35));
       if(!output.modelReads.slice(1).every(entry=>/[A-Z]+[-A-Z]*\d{2,}/i.test(entry.text)))output.modelReads.push(await read(r.left+r.width*.43,r.bottom+r.height*.45,r.right+r.width*.03,r.bottom+r.height*1.4,false,modelWorker,1.4));
     }catch(error){console.warn('Model row OCR failed',error);}
     finally{await modelWorker.setParameters({tessedit_pageseg_mode:'11',tessedit_char_whitelist:''});}
@@ -1892,6 +1894,114 @@ function orientationReadScore(scan){
   const tagWords=[/ジ[ャヤ][ンソ]ク|JUNK/i,/型番|メーカー/,/プリメイン|アンプ|プレイヤ|コンポ|スピーカー/,/税込|本体価格|HARD.?OFF/i].filter(p=>p.test(text)).length;
   return (result.trusted?15:0)+(result.brand?9:0)+(result.category?6:0)+(result.model?2:0)+tagWords*5+(scan.confidence||0)/12;
 }
+// Locate the largest filled green header and estimate the slope of its top edge.
+function greenHeaderGeometry(pixels,w,h){
+  const mask=new Uint8Array(w*h),queue=new Int32Array(w*h);
+  for(let i=0;i<mask.length;i++){const r=pixels[i*4],g=pixels[i*4+1],b=pixels[i*4+2];if(g>50&&g-r>22&&g-b>5&&g>r*1.18)mask[i]=1;}
+  let best=null;
+  for(let n=0;n<mask.length;n++){
+    if(!mask[n])continue;
+    let head=0,tail=1,left=w,right=0,top=h,bottom=0;queue[0]=n;mask[n]=0;
+    let tl,tr,bl,br;
+    const edge=new Int32Array(w);edge.fill(h);
+    while(head<tail){
+      const i=queue[head++],x=i%w,y=Math.floor(i/w);
+      left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);edge[x]=Math.min(edge[x],y);
+      if(!tl||x+y<tl[0]+tl[1])tl=[x,y];
+      if(!br||x+y>br[0]+br[1])br=[x,y];
+      if(!tr||x-y>tr[0]-tr[1])tr=[x,y];
+      if(!bl||x-y<bl[0]-bl[1])bl=[x,y];
+      for(const j of [x>0?i-1:-1,x<w-1?i+1:-1,y>0?i-w:-1,y<h-1?i+w:-1])if(j>=0&&mask[j]){mask[j]=0;queue[tail++]=j;}
+    }
+    const width=right-left+1,height=bottom-top+1;
+    if(width<Math.max(32,w*.15)||width/height<1.35||width/height>12||tail<Math.max(w*h*.003,width*height*.18))continue;
+    if(best&&tail<=best.area)continue;
+    const points=[];
+    for(let x=Math.ceil(left+width*.15);x<=right-width*.15;x++)if(edge[x]<h)points.push([x,edge[x]]);
+    if(points.length<width*.5)continue;
+    // The median pairwise slope is robust to the white letters and small reflections.
+    const slopes=[];
+    const step=Math.max(1,Math.floor(points.length/30));
+    for(let a=0;a<points.length;a+=step)for(let b=a+step;b<points.length;b+=step)
+      if(points[b][0]-points[a][0]>width*.20)slopes.push((points[b][1]-points[a][1])/(points[b][0]-points[a][0]));
+    if(!slopes.length)continue;
+    slopes.sort((a,b)=>a-b);
+    best={left,right,top,bottom,width,height,area:tail,corners:[tl,tr,br,bl],angle:Math.atan(slopes[Math.floor(slopes.length/2)])};
+  }
+  return best;
+}
+function headerOnCanvas(canvas){
+  const scale=Math.min(1,480/Math.max(canvas.width,canvas.height));
+  const small=document.createElement('canvas');
+  small.width=Math.max(1,Math.round(canvas.width*scale));small.height=Math.max(1,Math.round(canvas.height*scale));
+  const ctx=small.getContext('2d',{willReadFrequently:true});ctx.drawImage(canvas,0,0,small.width,small.height);
+  const r=greenHeaderGeometry(ctx.getImageData(0,0,small.width,small.height).data,small.width,small.height);
+  return r?{...r,left:r.left/scale,right:r.right/scale,top:r.top/scale,bottom:r.bottom/scale,width:r.width/scale,height:r.height/scale,corners:r.corners.map(p=>p.map(v=>v/scale))}:null;
+}
+// Estimate the tag's plane from the rectangular green header. The perspective
+// warp is used only for obvious trapezoids with a plausible extrapolated tag.
+function tagProjection(corners){
+  const [[x0,y0],[x1,y1],[x2,y2],[x3,y3]]=corners;
+  const dx1=x1-x2,dx2=x3-x2,dx3=x0-x1+x2-x3;
+  const dy1=y1-y2,dy2=y3-y2,dy3=y0-y1+y2-y3;
+  const det=dx1*dy2-dx2*dy1;
+  if(Math.abs(det)<1)return null;
+  const g=(dx3*dy2-dx2*dy3)/det,h=(dx1*dy3-dx3*dy1)/det;
+  const a=x1-x0+g*x1,b=x3-x0+h*x3,d=y1-y0+g*y1,e=y3-y0+h*y3;
+  return (u,v)=>{const q=1+g*u+h*v;return q>.25?[(a*u+b*v+x0)/q,(d*u+e*v+y0)/q]:null;};
+}
+function straightenTagPerspective(canvas,r){
+  if(!r?.corners)return null;
+  const [tl,tr,br,bl]=r.corners,dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  const top=dist(tl,tr),bottom=dist(bl,br),left=dist(tl,bl),right=dist(tr,br);
+  if(top<80||bottom<top*.63||bottom>top*1.4||Math.min(left,right)<top*.09||Math.max(left,right)>top*.38)return null;
+  if(Math.abs(left-right)<top*.025&&Math.abs(top-bottom)<top*.045&&Math.abs(r.angle)<.045)return null;
+  const project=tagProjection(r.corners);if(!project)return null;
+  const bounds=[-.05,1.05,-.22,6.55],probes=[[bounds[0],bounds[2]],[bounds[1],bounds[2]],[bounds[0],bounds[3]],[bounds[1],bounds[3]]].map(([u,v])=>project(u,v));
+  if(probes.some(p=>!p||p[0]<-canvas.width*.18||p[0]>canvas.width*1.18||p[1]<-canvas.height*.18||p[1]>canvas.height*1.18))return null;
+  const W=Math.min(1500,Math.max(800,Math.round(top*1.1))),H=Math.round(W*1.25);
+  const input=canvas.getContext('2d',{willReadFrequently:true}).getImageData(0,0,canvas.width,canvas.height);
+  const out=document.createElement('canvas');out.width=W;out.height=H;
+  const ctx=out.getContext('2d'),data=ctx.createImageData(W,H);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const p=project(bounds[0]+x/W*(bounds[1]-bounds[0]),bounds[2]+y/H*(bounds[3]-bounds[2])),i=(y*W+x)*4;
+    if(!p||p[0]<0||p[1]<0||p[0]>=canvas.width-1||p[1]>=canvas.height-1){data.data[i]=data.data[i+1]=data.data[i+2]=data.data[i+3]=255;continue;}
+    const px=Math.floor(p[0]),py=Math.floor(p[1]),fx=p[0]-px,fy=p[1]-py,j=(py*canvas.width+px)*4;
+    for(let c=0;c<3;c++)data.data[i+c]=(input.data[j+c]*(1-fx)+input.data[j+4+c]*fx)*(1-fy)+(input.data[j+canvas.width*4+c]*(1-fx)+input.data[j+canvas.width*4+4+c]*fx)*fy;
+    data.data[i+3]=255;
+  }
+  ctx.putImageData(data,0,0);return out;
+}
+function prepareUprightTag(canvas){
+  const header=headerOnCanvas(canvas);
+  if(!header||Math.abs(header.angle)>.52)return null;
+  let straight=canvas,changed=false;
+  if(Math.abs(header.angle)>.045){
+    const angle=-header.angle,c=Math.abs(Math.cos(angle)),s=Math.abs(Math.sin(angle));
+    straight=document.createElement('canvas');
+    straight.width=Math.ceil(canvas.width*c+canvas.height*s);straight.height=Math.ceil(canvas.height*c+canvas.width*s);
+    const ctx=straight.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,straight.width,straight.height);
+    ctx.translate(straight.width/2,straight.height/2);ctx.rotate(angle);ctx.drawImage(canvas,-canvas.width/2,-canvas.height/2);changed=true;
+  }
+  const r=headerOnCanvas(straight);
+  const perspective=straightenTagPerspective(straight,r);
+  if(perspective)return perspective;
+  if(!r||Math.abs(r.angle)>.095)return changed?straight:null;
+  // Include the full tag, with generous margins for trapezoidal perspective.
+  const left=Math.max(0,Math.floor(r.left-r.width*.18)),right=Math.min(straight.width,Math.ceil(r.right+r.width*.18));
+  const top=Math.max(0,Math.floor(r.top-r.width*.09)),bottom=Math.min(straight.height,Math.ceil(r.bottom+r.width*1.4));
+  if(right-left<30||bottom-top<r.height*2)return changed?straight:null;
+  const crop=document.createElement('canvas');crop.width=right-left;crop.height=bottom-top;
+  crop.getContext('2d').drawImage(straight,left,top,crop.width,crop.height,0,0,crop.width,crop.height);
+  return crop;
+}
+async function canvasToOcrImage(canvas){
+  // A real, decoded PNG is used consistently for OCR and the dedicated field crops.
+  const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('PNG conversion failed')),'image/png'));
+  const image=new Image(),url=URL.createObjectURL(blob);
+  try{image.src=url;await image.decode();return {blob,image};}
+  finally{URL.revokeObjectURL(url);}
+}
 async function scanPhoto(event, role = 'label') {
   const input = event.target;
   const file = input.files[0];
@@ -1915,13 +2025,13 @@ async function scanPhoto(event, role = 'label') {
       document.head.append(script);
     });
     await ocrScript;
-    let fullImage=file,scanImage=thumbnail,turn=0,decoded=false,orientationCorrected=false;
+    let fullImage=file,scanImage=thumbnail,uprightScanImage=null,turn=0,decoded=false,orientationCorrected=false;
     try {
       if(!thumbnail.complete||!thumbnail.naturalWidth)await thumbnail.decode();
       decoded=true;
       if(role==='tag')turn=preferredTagTurn(thumbnail);
       // Use the same decoded pixels for both full OCR and the dedicated crops.
-      fullImage=rotatedLabelCanvas(thumbnail,turn);
+      fullImage=(await canvasToOcrImage(rotatedLabelCanvas(thumbnail,turn))).blob;
     }catch(error){console.warn('Image preparation failed',error);}
     let scan,initialWorker;
     try {
@@ -1938,8 +2048,7 @@ async function scanPhoto(event, role = 'label') {
       initialWorker=englishWorker;
       ({data:scan}=await englishWorker.recognize(fullImage));
     }
-    // If the color layout is unclear and the first read is weak, compare the other
-    // orientations. Never combine text from sideways and upright versions.
+    // Retry alternate cardinal orientations only if the initial read is weak.
     if(role==='tag'&&decoded){
       const first=photoCandidates(scan.text||'');
       if(!first.trusted || !first.brand || (!first.category&&orientationReadScore(scan)<28)){
@@ -1949,22 +2058,38 @@ async function scanPhoto(event, role = 'label') {
         for(const alt of [1,3,2].map(n=>(initialTurn+n)%4)){
           try{
             const candidate=rotatedLabelCanvas(thumbnail,alt);
-            const {data:read}=await initialWorker.recognize(candidate);
+            const {blob}=await canvasToOcrImage(candidate);
+            const {data:read}=await initialWorker.recognize(blob);
             const score=orientationReadScore(read);
-            if(score>bestScore+3){scan=read;fullImage=candidate;turn=alt;bestScore=score;}
+            if(score>bestScore+3){scan=read;fullImage=blob;turn=alt;bestScore=score;}
           }catch(error){console.warn('Orientation retry failed',error);}
         }
       }
-      if(turn&&fullImage instanceof HTMLCanvasElement){
-        try{
-          const corrected=new Image();
-          corrected.src=rotatedLabelCanvas(thumbnail,turn,2300).toDataURL('image/png');
-          await corrected.decode();
-          scanImage=corrected;
-          thumbnail.src=corrected.src;
-          orientationCorrected=true;
-        }catch(error){console.warn('Rotated preview failed',error);}
-      }
+      try {
+        const upright=rotatedLabelCanvas(thumbnail,turn,2300);
+        const corrected=await canvasToOcrImage(upright);
+        fullImage=corrected.blob;scanImage=corrected.image;uprightScanImage=corrected.image;
+        if(turn){thumbnail.src=upright.toDataURL('image/jpeg',.94);orientationCorrected=true;}
+        // Explicitly rerun OCR on the normalized PNG; don't retain a sideways or stale result.
+        $('photo-status').textContent=tr('補正した写真から文字を読み直しています…','Reading the corrected photo…');
+        await initialWorker.setParameters({tessedit_pageseg_mode:'11',tessedit_char_whitelist:''});
+        const {data:uprightRead}=await initialWorker.recognize(corrected.blob);
+        scan=uprightRead;
+        const first=photoCandidates(scan.text||'');
+        const header=headerOnCanvas(upright);
+        if((header&&Math.abs(header.angle)>.045)||!first.trusted||!first.category){
+          const prepared=prepareUprightTag(upright);
+          if(prepared){
+            const focused=await canvasToOcrImage(prepared);
+            scanImage=focused.image;fullImage=focused.blob;
+            await initialWorker.setParameters({tessedit_pageseg_mode:'6',tessedit_char_whitelist:''});
+            const {data:focusedRead}=await initialWorker.recognize(focused.blob);
+            // Keep full-image text when better, but use the deskewed crop for field recognition.
+            if(orientationReadScore(focusedRead)>=orientationReadScore(scan)-2)scan=focusedRead;
+            await initialWorker.setParameters({tessedit_pageseg_mode:'11',tessedit_char_whitelist:''});
+          }
+        }
+      } catch(error){console.warn('Corrected image OCR failed',error);}
     }
     let result = photoCandidates(scan.text);
     const texts = [scan.text];
@@ -2012,6 +2137,15 @@ async function scanPhoto(event, role = 'label') {
           priceHint=await readRedTagPrice(await getEnglish(),scanImage,priceDiagnostics);
         }catch(retryError){console.warn('Price retry failed',retryError);}
       }
+      if(!priceHint&&uprightScanImage&&uprightScanImage!==scanImage){
+        try{
+          const backup={};
+          priceHint=await readRedTagPrice(await getEnglish(),uprightScanImage,backup);
+          // The backup coordinates are not valid for the perspective-corrected crop.
+          priceDiagnostics.hasRedPrice ||= backup.hasRedPrice;
+          priceDiagnostics.hasColoredHeader ||= backup.hasColoredHeader;
+        }catch(error){console.warn('Upright price fallback failed',error);}
+      }
       if(priceHint && !$('purchase-price').value){
         $('purchase-price').value=priceHint;
         $('purchase-price').dispatchEvent(new Event('input',{bubbles:true}));
@@ -2021,12 +2155,24 @@ async function scanPhoto(event, role = 'label') {
       try{
         $('photo-status').textContent=tr('型番欄・機器の種類・状態を再確認しています…','Checking model area, type and condition…');
         const needHeading=true; // Dedicated item type line takes priority.
-        const output=await readTagHeading(ocrWorker,scanImage,await getEnglish(),needHeading,priceDiagnostics.priceTopRatio);
+        let output=await readTagHeading(ocrWorker,scanImage,await getEnglish(),needHeading,priceDiagnostics.priceTopRatio);
+        if(uprightScanImage&&uprightScanImage!==scanImage&&(!output.conditionText||!output.category||!output.modelReads.some(r=>photoCandidates(r.text).model))){
+          try{
+            const backup=await readTagHeading(ocrWorker,uprightScanImage,await getEnglish(),needHeading,null);
+            output={...output,heading:[output.heading,backup.heading].filter(Boolean).join('\n'),category:output.category||backup.category,conditionText:output.conditionText||backup.conditionText,junkHeader:output.junkHeader||backup.junkHeader,modelReads:output.modelReads.some(r=>photoCandidates(r.text).model)?output.modelReads:backup.modelReads,brandReads:[...output.brandReads,...backup.brandReads]};
+          }catch(error){console.warn('Upright heading fallback failed',error);}
+        }
         conditionText=output.conditionText || '';
         hardOffTag=output.junkHeader;
         if(output.heading.trim()){
           texts.push(output.heading);
           result.category = output.category || photoCandidates(output.heading).category || result.category;
+        }
+        const brandReads=output.brandReads||[];
+        for(const read of brandReads)if(read.text.trim())texts.push(read.text);
+        if(!result.brand){
+          const recognized=brandReads.map(read=>({brand:photoCandidates(read.text).brand,confidence:read.confidence})).filter(a=>a.brand&&a.confidence>=45);
+          if(recognized.length&&recognized.every(a=>a.brand===recognized[0].brand))result.brand=recognized[0].brand;
         }
         const family=model=>model.match(/^([A-Z]+(?:[-/][A-Z]+)*[-/]?)\d{2,}[A-Z0-9]*$/i)?.[1]?.toUpperCase();
         const compatible=(a,b)=>a&&b&&(a===b||(family(a)&&family(a)===family(b)&&Math.abs(a.length-b.length)<=1));
@@ -2049,14 +2195,21 @@ async function scanPhoto(event, role = 'label') {
         });
         const directPrefix=model=>model?.match(/^[A-Z]+-/i)?.[0]?.toUpperCase();
         const rowBrand=rawLocal[0]?.brand;
-        const local=rawLocal.filter(read=>read.model&&(read.confidence>=35||read.standalone)&&(!read.brand||!result.brand||read.brand===result.brand)&&(!result.model||compatible(read.model,result.model)||(read.standalone&&rowBrand===result.brand&&directPrefix(read.model)&&directPrefix(read.model)===directPrefix(result.model))));
+        const local=rawLocal.filter(read=>read.model&&(read.confidence>=35||read.standalone)&&(!read.brand||!result.brand||read.brand===result.brand)&&(!result.model||!result.trusted||compatible(read.model,result.model)||(read.standalone&&rowBrand===result.brand&&directPrefix(read.model)&&directPrefix(read.model)===directPrefix(result.model))));
         const allPasses=texts.map(text=>photoCandidates(text)).filter(item=>item.model&&item.brand===result.brand&&compatible(item.model,result.model));
         const alternativeModels=[...new Set([...local.map(r=>r.model),...allPasses.map(r=>r.model),...result.candidates])];
         const agreed=local.find(r=>!r.normalizedGuess&&((r.confidence>=55&&local.filter(other=>!other.normalizedGuess&&other.model===r.model).length>=2)||(r.standalone&&local.filter(other=>other.standalone&&!other.normalizedGuess&&other.model===r.model).length>=2)));
-        if(agreed && (result.trusted||result.brand)){
+        if(agreed && (result.trusted||result.brand||agreed.standalone)){
           result.model=agreed.model;
           result.modelConfirmed=true;
           result.candidateBrands[agreed.model]=result.brand;
+        }
+        if(!result.model){
+          const strong=local.filter(r=>r.standalone&&!r.normalizedGuess&&r.confidence>=65&&/^[A-Z]{1,10}-[A-Z]*\d{2,}[A-Z0-9/-]*$/i.test(r.model));
+          if(strong.length&&strong.every(r=>r.model===strong[0].model)){
+            result.model=strong[0].model;
+            result.candidateBrands[result.model]=result.brand;
+          }
         }
         for(const model of alternativeModels)if(compatible(model,result.model)&&!result.candidateBrands[model])result.candidateBrands[model]=result.brand;
         result.modelConflict=!result.modelConfirmed&&alternativeModels.some(model=>model!==result.model&&(compatible(model,result.model)||local.some(read=>read.model===model&&read.standalone)));
