@@ -37,3 +37,11 @@ const history=ctx.CvalGearWorkbook.tables({},[observed]).find(s=>s.name==='ç™ºè¦
 assert.equal(JSON.parse(history[1][6]).marketListings[0].price,1200);
 assert.equal(JSON.parse(history[1][6]).observations.length,2);
 console.log('SHOP CHECK price history export passed');
+
+const restored=ctx.CvalGearWorkbook.fromTables(sheets);
+assert.deepEqual(JSON.parse(JSON.stringify(restored.owned)),owned);
+assert.deepEqual(JSON.parse(JSON.stringify(restored.wanted)),wanted);
+assert.throws(()=>ctx.CvalGearWorkbook.fromTables(sheets.filter(s=>s.name!=='WANTS')));
+const bad=JSON.parse(JSON.stringify(sheets));bad.find(s=>s.name==='MY GEAR').rows[1][0]='wrong';
+assert.throws(()=>ctx.CvalGearWorkbook.fromTables(bad));
+console.log('Integrated Excel table round trip passed');
