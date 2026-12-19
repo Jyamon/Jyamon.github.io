@@ -72,3 +72,9 @@ CI 50554582314: raw ZIP XML contains correct Japanese headers; SheetJS array, bi
 
 ### Independent XLSX reader verified
 CI run 50555424797 passed actual XLSX download and restore, with exact owned fixture equality. Integrated reader uses native UTF-8 XML decoding and ZIP decompression; legacy reader unchanged. Remaining: Excel-edited/shared-string fixtures, iPhone Safari, full site and media backup. Main unchanged.
+
+## 2026-12-20: Mobile page and public-use boundary
+- Actual MY GEAR and SHOP CHECK page smoke tests passed at mobile viewport (run 50556169192).
+- Actual MY GEAR JSON backup download and nonempty-storage restore rejection passed (run 50556507650).
+- Public-use requirement: no owner-funded AI calls, no embedded AI credentials, no automatic paid services. User data must remain isolated; do not publish personal records or media. Audit existing and new public runtime network calls before release. Optional AI must use the user's own environment, not owner credentials.
+- Existing OCR remains frozen. Physical iPhone testing, full discovery-to-sale flow, media backup, safe merge and site-wide network audit remain open. Main remains untouched.
