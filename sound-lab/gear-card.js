@@ -10,7 +10,7 @@ function render(item,tr,onSave){
  const list=el('ol');
  const timeline=[...(item.discoveryRecord?[{type:'discovery',...item.discoveryRecord}]:[]),...(item.purchase?[{type:'purchase',date:item.purchase.date,price:item.purchase.price},...(item.purchase.events||[]).filter(e=>e.stage!=='purchased').map(e=>({...e,type:'repair'}))]:[]),...events].sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
  const labels={discovery:tr('発見','Discovery'),purchase:tr('購入','Purchase'),repair:tr('修理','Repair'),listening:tr('試聴','Listening'),sale:tr('売却','Sale'),expense:tr('追加費用','Expense')};
- for(const e of timeline){const li=el('li',[e.date,labels[e.type],e.price!=null?Number(e.price).toLocaleString()+' 円':'',e.music,e.notes,e.action].filter(Boolean).join(' · '));list.append(li);}
+ for(const e of timeline){const li=el('li',[e.date,labels[e.type],e.price!=null?Number(e.price).toLocaleString()+' 円':'',e.music,e.source,e.gear?.map(g=>g.brand+' '+g.model).join(' ＋ '),e.conditions,e.notes,e.action].filter(Boolean).join(' · '));list.append(li);}
  box.append(list);
  const totals=el('div');totals.className='fields';
  const valid=v=>v!==null&&v!==undefined&&v!==''&&Number.isSafeInteger(Number(v))&&Number(v)>=0;
