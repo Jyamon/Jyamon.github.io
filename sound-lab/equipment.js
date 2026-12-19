@@ -1383,7 +1383,7 @@ function photoCandidates(text) {
   const types = [
     ['integrated',/プリメイ[ンソ]ア[ンソ]プ|INTEGRATED\s*AMP/i],
     ['power',/パワー\s*アンプ|POWER\s+AMP/i],['preamp',/プリアンプ|PRE[- ]?AMP/i],
-    ['cd',/CD\s*プレー[ヤイ]ー|CD\s+PLAYER/i],['lp',/レコード\s*プレー[ヤイ]ー|ターンテーブル|TURNTABLE/i],
+    ['cd',/CD\s*(?:プレ[ーイ][ヤイア][ーァ]?|プレ[ヤイ]ー?|PLAYER)|CD\s+PLAYER/i],['lp',/レコード\s*(?:プレ[ーイ][ヤイア][ーァ]?|プレ[ヤイ]ー?)|ターンテーブル|TURNTABLE/i],
     ['speaker',/スピーカー|LOUDSPEAKER/i],['dac',/D\/?A\s*コンバータ|DIGITAL[- ]TO[- ]ANALOG/i]
   ];
   const opamp = catalogModels.length>0 || /OP\s*アンプ|オペアンプ|\bOP(?:ERATIONAL)?[ -]+AMP(?:LIFIER)?\b/i.test(normalized);
@@ -1507,7 +1507,7 @@ async function readTagHeading(worker,image,modelWorker,needHeading=true,priceTop
     const {data:scan}=await engine.recognize(canvas);
     return {text:scan.text||'',confidence:scan.confidence||0};
   };
-  const output={heading:'',conditionText:'',modelReads:[],junkHeader:matchesJunkHeader(mask,w,h,r)};
+  const output={heading:'',categoryText:'',category:'',conditionText:'',modelReads:[],junkHeader:matchesJunkHeader(mask,w,h,r)};
   if(r&&modelWorker){
     // On this label format, the model is to the right of the manufacturer,
     // beneath the colored header. Read the row and the narrower model zone separately.
@@ -1534,6 +1534,19 @@ async function readTagHeading(worker,image,modelWorker,needHeading=true,priceTop
         await worker.setParameters({tessedit_pageseg_mode:'6'});
         const title=await read(r.left-r.width*.03,r.bottom-r.height*.06,r.right+r.width*.03,r.bottom+r.height*1.65);
         output.heading=headingText+'\n'+title.text;
+        // Separate the centered item type from the product model and fault details.
+        await worker.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:''});
+        const itemLine=await read(r.left+r.width*.13,r.bottom-r.height*.03,r.right-r.width*.04,r.bottom+r.height*.40,false,worker,1.3);
+        const itemLine2=await read(r.left+r.width*.20,r.bottom-r.height*.015,r.right-r.width*.08,r.bottom+r.height*.48,false,worker,1.1);
+        output.categoryText=[itemLine.text,itemLine2.text].join('\n');
+        for(const line of [itemLine.text,itemLine2.text]){
+          const category=photoCandidates(line).category;
+          if(category){output.category=category;break;}
+        }
+        // Both dedicated item-name crops must contain CD before using a partial read.
+        if(!output.category && [itemLine.text,itemLine2.text].every(line=>/^\s*(?:品名\s*)?CD(?:\s|[^A-Z0-9]|$)/i.test(line)) &&
+          !/MD|DVD|レコーダ|アンプ|コンポ/i.test(output.categoryText))output.category='cd';
+        output.heading+='\n'+output.categoryText;
       }else{
         await worker.setParameters({tessedit_pageseg_mode:'6'});
         output.heading=(await read(w*.08,h*.04,w*.92,h*.67)).text;
@@ -1562,6 +1575,13 @@ async function readTagHeading(worker,image,modelWorker,needHeading=true,priceTop
           const compressed=await read(r.left-r.width*.025,top,r.right+r.width*.025,bottom,false,worker,1.25,.66);
           const faultBand=await read(r.left-r.width*.018,Math.max(top,end-r.width*.27),r.right+r.width*.018,end-r.width*.015,false,worker,1.2,.85);
           output.conditionText=[lastLine.text,faultBand.text,compressed.text,output.conditionText].filter(Boolean).join('\n').trim();
+          if(!equipmentPurchase.tagCondition(output.conditionText).notes){
+            // If the block read failed, isolate the individual description lines.
+            await worker.setParameters({tessedit_pageseg_mode:'7'});
+            const row1=await read(r.left-r.width*.018,Math.max(top,end-r.width*.30),r.right+r.width*.018,end-r.width*.175,false,worker,1.2,.85);
+            const row2=await read(r.left-r.width*.018,Math.max(top,end-r.width*.19),r.right+r.width*.018,end-r.width*.075,false,worker,1.15,.85);
+            output.conditionText=[row1.text,row2.text,output.conditionText].filter(Boolean).join('\n').trim();
+          }
         }
       }
     }catch(error){console.warn('Condition OCR failed',error);}
@@ -1815,7 +1835,7 @@ async function scanPhoto(event, role = 'label') {
     let scan;
     try {
       if (!ocrWorker) {
-        ocrWorker = await window.Tesseract.createWorker(['eng','jpn']);
+        ocrWorker = await window.Tesseract.createWorker(['jpn','eng']);
         await ocrWorker.setParameters({tessedit_pageseg_mode:'11'});
       }
       ({data:scan}=await ocrWorker.recognize(fullImage));
@@ -1879,12 +1899,12 @@ async function scanPhoto(event, role = 'label') {
     if(role==='tag'){
       try{
         $('photo-status').textContent=tr('型番欄・機器の種類・状態を再確認しています…','Checking model area, type and condition…');
-        const needHeading=!result.category || !/ジャンク|ジヤンク|JUNK|中古|新品/i.test(texts.join('').replace(/\s/g,''));
+        const needHeading=true; // Dedicated item type line takes priority.
         const output=await readTagHeading(ocrWorker,thumbnail,await getEnglish(),needHeading,priceDiagnostics.priceTopRatio);
         conditionText=output.conditionText || '';
         if(output.heading.trim()){
           texts.push(output.heading);
-          result.category ||= photoCandidates(output.heading).category;
+          result.category = output.category || photoCandidates(output.heading).category || result.category;
         }
         const family=model=>model.match(/^([A-Z]+(?:[-/][A-Z]+)*[-/]?)\d{2,}[A-Z0-9]*$/i)?.[1]?.toUpperCase();
         const compatible=(a,b)=>a&&b&&(a===b||(family(a)&&family(a)===family(b)&&Math.abs(a.length-b.length)<=1));
@@ -1978,6 +1998,7 @@ async function scanPhoto(event, role = 'label') {
     if(!brandInput.value.trim())missing.push(tr('メーカー','Manufacturer'));
     if(!form.elements.model.value.trim())missing.push(tr('型番','Model'));
     if(role==='tag'&&!$('purchase-price').value)missing.push(tr('価格','Price'));
+    if(role==='tag'&&!$('category').value)missing.push(tr('機器の種類','Equipment type'));
     if(role==='tag'&&$('purchase-condition').value==='unknown')missing.push(tr('状態','Condition'));
     if(role==='tag'&&$('purchase-condition').value==='junk'&&!$('purchase-notes').value.trim())missing.push(tr('故障内容','Fault description'));
     const detected=result.brandInferred?tr('メーカーは型番から推定しました。','Manufacturer inferred from the model. '):'';
