@@ -1,0 +1,27 @@
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+(async()=>{const browser=await chromium.launch({headless:true});try{
+const page=await browser.newPage();
+await page.route('https://gear.test/**',r=>r.fulfill({contentType:'text/html',body:'<div><button id="export-excel">Excel</button></div>'}));
+await page.goto('https://gear.test/?view=my');
+await page.addScriptTag({path:'sound-lab/gear-workbook.js'});
+await page.getByText('機材データのバックアップ・復元',{exact:true}).click();
+const data={format:'CVAL-GEAR',version:1,owned:{amp:[{key:'a',gearId:'a',brand:'Test',model:'A'}]},wanted:[]};
+const upload=async d=>page.locator('input[type=file]').setInputFiles({name:'backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(d))});
+const restore=page.getByRole('button',{name:'確認して復元'});
+await upload({...data,version:2});
+await page.getByText(/読み込み失敗/).waitFor();
+assert(await restore.isDisabled());
+await upload(data);
+await page.getByText('1 件の機材記録を確認しました。').waitFor();
+await page.evaluate(()=>localStorage.setItem('sound-lab-my-equipment-v1',JSON.stringify({amp:[{key:'existing'}]})));
+await restore.click();
+await page.getByText(/既存データがあるため復元を中止/).waitFor();
+assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('sound-lab-my-equipment-v1')).amp[0].key),'existing');
+await page.evaluate(()=>localStorage.clear());
+page.once('dialog',d=>d.accept());
+await Promise.all([page.waitForEvent('load'),restore.click()]);
+assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('sound-lab-my-equipment-v1'))),data.owned);
+assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('sound-lab-want-list-v1'))),[]);
+console.log('Chromium backup UI regression passed');
+}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
