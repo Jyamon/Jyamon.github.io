@@ -14,21 +14,37 @@ const equipmentPurchase = (() => {
   const formatNumber = value => new Intl.NumberFormat().format(value);
   const positive = value => Number.isFinite(Number(value)) && Number(value) > 0 ? Number(value) : null;
   function tagPrice(text) {
-    const normalized = text.normalize('NFKC').replace(/(\d)\s*,\s*(?=\d)/g,'$1,');
-    const amount = '([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{2,9})';
-    const lines=normalized.split('\n').filter(Boolean);
-    const candidates=[];
-    for(const line of lines){
-      if(/税抜|税別|本体価格/.test(line))continue;
-      const tax=line.match(new RegExp('税込[価格み\\s:：()¥]*'+amount)) ||
-        line.match(new RegExp(amount+'\\s*円?\\s*[（(]?\\s*税込'));
+    const normalized=text.normalize('NFKC').replace(/(\d)\s*,\s*(?=\d)/g,'$1,');
+    const amount='([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{2,9})';
+    const lines=normalized.split('\n').map(line=>line.trim()).filter(Boolean);
+    const candidates=[], commaPrices=[];
+    for(let i=0;i<lines.length;i++){
+      const line=lines[i];
+      const excluded=/税抜|税別|本体価格/.test(line);
+      const tax=!excluded&&(line.match(new RegExp('税込[価格み\\s:：()¥]*'+amount))||
+        line.match(new RegExp(amount+'\\s*円?\\s*[（(]?\\s*税込')));
       if(tax)return positive(tax[1].replaceAll(',',''));
+      const alone=line.match(new RegExp('^[¥￥\\s]*'+amount+'\\s*(?:円)?$'));
+      if(alone&&/,\d{3}/.test(alone[1])){
+        const value=positive(alone[1].replaceAll(',',''));
+        if(value)commaPrices.push({value,i});
+        if(!excluded&&/^(?:税込[み価格]*|[（(]税込[）)])$/.test(lines[i+1]||''))return value;
+        if(!excluded&&/^(?:¥|税込[み価格]*)$/.test(lines[i-1]||''))candidates.push(value);
+      }
+      if(excluded){
+        const base=line.match(/\d{1,3}(?:,\d{3})+/);
+        if(base)commaPrices.push({value:positive(base[0].replaceAll(',','')),i});
+        continue;
+      }
       for(const match of line.matchAll(new RegExp('(?:¥\\s*'+amount+'|'+amount+'\\s*円)','g'))){
         const value=positive((match[1]||match[2]).replaceAll(',',''));
-        if(value)candidates.push(value);
+        if(value){candidates.push(value);commaPrices.push({value,i});}
       }
     }
-    const values=[...new Set(candidates)];
+    // Japanese shop tags commonly place a larger tax-inclusive price above the pre-tax price.
+    const pairs=[...new Set(commaPrices.flatMap(a=>commaPrices.filter(b=>b.i>a.i&&b.i-a.i<=4&&Math.abs(a.value-b.value*1.1)<=1).map(()=>a.value)))];
+    if(pairs.length===1)return pairs[0];
+    const values=[...new Set(candidates.filter(Boolean))];
     return values.length===1?values[0]:null;
   }
   function tagDimensions(text) {
