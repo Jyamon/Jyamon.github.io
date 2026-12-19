@@ -63,6 +63,51 @@ function fromTables(tables){
  }
  validate(data);return data;
 }
+
+async function readWorkbook(file){
+ const bytes=new Uint8Array(await file.arrayBuffer()),v=new DataView(bytes.buffer);
+ const u16=p=>v.getUint16(p,true),u32=p=>v.getUint32(p,true);
+ let end=bytes.length-22;while(end>=Math.max(0,bytes.length-65557)&&u32(end)!==0x06054b50)end--;
+ if(end<0||u32(end)!==0x06054b50||u16(end+4)||u16(end+6))throw Error('不正なZIP形式');
+ const entries=new Map(),decoder=new TextDecoder('utf-8',{fatal:true});let p=u32(end+16),total=0;
+ for(let i=0;i<u16(end+10);i++){
+ if(u32(p)!==0x02014b50)throw Error('不正なZIP項目');
+ const n=u16(p+28),x=u16(p+30),c=u16(p+32),name=decoder.decode(bytes.subarray(p+46,p+46+n)),size=u32(p+24);
+ total+=size;if(total>80*1024*1024||entries.has(name))throw Error('ZIP容量または重複項目');
+ entries.set(name,{method:u16(p+10),flags:u16(p+8),compressed:u32(p+20),size,offset:u32(p+42)});p+=46+n+x+c;
+ }
+ async function xml(name){
+ const e=entries.get(name);if(!e||e.flags&1||u32(e.offset)!==0x04034b50)throw Error('必要なXMLがありません');
+ const start=e.offset+30+u16(e.offset+26)+u16(e.offset+28),raw=bytes.slice(start,start+e.compressed);
+ let out;if(e.method===0)out=raw;else if(e.method===8){const reader=new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();let count=0;const chunks=[];while(true){const r=await reader.read();if(r.done)break;count+=r.value.length;if(count>e.size){await reader.cancel();throw Error('ZIP容量不一致');}chunks.push(r.value);}out=new Uint8Array(await new Blob(chunks).arrayBuffer());}else throw Error('未対応の圧縮形式');
+ if(out.length!==e.size)throw Error('ZIP容量不一致');
+ const str=decoder.decode(out);if(/<!DOCTYPE/i.test(str))throw Error('不正なXML');
+ const doc=new DOMParser().parseFromString(str,'application/xml');if(doc.getElementsByTagName('parsererror').length)throw Error('XML解析失敗');return doc;
+ }
+ const all=(el,n)=>Array.from(el.getElementsByTagNameNS('*',n));
+ const wb=await xml('xl/workbook.xml'),rels=await xml('xl/_rels/workbook.xml.rels');
+ const paths=new Map(all(rels,'Relationship').filter(r=>r.getAttribute('TargetMode')!=='External').map(r=>[r.getAttribute('Id'),r.getAttribute('Target')]));
+ const resolve=t=>{if(!t||t.includes('..')||t.includes(':'))throw Error('不正なXML参照');return t.startsWith('/')?t.slice(1):'xl/'+t;};
+ const sharedRel=all(rels,'Relationship').find(r=>r.getAttribute('Type')?.endsWith('/sharedStrings'));
+ const shared=sharedRel?all(await xml(resolve(sharedRel.getAttribute('Target'))),'si').map(si=>all(si,'t').map(t=>t.textContent).join('')):[];
+ const result=[];
+ for(const sheet of all(wb,'sheet')){
+ const name=sheet.getAttribute('name');if(!['WANTS','MY GEAR'].includes(name))continue;
+ const id=sheet.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id')||sheet.getAttribute('r:id');
+ const doc=await xml(resolve(paths.get(id))),rows=[];
+ for(const row of all(doc,'row')){
+ const cells=[];for(const cell of all(row,'c')){
+ const ref=cell.getAttribute('r')||'',m=/^([A-Z]+)[0-9]+$/.exec(ref);if(!m)throw Error('不正なセル位置');
+ let col=0;for(const ch of m[1])col=col*26+ch.charCodeAt(0)-64;if(col>16384)throw Error('不正な列');
+ const type=cell.getAttribute('t'),value=all(cell,'v')[0]?.textContent||'';
+ if(all(cell,'f').length)throw Error('復元用シートに数式があります');
+ if(type==='s'&&(!/^\d+$/.test(value)||Number(value)>=shared.length))throw Error('不正な共有文字列');
+ cells[col-1]=type==='s'?shared[Number(value)]:type==='inlineStr'?all(cell,'t').map(t=>t.textContent).join(''):value;
+ }rows.push(Array.from(cells,x=>x??''));
+ }result.push({name,rows});
+ }return result;
+}
+
 function mountBackup(){
  if(new URLSearchParams(location.search).get('view')!=='my')return;
  const anchor=document.getElementById('export-excel');if(!anchor)return;
@@ -76,7 +121,7 @@ function mountBackup(){
  const read=()=>({owned:JSON.parse(localStorage.getItem(ownedKey)||'{}'),wanted:JSON.parse(localStorage.getItem(wantKey)||'[]')});
 
  save.onclick=()=>{try{const data={format:'CVAL-GEAR',version:1,createdAt:new Date().toISOString(),...read()};validate(data);const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='CVAL-GEAR-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);status.textContent='バックアップを作成しました。';}catch(e){status.textContent=e.message;}};
- input.onchange=async()=>{const token=++readToken;pending=null;restore.disabled=true;try{const file=input.files[0];if(!file)return;if(file.size>20*1024*1024)throw Error('ファイルが大きすぎます');const data=/\.xlsx$/i.test(file.name)?fromTables((await equipmentTransfer.readFile(file)).tables):JSON.parse(await file.text());const count=validate(data);if(token!==readToken)return;pending=data;status.textContent=count+' 件の機材記録を確認しました。';restore.disabled=false;}catch(e){if(token===readToken)status.textContent='読み込み失敗：'+e.message;}};
+ input.onchange=async()=>{const token=++readToken;pending=null;restore.disabled=true;try{const file=input.files[0];if(!file)return;if(file.size>20*1024*1024)throw Error('ファイルが大きすぎます');const data=/\.xlsx$/i.test(file.name)?fromTables(await readWorkbook(file)):JSON.parse(await file.text());const count=validate(data);if(token!==readToken)return;pending=data;status.textContent=count+' 件の機材記録を確認しました。';restore.disabled=false;}catch(e){if(token===readToken)status.textContent='読み込み失敗：'+e.message;}};
  restore.onclick=()=>{if(!pending)return;try{const current=read();if(Object.values(current.owned).some(v=>!Array.isArray(v)||v.length)||current.wanted.length)throw Error('既存データがあるため復元を中止しました');if(!confirm('空の機材一覧に復元しますか？'))return;
  const oldOwned=localStorage.getItem(ownedKey),oldWanted=localStorage.getItem(wantKey);
  try{localStorage.setItem(ownedKey,JSON.stringify(pending.owned));localStorage.setItem(wantKey,JSON.stringify(pending.wanted));}catch(e){for(const [k,v] of [[ownedKey,oldOwned],[wantKey,oldWanted]]){if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}throw e;}
@@ -84,6 +129,6 @@ function mountBackup(){
  }catch(e){status.textContent='復元中止：'+e.message;}};
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mountBackup,{once:true});else mountBackup();
-globalThis.CvalGearWorkbook=Object.freeze({tables,validate,fromTables});
+globalThis.CvalGearWorkbook=Object.freeze({tables,validate,fromTables,readWorkbook});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
 })();
