@@ -78,8 +78,8 @@ try{
  await page.evaluate(()=>window.exportPromise);
  const file=path.join(temp,'test-gear.xlsx');await (await download).saveAs(file);
  assert.equal(fs.readFileSync(file).subarray(0,2).toString(),'PK');
- const result=await page.evaluate(async bytes=>{const file=new File([new Uint8Array(bytes)],'test-gear.xlsx');const parsed=await equipmentTransfer.readFile(file);return {names:parsed.tables.map(t=>t.name),data:CvalGearWorkbook.fromTables(parsed.tables)};},Array.from(fs.readFileSync(file)));
- assert.equal(result.names.length,10);assert.deepEqual(result.data.owned,saved);
+ const result=await page.evaluate(async bytes=>{const file=new File([new Uint8Array(bytes)],'test-gear.xlsx');const parsed=await equipmentTransfer.readFile(file);return {names:parsed.tables.map(t=>t.name),headers:parsed.tables.map(t=>({name:t.name,header:t.rows[0]})),tables:parsed.tables};},Array.from(fs.readFileSync(file)));
+ console.log('XLSX decoded headers:',JSON.stringify(result.headers));assert.equal(result.names.length,10);const restored=await page.evaluate(t=>CvalGearWorkbook.fromTables(t),result.tables);assert.deepEqual(restored.owned,saved);
  console.log('Actual XLSX download and reimport passed');
 }finally{fs.rmSync(temp,{recursive:true,force:true});}
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
