@@ -47,6 +47,41 @@ const equipmentPurchase = (() => {
     const values=[...new Set(candidates.filter(Boolean))];
     return values.length===1?values[0]:null;
   }
+  // Printed checkboxes are not evidence of a checked status. Extract only explicit symptom phrases.
+  function tagCondition(text, detail='') {
+    const normalize=value=>String(value||'').normalize('NFKC');
+    const full=normalize(text),compact=full.replace(/[\s　]+/g,'');
+    const kind=/ジ[ャヤ][ンソ][クケ]品?|\bJUNK\b|AS[ -]IS/i.test(compact)?'junk':
+      /中古品|\bUSED\b/i.test(full)?'used':/(?:^|[\s：:])新品(?:$|[\s：:])/m.test(full)?'new':'unknown';
+    const patterns=[
+      /(?:電源|通電)[^。\n]{0,18}(?:入らない|入リません|入りません|しない|しません|落ちる|落ちてしま|切れる|切れてしま|不良|不可)/,
+      /(?:音|出力)[^。\n]{0,12}(?:出ない|出ません|出ず|出力なし|途切|不良)/,
+      /(?:片側|片ch|左右|両ch|片チャンネル)[^。\n]{0,20}(?:出ない|出ません|不良|出力確認|音出し確認)/i,
+      /ガリ|接点不良|固着|ノイズ|ハム音|異音|歪み|破損|欠品|液漏れ|腐食|ショート|保護回路|プロテクション|ヒューズ切れ/,
+      /(?:再生|録音|読み込み|読込|開閉|回転)[^。\n]{0,12}(?:できない|出来ない|しない|不良|不可)/,
+      /動作不良|動作不可|動作しない|動きません|通電確認済|音出し確認済|動作確認済|動作未確認のため/
+    ];
+    const lines=[...normalize(detail).split(/\n/),...full.split(/\n/)];
+    const found=[],seen=new Set();
+    for(const raw of lines){
+      const line=raw.trim().replace(/^[□☐☑✓○◯●・]+\s*/,'').replace(/[ \t　]+/g,'');
+      if(!line||line.length>180||/^状態欄の読み取り/.test(line)||/保証するものでは|返品・交換|商品保証|買い取り時|返品返金不可だけ/.test(line))continue;
+      // The form itself lists 動作未確認／電源は入りました／動作確認; don't interpret those options as checked.
+      if(!patterns.some(pattern=>pattern.test(line)))continue;
+      const key=line.replace(/[、。,.]/g,'');
+      if(!seen.has(key)){seen.add(key);found.push(line);}
+      if(found.length>=6)break;
+    }
+    return {kind,notes:found.join('\n')};
+  }
+  function suggestedCeiling(prices,condition,confirmed) {
+    const values=prices.filter(n=>Number.isFinite(n)&&n>0).sort((a,b)=>a-b);
+    if(!confirmed||condition==='unknown'||values.length<2)return null;
+    // Conservative lower quartile of equivalent completed sales, rounded down to ¥100.
+    const at=(values.length-1)*.25,lo=Math.floor(at),hi=Math.ceil(at);
+    const quartile=values[lo]+(values[hi]-values[lo])*(at-lo);
+    return Math.floor(quartile/100)*100||null;
+  }
   function tagDimensions(text) {
     const normalized = text.normalize('NFKC');
     return [['幅','W'],['高さ','H'],['奥行き?','D']].map(([ja,en]) => {
@@ -113,7 +148,7 @@ const equipmentPurchase = (() => {
     const condition = by('purchase-condition');
     const dimensions = ['purchase-width','purchase-height','purchase-depth'].map(by);
     const available = ['available-width','available-height','available-depth'].map(by);
-    let photoFile, text = '', locationPin, locationRequest=0;
+    let photoFile, text = '', conditionText='', autoNotes='', autoCondition='', locationPin, locationRequest=0;
     const label = (id,ja,en) => { const element=by(id); if(element)element.textContent=tr(ja,en); };
     const priceLabel = shopView ? tr('値札価格','Tag price') : myGearView ? tr('自分の購入価格','Your purchase price') : tr('購入価格','Purchase price');
     by('purchase-price-label').textContent = priceLabel;
@@ -142,6 +177,7 @@ const equipmentPurchase = (() => {
     const shop = by('purchase-shop');
     const notes = by('purchase-notes');
     const comparables = by('purchase-comps');
+    const confirmedComps=by('purchase-comps-confirmed'),recommendation=by('purchase-recommendation'),rawCondition=by('purchase-condition-ocr'),conditionReview=by('purchase-condition-review');
     const hasPurchaseInfo = () => tagMode || (myGearView && (
       condition.value !== 'unknown' ||
       [price,shipping,date,shop,notes,comparables,...dimensions,...available].some(input => input.value.trim())
@@ -181,6 +217,13 @@ const equipmentPurchase = (() => {
         if (options) options.open = true;
       }, true);
     }
+    if(shopView){
+      label('purchase-notes-label','状態・故障内容（写真で確認・修正）','Condition and faults (review against photo)');
+      label('market-ai-search','状態込みで購入目安をAI検索 ↗','AI search for buying limit ↗');
+      label('market-hint-text','AI検索はPerplexityで開きます。型番・状態・故障内容・値札価格を渡します。購入目安の計算は、同程度の状態の成約価格（送料込み）を2件以上入力して確認してください。','AI search opens in Perplexity with the model, condition, faults and tag price. Enter at least two equivalent completed-sale totals to calculate a buying limit.');
+      label('purchase-comps-confirmed-label','同じ型番・同程度の故障や状態の成約価格（送料込み）を入力した','These are completed sales of the same model and comparable condition, including shipping');
+      label('purchase-comps-label','成約価格（送料込み・円、1行1件）','Completed sale totals (JPY, one per line)');
+    }
     const inputs = [price,shipping,...dimensions,...available,comparables].filter(Boolean);
     function evaluate() {
       label('purchase-sold-search','ハードオフ公式通販 ↗','Hard Off official store ↗');
@@ -212,6 +255,16 @@ const equipmentPurchase = (() => {
       } else {
         market.textContent = tr('同じ型番・同じ区分の価格を入力すると、送料込みの合計と比べられます。','Enter prices for the same model and condition to compare.');
       }
+      if(shopView&&recommendation){
+        const ceiling=suggestedCeiling(prices,condition.value,confirmedComps?.checked);
+        if(ceiling===null){
+          recommendation.textContent=tr('おすすめ上限：相場資料待ち（同程度の成約価格が2件以上必要）','Suggested limit: waiting for at least two comparable completed sales.');
+        }else{
+          const comparison=actual===null?'':actual<=ceiling?tr('・値札は目安以下',' · tag is within the limit'):tr('・値札は目安超過（'+formatNumber(actual-ceiling)+'円）',' · tag exceeds the limit by ¥'+formatNumber(actual-ceiling));
+          recommendation.textContent=tr('おすすめ購入上限（送料込み・成約価格の下位25%目安）：'+formatNumber(ceiling)+'円','Suggested buying limit incl. shipping (25th percentile): ¥'+formatNumber(ceiling))+comparison;
+        }
+        recommendation.toggleAttribute('data-compared',ceiling!==null);
+      }
       const gaps = dimensions.map((input,index) => {
         const size = positive(input.value), space = positive(available[index].value);
         return size && space ? Math.round((space-size)*10)/10 : null;
@@ -226,11 +279,12 @@ const equipmentPurchase = (() => {
       tagDimensions(text).forEach((number,index) => {
         if (number && !dimensions[index].value) dimensions[index].value = number;
       });
-      if (condition.value === 'unknown') {
-        const compact=text.normalize('NFKC').replace(/[\s　]+/g,'');
-        if (/ジ[ャヤ][ンソ]ク/.test(compact) || /\bJUNK\b|AS[ -]IS/i.test(text)) condition.value = 'junk';
-        else if (/中古/.test(compact) || /\bUSED\b/i.test(text)) condition.value = 'used';
-        else if (/(?:^|[\s：:])新品(?:$|[\s：:])/m.test(text)) condition.value = 'new';
+      const detected=tagCondition(text,conditionText);
+      if(condition.value==='unknown'&&detected.kind!=='unknown'){condition.value=detected.kind;autoCondition=detected.kind;}
+      if(shopView&&text){
+        if(detected.notes&&(!notes.value||notes.value===autoNotes)){notes.value=detected.notes;autoNotes=detected.notes;}
+        if(rawCondition){rawCondition.textContent=conditionText||tr('状態欄を分離できませんでした。元の写真を確認してください。','Condition area could not be isolated. Check the original photo.');}
+        if(conditionReview)conditionReview.hidden=false;
       }
       evaluate();
     }
@@ -266,7 +320,15 @@ const equipmentPurchase = (() => {
       fill();
     }
     inputs.forEach(element => element.addEventListener('input',evaluate));
-    condition.addEventListener('change',evaluate);
+    condition.addEventListener('change',()=>{if(confirmedComps)confirmedComps.checked=false;evaluate();});
+    if(confirmedComps){
+      confirmedComps.addEventListener('change',evaluate);
+      const invalidate=()=>{confirmedComps.checked=false;evaluate();};
+      comparables.addEventListener('input',invalidate);
+      notes.addEventListener('input',invalidate);
+      form.elements.model.addEventListener('input',invalidate);
+      by('brand-choice')?.addEventListener('change',invalidate);
+    }
     function search(suffix) {
       if (!form.elements.model.value.trim()) { form.elements.model.focus(); return; }
       const query = [form.elements.brand.value,form.elements.model.value,suffix].filter(Boolean).join(' ');
@@ -293,7 +355,10 @@ const equipmentPurchase = (() => {
         '日本で「'+device+'」の'+kind+'価格をウェブ検索してください。ハードオフ（オフモール）などで同じ型番・状態を確認し、販売中と成約済みを分けて価格を円で示してください。定価（発売当時の価格・円）と発売年も調べてください。結果は表形式で示してください（列：価格／状態・備考／出典）。定価と発売年も表に含め、各行に出典URLを添え、確認できない情報は推測しないでください。',
         'Search the web for Japanese prices for "'+device+'" ('+kind+'). Check Hard Off and other listings for the exact model and condition. Show prices in JPY, separate asking prices from completed sales, find the original list price and release year, and present the results in a table with columns Price / Condition and notes / Source. Include the original list price and release year in the table, cite the URL for every row, and omit unverified information.'
       );
-      window.open('https://www.perplexity.ai/search?q='+encodeURIComponent(prompt),'_blank','noopener,noreferrer');
+      const buyingPrompt=shopView?prompt+'\n'+tr(
+        '見ている商品の状態区分：'+kind+'。タグのOCR・確認済みではない備考：'+(notes.value.trim()||'不明')+'。値札・送料込み合計：'+(priceParts().total??'不明')+'円。故障内容が同程度の成約例を優先し、送料込みのおすすめ購入上限（円）と理由、修理費・未確認のリスクを示してください。完動品相場とジャンク相場は混同しないでください。根拠となる成約例が不足する場合は上限を断定せず、不足と明記してください。',
+        'Condition: '+kind+'. Unverified OCR / notes: '+(notes.value.trim()||'unknown')+'. Total including shipping: '+(priceParts().total??'unknown')+' JPY. Prioritize comparable completed sales, suggest a conservative buying limit including shipping and explain repair risks. Do not mix working and faulty units. If evidence is insufficient, state that rather than invent a price.'):prompt;
+      window.open('https://www.perplexity.ai/search?q='+encodeURIComponent(buyingPrompt),'_blank','noopener,noreferrer');
     }
     by('purchase-sold-search').onclick = () => searchMarket(false);
     if (aiSearch) aiSearch.onclick = () => searchMarket(true);
@@ -304,10 +369,18 @@ const equipmentPurchase = (() => {
       hasPurchaseInfo,
       productDetails,
       selectMode,
-      setPhoto(file) { photoFile = file; text = ''; },
-      setText(value, priceHint = null) { text = value; fill(priceHint); },
-      reset(keepMode) { photoFile = null; text = ''; locationRequest++; setLocation(undefined); selectMode(keepMode); evaluate(); },
+      setPhoto(file) {
+        photoFile = file;text='';conditionText='';
+        if(notes.value===autoNotes)notes.value='';
+        if(autoCondition&&condition.value===autoCondition)condition.value='unknown';
+        autoNotes='';autoCondition='';
+        if(conditionReview)conditionReview.hidden=true;
+        if(confirmedComps)confirmedComps.checked=false;
+      },
+      setText(value, priceHint = null, detail='') { text = value;conditionText=detail;fill(priceHint); },
+      reset(keepMode) { photoFile = null;text='';conditionText='';autoNotes='';autoCondition='';if(conditionReview)conditionReview.hidden=true;if(confirmedComps)confirmedComps.checked=false;locationRequest++;setLocation(undefined);selectMode(keepMode);evaluate(); },
       restore(record) {
+        text='';conditionText='';autoNotes='';autoCondition='';if(conditionReview)conditionReview.hidden=true;if(confirmedComps)confirmedComps.checked=false;
         selectMode(true);
         date.value = isoToday();
         by('purchase-shop').value = record.shop || '';
@@ -451,5 +524,5 @@ const equipmentPurchase = (() => {
     box.append(form);
     return box;
   }
-  return {mount,renderHistory,savePhoto,readTag,deleteTag,tagPrice,tagDimensions,stages,conditions};
+  return {mount,renderHistory,savePhoto,readTag,deleteTag,tagPrice,tagDimensions,tagCondition,suggestedCeiling,stages,conditions};
 })();
