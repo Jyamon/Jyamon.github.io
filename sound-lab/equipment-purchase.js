@@ -235,7 +235,7 @@ const equipmentPurchase = (() => {
     function updateProductReference(){
       if(!shopView)return;
       const brand=form.elements.brand.value.trim().toUpperCase();
-      const model=form.elements.model.value.normalize('NFKC').trim().toUpperCase().replace(/[‐‑–—−]/g,'-').replace(/\\s+/g,'').replace(/Α/g,'A');
+      const model=form.elements.model.value.normalize('NFKC').trim().toUpperCase().replace(/[‐‑–—−]/g,'-').replace(/\s+/g,'').replace(/Α/g,'A');
       const key=brand&&model?brand+'|'+model:'';
       if(key===productKey)return;
       if(autoPrice&&listPrice.value===autoPrice)listPrice.value='';
@@ -252,8 +252,8 @@ const equipmentPurchase = (() => {
     function fillShop(isHardOffTag){
       if(!shopView)return;
       const normalized=text.normalize('NFKC');
-      const branch=normalized.match(/(?:ハード[・\\s]*オフ|HARD[・.\\s-]*OFF)[ \\t]*([一-龯ぁ-んァ-ヶA-Za-z0-9・ー]{1,30}店)(?=\\s|$|[、。])/i);
-      const chain=Boolean(branch||/(?:ハード[・\\s]*オフ|HARD[・.\\s-]*OFF)/i.test(normalized)||isHardOffTag);
+      const branch=normalized.match(/(?:ハード[・\s]*オフ|HARD[・.\s-]*OFF)[ \t]*([一-龯ぁ-んァ-ヶA-Za-z0-9・ー]{1,30}店)(?=\s|$|[、。])/i);
+      const chain=Boolean(branch||/(?:ハード[・\s]*オフ|HARD[・.\s-]*OFF)/i.test(normalized)||isHardOffTag);
       if(chain&&(!shop.value||shop.value===autoShop)){
         shop.value=branch?'ハードオフ '+branch[1]:'ハードオフ';
         autoShop=shop.value;
