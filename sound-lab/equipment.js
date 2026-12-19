@@ -1465,7 +1465,10 @@ async function readTagHeading(worker,image,modelWorker,needHeading=true) {
     const data=ctx.getImageData(pad,pad,dw,dh);
     for(let i=0;i<data.data.length;i+=4){
       let gray=.299*data.data[i]+.587*data.data[i+1]+.114*data.data[i+2];
-      if(invert)gray=255-gray;
+      if(invert==='green'){
+        const r=data.data[i],g=data.data[i+1],b=data.data[i+2];
+        gray=(g-r>18&&g-b>3&&g>r*1.14)?255:0;
+      }else if(invert)gray=255-gray;
       gray=Math.max(0,Math.min(255,(gray-105)*contrast+128));
       data.data[i]=data.data[i+1]=data.data[i+2]=gray;
     }
@@ -1492,9 +1495,14 @@ async function readTagHeading(worker,image,modelWorker,needHeading=true) {
       await worker.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:''});
       if(r){
         const heading=await read(r.left,r.top,r.right+1,r.bottom,true);
+        let headingText=heading.text;
+        if(!/ジ[ャヤ][ンソ]ク|JUNK|中古|新品/i.test(headingText.replace(/\s/g,''))){
+          const alternate=await read(r.left,r.top,r.right+1,r.bottom,'green',worker,1);
+          headingText+='\n'+alternate.text;
+        }
         await worker.setParameters({tessedit_pageseg_mode:'6'});
         const title=await read(r.left-r.width*.03,r.bottom-r.height*.06,r.right+r.width*.03,r.bottom+r.height*1.65);
-        output.heading=heading.text+'\n'+title.text;
+        output.heading=headingText+'\n'+title.text;
       }else{
         await worker.setParameters({tessedit_pageseg_mode:'6'});
         output.heading=(await read(w*.08,h*.04,w*.92,h*.67)).text;
@@ -1504,7 +1512,7 @@ async function readTagHeading(worker,image,modelWorker,needHeading=true) {
   }
   return output;
 }
-async function readRedTagPrice(worker,image) {
+async function readRedTagPrice(worker,image,diagnostics={}) {
   if (!image.complete || !image.naturalWidth) await image.decode();
   const canvas=document.createElement('canvas');
   const scale=Math.min(1,2300/Math.max(image.naturalWidth,image.naturalHeight));
@@ -1512,10 +1520,37 @@ async function readRedTagPrice(worker,image) {
   const ctx=canvas.getContext('2d',{willReadFrequently:true});
   ctx.drawImage(image,0,0,w,h);
   const pixels=ctx.getImageData(0,0,w,h);
+  // Locate the main green label header to exclude wood/metal and neighboring tags.
+  const greenRows=new Uint32Array(h),greenMask=new Uint8Array(w*h);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const n=y*w+x,i=n*4,r=pixels.data[i],g=pixels.data[i+1],b=pixels.data[i+2];
+    if(g>50&&g-r>22&&g-b>6&&g>r*1.2){greenMask[n]=1;greenRows[y]++;}
+  }
+  const greenBands=[];let gs=-1,gl=-1;
+  for(let y=0;y<h;y++)if(greenRows[y]>w*.075){
+    if(gs<0||y-gl>Math.max(2,h*.003)){if(gs>=0)greenBands.push([gs,gl+1]);gs=y;}
+    gl=y;
+  }
+  if(gs>=0)greenBands.push([gs,gl+1]);
+  const headers=[];
+  for(const [top,bottom] of greenBands){
+    const ht=bottom-top;if(ht<Math.max(5,h*.006)||ht>h*.26)continue;
+    let left=w,right=-1,area=0;
+    for(let x=0;x<w;x++){let count=0;for(let y=top;y<bottom;y++)count+=greenMask[y*w+x];if(count>=ht*.13){left=Math.min(left,x);right=Math.max(right,x);area+=count;}}
+    const width=right-left+1;
+    if(width>=w*.12&&width/ht>=2&&width/ht<=14&&area>=width*ht*.24)headers.push({top,bottom,left,right,width,area});
+  }
+  headers.sort((a,b)=>b.area-a.area);
+  const header=headers[0];
+  diagnostics.hasColoredHeader=Boolean(header);
+  const xMin=header?Math.max(0,Math.floor(header.left+header.width*.10)):0;
+  const xMax=header?Math.min(w,Math.ceil(header.right-header.width*.06)):w;
+  const yMin=header?Math.max(0,Math.floor(header.bottom+header.width*.20)):0;
+  const yMax=header?Math.min(h,Math.ceil(header.bottom+header.width*.98)):h;
   function findPriceRegions(strong){
   const mask=new Uint8Array(w*h),rows=new Uint32Array(h);
   // Keep dim red and thin antialiased strokes, not only bright red.
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  for(let y=yMin;y<yMax;y++)for(let x=xMin;x<xMax;x++){
     const n=y*w+x,i=n*4,r=pixels.data[i],g=pixels.data[i+1],b=pixels.data[i+2];
     if(strong ? (r>100&&r-g>35&&r-b>30&&r>g*1.35&&r>b*1.25) : (r>55&&r-g>18&&r-b>15&&r>g*1.18&&r>b*1.12)){mask[n]=1;rows[y]++;}
   }
@@ -1542,11 +1577,12 @@ async function readRedTagPrice(worker,image) {
   regions.sort((a,b)=>b.height-a.height||b.area-a.area);
   return regions;
   }
-  let regions=findPriceRegions(false);
-  if(!regions.length)regions=findPriceRegions(true);
+  let regions=findPriceRegions(true);
+  if(!regions.length)regions=findPriceRegions(false);
+  diagnostics.hasRedPrice=Boolean(regions.length);
   if(!regions.length)return null;
   // Extract each price in its own region, magnify, and straighten italic digits.
-  function priceCrop(region,shear,threshold=0){
+  function priceCrop(region,shear,threshold=0,tilt=0){
     const {x0,x1,y0,y1,height}=region;
     const m=Math.max(2,Math.round(height*.13)),left=Math.max(0,x0-m),top=Math.max(0,y0-m);
     const right=Math.min(w,x1+1+m),bottom=Math.min(h,y1+m);
@@ -1556,17 +1592,17 @@ async function readRedTagPrice(worker,image) {
       const i=(y*w+x)*4,k=((y-top)*raw.width+x-left)*4;
       const r=pixels.data[i],g=pixels.data[i+1],b=pixels.data[i+2];
       const red=Math.max(0,r-(g+b)/2);
-      const gray=Math.max(0,Math.min(255,255-(red-12)*2.4));
+      const gray=Math.max(0,Math.min(255,255-(red-8)*3.0));
       out.data[k]=out.data[k+1]=out.data[k+2]=gray;out.data[k+3]=255;
     }
     rc.putImageData(out,0,0);
     const factor=Math.max(1,Math.min(10,125/height)),dw=Math.round(raw.width*factor),dh=Math.round(raw.height*factor);
     const pad=25+Math.ceil(Math.abs(shear)*dh);
-    const crop=document.createElement('canvas');crop.width=dw+pad*2;crop.height=dh+40;
+    const crop=document.createElement('canvas');crop.width=dw+pad*2;crop.height=dh+40+Math.ceil(Math.abs(tilt)*dw);
     const c=crop.getContext('2d',{willReadFrequently:true});
     c.fillStyle='#fff';c.fillRect(0,0,crop.width,crop.height);
     c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
-    c.setTransform(1,0,shear,1,pad-shear*dh/2,20);
+    c.setTransform(1,tilt,shear,1,pad-shear*dh/2,20+Math.max(0,-tilt*dw));
     c.drawImage(raw,0,0,dw,dh);
     c.resetTransform();
     if(threshold){
@@ -1578,15 +1614,20 @@ async function readRedTagPrice(worker,image) {
   }
   async function readRegion(region){
     const readings=[];
-    for(const [shear,threshold] of [[.32,0],[0,0],[.32,160]]){
-      const {data:scan}=await worker.recognize(priceCrop(region,shear,threshold));
+    for(const [shear,threshold,tilt,psm] of [[.32,0,0,'7'],[0,0,0,'7'],[.32,160,0,'7'],[.32,0,0,'13'],[0,0,0,'13'],[.32,160,0,'13'],[.18,180,-.07,'8'],[.32,0,-.07,'8'],[.32,180,-.07,'13'],[.32,215,-.07,'7']]){
+      await worker.setParameters({tessedit_pageseg_mode:psm});
+      const {data:scan}=await worker.recognize(priceCrop(region,shear,threshold,tilt));
       const value=scan.text.trim().replace(/\s/g,'').replace(/，/g,',');
-      if(!/^(?:\d{1,3}(?:,\d{3})+|\d{3,7})$/.test(value))continue;
+      if(!/^(?:[1-9]\d{0,2}(?:,\d{3})+|[1-9]\d{2,6})$/.test(value))continue;
       const price=Number(value.replace(/,/g,''));
-      if(price<100||price>9999999||scan.confidence<45)continue;
-      readings.push({price,confidence:scan.confidence,comma:value.includes(',')});
-      if(readings.filter(r=>r.price===price).length>=2)return {best:{price,confidence:Math.max(...readings.filter(r=>r.price===price).map(r=>r.confidence)),agreed:true},readings};
+      if(price<100||price>9999999||scan.confidence<5)continue;
+      readings.push({price,confidence:scan.confidence,comma:value.includes(','),psm});
+      if(readings.filter(r=>r.price===price&&r.confidence>=45).length>=2 && readings.some(r=>r.price===price&&r.confidence>=85))return {best:{price,confidence:Math.max(...readings.filter(r=>r.price===price).map(r=>r.confidence)),agreed:true},readings};
     }
+    // A strong alternative segmentation can resolve a low-confidence italic price.
+    const groups=[...new Set(readings.map(r=>r.price))].map(price=>({price,items:readings.filter(r=>r.price===price)}));
+    const consensus=groups.find(g=>g.items.length>=3&&new Set(g.items.map(r=>r.psm)).size>=2&&g.items.some(r=>r.confidence>=70)&&!readings.some(r=>r.price!==g.price&&r.confidence>=65));
+    if(consensus)return {best:{price:consensus.price,confidence:Math.max(...consensus.items.map(r=>r.confidence)),agreed:true,strongConsensus:true},readings};
     readings.sort((a,b)=>b.confidence-a.confidence);
     const best=readings[0];
     if(best&&best.confidence>=78&&(best.comma||best.confidence>=90)&&!readings.some(r=>r.price!==best.price&&r.confidence>=best.confidence-8))return {best,readings};
@@ -1598,15 +1639,15 @@ async function readRedTagPrice(worker,image) {
     // Larger, prominent red price wins only when reasonably unambiguous.
     const second=regions.find(r=>r!==first&&r.y0>first.y0&&r.y0-first.y1<Math.max(20,first.height*1.8)&&r.height>=first.height*.4&&r.height<=first.height*1.1);
     if(second){
-      if(main&&first.height>=second.height*1.22&&main.agreed)return main.price;
+      
       const secondary=await readRegion(second),base=secondary.best;
       if(main&&base&&Math.abs(main.price-base.price*1.1)<=1)return main.price;
-      const pairs=[...new Set(primary.readings.flatMap(a=>secondary.readings.filter(b=>Math.abs(a.price-b.price*1.1)<=1).map(()=>a.price)))];
+      const pairs=[...new Set(primary.readings.flatMap(a=>secondary.readings.filter(b=>a.confidence>=45&&b.confidence>=45&&Math.abs(a.price-b.price*1.1)<=1).map(()=>a.price)))];
       if(pairs.length===1)return pairs[0];
-      if(main&&first.height>=second.height*1.22&&main.confidence>=78)return main.price;
+      if(main?.agreed && (main.confidence>=85||main.strongConsensus) && first.height>=second.height*1.22)return main.price;
       return null;
     }
-    if(main&&(!regions[1]||first.height>=regions[1].height*1.18||main.agreed))return main.price;
+    if(main?.agreed&&(main.confidence>=85||main.strongConsensus)&&(!regions[1]||first.height>=regions[1].height*1.18))return main.price;
     return null;
   }finally{await worker.setParameters({tessedit_pageseg_mode:'11',tessedit_char_whitelist:''});}
 }
@@ -1728,6 +1769,7 @@ async function scanPhoto(event, role = 'label') {
     let result = photoCandidates(scan.text);
     const texts = [scan.text];
     let priceHint = null;
+    const priceDiagnostics = {};
     const getEnglish = async () => {
       if (!englishWorker) englishWorker = await window.Tesseract.createWorker('eng');
       return englishWorker;
@@ -1760,13 +1802,13 @@ async function scanPhoto(event, role = 'label') {
     if(role==='tag'){
       try{
         $('photo-status').textContent=tr('値札の価格を読み取っています…','Reading the price…');
-        priceHint=await readRedTagPrice(await getEnglish(),thumbnail);
+        priceHint=await readRedTagPrice(await getEnglish(),thumbnail,priceDiagnostics);
       }catch(error){
         console.warn('Price OCR failed, retrying with another worker',error);
         try{
           if(englishWorker)await englishWorker.terminate();
           englishWorker=undefined;
-          priceHint=await readRedTagPrice(await getEnglish(),thumbnail);
+          priceHint=await readRedTagPrice(await getEnglish(),thumbnail,priceDiagnostics);
         }catch(retryError){console.warn('Price retry failed',retryError);}
       }
       if(priceHint && !$('purchase-price').value){
@@ -1831,7 +1873,12 @@ async function scanPhoto(event, role = 'label') {
     scan.text=texts.map(text=>text.trim()).filter(Boolean).join('\n\n');
     if(priceHint) scan.text += '\n'+tr('赤字価格の読み取り：¥','Detected red price: ¥')+priceHint.toLocaleString('en-US');
     $('read-text').value = scan.text.trim();
-    purchaseFlow.setText(scan.text, priceHint ?? texts.map(text=>equipmentPurchase.tagPrice(text)).find(value=>value!==null));
+    // Do not let a failed red-price read fall back to a model number or a single uncertain text scan.
+    const textPrices=texts.map(text=>equipmentPurchase.tagPrice(text)).filter(value=>value!==null);
+    const modelDigits=Number(result.model?.match(/\d+$/)?.[0]);
+    const textualPrice=!priceDiagnostics.hasColoredHeader&&!priceDiagnostics.hasRedPrice
+      ? textPrices.find(value=>value!==modelDigits&&textPrices.filter(other=>other===value).length>=2) : undefined;
+    purchaseFlow.setText(scan.text, role==='tag' ? (priceHint ?? textualPrice ?? '') : null);
     detectedArchitecture = result.architecture;
     $('photo-architecture').hidden = !detectedArchitecture;
     $('photo-architecture').textContent = tr('読み取った入力方式：','Detected input architecture: ') + detectedArchitecture;
@@ -1869,6 +1916,7 @@ async function scanPhoto(event, role = 'label') {
     if(!brandInput.value.trim())missing.push(tr('メーカー','Manufacturer'));
     if(!form.elements.model.value.trim())missing.push(tr('型番','Model'));
     if(role==='tag'&&!$('purchase-price').value)missing.push(tr('価格','Price'));
+    if(role==='tag'&&$('purchase-condition').value==='unknown')missing.push(tr('状態','Condition'));
     const detected=result.brandInferred?tr('メーカーは型番から推定しました。','Manufacturer inferred from the model. '):'';
     $('photo-status').textContent = result.modelConflict
       ? detected+tr('型番の読み取り結果に違いがあります。型番欄は空欄にしています。正しい候補をタップしてください。','Model readings differ. Check the photo and choose the correct candidate.')
