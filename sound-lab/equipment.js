@@ -439,7 +439,7 @@ async function saveStoreCheck(goToEquipment=false) {
     record = await purchaseFlow.record(true,album.refs.tag);
     if (!record.tag && !photoAlbum.removed('tag') && previous?.record.tag) record.tag = previous.record.tag;
     const references = referenceValues(new FormData(form));
-    const candidate = {id:previous?.id || record.id,category:$('category').value,brand,model,record,references,photos:album.refs,...(previous?.specifications?{specifications:previous.specifications}:{})};
+    const candidate = {id:previous?.id || record.id,gearId:previous?.gearId || previous?.id || record.id,category:$('category').value,brand,model,record,references,photos:album.refs,...(previous?.specifications?{specifications:previous.specifications}:{})};
     saveWanted([candidate,...wanted.filter(item => item.id !== candidate.id)]);
     if (previous?.record.tag && previous.record.tag !== record.tag) equipmentPurchase.deleteTag(previous.record.tag).catch(() => {});
     if(goToEquipment){location.href=purchaseRegistrationURL(candidate.id);return;}
@@ -1250,7 +1250,16 @@ form.onsubmit = async event => {
   const buying = myView && purchaseFlow.hasPurchaseInfo();
   const previousWant = activeWanted;
   const normalizedKey = modelKey(brand, model);
-  const existing = !buying && [...personalModels.values()].find(item => modelKey(standardBrand(item.brand), item.model) === normalizedKey);
+  const matches = !buying && myView && !previousWant ? [...personalModels.values()].filter(item => modelKey(standardBrand(item.brand), item.model) === normalizedKey) : [];
+  let existing;
+  if(matches.length===1 && !window.confirm(tr('同じ機種が登録されています。新しい個体を追加しますか？（キャンセルで既存個体を更新）','Add another unit of this model? Cancel to update the existing unit.')))existing=matches[0];
+  if(matches.length>1){
+    const choice=window.prompt(tr('新規追加は 0、更新する個体は番号を入力してください。','Enter 0 to add a unit, or the number of a unit to update.')+'\n'+matches.map((item,i)=>(i+1)+': '+item.model+' / '+(item.purchase?.date||'')+' / '+(item.purchase?.price||'')).join('\n'),'0');
+    if(choice===null)return;
+    if(!/^\\d+$/.test(choice.trim())||Number(choice)>matches.length){$('notice').textContent=tr('番号を確認してください。','Check the number.');return;}
+    if(Number(choice)>0)existing=matches[Number(choice)-1];
+  }
+  if(!myView&&!buying)existing=[...personalModels.values()].find(item=>modelKey(standardBrand(item.brand),item.model)===normalizedKey);
   let purchase, album;
   if (myView || event.submitter?.value === 'save') {
     form.dataset.saving = 'true';
@@ -1267,11 +1276,12 @@ form.onsubmit = async event => {
       photoButtons.forEach(button => { button.disabled = false; });
     }
   }
-  const key = purchase ? JSON.stringify([normalizedKey,purchase.id]) : existing?.key || normalizedKey;
+  const gearId = previousWant?.gearId || previousWant?.id || existing?.gearId || (existing ? JSON.stringify(['OWNED',type,existing.key]) : crypto.randomUUID());
+  const key = purchase ? JSON.stringify([normalizedKey,purchase.id]) : existing?.key || (myView ? JSON.stringify([normalizedKey,gearId]) : normalizedKey);
   const references = referenceValues(data);
   for (const [name] of referenceFields) references[name] ||= existing?.[name] || '';
   const productDetails = myView && !purchase ? purchaseFlow.productDetails?.() : undefined;
-  const entry = {...existing,key, brand, model, ...references, ...(purchase ? {purchase} : productDetails), ...(album ? {photos:album.refs} : {}),
+  const entry = {...existing,key, ...(myView?{gearId,...(previousWant?{discoveryRecord:previousWant.record}: {})}:{}), brand, model, ...references, ...(purchase ? {purchase} : productDetails), ...(album ? {photos:album.refs} : {}),
     ...(previousWant?.specifications?{specifications:previousWant.specifications,specSources:previousWant.specSources}:{}),
     specs:fields.map((_, i) => data.get('spec'+i).trim() || existing?.specs?.[i] || '')};
   temporaryModels.set(key, entry);
