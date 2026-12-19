@@ -177,8 +177,9 @@ const equipmentPurchase = (() => {
     const key=value=>value.normalize('NFKC').toLowerCase().replace(/ハード[・\s]*オフ|hard[ .・-]*off/ig,'').replace(/[\s・\-]/g,'');
     for(const item of stores){
       if(!distinct.some(other=>key(other.name)===key(item.name)&&Math.abs(item.lat-other.lat)<.003&&Math.abs(item.lng-other.lng)<.003))distinct.push(item);
+      if(distinct.length===5)break;
     }
-    return distinct.slice(0,5);
+    return distinct;
   }
   let exifReaderPromise;
   function getExifReader(){
