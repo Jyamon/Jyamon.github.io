@@ -551,6 +551,33 @@ header.has-room .hero-tools button{min-height:32px}
 .library-tabs .lit{outline:1px solid #e5b15f;outline-offset:-2px}
 </style>
 <script src="listening-room/room.js?v=2" defer></script>
+<style>
+#cval-mode-switch{display:flex;justify-content:center;gap:8px;padding:8px;background:#171b22;color:#dfb46b}
+#cval-mode-switch button{font:inherit;color:inherit;background:#24282d;border:1px solid #806744;border-radius:20px;padding:9px 18px;cursor:pointer}
+#cval-mode-switch button[aria-pressed=true]{background:#dfb46b;color:#171b22}
+body.cval-player-mode> :not(header):not(script):not(style){display:none!important}
+body.cval-player-mode>header{position:relative;min-height:100svh;background:#101411;padding:0!important;margin:0!important;display:flex;flex-direction:column;justify-content:center}
+body.cval-player-mode>header> :not(#cval-room):not(#cval-mode-switch){display:none!important}
+body.cval-player-mode #cval-room{width:100%;margin:auto}
+</style>
+<script>
+document.addEventListener('DOMContentLoaded',()=>{
+ const host=document.getElementById('cval-room'),root=host&&host.shadowRoot;
+ if(!root)return;
+ const header=host.closest('header'),bar=document.createElement('div');
+ bar.id='cval-mode-switch';
+ bar.innerHTML='<button type="button" aria-pressed="true">HOME</button><button type="button" aria-pressed="false">♫ PLAYER</button>';
+ header.insertBefore(bar,host);
+ const style=document.createElement('style');
+ style.textContent=':host([data-player]) main{width:min(100%,900px);min-width:0;margin:auto}:host([data-player]) .point{display:none}:host([data-player]) #actions a{display:none}:host([data-player]) #room{max-height:65svh}:host([data-player]) #room picture img{object-fit:contain}:host([data-player]) #player-record-select{display:block}#player-record-select{display:none;position:absolute;left:4%;bottom:22%;z-index:5;background:#171b22e8;border:1px solid #dfb46b;border-radius:20px;color:#dfb46b;padding:8px 12px;font-size:12px}';
+ root.append(style);
+ const room=root.querySelector('#room'),shelf=root.querySelector('#shelf');
+ if(room&&shelf){const b=document.createElement('button');b.type='button';b.id='player-record-select';b.textContent='♫ レコードを選ぶ';b.onclick=()=>shelf.click();room.append(b);}
+ function mode(player){document.body.classList.toggle('cval-player-mode',player);host.toggleAttribute('data-player',player);bar.children[0].setAttribute('aria-pressed',String(!player));bar.children[1].setAttribute('aria-pressed',String(player));try{localStorage.setItem('cval-display-mode',player?'player':'home')}catch(e){}}
+ bar.children[0].onclick=()=>mode(false);bar.children[1].onclick=()=>mode(true);
+ try{if((matchMedia('(display-mode: standalone)').matches||navigator.standalone)&&localStorage.getItem('cval-display-mode')==='player')mode(true)}catch(e){}
+});
+</script>
 </head>
 <body>
 
