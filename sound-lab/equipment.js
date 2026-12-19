@@ -1532,7 +1532,37 @@ function resetPhotoPreview() {
 let ocrWorker;
 let englishWorker;
 let ocrScript;
-const photoButtons = [$('take-photo'), $('choose-photo'), $('enter-text'), $('remember'), $('temporary'), $('keep-candidate'), $('shop-to-equipment')].filter(Boolean);
+const photoButtons = [$('take-photo'), $('choose-photo'), $('enter-text'), $('clear-shop-scan'), $('remember'), $('temporary'), $('keep-candidate'), $('shop-to-equipment')].filter(Boolean);
+const clearShopScan = $('clear-shop-scan');
+if(clearShopScan && shopView){
+  clearShopScan.hidden = false;
+  clearShopScan.textContent = tr('↻ 読み取りをクリア','↻ Clear scan');
+  clearShopScan.onclick = () => {
+    if(form.dataset.saving || clearShopScan.disabled)return;
+    // Disconnect the current draft from any saved record without editing or deleting it.
+    activeWanted = undefined;
+    form.reset();
+    photoAlbum.reset();
+    purchaseFlow.reset(true);
+    resetPhotoPreview();
+    $('camera').value = '';
+    $('photo').value = '';
+    setBrandChoice('');
+    $('category').value = '';
+    $('category').onchange();
+    $('read-text').value = '';
+    $('photo-text').open = false;
+    $('photo-text').hidden = true;
+    $('photo-candidates').replaceChildren();
+    $('photo-candidates').hidden = true;
+    $('photo-session').textContent = '';
+    $('notice').textContent = '';
+    $('photo-status').textContent = tr('クリアしました。販売タグを撮るか、写真を選んでください。','Cleared. Take or choose a new photo.');
+    updateCatalogReference();
+    $('take-photo').focus({preventScroll:true});
+    $('add-panel').scrollIntoView({block:'start',behavior:'smooth'});
+  };
+}
 $('take-photo').onclick = () => {
   revealRegistrationForm();
   $('camera').click();
