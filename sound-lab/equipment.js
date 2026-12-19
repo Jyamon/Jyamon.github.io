@@ -1585,6 +1585,15 @@ async function readTagHeading(worker,image,modelWorker,needHeading=true,priceTop
             const row1=await read(r.left-r.width*.018,Math.max(top,end-r.width*.30),r.right+r.width*.018,end-r.width*.175,false,worker,1.2,.85);
             const row2=await read(r.left-r.width*.018,Math.max(top,end-r.width*.19),r.right+r.width*.018,end-r.width*.075,false,worker,1.15,.85);
             output.conditionText=[row1.text,row2.text,output.conditionText].filter(Boolean).join('\n').trim();
+            if(!equipmentPurchase.tagCondition(output.conditionText).notes){
+              // Short remarks (e.g. no power) start at the left, not centered.
+              // Sweep overlapping crops above the red price with normal character height.
+              for(const [upper,lower] of [[.25,.10],[.20,.065],[.32,.16]]){
+                const short=await read(r.left-r.width*.04,Math.max(top,end-r.width*upper),r.left+r.width*.76,end-r.width*lower,false,worker,1.1,1.1);
+                output.conditionText=[short.text,output.conditionText].filter(Boolean).join('\n').trim();
+                if(equipmentPurchase.tagCondition(output.conditionText).notes)break;
+              }
+            }
           }
         }
       }
