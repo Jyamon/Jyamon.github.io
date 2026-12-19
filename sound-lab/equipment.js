@@ -1419,47 +1419,100 @@ async function readLabelCrop(worker, image, top, bottom) {
 }
 async function readRedTagPrice(worker,image) {
   if (!image.complete || !image.naturalWidth) await image.decode();
-  const canvas = document.createElement('canvas');
-  const scale = Math.min(1,1600/Math.max(image.naturalWidth,image.naturalHeight));
-  const w=canvas.width=Math.round(image.naturalWidth*scale), h=canvas.height=Math.round(image.naturalHeight*scale);
+  const canvas=document.createElement('canvas');
+  const scale=Math.min(1,2300/Math.max(image.naturalWidth,image.naturalHeight));
+  const w=canvas.width=Math.round(image.naturalWidth*scale),h=canvas.height=Math.round(image.naturalHeight*scale);
   const ctx=canvas.getContext('2d',{willReadFrequently:true});
   ctx.drawImage(image,0,0,w,h);
-  const pixels=ctx.getImageData(0,0,w,h), mask=new Uint8Array(w*h), rows=new Uint32Array(h);
-  for(let y=0;y<h;y++) for(let x=0;x<w;x++) {
+  const pixels=ctx.getImageData(0,0,w,h),mask=new Uint8Array(w*h),rows=new Uint32Array(h);
+  // Keep dim red and thin antialiased strokes, not only bright red.
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     const n=y*w+x,i=n*4,r=pixels.data[i],g=pixels.data[i+1],b=pixels.data[i+2];
-    if(r>110 && r>g*1.35 && r>b*1.25 && r-g>35){mask[n]=1;rows[y]++;}
+    if(r>55&&r-g>18&&r-b>15&&r>g*1.18&&r>b*1.12){mask[n]=1;rows[y]++;}
   }
   const bands=[];
   let start=-1,last=-1;
-  for(let y=0;y<h;y++) if(rows[y]>w*.012) {
-    if(start<0||y-last>Math.max(4,h*.004)){if(start>=0)bands.push([start,last+1]);start=y;}
+  for(let y=0;y<h;y++)if(rows[y]>Math.max(2,w*.003)){
+    if(start<0||y-last>Math.max(2,h*.002)){if(start>=0)bands.push([start,last+1]);start=y;}
     last=y;
   }
   if(start>=0)bands.push([start,last+1]);
-  const ranked=bands.filter(([a,b])=>b-a>=Math.max(12,h*.012)).sort((a,b)=>(b[1]-b[0])-(a[1]-a[0]));
-  if(!ranked.length)return null;
-  const [y0,y1]=ranked[0];
-  if(ranked[1] && y1-y0 < (ranked[1][1]-ranked[1][0])*1.2)return null;
-  let x0=w,x1=-1;
-  for(let x=0;x<w;x++){
-    let count=0;for(let y=y0;y<y1;y++)count+=mask[y*w+x];
-    if(count>2){x0=Math.min(x0,x);x1=Math.max(x1,x);}
+  const regions=[];
+  for(const [y0,y1] of bands){
+    const height=y1-y0;
+    if(height<Math.max(5,h*.003)||height>h*.35)continue;
+    let x0=w,x1=-1,area=0;
+    for(let x=0;x<w;x++){
+      let count=0;for(let y=y0;y<y1;y++)count+=mask[y*w+x];
+      if(count>=Math.max(1,height*.045)){x0=Math.min(x0,x);x1=Math.max(x1,x);area+=count;}
+    }
+    const width=x1-x0+1;
+    if(width<height*1.35||width>height*12||area<width*height*.06||area>width*height*.85)continue;
+    regions.push({x0,x1,y0,y1,height,width,area});
   }
-  if(x1<=x0)return null;
-  const crop=document.createElement('canvas'),pad=20;
-  crop.width=x1-x0+1+2*pad;crop.height=y1-y0+2*pad;
-  const c=crop.getContext('2d'),out=c.createImageData(crop.width,crop.height);
-  out.data.fill(255);
-  for(let y=y0;y<y1;y++)for(let x=x0;x<=x1;x++)if(mask[y*w+x]){
-    const i=((y-y0+pad)*crop.width+x-x0+pad)*4;
-    out.data[i]=out.data[i+1]=out.data[i+2]=0;
+  regions.sort((a,b)=>b.height-a.height||b.area-a.area);
+  if(!regions.length)return null;
+  // Extract each price in its own region, magnify, and straighten italic digits.
+  function priceCrop(region,shear,threshold=0){
+    const {x0,x1,y0,y1,height}=region;
+    const m=Math.max(2,Math.round(height*.13)),left=Math.max(0,x0-m),top=Math.max(0,y0-m);
+    const right=Math.min(w,x1+1+m),bottom=Math.min(h,y1+m);
+    const raw=document.createElement('canvas');raw.width=right-left;raw.height=bottom-top;
+    const rc=raw.getContext('2d'),out=rc.createImageData(raw.width,raw.height);
+    for(let y=top;y<bottom;y++)for(let x=left;x<right;x++){
+      const i=(y*w+x)*4,k=((y-top)*raw.width+x-left)*4;
+      const r=pixels.data[i],g=pixels.data[i+1],b=pixels.data[i+2];
+      const red=Math.max(0,r-(g+b)/2);
+      const gray=Math.max(0,Math.min(255,255-(red-12)*2.4));
+      out.data[k]=out.data[k+1]=out.data[k+2]=gray;out.data[k+3]=255;
+    }
+    rc.putImageData(out,0,0);
+    const factor=Math.max(1,Math.min(10,125/height)),dw=Math.round(raw.width*factor),dh=Math.round(raw.height*factor);
+    const pad=25+Math.ceil(Math.abs(shear)*dh);
+    const crop=document.createElement('canvas');crop.width=dw+pad*2;crop.height=dh+40;
+    const c=crop.getContext('2d',{willReadFrequently:true});
+    c.fillStyle='#fff';c.fillRect(0,0,crop.width,crop.height);
+    c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+    c.setTransform(1,0,shear,1,pad-shear*dh/2,20);
+    c.drawImage(raw,0,0,dw,dh);
+    c.resetTransform();
+    if(threshold){
+      const d=c.getImageData(0,0,crop.width,crop.height);
+      for(let i=0;i<d.data.length;i+=4)d.data[i]=d.data[i+1]=d.data[i+2]=d.data[i]<threshold?0:255;
+      c.putImageData(d,0,0);
+    }
+    return crop;
   }
-  c.putImageData(out,0,0);
+  async function readRegion(region){
+    const readings=[];
+    for(const [shear,threshold] of [[.32,0],[0,0],[.32,160]]){
+      const {data:scan}=await worker.recognize(priceCrop(region,shear,threshold));
+      const value=scan.text.trim().replace(/\s/g,'').replace(/，/g,',');
+      if(!/^(?:\d{1,3}(?:,\d{3})+|\d{3,7})$/.test(value))continue;
+      const price=Number(value.replace(/,/g,''));
+      if(price<100||price>9999999||scan.confidence<45)continue;
+      readings.push({price,confidence:scan.confidence,comma:value.includes(',')});
+      if(readings.filter(r=>r.price===price).length>=2)return {price,confidence:Math.max(...readings.filter(r=>r.price===price).map(r=>r.confidence)),agreed:true};
+    }
+    readings.sort((a,b)=>b.confidence-a.confidence);
+    const best=readings[0];
+    if(best&&best.confidence>=78&&(best.comma||best.confidence>=90)&&!readings.some(r=>r.price!==best.price&&r.confidence>=best.confidence-8))return best;
+    return null;
+  }
   try{
     await worker.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'0123456789,'});
-    const {data:scan}=await worker.recognize(crop);
-    const value=scan.text.trim().replace(/\s/g,'');
-    return /^\d{1,3}(?:,\d{3})+$/.test(value) && scan.confidence>=55 ? Number(value.replace(/,/g,'')):null;
+    const first=regions[0],main=await readRegion(first);
+    // Larger, prominent red price wins only when reasonably unambiguous.
+    const second=regions.find(r=>r!==first&&r.y0>first.y0&&r.y0-first.y1<Math.max(20,first.height*1.8)&&r.height>=first.height*.4&&r.height<=first.height*1.1);
+    if(second){
+      if(main&&first.height>=second.height*1.22&&main.agreed)return main.price;
+      const base=await readRegion(second);
+      if(main&&base&&Math.abs(main.price-base.price*1.1)<=1)return main.price;
+      if(main&&first.height>=second.height*1.22&&main.confidence>=78)return main.price;
+      return null;
+    }
+    if(main&&(!regions[1]||first.height>=regions[1].height*1.18||main.agreed))return main.price;
+    return null;
   }finally{await worker.setParameters({tessedit_pageseg_mode:'11',tessedit_char_whitelist:''});}
 }
 function applyPhotoArchitecture() {
@@ -1568,7 +1621,7 @@ async function scanPhoto(event, role = 'label') {
         }
       }catch(error){console.warn('Additional label OCR failed',error);}
     }
-    if(role==='tag' && !equipmentPurchase.tagPrice(texts[0])){
+    if(role==='tag'){
       try{
         $('photo-status').textContent=tr('値札の価格を読み取っています…','Reading the price…');
         priceHint=await readRedTagPrice(await getEnglish(),thumbnail);
@@ -1577,10 +1630,13 @@ async function scanPhoto(event, role = 'label') {
     scan.text=texts.map(text=>text.trim()).filter(Boolean).join('\n\n');
     if(priceHint) scan.text += '\n'+tr('赤字価格の読み取り：¥','Detected red price: ¥')+priceHint.toLocaleString('en-US');
     $('read-text').value = scan.text.trim();
-    purchaseFlow.setText(scan.text, priceHint ?? equipmentPurchase.tagPrice(texts[0]));
+    purchaseFlow.setText(scan.text, priceHint ?? texts.map(text=>equipmentPurchase.tagPrice(text)).find(value=>value!==null));
     detectedArchitecture = result.architecture;
     $('photo-architecture').hidden = !detectedArchitecture;
     $('photo-architecture').textContent = tr('読み取った入力方式：','Detected input architecture: ') + detectedArchitecture;
+    if (!result.category && result.brand && result.model) {
+      if ((result.brand==='Sansui' && /^AU[-A]/i.test(result.model)) || (result.brand==='Yamaha' && /^A-S\d/i.test(result.model)) || (result.brand==='DENON' && /^PMA-/i.test(result.model))) result.category='integrated';
+    }
     if (myView && !type && result.category) {
       $('category').value = result.category;
       $('category').onchange();
@@ -1604,7 +1660,7 @@ async function scanPhoto(event, role = 'label') {
     hints.hidden = !alternatives.length;
     $('photo-text').hidden = !$('read-text').value;
     $('photo-status').textContent = result.trusted
-      ? tr('写真と照らし合わせて、メーカーと型番を確認してください。','Check the manufacturer and model against the photo.')
+      ? (role==='tag' && !$('purchase-price').value ? tr('メーカー・型番を認識しました。価格は読み取れなかったため、値札を確認して入力してください。','Model detected; please enter the price from the tag.') : tr('写真と照らし合わせて、メーカー・型番・価格を確認してください。','Check the manufacturer, model and price against the photo.'))
       : tr('型番を読み取れませんでした。写真を見ながら入力できます。','No model was recognized. You can enter it using the photo.');
   } catch {
     try { await ocrWorker?.terminate(); } catch {}
