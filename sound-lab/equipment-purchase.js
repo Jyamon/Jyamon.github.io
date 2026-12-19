@@ -227,8 +227,9 @@ const equipmentPurchase = (() => {
         if (number && !dimensions[index].value) dimensions[index].value = number;
       });
       if (condition.value === 'unknown') {
-        if (/ジャンク|\bJUNK\b|AS[ -]IS/i.test(text)) condition.value = 'junk';
-        else if (/中古|\bUSED\b/i.test(text)) condition.value = 'used';
+        const compact=text.normalize('NFKC').replace(/[\s　]+/g,'');
+        if (/ジ[ャヤ][ンソ]ク/.test(compact) || /\bJUNK\b|AS[ -]IS/i.test(text)) condition.value = 'junk';
+        else if (/中古/.test(compact) || /\bUSED\b/i.test(text)) condition.value = 'used';
         else if (/(?:^|[\s：:])新品(?:$|[\s：:])/m.test(text)) condition.value = 'new';
       }
       evaluate();
