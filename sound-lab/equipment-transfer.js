@@ -451,12 +451,12 @@ const equipmentTransfer = (() => {
     if (format === 'csv') return {tables:[{rows:readCsv(await file.arrayBuffer())}]};
     if (format !== 'xlsx') throw new Error('Unsupported file extension');
     const [xlsx, bytes] = await Promise.all([loadExcel(),file.arrayBuffer()]);
-    const workbook = xlsx.read(bytes);
+    const workbook = xlsx.read(new Uint8Array(bytes),{type:'array',codepage:65001});
     return {
       tables:workbook.SheetNames.map(name => {
         const sheet = workbook.Sheets[name];
         const range = sheet?.['!ref'] && xlsx.utils.decode_range(sheet['!ref']);
-        const rows = range ? Array.from({length:range.e.r-range.s.r+1},(_,r)=>Array.from({length:range.e.c-range.s.c+1},(_,c)=>sheet[xlsx.utils.encode_cell({r:r+range.s.r,c:c+range.s.c})]?.v ?? '')) : [];
+        const rows = range ? xlsx.utils.sheet_to_json(sheet,{header:1,raw:true,defval:''}) : [];
         return {name,rows,firstRow:range ? range.s.r : 0};
       }),
       excelDate:value => xlsx.SSF.parse_date_code(value,{date1904:Boolean(workbook.Workbook?.WBProps?.date1904)})
