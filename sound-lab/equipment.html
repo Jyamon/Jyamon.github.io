@@ -15,6 +15,7 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 .photo-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.photo-actions button{min-height:48px;line-height:1.25;padding:6px 4px;font-size:clamp(.75rem,3.5vw,1rem)}
 #take-photo{background:#a96131;color:#fff;border-color:#d99a69;font-weight:700}
 #photo-candidates button{border-color:#a57950}
+#clear-shop-scan{justify-self:end;min-height:42px;padding:8px 14px;color:#f3d1bb;border-color:#b47b60;background:#402b23;font-size:.9rem}
 .photo-review{display:flex;align-items:flex-start;gap:12px}
 .photo-review>div{flex:1;min-width:0}
 .photo-review p{margin:0}
@@ -147,6 +148,7 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
       <button id="choose-photo" type="button"></button>
       <button id="enter-text" type="button"></button>
     </div>
+    <button id="clear-shop-scan" type="button" hidden></button>
     <input id="camera" type="file" accept="image/*" capture="environment" hidden>
     <input id="photo" type="file" accept="image/*" hidden>
     <div id="photo-session" role="status"></div>
@@ -282,5 +284,5 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 <script src="equipment-purchase.js?v=tag-ocr-20261219-price2" defer></script>
 <script src="equipment-photos.js?v=1" defer></script>
 <script src="equipment-transfer.js?v=3" defer></script>
-<script src="equipment.js?v=tag-ocr-20261219-price2" defer></script>
+<script src="equipment.js?v=tag-ocr-20261219-reset3" defer></script>
 </html>
