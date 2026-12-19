@@ -1481,7 +1481,9 @@ async function readTagHeading(worker,image,modelWorker,needHeading=true) {
       await modelWorker.setParameters({tessedit_pageseg_mode:'11',tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-./ '});
       output.modelReads.push(await read(r.left-r.width*.03,r.bottom+r.height*.12,r.right+r.width*.03,r.bottom+r.height*1.65,false,modelWorker,1.05));
       await modelWorker.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-./ '});
-      output.modelReads.push(await read(r.left+r.width*.43,r.bottom+r.height*.45,r.right+r.width*.03,r.bottom+r.height*1.4,false,modelWorker,1.4));
+      output.modelReads.push(await read(r.left+r.width*.48,r.bottom+r.height*.40,r.right+r.width*.03,r.bottom+r.height*.95,false,modelWorker,1.1));
+      output.modelReads.push(await read(r.left+r.width*.55,r.bottom+r.height*.40,r.right+r.width*.03,r.bottom+r.height*.95,false,modelWorker,1.3));
+      if(!output.modelReads.slice(1).every(entry=>/[A-Z]+[-A-Z]*\d{2,}/i.test(entry.text)))output.modelReads.push(await read(r.left+r.width*.43,r.bottom+r.height*.45,r.right+r.width*.03,r.bottom+r.height*1.4,false,modelWorker,1.4));
     }catch(error){console.warn('Model row OCR failed',error);}
     finally{await modelWorker.setParameters({tessedit_pageseg_mode:'11',tessedit_char_whitelist:''});}
   }
@@ -1509,11 +1511,13 @@ async function readRedTagPrice(worker,image) {
   const w=canvas.width=Math.round(image.naturalWidth*scale),h=canvas.height=Math.round(image.naturalHeight*scale);
   const ctx=canvas.getContext('2d',{willReadFrequently:true});
   ctx.drawImage(image,0,0,w,h);
-  const pixels=ctx.getImageData(0,0,w,h),mask=new Uint8Array(w*h),rows=new Uint32Array(h);
+  const pixels=ctx.getImageData(0,0,w,h);
+  function findPriceRegions(strong){
+  const mask=new Uint8Array(w*h),rows=new Uint32Array(h);
   // Keep dim red and thin antialiased strokes, not only bright red.
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     const n=y*w+x,i=n*4,r=pixels.data[i],g=pixels.data[i+1],b=pixels.data[i+2];
-    if(r>55&&r-g>18&&r-b>15&&r>g*1.18&&r>b*1.12){mask[n]=1;rows[y]++;}
+    if(strong ? (r>100&&r-g>35&&r-b>30&&r>g*1.35&&r>b*1.25) : (r>55&&r-g>18&&r-b>15&&r>g*1.18&&r>b*1.12)){mask[n]=1;rows[y]++;}
   }
   const bands=[];
   let start=-1,last=-1;
@@ -1536,6 +1540,10 @@ async function readRedTagPrice(worker,image) {
     regions.push({x0,x1,y0,y1,height,width,area});
   }
   regions.sort((a,b)=>b.height-a.height||b.area-a.area);
+  return regions;
+  }
+  let regions=findPriceRegions(false);
+  if(!regions.length)regions=findPriceRegions(true);
   if(!regions.length)return null;
   // Extract each price in its own region, magnify, and straighten italic digits.
   function priceCrop(region,shear,threshold=0){
@@ -1787,22 +1795,27 @@ async function scanPhoto(event, role = 'label') {
           const fixed=suffix.replace(/[OBISGZL]/g,ch=>({O:'0',B:'8',I:'1',S:'5',G:'6',Z:'2',L:'1'})[ch]);
           return prefix+fixed;
         };
-        const local=output.modelReads.map(read=>{
+        const rawLocal=output.modelReads.map(read=>{
           if(read.text.trim())texts.push(read.text);
           const parsed=photoCandidates(read.text);
           const model=repairNumericModel(parsed.model);
-          return {...read,...parsed,model,normalizedGuess:model!==parsed.model};
-        }).filter(read=>read.model&&read.confidence>=35&&(!read.brand||!result.brand||read.brand===result.brand)&&(!result.model||compatible(read.model,result.model)));
+          const standalone=Boolean(parsed.model && read.text.trim().replace(/\s+/g,'').toUpperCase()===parsed.model.toUpperCase());
+          return {...read,...parsed,model,standalone,normalizedGuess:model!==parsed.model};
+        });
+        const directPrefix=model=>model?.match(/^[A-Z]+-/i)?.[0]?.toUpperCase();
+        const rowBrand=rawLocal[0]?.brand;
+        const local=rawLocal.filter(read=>read.model&&(read.confidence>=35||read.standalone)&&(!read.brand||!result.brand||read.brand===result.brand)&&(!result.model||compatible(read.model,result.model)||(read.standalone&&rowBrand===result.brand&&directPrefix(read.model)&&directPrefix(read.model)===directPrefix(result.model))));
         const allPasses=texts.map(text=>photoCandidates(text)).filter(item=>item.model&&item.brand===result.brand&&compatible(item.model,result.model));
         const alternativeModels=[...new Set([...local.map(r=>r.model),...allPasses.map(r=>r.model),...result.candidates])];
-        const agreed=local.find(r=>!r.normalizedGuess&&r.confidence>=55&&local.filter(other=>!other.normalizedGuess&&other.model===r.model).length>=2);
-        if(agreed && result.trusted){
+        const agreed=local.find(r=>!r.normalizedGuess&&((r.confidence>=55&&local.filter(other=>!other.normalizedGuess&&other.model===r.model).length>=2)||(r.standalone&&local.filter(other=>other.standalone&&!other.normalizedGuess&&other.model===r.model).length>=2)));
+        if(agreed && (result.trusted||result.brand)){
           result.model=agreed.model;
+          result.modelConfirmed=true;
           result.candidateBrands[agreed.model]=result.brand;
         }
         for(const model of alternativeModels)if(compatible(model,result.model)&&!result.candidateBrands[model])result.candidateBrands[model]=result.brand;
-        result.candidates=[...new Set([result.model,...alternativeModels])].filter(Boolean).slice(0,6);
-        result.modelConflict=alternativeModels.some(model=>model!==result.model&&compatible(model,result.model));
+        result.modelConflict=!result.modelConfirmed&&alternativeModels.some(model=>model!==result.model&&(compatible(model,result.model)||local.some(read=>read.model===model&&read.standalone)));
+        result.candidates=[...new Set(result.modelConflict?[...local.map(r=>r.model),result.model,...alternativeModels]:[result.model,...alternativeModels])].filter(model=>model&&(!result.modelConfirmed||model===result.model||(!compatible(model,result.model)&&directPrefix(model)!==directPrefix(result.model)))).slice(0,6);
       }catch(error){console.warn('Tag heading OCR failed',error);}
     }
     if (!result.brand && result.model) {
@@ -1831,15 +1844,20 @@ async function scanPhoto(event, role = 'label') {
     }
     applyPhotoArchitecture();
     if (result.brand && !brandChoice.value) setBrandChoice(result.brand);
-    if (!form.elements.model.value) form.elements.model.value = result.trusted || (result.model && result.candidates.length<=1) ? result.model : (result.candidates.length === 1 ? result.candidates[0] : '');
+    if(result.modelConflict)form.elements.model.value='';
+    else if (!form.elements.model.value || result.modelConfirmed) form.elements.model.value = result.trusted || result.modelConfirmed || (result.model && result.candidates.length<=1) ? result.model : (result.candidates.length === 1 ? result.candidates[0] : '');
     const alternatives = result.candidates.filter(candidate => candidate !== form.elements.model.value);
     for (const candidate of alternatives) {
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = [result.candidateBrands[candidate],candidate].filter(Boolean).join(' ');
+      if(result.modelConflict)button.classList.add('model-choice');
       button.onclick = () => {
         if(result.candidateBrands[candidate])setBrandChoice(result.candidateBrands[candidate]);
         form.elements.model.value = candidate;
+        result.modelConflict=false;
+        hints.hidden=true;
+        $('photo-status').textContent = tr('型番を '+candidate+' に確定しました。','Model selected: '+candidate+'.');
         updateCatalogReference();
       };
       hints.append(button);
@@ -1853,7 +1871,7 @@ async function scanPhoto(event, role = 'label') {
     if(role==='tag'&&!$('purchase-price').value)missing.push(tr('価格','Price'));
     const detected=result.brandInferred?tr('メーカーは型番から推定しました。','Manufacturer inferred from the model. '):'';
     $('photo-status').textContent = result.modelConflict
-      ? detected+tr('型番の読み取り結果に違いがあります。写真と照らし合わせ、正しい候補を選んでください。','Model readings differ. Check the photo and choose the correct candidate.')
+      ? detected+tr('型番の読み取り結果に違いがあります。型番欄は空欄にしています。正しい候補をタップしてください。','Model readings differ. Check the photo and choose the correct candidate.')
       : missing.length ? detected+tr('未認識：'+missing.join('・')+'。写真を見ながら入力してください。','Not recognized: '+missing.join(', ')+'. Check the photo and enter these fields.')
       : detected+tr('写真と照らし合わせて、メーカー・型番・価格・状態を確認してください。','Check the manufacturer, model, price and condition against the photo.');
   } catch {
