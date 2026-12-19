@@ -126,6 +126,72 @@ const equipmentPurchase = (() => {
       return match ? Number(match[1]) * (match[2].toLowerCase() === 'cm' ? 10 : 1) : null;
     });
   }
+  // A nationwide public map-data query contains no device position. GPS distance
+  // calculation and store selection stay in the browser.
+  const hardOffStoreCache='cval-hardoff-osm-japan-v1';
+  const hardOffMapQuery='[out:json][timeout:20];(nwr["name"~"ハード[・ 　]?オフ|hard[ .・-]?off",i](20,122,46,154);nwr["name:ja"~"ハード[・ 　]?オフ"](20,122,46,154);nwr["brand"~"ハード[・ 　]?オフ|hard[ .・-]?off",i]["branch"](20,122,46,154););out center;';
+  const hardOffName=/ハード[・\s]*オフ|hard[ .・-]*off/i;
+  function namedHardOff(tags={}){
+    const names=[tags['name:ja'],tags.name,tags['name:en']].filter(value=>typeof value==='string');
+    for(const raw of names){
+      const name=raw.normalize('NFKC').trim().replace(/\s+/g,' ');
+      if(!hardOffName.test(name))continue;
+      const rest=name.replace(/ハード[・\s]*オフ|hard[ .・-]*off/ig,'')
+        .replace(/オフハウス|ホビーオフ|ブックオフ|ガレージオフ|off[ -]*house|hobby[ -]*off|book[ -]*off|garage[ -]*off/ig,'')
+        .replace(/[\s・&＋+／/、,()（）\-]/g,'');
+      if(rest&&rest!=='店'&&rest!=='店舗')return name;
+    }
+    if(hardOffName.test([tags.brand,...names].join(' '))&&typeof tags.branch==='string'&&tags.branch.trim()){
+      const branch=tags.branch.trim();
+      return hardOffName.test(branch)?branch:'ハードオフ '+branch;
+    }
+    return '';
+  }
+  function nearbyHardOff(elements,lat,lng){
+    const rad=Math.PI/180;
+    const distance=(a,b)=>{
+      const v=Math.sin((a-lat)*rad/2)**2+Math.cos(lat*rad)*Math.cos(a*rad)*Math.sin((b-lng)*rad/2)**2;
+      return 6371000*2*Math.asin(Math.sqrt(Math.min(1,v)));
+    };
+    const stores=[];
+    for(const element of elements||[]){
+      const tags=element.tags||{}, name=namedHardOff(tags);
+      const a=element.lat??element.center?.lat,b=element.lon??element.center?.lon;
+      if(!name||!Number.isFinite(a)||!Number.isFinite(b)||tags.disused==='yes'||tags.abandoned==='yes'||tags.shop==='vacant'||tags.shop==='closed')continue;
+      const meters=distance(a,b);
+      if(meters<=50000)stores.push({name,lat:a,lng:b,meters});
+    }
+    stores.sort((a,b)=>a.meters-b.meters);
+    const distinct=[];
+    const key=value=>value.normalize('NFKC').toLowerCase().replace(/ハード[・\s]*オフ|hard[ .・-]*off/ig,'').replace(/[\s・\-]/g,'');
+    for(const item of stores){
+      if(!distinct.some(other=>key(other.name)===key(item.name)&&Math.abs(item.lat-other.lat)<.003&&Math.abs(item.lng-other.lng)<.003))distinct.push(item);
+    }
+    return distinct.slice(0,5);
+  }
+  let hardOffStoreRequest;
+  async function loadHardOffStores(){
+    let cached;
+    try{cached=JSON.parse(localStorage.getItem(hardOffStoreCache)||'null');}catch{}
+    if(Array.isArray(cached?.elements)&&cached.elements.length&&Date.now()-cached.time<7*86400000)return cached.elements;
+    if(!hardOffStoreRequest){
+      hardOffStoreRequest=(async()=>{
+        const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
+        try{
+          const response=await fetch('https://overpass.private.coffee/api/interpreter?data='+encodeURIComponent(hardOffMapQuery),{signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer'});
+          if(!response.ok)throw Error('Map data unavailable');
+          const data=await response.json();
+          if(!Array.isArray(data.elements)||!data.elements.length||data.remark)throw Error('Incomplete map data');
+          try{localStorage.setItem(hardOffStoreCache,JSON.stringify({time:Date.now(),elements:data.elements}));}catch{}
+          return data.elements;
+        }catch(error){
+          if(Array.isArray(cached?.elements)&&cached.elements.length)return cached.elements;
+          throw error;
+        }finally{clearTimeout(timer);}
+      })().finally(()=>{hardOffStoreRequest=null;});
+    }
+    return hardOffStoreRequest;
+  }
   let databasePromise;
   function database() {
     databasePromise ||= new Promise((resolve,reject) => {
@@ -270,7 +336,7 @@ const equipmentPurchase = (() => {
       }
     }
     by('purchase-product-search')?.addEventListener('click',()=>search(tr('発売年 発売当時 定価 メーカー カタログ','release year original list price manufacturer catalog')));
-    shop.addEventListener('input',()=>{if(shopMessage)shopMessage.textContent='';});
+    shop.addEventListener('input',()=>{if(shopMessage)shopMessage.textContent='';clearBranchSearch();});
     const confirmedComps=by('purchase-comps-confirmed'),recommendation=by('purchase-recommendation'),rawCondition=by('purchase-condition-ocr'),conditionReview=by('purchase-condition-review');
     const hasPurchaseInfo = () => tagMode || (myGearView && (
       condition.value !== 'unknown' ||
@@ -389,6 +455,63 @@ const equipmentPurchase = (() => {
       const status=by('shop-location-status');
       if(status)status.textContent=pin?tr('地図に記録する位置を取得しました。','Location ready to save on the map.'):'';
     }
+    const findBranch=by('shop-find-branch'),branchResults=by('shop-branch-results'),branchStatus=by('shop-branch-status');
+    let branchRequest=0;
+    function clearBranchSearch(){
+      branchRequest++;
+      if(branchResults){branchResults.replaceChildren();branchResults.hidden=true;}
+      if(branchStatus)branchStatus.textContent='';
+      if(findBranch)findBranch.disabled=false;
+    }
+    if(findBranch&&branchResults&&branchStatus){
+      label('shop-find-branch','現在地から支店名を探す','Find nearby Hard Off branches');
+      findBranch.onclick=()=>{
+        clearBranchSearch();
+        const request=branchRequest;
+        if(!navigator.geolocation){branchStatus.textContent=tr('位置情報を利用できません。店名を手入力してください。','Location unavailable. Enter the branch manually.');return;}
+        findBranch.disabled=true;
+        branchStatus.textContent=tr('現在地を取得中…','Getting your location…');
+        navigator.geolocation.getCurrentPosition(async({coords})=>{
+          if(request!==branchRequest)return;
+          branchStatus.textContent=tr('店舗データを取得・照合中…','Matching nearby stores…');
+          try{
+            const stores=nearbyHardOff(await loadHardOffStores(),coords.latitude,coords.longitude);
+            if(request!==branchRequest)return;
+            if(!stores.length){
+              branchStatus.textContent=tr('50 km以内に支店名の登録がありません。地図で確認してください。','No named branches in the map data within 50 km. Check the map.');return;
+            }
+            branchStatus.textContent=tr('近い順です。実際にいる店舗を選んでください（直線距離）。','Choose the actual store, sorted by straight-line distance.')+
+              (coords.accuracy>200?tr(' ※位置情報の誤差が大きいため要確認。',' Location accuracy is low; verify carefully.'):'');
+            for(const store of stores){
+              const button=document.createElement('button');
+              button.type='button';
+              button.style.cssText='display:block;width:100%;text-align:left;margin:6px 0';
+              const distance=store.meters<1000?Math.round(store.meters/10)*10+' m':(store.meters/1000).toFixed(1)+' km';
+              button.textContent=store.name+'（'+distance+'）';
+              button.onclick=()=>{
+                if(request!==branchRequest)return;
+                shop.value=store.name;
+                autoShop='';
+                clearBranchSearch();
+                if(shopMessage)shopMessage.textContent=tr('選択した支店名を入力しました。','Selected branch entered.');
+                // Store the selected shop's map position, not the device's GPS coordinates.
+                locationRequest++;setLocation({lat:store.lat,lng:store.lng});
+                const status=by('shop-location-status');
+                if(status)status.textContent=tr('選択した店舗の位置を地図記録に使用します。','The selected store location will be used for the map record.');
+              };
+              branchResults.append(button);
+            }
+            branchResults.hidden=false;
+          }catch(error){
+            if(request===branchRequest)branchStatus.textContent=tr('店舗データを取得できませんでした。地図で探すか店名を手入力してください。','Could not retrieve store data. Use the map or enter the name manually.');
+          }finally{if(request===branchRequest)findBranch.disabled=false;}
+        },()=>{
+          if(request!==branchRequest)return;
+          findBranch.disabled=false;
+          branchStatus.textContent=tr('位置情報を取得できません。位置情報の許可を確認するか、地図で探してください。','Could not get location. Check permission or use the map.');
+        },{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
+      };
+    }
     const locate=by('shop-use-location');
     if(locate){
       label('shop-use-location','現在地を記録する（任意）','Record current location (optional)');
@@ -466,6 +589,7 @@ const equipmentPurchase = (() => {
       productDetails,
       selectMode,
       setPhoto(file) {
+        clearBranchSearch();
         photoFile = file;text='';conditionText='';
         if(autoShop&&shop.value===autoShop)shop.value='';
         autoShop='';if(shopMessage)shopMessage.textContent='';
@@ -477,8 +601,9 @@ const equipmentPurchase = (() => {
       },
       setText(value, priceHint = null, detail='',hardOffTag=false) { text = value;conditionText=detail;fill(priceHint);fillShop(hardOffTag); },
       updateProductReference,
-      reset(keepMode) { productKey='';autoPrice='';autoYear='';autoShop='';if(productMessage)productMessage.textContent='';if(productSource)productSource.hidden=true;if(shopMessage)shopMessage.textContent='';photoFile = null;text='';conditionText='';autoNotes='';autoCondition='';if(conditionReview)conditionReview.hidden=true;if(confirmedComps)confirmedComps.checked=false;locationRequest++;setLocation(undefined);selectMode(keepMode);evaluate(); },
+      reset(keepMode) { clearBranchSearch();productKey='';autoPrice='';autoYear='';autoShop='';if(productMessage)productMessage.textContent='';if(productSource)productSource.hidden=true;if(shopMessage)shopMessage.textContent='';photoFile = null;text='';conditionText='';autoNotes='';autoCondition='';if(conditionReview)conditionReview.hidden=true;if(confirmedComps)confirmedComps.checked=false;locationRequest++;setLocation(undefined);selectMode(keepMode);evaluate(); },
       restore(record) {
+        clearBranchSearch();locationRequest++;
         autoPrice='';autoYear='';autoShop='';productKey='';if(shopMessage)shopMessage.textContent='';
         text='';conditionText='';autoNotes='';autoCondition='';if(conditionReview)conditionReview.hidden=true;if(confirmedComps)confirmedComps.checked=false;
         selectMode(true);
@@ -625,5 +750,5 @@ const equipmentPurchase = (() => {
     box.append(form);
     return box;
   }
-  return {mount,renderHistory,savePhoto,readTag,deleteTag,tagPrice,tagDimensions,tagCondition,suggestedCeiling,stages,conditions};
+  return {mount,renderHistory,savePhoto,readTag,deleteTag,tagPrice,tagDimensions,tagCondition,suggestedCeiling,nearbyHardOff,stages,conditions};
 })();
