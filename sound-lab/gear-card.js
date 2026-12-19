@@ -12,6 +12,20 @@ function render(item,tr,onSave){
  const labels={discovery:tr('発見','Discovery'),purchase:tr('購入','Purchase'),repair:tr('修理','Repair'),listening:tr('試聴','Listening'),sale:tr('売却','Sale'),expense:tr('追加費用','Expense')};
  for(const e of timeline){const li=el('li',[e.date,labels[e.type],e.price!=null?Number(e.price).toLocaleString()+' 円':'',e.music,e.notes,e.action].filter(Boolean).join(' · '));list.append(li);}
  box.append(list);
+ const totals=el('div');totals.className='fields';
+ const valid=v=>v!==null&&v!==undefined&&v!==''&&Number.isSafeInteger(Number(v))&&Number(v)>=0;
+ const yen=v=>v===null?tr('未入力','Unknown'):Number(v).toLocaleString()+' 円';
+ const purchaseCost=valid(item.purchase?.price)?Number(item.purchase.price):null;
+ const expenses=events.filter(e=>e.type==='expense');
+ const extra=expenses.reduce((sum,e)=>sum+(valid(e.price)?Number(e.price):0),0);
+ const acquisition=purchaseCost===null||expenses.some(e=>!valid(e.price))?null:purchaseCost+extra;
+ const net=sale&&[sale.price,sale.fees,sale.shipping].every(valid)?Number(sale.price)-Number(sale.fees)-Number(sale.shipping):null;
+ const cost=acquisition===null||(sale&&net===null)?null:acquisition-(net??0);
+ for(const [label,value] of [[tr('購入費（送料込み）','Purchase including shipping'),purchaseCost],[tr('登録済み追加費用','Recorded extra expenses'),extra],[tr('記録上の取得総額','Recorded acquisition cost'),acquisition],...(sale?[[tr('売却手取り','Net sale proceeds'),net]]:[]),[tr('記録上の実質所有費','Recorded net ownership cost'),cost]]){
+ const line=el('p',label+'：'+yen(value));totals.append(line);
+ }
+ totals.append(el('small',tr('修理部品代などは追加費用として登録してください。未入力の費用は集計に含まれません。売却手数料・送料が不要なら0を入力してください。','Record repair parts as extra expenses. Unrecorded costs are excluded. Enter 0 for no sale fees or shipping.')));
+ box.append(totals);
  const form=el('form');const fields=el('div');fields.className='fields';
  function field(label,type,name){const l=el('label',label),n=el(type==='textarea'?'textarea':'input');if(type!=='textarea')n.type=type;n.name=name;l.append(n);fields.append(l);return n;}
  const kind=el('select');for(const k of ['listening','expense','sale']){if(k==='sale'&&sale)continue;kind.append(new Option(labels[k],k));}const kl=el('label',tr('記録の種類','Entry type'));kl.append(kind);fields.append(kl);
