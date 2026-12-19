@@ -112,7 +112,7 @@ try{
  const origin='http://127.0.0.1:'+server.address().port;
  await actual.goto(origin+'/sound-lab/equipment.html?view=my&lang=ja');
  await actual.getByRole('button',{name:'統合Excel（全履歴）'}).waitFor();
- await actual.evaluate(()=>localStorage.setItem('sound-lab-my-equipment-v1',JSON.stringify({amp:[{key:'actual-a',gearId:'actual-a',brand:'Test',model:'Actual amp',gearCard:{events:[]}}]})));
+ await actual.evaluate(()=>localStorage.setItem('sound-lab-my-equipment-v1',JSON.stringify({power:[{key:'actual-a',gearId:'actual-a',brand:'Test',model:'Actual amp',gearCard:{events:[]}}]})));
  await actual.reload();
  await actual.locator('#models').getByText(/Actual amp/).first().waitFor();
  assert.equal(await actual.evaluate(()=>typeof CvalGearWorkbook.readWorkbook),'function');
