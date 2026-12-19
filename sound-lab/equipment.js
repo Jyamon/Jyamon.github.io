@@ -538,6 +538,11 @@ function render() {
   const query = $('search').value.trim().toLowerCase();
   const visible = models.filter(({model}) => (!maker.value || maker.value === model.brand) && (model.brand + ' ' + model.model).toLowerCase().includes(query));
   $('models').replaceChildren();
+  const soldGroup=document.createElement('details');
+  const soldTitle=document.createElement('summary');
+  const isSold=model=>Array.isArray(model.gearCard?.events)&&model.gearCard.events.some(e=>e.type==='sale');
+  const soldCount=myView&&!shopView?visible.filter(({model})=>isSold(model)).length:0;
+  soldTitle.textContent=tr('売却済み機材','Sold equipment')+' ('+soldCount+')';soldGroup.append(soldTitle);
   if (!visible.length) $('models').textContent = models.length
     ? tr('条件に一致する機種がありません。','No models match.')
     : myView ? tr('登録した機材はまだありません。','No equipment registered yet.')
@@ -617,8 +622,9 @@ function render() {
         return true;
       }));
     }
-    $('models').append(entry);
+    if(myView&&!shopView&&isSold(model))soldGroup.append(entry);else $('models').append(entry);
   }
+  if(soldCount)$('models').append(soldGroup);
   $('selected').textContent = myView ? tr('比較画面で、登録した機材を「マイ機材」から選べます。','Choose your registered equipment under My Equipment on the comparison page.') : tr('STEP 3で2機種を比較できます。','Compare two models in STEP 3.');
   renderSpecComparison();
 }
