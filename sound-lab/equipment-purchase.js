@@ -139,6 +139,7 @@ const equipmentPurchase = (() => {
   // A nationwide public map-data query contains no device position. GPS distance
   // calculation and store selection stay in the browser.
   const hardOffStoreCache='cval-hardoff-osm-japan-v1';
+  const hardOffDirectoryURL='hardoff-stores-jp.json?v=20261219';
   const hardOffMapQuery='[out:json][timeout:20];(nwr["name"~"ハード[・ 　]?オフ|hard[ .・-]?off",i](20,122,46,154);nwr["name:ja"~"ハード[・ 　]?オフ"](20,122,46,154);nwr["brand"~"ハード[・ 　]?オフ|hard[ .・-]?off",i]["branch"](20,122,46,154););out center;';
   const hardOffName=/ハード[・\s]*オフ|hard[ .・-]*off/i;
   function namedHardOff(tags={}){
@@ -229,9 +230,19 @@ const equipmentPurchase = (() => {
   async function loadHardOffStores(){
     let cached;
     try{cached=JSON.parse(localStorage.getItem(hardOffStoreCache)||'null');}catch{}
-    if(Array.isArray(cached?.elements)&&cached.elements.length&&Date.now()-cached.time<7*86400000)return cached.elements;
     if(!hardOffStoreRequest){
       hardOffStoreRequest=(async()=>{
+        // The official public store directory is bundled on this site; GPS never leaves the device.
+        try{
+          const result=await fetch(hardOffDirectoryURL,{credentials:'same-origin'});
+          if(!result.ok)throw Error('Store directory unavailable');
+          const directory=await result.json();
+          if(!Array.isArray(directory.elements)||directory.elements.length<300||directory.elements.length!==directory.expected)throw Error('Incomplete official directory');
+          return directory.elements;
+        }catch(error){
+          console.warn('Bundled Hard Off directory unavailable; using map fallback',error);
+        }
+        if(Array.isArray(cached?.elements)&&cached.elements.length&&Date.now()-cached.time<7*86400000)return cached.elements;
         const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
         try{
           const response=await fetch('https://overpass.private.coffee/api/interpreter?data='+encodeURIComponent(hardOffMapQuery),{signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer'});
@@ -573,24 +584,25 @@ const equipmentPurchase = (() => {
           branchStatus.textContent=tr('50 km以内に支店名の登録がありません。地図で確認してください。','No named branches in the map data within 50 km. Check the map.');return;
         }
         const nearest=stores[0],closeUnique=nearest.meters<=150&&(!stores[1]||stores[1].meters-nearest.meters>=300);
+        const formatDistance=store=>store.meters<1000?Math.round(store.meters)+' m':(store.meters/1000).toFixed(1)+' km';
         // Both explicitly requested current-location searches and photo-GPS searches
         // can prefill a clear nearby branch. Never overwrite an entered/confirmed branch.
         const genericChain=/^(?:ハードオフ|hard[ -]?off)$/i.test(shop.value.trim());
-        const reliablePosition=fromPhoto?photoHardOff:Number.isFinite(coords.accuracy)&&coords.accuracy<=100;
-        if(reliablePosition&&closeUnique&&(!shop.value.trim()||genericChain)){
+        const reliablePosition=fromPhoto?true:Number.isFinite(coords.accuracy)&&coords.accuracy<=100&&closeUnique;
+        if(reliablePosition&&(!shop.value.trim()||genericChain||shop.value===autoShop&&photoAutoPin)){
           shop.value=nearest.name;autoShop=shop.value;
           if(shopMessage)shopMessage.textContent=fromPhoto
-            ?tr('写真の撮影場所から支店名を推定しました。店名を確認してください。','Closest branch inferred from photo GPS. Please verify.')
+            ?tr('撮影位置に最も近い店舗を自動入力しました（'+formatDistance(nearest)+'・直線距離）。実際の支店かご確認ください。','Closest branch from photo GPS entered ('+formatDistance(nearest)+'). Please verify.')
             :tr('現在地から支店名を推定しました。店名を確認してください。','Closest branch inferred from current location. Please verify.');
           locationRequest++;setLocation({lat:nearest.lat,lng:nearest.lng});photoAutoPin=true;
         }
-        branchStatus.textContent=(fromPhoto?tr('撮影場所から近い順です。実際に撮った店舗を選んでください（直線距離）。','Choose the photographed store, sorted by distance from the photo.'):tr('現在地から近い順です。実際にいる店舗を選んでください（直線距離）。','Choose the actual store, sorted by distance from your location.'))+
+        branchStatus.textContent=(fromPhoto?tr('撮影場所から近い順（直線距離）。違う場合は下の店舗を選び直せます。','Closest branches by straight-line distance from photo; tap to correct.'):tr('現在地から近い順です。実際にいる店舗を選んでください（直線距離）。','Choose the actual store, sorted by distance from your location.'))+
           (coords.accuracy>200?tr(' ※位置情報の誤差が大きいため要確認。',' Location accuracy is low; verify carefully.'):'');
         for(const store of stores){
           const button=document.createElement('button');
           button.type='button';
           button.style.cssText='display:block;width:100%;text-align:left;margin:6px 0';
-          const distance=store.meters<1000?Math.round(store.meters/10)*10+' m':(store.meters/1000).toFixed(1)+' km';
+          const distance=formatDistance(store);
           button.textContent=store.name+'（'+distance+'）';
           button.onclick=()=>{
             if(request!==branchRequest)return;
