@@ -14,10 +14,22 @@ const equipmentPurchase = (() => {
   const formatNumber = value => new Intl.NumberFormat().format(value);
   const positive = value => Number.isFinite(Number(value)) && Number(value) > 0 ? Number(value) : null;
   function tagPrice(text) {
-    const normalized = text.normalize('NFKC');
-    const tax = normalized.match(/税込[価格み\s:：￥¥]*([\d,]+)\s*円/);
-    const values = [...new Set(Array.from(normalized.matchAll(/(?:[¥￥]\s*([\d,]+)|([\d,]+)\s*円)/g),match => positive((match[1] || match[2]).replaceAll(',',''))).filter(Boolean))];
-    return tax ? positive(tax[1].replaceAll(',','')) : values.length === 1 ? values[0] : null;
+    const normalized = text.normalize('NFKC').replace(/(\d)\s*,\s*(?=\d)/g,'$1,');
+    const amount = '([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{2,9})';
+    const lines=normalized.split('\n').filter(Boolean);
+    const candidates=[];
+    for(const line of lines){
+      if(/税抜|税別|本体価格/.test(line))continue;
+      const tax=line.match(new RegExp('税込[価格み\\s:：()¥]*'+amount)) ||
+        line.match(new RegExp(amount+'\\s*円?\\s*[（(]?\\s*税込'));
+      if(tax)return positive(tax[1].replaceAll(',',''));
+      for(const match of line.matchAll(new RegExp('(?:¥\\s*'+amount+'|'+amount+'\\s*円)','g'))){
+        const value=positive((match[1]||match[2]).replaceAll(',',''));
+        if(value)candidates.push(value);
+      }
+    }
+    const values=[...new Set(candidates)];
+    return values.length===1?values[0]:null;
   }
   function tagDimensions(text) {
     const normalized = text.normalize('NFKC');
@@ -192,9 +204,9 @@ const equipmentPurchase = (() => {
       by('purchase-fit').textContent = gaps.map((gap,index) => gap === null ? '' :
         `${axis[index]} ${gap < 0 ? tr('不足','short by') : tr('余り','remaining')} ${formatNumber(Math.abs(gap))} mm`).filter(Boolean).join(' / ');
     }
-    function fill() {
+    function fill(priceHint = null) {
       if (!tagMode) return;
-      if (!price.value) price.value = tagPrice(text) ?? '';
+      if (!price.value) price.value = priceHint ?? tagPrice(text) ?? '';
       tagDimensions(text).forEach((number,index) => {
         if (number && !dimensions[index].value) dimensions[index].value = number;
       });
@@ -276,7 +288,7 @@ const equipmentPurchase = (() => {
       productDetails,
       selectMode,
       setPhoto(file) { photoFile = file; text = ''; },
-      setText(value) { text = value; fill(); },
+      setText(value, priceHint = null) { text = value; fill(priceHint); },
       reset(keepMode) { photoFile = null; text = ''; locationRequest++; setLocation(undefined); selectMode(keepMode); evaluate(); },
       restore(record) {
         selectMode(true);
