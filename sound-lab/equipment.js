@@ -1450,13 +1450,13 @@ async function readTagHeading(worker,image,modelWorker,needHeading=true,priceTop
   }
   regions.sort((a,b)=>b.area-a.area||a.top-b.top);
   const r=regions[0];
-  const read=async (left,top,right,bottom,invert=false,engine=worker,contrast=2)=>{
+  const read=async (left,top,right,bottom,invert=false,engine=worker,contrast=2,verticalScale=1)=>{
     left=Math.max(0,Math.floor(left));top=Math.max(0,Math.floor(top));
     right=Math.min(w,Math.ceil(right));bottom=Math.min(h,Math.ceil(bottom));
     if(right-left<5||bottom-top<5)return {text:'',confidence:0};
     const canvas=document.createElement('canvas'),pad=16;
     const factor=Math.min(8,Math.max(1,1250/(right-left)));
-    const dw=Math.round((right-left)*factor),dh=Math.round((bottom-top)*factor);
+    const dw=Math.round((right-left)*factor),dh=Math.round((bottom-top)*factor*verticalScale);
     canvas.width=dw+pad*2;canvas.height=dh+pad*2;
     const ctx=canvas.getContext('2d',{willReadFrequently:true});
     ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
@@ -1520,6 +1520,18 @@ async function readTagHeading(worker,image,modelWorker,needHeading=true,priceTop
         ? Math.min(estimatedBottom,priceTopRatio*h-r.width*.012) : estimatedBottom;
       const symptomRead=await read(r.left-r.width*.025,top,r.right+r.width*.025,bottom,false,worker,1.5);
       output.conditionText=symptomRead.text.trim();
+      // Tall condensed Japanese printing is common just above the bold red price.
+      // Read that line by itself with a corrected character aspect ratio.
+      if(Number.isFinite(priceTopRatio)){
+        const end=priceTopRatio*h;
+        if(end>top+r.width*.12&&end<=h){
+          await worker.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:''});
+          const lastLine=await read(r.left-r.width*.018,end-r.width*.104,r.right+r.width*.018,end-r.width*.007,false,worker,1.25,.55);
+          await worker.setParameters({tessedit_pageseg_mode:'6'});
+          const compressed=await read(r.left-r.width*.025,top,r.right+r.width*.025,bottom,false,worker,1.25,.66);
+          output.conditionText=[lastLine.text,compressed.text,output.conditionText].filter(Boolean).join('\n').trim();
+        }
+      }
     }catch(error){console.warn('Condition OCR failed',error);}
     finally{await worker.setParameters({tessedit_pageseg_mode:'11',tessedit_char_whitelist:''});}
   }
@@ -1934,6 +1946,7 @@ async function scanPhoto(event, role = 'label') {
     if(!form.elements.model.value.trim())missing.push(tr('型番','Model'));
     if(role==='tag'&&!$('purchase-price').value)missing.push(tr('価格','Price'));
     if(role==='tag'&&$('purchase-condition').value==='unknown')missing.push(tr('状態','Condition'));
+    if(role==='tag'&&$('purchase-condition').value==='junk'&&!$('purchase-notes').value.trim())missing.push(tr('故障内容','Fault description'));
     const detected=result.brandInferred?tr('メーカーは型番から推定しました。','Manufacturer inferred from the model. '):'';
     $('photo-status').textContent = result.modelConflict
       ? detected+tr('型番の読み取り結果に違いがあります。型番欄は空欄にしています。正しい候補をタップしてください。','Model readings differ. Check the photo and choose the correct candidate.')
