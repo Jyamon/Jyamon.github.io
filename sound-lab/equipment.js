@@ -1333,44 +1333,63 @@ form.onsubmit = async event => {
   render();
 };
 function photoCandidates(text) {
-  const normalized = text.normalize('NFKC').replace(/[‐‑–—−]/g, '-');
+  const normalized = text.normalize('NFKC').replace(/[‐‑‒–—−ー]/g, '-');
   const uppercase = normalized.toUpperCase();
-  const makerLine = normalized.match(/^(?:MANUFACTURER|BRAND|メーカー)[ \t]*:[ \t]*(.+)$/im);
+  const lines = uppercase.split('\n').map(line => line.trim()).filter(Boolean);
+  const makerLine = normalized.match(/^(?:MANUFACTURER|BRAND|メーカー(?:名)?)[ \t]*:[ \t]*([^\n]+)$/im);
   const isTexasInstruments = /\bTEXAS[ \t]+INSTRUMENTS?\b/i.test(normalized) || /^\s*TI\s*$/im.test(normalized);
-  const known = knownBrands.find(brand => new RegExp('(?:^|[^A-Z0-9])' + brand + '(?:$|[^A-Z0-9])', 'i').test(normalized));
-  const labeled = uppercase.match(/(?:\bMODEL(?:[ \t]+(?:NO\.?|NUMBER))?|型番|品番)[ \t]*[:#]?[ \t]*(?:\n[ \t]*)?([A-Z0-9][A-Z0-9._/-]{1,30})\b/)?.[1];
-  const labeledModel = labeled && /\d/.test(labeled) ? labeled : '';
-  const tokens = uppercase.match(/\b[A-Z]{1,9}[- ]?\d{2,7}[A-Z0-9]{0,8}(?:[-/][A-Z0-9]{1,8})?\b/g) || [];
-  const matches = tokens.map(value => {
-    const token = value.replace(/^(OPA\d+)I1D$/, '$1ID');
-    const record = data.find(item => {
-      const name = item.name.toUpperCase();
-      return token === name || (token.startsWith(name) && (item.package || '').toUpperCase().includes(token));
-    });
-    return {token, record};
+  const modelPattern = /\b(?:[A-Z]{1,10}\s*-\s*[A-Z]{0,5}\s*\d{1,8}|[A-Z]{2,8}\s*\d{2,8})[A-Z0-9]*(?:[-/][A-Z0-9]{1,8})?\b/g;
+  const cleanModel = value => value.replace(/\s+/g,'').replace(/^(OPA\d+)I1D$/, '$1ID');
+  const plausible = token => !/^(?:AC|DC|NO|SN|FAX|TEL|MAX|MIN)[-]?\d|^\w*\d{4}\/\d{1,2}$|^[A-Z]{1,3}\d+(?:HZ|KHZ|MHZ|MM|CM|V|W)$/i.test(token);
+  const found = [], makers = [];
+  lines.forEach((line,i) => {
+    for (const brand of knownBrands) {
+      const at = line.search(new RegExp('(?:^|[^A-Z0-9])'+brand+'(?:$|[^A-Z0-9])','i'));
+      if (at >= 0) makers.push({brand,i,at});
+    }
+    for (const [alias,brand] of manufacturerAliases) {
+      if (/[\u3000-\u9fff]/.test(alias) && line.includes(alias)) makers.push({brand,i,at:line.indexOf(alias)});
+    }
+    for (const match of line.matchAll(modelPattern)) {
+      const token = cleanModel(match[0]);
+      if (!plausible(token) && !data.some(item => item.name.toUpperCase() === token)) continue;
+      const labeled = /(?:\bMODEL(?:\s+(?:NO\.?|NUMBER))?|型番|品番)\s*[:#]?\s*$/.test(line.slice(0,match.index)) ||
+        (match.index === 0 && /(?:MODEL(?:\s+NO\.?)?|型番|品番)\s*[:#]?$/.test(lines[i-1] || ''));
+      const record = data.find(item => {
+        const name = item.name.toUpperCase();
+        return token === name || (token.startsWith(name) && (item.package || '').toUpperCase().includes(token));
+      });
+      found.push({token,i,labeled,record});
+    }
   });
-  const catalogMatches = matches.filter(match => match.record);
-  const catalogModels = catalogMatches.filter(({token, record}) =>
-    !catalogMatches.some(other => other.record === record && other.token !== token && other.token.startsWith(token)));
-  const maker = isTexasInstruments ? 'Texas Instruments' : makerLine?.[1].trim() || known;
-  const catalogMakers = [...new Set(catalogModels.map(({record}) => record.brand).filter(Boolean))];
-  const inferredMaker = catalogMakers.length === 1 && !catalogMakers[0].includes('/') ? catalogMakers[0] : '';
-  const plausible = maker ? tokens.filter(token =>
-    /^(?:[A-Z]{2,9}\d|[A-Z]{1,9}-\d)/.test(token)
-    && !/^(?:AC|DC|NO|SN|FAX|TEL)[-]?\d|(?:V|HZ|W)$/i.test(token)) : [];
-  const preferred = [labeledModel, ...catalogModels.map(model => model.token)].filter(Boolean);
-  const candidates = [...new Set(preferred.length ? preferred : plausible)].slice(0,4);
+  makers.sort((a,b) => a.i-b.i || a.at-b.at);
+  const catalog = found.filter(item=>item.record);
+  const catalogModels = catalog.filter(item=>!catalog.some(other=>other.record===item.record && other.token!==item.token && other.token.startsWith(item.token)));
+  const ranked = found.map(item => {
+    const near = makers.filter(m=>Math.abs(m.i-item.i)<=2).sort((a,b)=>Math.abs(a.i-item.i)-Math.abs(b.i-item.i)||a.i-b.i)[0];
+    return {...item,brand:near?.brand,score:(item.labeled?7:0)+(near?6-Math.abs(near.i-item.i):0)+(item.record?8:0)};
+  });
+  // Keep the first product separate from later shelf labels.
+  const first = ranked.find(item=>item.labeled || item.record || item.brand || /^[A-Z]+-[A-Z]*\d/.test(item.token));
+  const primaryGroup = first ? ranked.filter(item=>item.i>=first.i && item.i<=first.i+2) : ranked;
+  const best = [...primaryGroup].sort((a,b)=>b.score-a.score||a.i-b.i)[0];
+  const catalogMakers = [...new Set(catalogModels.map(({record})=>record.brand).filter(Boolean))];
+  const inferredMaker = catalogMakers.length===1&&!catalogMakers[0].includes('/')?catalogMakers[0]:'';
+  const brand = isTexasInstruments?'Texas Instruments':best?.brand || (makers.length===1 && (!best || Math.abs(makers[0].i-best.i)<=2)?makers[0].brand:'') || inferredMaker || (makerLine && makers.length===0 ? makerLine[1].trim():'');
+  const candidates = [...new Set([best?.token,...ranked.filter(item=>item.labeled||item.record||item.brand).map(item=>item.token)].filter(Boolean))].slice(0,5);
   const architecture = uppercase.match(/\b(JFET|MOSFET|CMOS|FET|BJT)\s*(?:入力|INPUT)/)?.[1]
     || uppercase.match(/\b(JFET|MOSFET|CMOS|FET|BJT)\b/)?.[1]
     || (isTexasInstruments && /(?:^|[\n|])\s*FET(?:A|ATZ)\b|TEXAS[ \t]+INSTRUMENTS?[^\n]*\bFETA\b/m.test(uppercase) ? 'FET' : '');
-  return {
-    brand: maker || inferredMaker,
-    labeled: labeledModel,
-    candidates,
-    trusted: preferred.length > 0,
-    architecture,
-    opamp: catalogModels.length > 0 || /OP\s*アンプ|オペアンプ|\bOP(?:ERATIONAL)?[ -]+AMP(?:LIFIER)?\b/i.test(normalized)
-  };
+  const types = [
+    ['integrated',/プリ\s*メイン\s*アンプ|INTEGRATED\s+AMP/i],
+    ['power',/パワー\s*アンプ|POWER\s+AMP/i],['preamp',/プリアンプ|PRE[- ]?AMP/i],
+    ['cd',/CD\s*プレー[ヤイ]ー|CD\s+PLAYER/i],['lp',/レコード\s*プレー[ヤイ]ー|ターンテーブル|TURNTABLE/i],
+    ['speaker',/スピーカー|LOUDSPEAKER/i],['dac',/D\/?A\s*コンバータ|DIGITAL[- ]TO[- ]ANALOG/i]
+  ];
+  const opamp = catalogModels.length>0 || /OP\s*アンプ|オペアンプ|\bOP(?:ERATIONAL)?[ -]+AMP(?:LIFIER)?\b/i.test(normalized);
+  return {brand, model:best?.token||'', labeled:best?.labeled?best.token:'', candidates,
+    trusted:Boolean(best && (best.labeled||best.record||best.brand) && brand), score:(best?.score||0)+(brand?5:0),
+    candidateBrands:Object.fromEntries(ranked.filter(item=>item.brand).map(item=>[item.token,item.brand])), architecture, opamp, category:opamp?'opamp':types.find(([,pattern])=>pattern.test(text))?.[0]||''};
 }
 async function readLabelCrop(worker, image, top, bottom) {
   if (!image.complete || !image.naturalWidth) await image.decode();
@@ -1397,6 +1416,51 @@ async function readLabelCrop(worker, image, top, bottom) {
   context.putImageData(pixels, 0, 0);
   const {data:scan} = await worker.recognize(canvas);
   return scan.text;
+}
+async function readRedTagPrice(worker,image) {
+  if (!image.complete || !image.naturalWidth) await image.decode();
+  const canvas = document.createElement('canvas');
+  const scale = Math.min(1,1600/Math.max(image.naturalWidth,image.naturalHeight));
+  const w=canvas.width=Math.round(image.naturalWidth*scale), h=canvas.height=Math.round(image.naturalHeight*scale);
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  ctx.drawImage(image,0,0,w,h);
+  const pixels=ctx.getImageData(0,0,w,h), mask=new Uint8Array(w*h), rows=new Uint32Array(h);
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++) {
+    const n=y*w+x,i=n*4,r=pixels.data[i],g=pixels.data[i+1],b=pixels.data[i+2];
+    if(r>110 && r>g*1.35 && r>b*1.25 && r-g>35){mask[n]=1;rows[y]++;}
+  }
+  const bands=[];
+  let start=-1,last=-1;
+  for(let y=0;y<h;y++) if(rows[y]>w*.012) {
+    if(start<0||y-last>Math.max(4,h*.004)){if(start>=0)bands.push([start,last+1]);start=y;}
+    last=y;
+  }
+  if(start>=0)bands.push([start,last+1]);
+  const ranked=bands.filter(([a,b])=>b-a>=Math.max(12,h*.012)).sort((a,b)=>(b[1]-b[0])-(a[1]-a[0]));
+  if(!ranked.length)return null;
+  const [y0,y1]=ranked[0];
+  if(ranked[1] && y1-y0 < (ranked[1][1]-ranked[1][0])*1.2)return null;
+  let x0=w,x1=-1;
+  for(let x=0;x<w;x++){
+    let count=0;for(let y=y0;y<y1;y++)count+=mask[y*w+x];
+    if(count>2){x0=Math.min(x0,x);x1=Math.max(x1,x);}
+  }
+  if(x1<=x0)return null;
+  const crop=document.createElement('canvas'),pad=20;
+  crop.width=x1-x0+1+2*pad;crop.height=y1-y0+2*pad;
+  const c=crop.getContext('2d'),out=c.createImageData(crop.width,crop.height);
+  out.data.fill(255);
+  for(let y=y0;y<y1;y++)for(let x=x0;x<=x1;x++)if(mask[y*w+x]){
+    const i=((y-y0+pad)*crop.width+x-x0+pad)*4;
+    out.data[i]=out.data[i+1]=out.data[i+2]=0;
+  }
+  c.putImageData(out,0,0);
+  try{
+    await worker.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'0123456789,'});
+    const {data:scan}=await worker.recognize(crop);
+    const value=scan.text.trim().replace(/\s/g,'');
+    return /^\d{1,3}(?:,\d{3})+$/.test(value) && scan.confidence>=55 ? Number(value.replace(/,/g,'')):null;
+  }finally{await worker.setParameters({tessedit_pageseg_mode:'11',tessedit_char_whitelist:''});}
 }
 function applyPhotoArchitecture() {
   const field = form.elements.spec0;
@@ -1459,50 +1523,78 @@ async function scanPhoto(event, role = 'label') {
       document.head.append(script);
     });
     await ocrScript;
-    if (!ocrWorker) {
-      ocrWorker = await window.Tesseract.createWorker(['eng','jpn']);
-      await ocrWorker.setParameters({tessedit_pageseg_mode:'11'});
+    let scan;
+    try {
+      if (!ocrWorker) {
+        ocrWorker = await window.Tesseract.createWorker(['eng','jpn']);
+        await ocrWorker.setParameters({tessedit_pageseg_mode:'11'});
+      }
+      ({data:scan}=await ocrWorker.recognize(file));
+    } catch(error) {
+      console.warn('Japanese OCR unavailable; trying English OCR',error);
+      if (!englishWorker) englishWorker=await window.Tesseract.createWorker('eng');
+      await englishWorker.setParameters({tessedit_pageseg_mode:'6',tessedit_char_whitelist:''});
+      ({data:scan}=await englishWorker.recognize(file));
     }
-    let {data:scan} = await ocrWorker.recognize(file);
     let result = photoCandidates(scan.text);
-    if (!result.trusted || !result.brand || (result.opamp && !result.architecture)) {
-      if (!englishWorker) {
-        englishWorker = await window.Tesseract.createWorker('eng');
-        await englishWorker.setParameters({tessedit_pageseg_mode:'11'});
+    const texts = [scan.text];
+    let priceHint = null;
+    const getEnglish = async () => {
+      if (!englishWorker) englishWorker = await window.Tesseract.createWorker('eng');
+      return englishWorker;
+    };
+    const consider = (text,prefer=false) => {
+      if (!text.trim()) return;
+      texts.push(text);
+      const next = photoCandidates(text);
+      if ((next.trusted && !result.trusted) || next.score>result.score || (prefer && next.trusted && next.model===result.model)) {
+        result={...next,category:next.category||result.category,architecture:next.architecture||result.architecture};
+      } else {
+        result.category ||= next.category;
+        if (next.model===result.model) result.architecture ||= next.architecture;
       }
-      const appendScan = text => {
-        scan.text += '\n' + text.trim();
-        result = photoCandidates(scan.text);
-      };
-      try {
-        appendScan(await readLabelCrop(englishWorker, thumbnail, 0, .5));
-        if (!result.trusted) appendScan(await readLabelCrop(englishWorker, thumbnail, .06, .36));
-      } catch {
-        // A crop can fail on an image format the OCR worker can still decode.
-      }
-      if (!result.trusted || !result.brand) {
-        const {data:english} = await englishWorker.recognize(file);
-        appendScan(english.text);
-      }
+    };
+    if(role==='tag' || !result.trusted || !result.brand || (result.opamp && !result.architecture)){
+      try{
+        const worker=await getEnglish();
+        $('photo-status').textContent=tr('メーカー・型番を再確認しています…','Checking manufacturer and model…');
+        await worker.setParameters({tessedit_pageseg_mode:'6',tessedit_char_whitelist:''});
+        const {data:english}=await worker.recognize(file);
+        consider(english.text,true);
+        if(!result.trusted || !result.brand){
+          await worker.setParameters({tessedit_pageseg_mode:'11'});
+          consider(await readLabelCrop(worker,thumbnail,0,.6));
+          if(!result.trusted)consider(await readLabelCrop(worker,thumbnail,.15,.7));
+        }
+      }catch(error){console.warn('Additional label OCR failed',error);}
     }
+    if(role==='tag' && !equipmentPurchase.tagPrice(texts[0])){
+      try{
+        $('photo-status').textContent=tr('値札の価格を読み取っています…','Reading the price…');
+        priceHint=await readRedTagPrice(await getEnglish(),thumbnail);
+      }catch(error){console.warn('Price OCR failed',error);}
+    }
+    scan.text=texts.map(text=>text.trim()).filter(Boolean).join('\n\n');
+    if(priceHint) scan.text += '\n'+tr('赤字価格の読み取り：¥','Detected red price: ¥')+priceHint.toLocaleString('en-US');
     $('read-text').value = scan.text.trim();
-    purchaseFlow.setText(scan.text);
+    purchaseFlow.setText(scan.text, priceHint ?? equipmentPurchase.tagPrice(texts[0]));
     detectedArchitecture = result.architecture;
     $('photo-architecture').hidden = !detectedArchitecture;
     $('photo-architecture').textContent = tr('読み取った入力方式：','Detected input architecture: ') + detectedArchitecture;
-    if (myView && !type && result.opamp) {
-      $('category').value = 'opamp';
+    if (myView && !type && result.category) {
+      $('category').value = result.category;
       $('category').onchange();
     }
     applyPhotoArchitecture();
     if (result.brand && !brandChoice.value) setBrandChoice(result.brand);
-    if (!form.elements.model.value) form.elements.model.value = result.labeled || (result.candidates.length === 1 ? result.candidates[0] : '');
+    if (!form.elements.model.value) form.elements.model.value = result.trusted ? result.model : (result.candidates.length === 1 ? result.candidates[0] : '');
     const alternatives = result.candidates.filter(candidate => candidate !== form.elements.model.value);
     for (const candidate of alternatives) {
       const button = document.createElement('button');
       button.type = 'button';
-      button.textContent = candidate;
+      button.textContent = [result.candidateBrands[candidate],candidate].filter(Boolean).join(' ');
       button.onclick = () => {
+        if(result.candidateBrands[candidate])setBrandChoice(result.candidateBrands[candidate]);
         form.elements.model.value = candidate;
         updateCatalogReference();
       };
@@ -1511,7 +1603,7 @@ async function scanPhoto(event, role = 'label') {
     updateCatalogReference();
     hints.hidden = !alternatives.length;
     $('photo-text').hidden = !$('read-text').value;
-    $('photo-status').textContent = result.candidates.length
+    $('photo-status').textContent = result.trusted
       ? tr('写真と照らし合わせて、メーカーと型番を確認してください。','Check the manufacturer and model against the photo.')
       : tr('型番を読み取れませんでした。写真を見ながら入力できます。','No model was recognized. You can enter it using the photo.');
   } catch {
