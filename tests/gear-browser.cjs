@@ -102,4 +102,25 @@ with zipfile.ZipFile(sys.argv[1]) as src, zipfile.ZipFile(sys.argv[2],'w',zipfil
  console.log('Alternative inline-string XLSX encoding passed');
 
 }finally{fs.rmSync(temp,{recursive:true,force:true});}
+
+const http=require('node:http');
+const server=http.createServer((req,res)=>{try{const pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);const root=process.cwd(),target=path.resolve(root,'.'+pathname);if(!target.startsWith(root+path.sep)||!fs.statSync(target).isFile()){res.writeHead(404);res.end();return;}const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.css':'text/css','.json':'application/json'};res.setHeader('Content-Type',mime[path.extname(target)]||'application/octet-stream');fs.createReadStream(target).pipe(res);}catch{res.writeHead(404);res.end();}});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+try{
+ const actual=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ const errors=[];actual.on('pageerror',e=>errors.push(e.message));
+ const origin='http://127.0.0.1:'+server.address().port;
+ await actual.goto(origin+'/sound-lab/equipment.html?view=my&lang=ja');
+ await actual.getByRole('button',{name:'統合Excel（全履歴）'}).waitFor();
+ await actual.evaluate(()=>localStorage.setItem('sound-lab-my-equipment-v1',JSON.stringify({amp:[{key:'actual-a',gearId:'actual-a',brand:'Test',model:'Actual amp',gearCard:{events:[]}}]})));
+ await actual.reload();
+ await actual.locator('#models').getByText(/Actual amp/).first().waitFor();
+ assert.equal(await actual.evaluate(()=>typeof CvalGearWorkbook.readWorkbook),'function');
+ assert.deepEqual(errors,[]);
+ await actual.goto(origin+'/sound-lab/shop-check.html?view=my&mode=shop');
+ await actual.locator('#brand-choice').waitFor({state:'attached'});
+ assert.deepEqual(errors,[]);
+ console.log('Actual MY GEAR and SHOP CHECK mobile viewport smoke test passed');
+ await actual.close();
+}finally{await new Promise(r=>server.close(r));}
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
