@@ -389,6 +389,30 @@ function setRoomLanguage(){
  $('#change').textContent=english?'Switch ⇄':'曲切替 ⇄'
  $('#recover').textContent=english?'No sound? Play directly':'音が出ないときは直接再生'
 }
+
+// Dedicated player controls: reuse the existing audio engine and record shelf.
+const transport=document.createElement('div');
+transport.id='cval-transport';
+transport.innerHTML='<div class="transport-time"><span id="elapsed">0:00</span><input id="seek" type="range" min="0" max="1000" value="0" aria-label="再生位置"><span id="duration">0:00</span></div><div class="transport-buttons"><button id="shuffle" aria-pressed="false" title="シャッフル">⤨</button><button id="previous" aria-label="前の曲">⏮</button><button id="playpause" aria-label="再生・一時停止">▶</button><button id="next" aria-label="次の曲">⏭</button><button id="repeat" aria-pressed="false" title="一曲リピート">↻</button></div><button id="output-help">Bluetooth / AirPlay</button><p id="output-note" hidden>スマホの設定でBluetooth機器に接続し、コントロールセンター等で音声出力先を選択してください。</p>';
+main.append(transport);
+const transportStyle=document.createElement('style');
+transportStyle.textContent='#cval-transport{display:none}:host([data-player]) #cval-transport{display:grid;gap:12px;background:#101411;color:#dfb46b;padding:14px;border-top:1px solid #806744}.transport-time,.transport-buttons{display:flex;align-items:center;justify-content:center;gap:12px}.transport-time input{flex:1;min-width:0}.transport-time span{font:12px monospace}.transport-buttons button,#output-help{border:1px solid #806744;background:#20251f;color:#dfb46b;border-radius:12px;padding:10px;min-height:44px}.transport-buttons button{font-size:22px;min-width:44px}.transport-buttons button[aria-pressed=true]{background:#dfb46b;color:#151a16}#playpause{font-size:28px;min-width:60px}#output-note{font-size:12px;margin:0}';
+root.append(transportStyle);
+let shuffleEnabled=false,repeatEnabled=false;
+function playerIndex(){return which===2?Math.max(0,catalog.findIndex(x=>x[0]===names[2]))+2:which}
+function selectPlayerTrack(index){if(on)toggle();if(index<2){setSide(index)}else{const [name,genre,path]=catalog[index-2];extra.src=new URL(path,base).href;currentGenre=genre;names[2]=name;setSide(2)}bg.click()}
+function stepPlayer(delta){const n=catalog.length+2,i=playerIndex();selectPlayerTrack(shuffleEnabled&&n>1?(i+1+Math.floor(Math.random()*(n-1)))%n:(i+delta+n)%n)}
+$('#previous').onclick=()=>stepPlayer(-1);
+$('#next').onclick=()=>stepPlayer(1);
+$('#playpause').onclick=()=>bg.click();
+$('#shuffle').onclick=()=>{shuffleEnabled=!shuffleEnabled;$('#shuffle').setAttribute('aria-pressed',String(shuffleEnabled))};
+$('#repeat').onclick=()=>{repeatEnabled=!repeatEnabled;$('#repeat').setAttribute('aria-pressed',String(repeatEnabled))};
+$('#output-help').onclick=()=>{$('#output-note').hidden=!$('#output-note').hidden};
+$('#seek').onchange=()=>{const a=currentAudio();if(!Number.isFinite(a.duration))return;const p=a.duration*Number($('#seek').value)/1000;if(direct)a.currentTime=p;else if(on)switchDirect(p)};
+plain.addEventListener('ended',()=>{if(host.hasAttribute('data-player')){if(repeatEnabled)selectPlayerTrack(playerIndex());else stepPlayer(1)}});
+const clock=t=>Number.isFinite(t)?Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'0:00';
+setInterval(()=>{if(!host.hasAttribute('data-player'))return;const a=currentAudio();$('#elapsed').textContent=clock(a.currentTime);$('#duration').textContent=clock(a.duration);if(root.activeElement!==$('#seek'))$('#seek').value=Number.isFinite(a.duration)&&a.duration>0?Math.round(1000*a.currentTime/a.duration):0;$('#playpause').textContent=on&&!a.paused?'Ⅱ':'▶'},500);
+
 setRoomLanguage()
 new MutationObserver(setRoomLanguage).observe(document.documentElement,{attributes:true,attributeFilter:['lang']})
 function reveal(){if($('#room img').naturalWidth){host.hidden=false;host.closest('header').classList.add('has-room')}}
