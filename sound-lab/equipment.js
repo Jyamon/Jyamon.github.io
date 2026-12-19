@@ -1453,7 +1453,7 @@ function matchesJunkHeader(mask,w,h,r){
     if(variance>cells.length*.01){
       const score=cross/Math.sqrt(variance*refVar);
       if(score>best)best=score;
-      if(best>=.85)return true;
+      if(best>=.80)return true;
     }
   }
   return false;
@@ -1508,6 +1508,9 @@ async function readTagHeading(worker,image,modelWorker,needHeading=true,priceTop
       if(invert==='green'){
         const r=data.data[i],g=data.data[i+1],b=data.data[i+2];
         gray=(g-r>18&&g-b>3&&g>r*1.14)?255:0;
+      }else if(invert==='black'){
+        const r=data.data[i],g=data.data[i+1],b=data.data[i+2];
+        if(g-r>9&&g-b>2)gray=255;
       }else if(invert)gray=255-gray;
       gray=Math.max(0,Math.min(255,(gray-105)*contrast+128));
       data.data[i]=data.data[i+1]=data.data[i+2]=gray;
@@ -1526,8 +1529,17 @@ async function readTagHeading(worker,image,modelWorker,needHeading=true,priceTop
       await modelWorker.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-./ '});
       output.modelReads.push(await read(r.left+r.width*.48,r.bottom+r.height*.40,r.right+r.width*.03,r.bottom+r.height*.95,false,modelWorker,1.1));
       output.modelReads.push(await read(r.left+r.width*.55,r.bottom+r.height*.40,r.right+r.width*.03,r.bottom+r.height*.95,false,modelWorker,1.3));
-      output.brandReads.push(await read(r.left+r.width*.10,r.bottom+r.height*.39,r.left+r.width*.48,r.bottom+r.height*1.04,false,modelWorker,1.15));
-      output.brandReads.push(await read(r.left+r.width*.12,r.bottom+r.height*.34,r.left+r.width*.49,r.bottom+r.height*1.14,false,modelWorker,1.35));
+      // Extend to the lower part of the row: characters may sit much lower than the printed labels.
+      // Remove the green form ink before recognizing black manufacturer and model text.
+      output.brandReads.push(await read(r.left+r.width*.13,r.bottom+r.height*.61,r.left+r.width*.50,r.bottom+r.height*1.13,'black',modelWorker,2));
+      output.modelReads.push({...await read(r.left+r.width*.57,r.bottom+r.height*.59,r.right+r.width*.015,r.bottom+r.height*1.13,'black',modelWorker,2),dedicated:true});
+      await modelWorker.setParameters({tessedit_pageseg_mode:'11'});
+      output.brandReads.push(await read(r.left+r.width*.13,r.bottom+r.height*.54,r.left+r.width*.52,r.bottom+r.height*1.24,'black',modelWorker,2));
+      output.modelReads.push({...await read(r.left+r.width*.52,r.bottom+r.height*.54,r.right+r.width*.015,r.bottom+r.height*1.24,'black',modelWorker,2),dedicated:true});
+      if(!output.brandReads.some(read=>photoCandidates(read.text).brand)){
+        output.brandReads.push(await read(r.left+r.width*.07,r.bottom+r.height*.32,r.left+r.width*.53,r.bottom+r.height*1.35,false,modelWorker,1.15));
+      }
+      await modelWorker.setParameters({tessedit_pageseg_mode:'7'});
       if(!output.modelReads.slice(1).every(entry=>/[A-Z]+[-A-Z]*\d{2,}/i.test(entry.text)))output.modelReads.push(await read(r.left+r.width*.43,r.bottom+r.height*.45,r.right+r.width*.03,r.bottom+r.height*1.4,false,modelWorker,1.4));
     }catch(error){console.warn('Model row OCR failed',error);}
     finally{await modelWorker.setParameters({tessedit_pageseg_mode:'11',tessedit_char_whitelist:''});}
@@ -1569,8 +1581,8 @@ async function readTagHeading(worker,image,modelWorker,needHeading=true,priceTop
   if(worker&&r){
     try{
       await worker.setParameters({tessedit_pageseg_mode:'6',tessedit_char_whitelist:''});
-      const top=r.bottom+r.width*.12;
-      const estimatedBottom=r.bottom+r.width*.61;
+      const top=r.bottom+r.width*.19;
+      const estimatedBottom=r.bottom+r.width*.66;
       const bottom=Number.isFinite(priceTopRatio)&&priceTopRatio*h>top+r.width*.12
         ? Math.min(estimatedBottom,priceTopRatio*h-r.width*.012) : estimatedBottom;
       const symptomRead=await read(r.left-r.width*.025,top,r.right+r.width*.025,bottom,false,worker,1.5);
@@ -1588,7 +1600,8 @@ async function readTagHeading(worker,image,modelWorker,needHeading=true,priceTop
           // First description line often starts after the printed checkbox label.
           await worker.setParameters({tessedit_pageseg_mode:'7'});
           const firstNote=await read(r.left+r.width*.20,Math.max(top,end-r.width*.315),r.right+r.width*.02,end-r.width*.212,false,worker,1.15,.72);
-          output.conditionText=[firstNote.text,lastLine.text,faultBand.text,compressed.text,output.conditionText].filter(Boolean).join('\n').trim();
+          const allNotes=await read(r.left-r.width*.015,Math.max(top,end-r.width*.37),r.right+r.width*.015,end-r.width*.006,'black',worker,1.2,1);
+          output.conditionText=[allNotes.text,firstNote.text,lastLine.text,faultBand.text,compressed.text,output.conditionText].filter(Boolean).join('\n').trim();
           if(!equipmentPurchase.tagCondition(output.conditionText).notes){
             // If the block read failed, isolate the individual description lines.
             await worker.setParameters({tessedit_pageseg_mode:'7'});
@@ -2172,11 +2185,12 @@ async function scanPhoto(event, role = 'label') {
         for(const read of brandReads)if(read.text.trim())texts.push(read.text);
         if(!result.brand){
           const recognized=brandReads.map(read=>({brand:photoCandidates(read.text).brand,confidence:read.confidence})).filter(a=>a.brand&&a.confidence>=45);
-          if(recognized.length&&recognized.every(a=>a.brand===recognized[0].brand))result.brand=recognized[0].brand;
+          const agreement=recognized.find(a=>recognized.filter(b=>b.brand===a.brand).length>=2);
+          if(agreement||recognized.length&&recognized.every(a=>a.brand===recognized[0].brand))result.brand=(agreement||recognized[0]).brand;
         }
         const family=model=>model.match(/^([A-Z]+(?:[-/][A-Z]+)*[-/]?)\d{2,}[A-Z0-9]*$/i)?.[1]?.toUpperCase();
         const compatible=(a,b)=>a&&b&&(a===b||(family(a)&&family(a)===family(b)&&Math.abs(a.length-b.length)<=1));
-        const numericPrefix=result.model?.match(/^([A-Z]+(?:[-/][A-Z]+)*[-/]?)(\d{2,})$/i);
+        const numericPrefix=result.trusted&&result.model?.match(/^([A-Z]+(?:[-/][A-Z]+)*[-/]?)(\d{2,})$/i);
         const repairNumericModel=model=>{
           if(!numericPrefix||!model)return model;
           const prefix=numericPrefix[1].toUpperCase(),upper=model.toUpperCase();
@@ -2190,7 +2204,7 @@ async function scanPhoto(event, role = 'label') {
           if(read.text.trim())texts.push(read.text);
           const parsed=photoCandidates(read.text);
           const model=repairNumericModel(parsed.model);
-          const standalone=Boolean(parsed.model && read.text.trim().replace(/\s+/g,'').toUpperCase()===parsed.model.toUpperCase());
+          const standalone=Boolean(parsed.model && read.text.trim().replace(/^[\s.,;:'"-]+|[\s.,;:'"]+$/g,'').replace(/\s+/g,'').toUpperCase()===parsed.model.toUpperCase());
           return {...read,...parsed,model,standalone,normalizedGuess:model!==parsed.model};
         });
         const directPrefix=model=>model?.match(/^[A-Z]+-/i)?.[0]?.toUpperCase();
@@ -2198,7 +2212,9 @@ async function scanPhoto(event, role = 'label') {
         const local=rawLocal.filter(read=>read.model&&(read.confidence>=35||read.standalone)&&(!read.brand||!result.brand||read.brand===result.brand)&&(!result.model||!result.trusted||compatible(read.model,result.model)||(read.standalone&&rowBrand===result.brand&&directPrefix(read.model)&&directPrefix(read.model)===directPrefix(result.model))));
         const allPasses=texts.map(text=>photoCandidates(text)).filter(item=>item.model&&item.brand===result.brand&&compatible(item.model,result.model));
         const alternativeModels=[...new Set([...local.map(r=>r.model),...allPasses.map(r=>r.model),...result.candidates])];
-        const agreed=local.find(r=>!r.normalizedGuess&&((r.confidence>=55&&local.filter(other=>!other.normalizedGuess&&other.model===r.model).length>=2)||(r.standalone&&local.filter(other=>other.standalone&&!other.normalizedGuess&&other.model===r.model).length>=2)));
+        const precise=rawLocal.filter(r=>r.dedicated&&r.standalone&&!r.normalizedGuess&&r.model&&r.confidence>=45&&/^[A-Z]{1,10}-[A-Z]*\d{2,}[A-Z0-9/-]*$/i.test(r.model));
+        const dedicatedAgreement=precise.find(r=>precise.filter(other=>other.model===r.model).length>=2);
+        const agreed=dedicatedAgreement||local.find(r=>!r.normalizedGuess&&((r.confidence>=55&&local.filter(other=>!other.normalizedGuess&&other.model===r.model).length>=2)||(r.standalone&&local.filter(other=>other.standalone&&!other.normalizedGuess&&other.model===r.model).length>=2)));
         if(agreed && (result.trusted||result.brand||agreed.standalone)){
           result.model=agreed.model;
           result.modelConfirmed=true;
@@ -2213,7 +2229,7 @@ async function scanPhoto(event, role = 'label') {
         }
         for(const model of alternativeModels)if(compatible(model,result.model)&&!result.candidateBrands[model])result.candidateBrands[model]=result.brand;
         result.modelConflict=!result.modelConfirmed&&alternativeModels.some(model=>model!==result.model&&(compatible(model,result.model)||local.some(read=>read.model===model&&read.standalone)));
-        result.candidates=[...new Set(result.modelConflict?[...local.map(r=>r.model),result.model,...alternativeModels]:[result.model,...alternativeModels])].filter(model=>model&&(!result.modelConfirmed||model===result.model||(!compatible(model,result.model)&&directPrefix(model)!==directPrefix(result.model)))).slice(0,6);
+        result.candidates=[...new Set(result.modelConflict?[...local.map(r=>r.model),result.model,...alternativeModels]:[result.model,...alternativeModels])].filter(model=>model&&(!result.modelConfirmed||model===result.model||(!compatible(model,result.model)&&directPrefix(model)!==directPrefix(result.model)&&!(dedicatedAgreement&&!result.trusted)))).slice(0,6);
       }catch(error){console.warn('Tag heading OCR failed',error);}
     }
     if (!result.brand && result.model) {
