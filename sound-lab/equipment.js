@@ -587,6 +587,14 @@ function render() {
         render();
         $('model-list-status').textContent=tr('マイ機材から削除しました。','Removed from My Equipment.');
       }));
+      if(window.CvalGearCard)entry.append(window.CvalGearCard.render(personal,tr,gearCard=>{
+        const updated={...personal,gearCard};
+        const next={...saved,[category]:saved[category].map(item=>item.key===personal.key?updated:item)};
+        try{localStorage.setItem(storageKey,JSON.stringify(next));}catch{return false;}
+        saved=next;
+        if(category===type){personalModels.set(personal.key,updated);temporaryModels.delete(personal.key);}
+        render();return true;
+      }));
       const album = equipmentPhotos.render(personal.photos || {},tr);
       if (album) entry.append(album);
       if(!personal.purchase && (personal.listPrice || personal.releaseYear)){
