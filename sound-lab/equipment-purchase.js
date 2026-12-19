@@ -90,6 +90,22 @@ const equipmentPurchase = (() => {
         matched=true;
         if(!/音出|出力|ノイズ|ガリ|固着|異音|破損|欠品|液漏れ|腐食|ショート|プロテクション|保護回路|ヒューズ|再生|録音|端子|接触|部品|パーツ/.test(line))continue;
       }
+      // Recognize explicit notes (rather than the preprinted checkbox options). 
+      // Group equivalent facts from overlapping OCR passes, without adding unchecked items.
+      let generalFact=false;
+      if(/(?:チェック時|確認時|点検時)[、,:：]?通電(?:し[まマ]した|確認(?:済み?|しました))|通電確認済[み]?/.test(line)){
+        summary.set('power-ok','チェック時に通電を確認');generalFact=matched=true;
+      }
+      if(/(?:各|名)?ツマミ(?:に|の)?ガリ(?:あり|有り)|(?:各|名)?つまみ(?:に|の)?ガリ(?:あり|有り)/.test(line)){
+        if(/(?:各|名)(?:ツマミ|つまみ)/.test(line))summary.set('knob-noise','各ツマミにガリあり');else if(!summary.has('knob-noise'))summary.set('knob-noise','ツマミにガリあり');generalFact=matched=true;
+      }
+      if(/(?:サビ|錆|さび)[・、*＊\s]*(?:ヨゴレ|汚れ|よごれ)(?:あり|有り|有)/.test(line)){
+        if(!summary.has('rust-dirt'))summary.set('rust-dirt','サビ・汚れあり');generalFact=matched=true;
+        if(/全体的に/.test(line))summary.set('rust-dirt','全体的にサビ・汚れあり');
+      }
+      if(/本体(?:のみ|だけ)/.test(line)){summary.set('unit-only','本体のみ');generalFact=matched=true;}
+      if(/現状(?:渡し|わたし|出品)/.test(line)){summary.set('as-is','現状渡し');generalFact=matched=true;}
+      if(generalFact&&!/固着|接点不良|ハム音|異音|歪み|破損|欠品|液漏れ|腐食|ショート|保護回路|プロテクション|ヒューズ切れ|再生|録音|読み込み|端子|出力|音出|落ち|切れ|部品|パーツ/.test(line))continue;
       // The same narrow tag row is read several times. Common OCR substitutions
       // in speaker/connection/terminal must not become extra fault descriptions.
       const speakerConnector=/(?:ス[ピヒビ]ーカー|スピーカ)との.{0,6}続.{0,2}子(?:も|の)?(?:状態(?:が)?悪い|不良|(?:の)?接触不良)/.test(line);
@@ -115,9 +131,23 @@ const equipmentPurchase = (() => {
     }).map(([,value])=>value);
     // Truncated duplicate advice from another OCR pass is not a new symptom.
     // Keep the original OCR untouched in the separate review disclosure.
-    const uniqueFaults=found.filter(line=>{
+    const similar=(left,right)=>{
+      const clean=value=>value.replace(/[\s、。,.・*＊]/g,'');
+      const a=clean(left),b=clean(right);
+      if(a===b)return true;
+      if(Math.min(a.length,b.length)<9||Math.abs(a.length-b.length)>3)return false;
+      let row=Array.from({length:b.length+1},(_,i)=>i);
+      for(let i=1;i<=a.length;i++){
+        const next=[i];for(let j=1;j<=b.length;j++)next[j]=Math.min(next[j-1]+1,row[j]+1,row[j-1]+(a[i-1]===b[j-1]?0:1));row=next;
+      }
+      // Keep different polarity, channels and numbers as distinct facts.
+      if(/ない|不可|不良|未確認|未チェック|済|できる|できない/.test(a)!==/ない|不可|不良|未確認|未チェック|済|できる|できない/.test(b))return false;
+      if((a.match(/[A-Za-z0-9]+/g)||[]).join()!==(b.match(/[A-Za-z0-9]+/g)||[]).join())return false;
+      return row[b.length]<=Math.min(2,Math.floor(Math.max(a.length,b.length)*.12));
+    };
+    const uniqueFaults=found.filter((line,index)=>{
       if(summary.has('parts')&&/^(?:直せる方|修理できる方)[、。,.：:・]?[0-9０-９\s、。,.：:・]*$/.test(line))return false;
-      return !order.includes(line);
+      return !order.some(other=>similar(other,line))&&!found.slice(0,index).some(other=>similar(other,line));
     });
     return {kind,notes:[...order,...uniqueFaults].slice(0,8).join('\n')};
   }
