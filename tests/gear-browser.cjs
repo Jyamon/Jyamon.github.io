@@ -82,5 +82,24 @@ try{
  page.on('console',m=>console.log('browser:',m.text()));
  const restored=await page.evaluate(async bytes=>CvalGearWorkbook.fromTables(await CvalGearWorkbook.readWorkbook(new File([new Uint8Array(bytes)],'test-gear.xlsx'))),Array.from(fs.readFileSync(file)));assert.deepEqual(restored.owned,saved);
  console.log('Actual XLSX download and reimport passed');
+ const edited=path.join(temp,'edited.xlsx');
+ execFileSync('python3',['-c',`import zipfile,sys,xml.etree.ElementTree as E
+ns='http://schemas.openxmlformats.org/spreadsheetml/2006/main'
+q=lambda s:'{'+ns+'}'+s
+with zipfile.ZipFile(sys.argv[1]) as src, zipfile.ZipFile(sys.argv[2],'w',zipfile.ZIP_DEFLATED) as dst:
+ for name in src.namelist():
+  data=src.read(name)
+  if name in ['xl/worksheets/sheet2.xml','xl/worksheets/sheet3.xml']:
+   root=E.fromstring(data)
+   for c in root.iter(q('c')):
+    if c.get('t')=='str':
+     v=c.find(q('v'))
+     if v is not None:
+      val=v.text or '';c.remove(v);c.set('t','inlineStr');E.SubElement(E.SubElement(c,q('is')),q('t')).text=val
+   data=E.tostring(root,encoding='utf-8',xml_declaration=True)
+  dst.writestr(name,data)`,file,edited]);
+ const inlineRestored=await page.evaluate(async bytes=>CvalGearWorkbook.fromTables(await CvalGearWorkbook.readWorkbook(new File([new Uint8Array(bytes)],'edited.xlsx'))),Array.from(fs.readFileSync(edited)));assert.deepEqual(inlineRestored.owned,saved);
+ console.log('Alternative inline-string XLSX encoding passed');
+
 }finally{fs.rmSync(temp,{recursive:true,force:true});}
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
