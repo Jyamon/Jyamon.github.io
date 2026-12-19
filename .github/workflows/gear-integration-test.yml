@@ -1,0 +1,22 @@
+name: Gear integration checks
+on:
+  push:
+    branches: [feature/gear-integration]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: JavaScript syntax checks
+        run: |
+          for f in sound-lab/gear-{db,card,session,workbook}.js sound-lab/equipment{,-purchase,-transfer,-photos}.js; do
+            node --check "$f" || exit 1
+          done
+      - name: Workbook and identity regression
+        run: node tests/gear-integration.cjs
