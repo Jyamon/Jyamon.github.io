@@ -122,7 +122,7 @@ try{
  const backupFile=await (await realDownload).path();
  const backup=JSON.parse(fs.readFileSync(backupFile,'utf8'));
  assert.equal(backup.owned.power[0].gearId,'actual-a');
- await actual.locator('input[accept*=".xlsx"]').setInputFiles({name:'backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});
+ await actual.locator('input[accept^=".json,.xlsx"]').setInputFiles({name:'backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});
  await actual.getByText('1 件の機材記録を確認しました。').waitFor();
  await actual.getByRole('button',{name:'確認して復元'}).click();
  await actual.getByText(/既存データがあるため復元を中止/).waitFor();
