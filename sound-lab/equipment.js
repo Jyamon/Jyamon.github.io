@@ -1519,7 +1519,7 @@ async function readTagHeading(worker,image,modelWorker,needHeading=true,priceTop
     const {data:scan}=await engine.recognize(canvas);
     return {text:scan.text||'',confidence:scan.confidence||0};
   };
-  const output={heading:'',categoryText:'',category:'',conditionText:'',modelReads:[],brandReads:[],junkHeader:matchesJunkHeader(mask,w,h,r)};
+  const output={heading:'',categoryText:'',category:'',conditionText:'',conditionPrimary:'',modelReads:[],brandReads:[],junkHeader:matchesJunkHeader(mask,w,h,r)};
   if(r&&modelWorker){
     // On this label format, the model is to the right of the manufacturer,
     // beneath the colored header. Read the row and the narrower model zone separately.
@@ -1587,6 +1587,7 @@ async function readTagHeading(worker,image,modelWorker,needHeading=true,priceTop
         ? Math.min(estimatedBottom,priceTopRatio*h-r.width*.012) : estimatedBottom;
       const symptomRead=await read(r.left-r.width*.025,top,r.right+r.width*.025,bottom,false,worker,1.5);
       output.conditionText=symptomRead.text.trim();
+      output.conditionPrimary=symptomRead.text.trim();
       // Tall condensed Japanese printing is common just above the bold red price.
       // Read that line by itself with a corrected character aspect ratio.
       if(Number.isFinite(priceTopRatio)){
@@ -1600,8 +1601,45 @@ async function readTagHeading(worker,image,modelWorker,needHeading=true,priceTop
           // First description line often starts after the printed checkbox label.
           await worker.setParameters({tessedit_pageseg_mode:'7'});
           const firstNote=await read(r.left+r.width*.20,Math.max(top,end-r.width*.315),r.right+r.width*.02,end-r.width*.212,false,worker,1.15,.72);
-          const allNotes=await read(r.left-r.width*.015,Math.max(top,end-r.width*.37),r.right+r.width*.015,end-r.width*.006,'black',worker,1.2,1);
-          output.conditionText=[allNotes.text,firstNote.text,lastLine.text,faultBand.text,compressed.text,output.conditionText].filter(Boolean).join('\n').trim();
+          // The description is a multi-line block, not a single line. Keep its OCR verbatim.
+          await worker.setParameters({tessedit_pageseg_mode:'6',tessedit_char_whitelist:''});
+          const allNotes=await read(r.left-r.width*.025,Math.max(r.bottom+r.width*.17,end-r.width*.47),r.right+r.width*.025,end-r.width*.003,'black',worker,1.2,1);
+          const japaneseCount=value=>(value.match(/[一-龯ぁ-んァ-ヶ]/g)||[]).length;
+          if(japaneseCount(allNotes.text)>=japaneseCount(output.conditionPrimary)*.75&&japaneseCount(allNotes.text)>=4)output.conditionPrimary=allNotes.text.trim();
+          // Detect the actual printed lines using their dark ink, independent of the words they contain.
+          const x0=Math.max(0,Math.floor(r.left-r.width*.01)),x1=Math.min(w,Math.ceil(r.right+r.width*.02));
+          const y0=Math.max(0,Math.floor(Math.max(r.bottom+r.width*.20,end-r.width*.46))),y1=Math.min(h,Math.floor(end-r.width*.004));
+          const inkThreshold=Math.max(3,(x1-x0)*.018);
+          const bands=[];let start=-1,last=-1;
+          for(let y=y0;y<y1;y++){
+            let ink=0;
+            for(let x=x0;x<x1;x++){
+              const i=(y*w+x)*4,R=d.data[i],G=d.data[i+1],B=d.data[i+2];
+              if(G-R>8&&G-B>2)continue;
+              if(R>G+18&&R>B+14)continue;
+              if(.299*R+.587*G+.114*B<115)ink++;
+            }
+            // Ignore horizontal form rules (very dense rows).
+            if(ink>=inkThreshold&&ink<(x1-x0)*.60){
+              if(start<0||y-last>Math.max(2,r.width*.007)){if(start>=0)bands.push([start,last+1]);start=y;}
+              last=y;
+            }
+          }
+          if(start>=0)bands.push([start,last+1]);
+          const rowReads=[];
+          await worker.setParameters({tessedit_pageseg_mode:'7'});
+          for(const [a,b] of bands.filter(([a,b])=>b-a>=r.width*.012&&b-a<=r.width*.19).slice(0,7)){
+            const pad=Math.max(3,r.width*.01);
+            const row=await read(x0,a-pad,x1,b+pad,'black',worker,1.2,1);
+            if(japaneseCount(row.text)>=4){
+              const alt=await read(x0,a-pad,x1,b+pad,false,worker,1.2,.75);
+              const quality=value=>japaneseCount(value.text)+value.confidence/7;
+              rowReads.push(quality(alt)>quality(row)?alt.text.trim():row.text.trim());
+            }
+          }
+          // Keep the stronger complete block, but retain individual lines for recovery.
+          if(rowReads.length&&japaneseCount(rowReads.join('\n'))>japaneseCount(output.conditionPrimary)*1.10)output.conditionPrimary=rowReads.join('\n');
+          output.conditionText=[output.conditionPrimary,allNotes.text,...rowReads,firstNote.text,lastLine.text,faultBand.text,compressed.text,output.conditionText].filter(Boolean).join('\n').trim();
           if(!equipmentPurchase.tagCondition(output.conditionText).notes){
             // If the block read failed, isolate the individual description lines.
             await worker.setParameters({tessedit_pageseg_mode:'7'});
@@ -2108,7 +2146,7 @@ async function scanPhoto(event, role = 'label') {
     const texts = [scan.text];
     let priceHint = null;
     const priceDiagnostics = {};
-    let conditionText = '', hardOffTag = false;
+    let conditionText = '', conditionPrimary='', hardOffTag = false;
     const getEnglish = async () => {
       if (!englishWorker) englishWorker = await window.Tesseract.createWorker('eng');
       return englishWorker;
@@ -2172,10 +2210,11 @@ async function scanPhoto(event, role = 'label') {
         if(uprightScanImage&&uprightScanImage!==scanImage&&(!output.conditionText||!output.category||!output.modelReads.some(r=>photoCandidates(r.text).model))){
           try{
             const backup=await readTagHeading(ocrWorker,uprightScanImage,await getEnglish(),needHeading,null);
-            output={...output,heading:[output.heading,backup.heading].filter(Boolean).join('\n'),category:output.category||backup.category,conditionText:output.conditionText||backup.conditionText,junkHeader:output.junkHeader||backup.junkHeader,modelReads:output.modelReads.some(r=>photoCandidates(r.text).model)?output.modelReads:backup.modelReads,brandReads:[...output.brandReads,...backup.brandReads]};
+            output={...output,heading:[output.heading,backup.heading].filter(Boolean).join('\n'),category:output.category||backup.category,conditionText:output.conditionText||backup.conditionText,conditionPrimary:output.conditionPrimary||backup.conditionPrimary,junkHeader:output.junkHeader||backup.junkHeader,modelReads:output.modelReads.some(r=>photoCandidates(r.text).model)?output.modelReads:backup.modelReads,brandReads:[...output.brandReads,...backup.brandReads]};
           }catch(error){console.warn('Upright heading fallback failed',error);}
         }
         conditionText=output.conditionText || '';
+        conditionPrimary=output.conditionPrimary||'';
         hardOffTag=output.junkHeader;
         if(output.heading.trim()){
           texts.push(output.heading);
@@ -2251,7 +2290,7 @@ async function scanPhoto(event, role = 'label') {
     const modelDigits=Number(result.model?.match(/\d+$/)?.[0]);
     const textualPrice=!priceDiagnostics.hasColoredHeader&&!priceDiagnostics.hasRedPrice
       ? textPrices.find(value=>value!==modelDigits&&textPrices.filter(other=>other===value).length>=2) : undefined;
-    purchaseFlow.setText(scan.text, role==='tag' ? (priceHint ?? textualPrice ?? '') : null, conditionText, hardOffTag);
+    purchaseFlow.setText(scan.text, role==='tag' ? (priceHint ?? textualPrice ?? '') : null, conditionText, hardOffTag, conditionPrimary);
     detectedArchitecture = result.architecture;
     $('photo-architecture').hidden = !detectedArchitecture;
     $('photo-architecture').textContent = tr('読み取った入力方式：','Detected input architecture: ') + detectedArchitecture;
@@ -2282,7 +2321,7 @@ async function scanPhoto(event, role = 'label') {
         if(myView&&selectedCategory&&(!type||type===result.category)&&type!==selectedCategory){$('category').value=selectedCategory;$('category').onchange();}
         result.modelConflict=false;
         hints.hidden=true;
-        $('photo-status').textContent = tr('型番を '+candidate+' に確定しました。','Model selected: '+candidate+'.');
+        $('photo-status').textContent = tr('型番を '+candidate+' に確定しました。','Model selected: '+candidate+'.')+(role==='tag'&&!$('purchase-notes').value.trim()?tr(' 故障内容は未認識です。写真またはOCR原文をご確認ください。',' Fault description not recognized; check the photo or OCR text.'):'');
         updateCatalogReference();
       };
       hints.append(button);
