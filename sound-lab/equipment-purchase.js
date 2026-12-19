@@ -81,7 +81,10 @@ const equipmentPurchase = (() => {
         summary.set('play:'+device,device+(negative?'再生不可':'再生の調子が悪い'));matched=true;
       }
       // A short explicit power-failure remark can include OCR variants of 電.
-      if(/(?:通[電雷竜龍]|逝電|通電)(?:は|が)?し(?:な|奈)[いぃ]|(?:電源|通電)(?:が|は)?入[らリ]?(?:ない|りません)/.test(line)){
+      // In the actual narrow tag OCR, 通 is sometimes dropped or read as 下/目/昌/量.
+      // Only recover this specific missing character when the full explicit junk reason remains.
+      const noPowerWithJunk=/^[^A-Za-z0-9一-龯ぁ-んァ-ヶ]*(?:[下目昌量通逝])?[電雷竜龍](?:は|が)?し(?:な|奈)[いぃ](?:為|ため|タメ)ジ[ャヤ][ンソ][クケ]/.test(line);
+      if(noPowerWithJunk||/(?:通[電雷竜龍]|逝電|通電)(?:は|が)?し(?:な|奈)[いぃ]|(?:電源|通電)(?:が|は)?入[らリ]?(?:ない|りません)/.test(line)){
         const note=/ジャンク|ジ[ャヤ][ンソ][クケ]/.test(line)?'通電しないためジャンク':'通電しない';
         if(!summary.has('power')||note.includes('ジャンク'))summary.set('power',note);
         matched=true;
