@@ -69,3 +69,6 @@ c9896744afe3ce5927964414cfd5a362f9bc911b：完了表示のある現在の解析i
 
 ### XLSX import blocker
 CI 50554582314: raw ZIP XML contains correct Japanese headers; SheetJS array, binary and base64 reads all corrupt the same characters. Legacy reader restored. Next: isolate an independent UTF-8 XML reader for integrated workbook imports; retain strict validation and test actual downloaded workbook roundtrip before release. Main remains unchanged.
+
+### Independent XLSX reader verified
+CI run 50555424797 passed actual XLSX download and restore, with exact owned fixture equality. Integrated reader uses native UTF-8 XML decoding and ZIP decompression; legacy reader unchanged. Remaining: Excel-edited/shared-string fixtures, iPhone Safari, full site and media backup. Main unchanged.
