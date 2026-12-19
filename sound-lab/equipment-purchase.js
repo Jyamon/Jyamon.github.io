@@ -13,6 +13,32 @@ const equipmentPurchase = (() => {
   const isoToday = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0,10);
   const formatNumber = value => new Intl.NumberFormat().format(value);
   const positive = value => Number.isFinite(Number(value)) && Number(value) > 0 ? Number(value) : null;
+  // Listed prices are not completed sales. Only accept unambiguous tax-inclusive amounts.
+  function offMallURL(value){
+    try{
+      const url=new URL(String(value||'').trim());
+      if(url.protocol==='https:'&&url.hostname==='netmall.hardoff.co.jp'&&/^\/product\/\d+\/?$/.test(url.pathname))return url.origin+url.pathname.replace(/\/?$/,'/');
+    }catch{}
+    return '';
+  }
+  function offMallPrice(value){
+    const text=String(value||'').normalize('NFKC').replace(/(\d)\s*,\s*(?=\d)/g,'$1,').replace(/(\d)\s*\n\s*(?=\(?税込)/g,'$1 ');
+    const amounts=[];
+    const amount='([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{2,9})';
+    for(const line of text.split(/\n/)){
+      if(/送料|税抜|税別|定価|本体価格|参考価格/.test(line))continue;
+      for(const m of line.matchAll(new RegExp(amount+'\\s*(?:円\\s*)?[（(]?\\s*税込(?:み)?','g')))amounts.push(Number(m[1].replaceAll(',','')));
+      for(const m of line.matchAll(new RegExp('税込(?:み)?[価格\\s:：()¥]*'+amount,'g')))amounts.push(Number(m[1].replaceAll(',','')));
+    }
+    const unique=[...new Set(amounts.filter(n=>Number.isSafeInteger(n)&&n>0))];
+    return unique.length===1?unique[0]:null;
+  }
+  function offMallTextDetails(value){
+    const text=String(value||'').normalize('NFKC');
+    const shop=text.match(/(?:ハードオフ|オーディオサロン)[^\n/]{1,35}?店/);
+    const model=text.match(/型番\s*[:：]?\s*([A-Z0-9][A-Z0-9‐\-ー /]{1,32})/i);
+    return {price:offMallPrice(text),shop:shop?.[0]?.trim()||'',model:model?.[1]?.trim()||'',condition:/ジャンク品/.test(text)?'junk':''};
+  }
   function tagPrice(text) {
     const normalized=text.normalize('NFKC').replace(/(\d)\s*,\s*(?=\d)/g,'$1,');
     const amount='([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{2,9})';
@@ -517,8 +543,113 @@ const equipmentPurchase = (() => {
       label('purchase-comps-confirmed-label','同じ型番・同程度の故障や状態の成約価格（送料込み）を入力した','These are completed sales of the same model and comparable condition, including shipping');
       label('purchase-comps-label','成約価格（送料込み・円、1行1件）','Completed sale totals (JPY, one per line)');
     }
+    let marketListings=[], observations=[], marketReadToken=0, marketUI;
+    function resetMarket(){
+      marketReadToken++;
+      marketListings=[]; observations=[];
+      if(marketUI){marketUI.url.value='';marketUI.paste.value='';marketUI.amount.value='';marketUI.shipping.value='';marketUI.store.value='';marketUI.model.value='';marketUI.kind.value='unknown';marketUI.status.textContent='';marketUI.file.value='';marketUI.read.disabled=false;renderMarket();}
+    }
+    function renderMarket(){
+      if(!marketUI)return;
+      const {list,history}=marketUI;
+      list.replaceChildren();
+      for(const entry of marketListings){
+        const row=document.createElement('div');row.style.cssText='border-top:1px solid #916d49;padding:8px 0;display:grid;gap:5px';
+        const title=document.createElement('strong');
+        title.textContent=entry.date+' · '+formatNumber(entry.price)+tr(' 円（税込・掲載価格）',' JPY incl. tax (listing)')+(entry.shipping==null?tr('／送料未確認',' / shipping unknown'):tr('／送料 ',' / shipping ')+formatNumber(entry.shipping)+tr(' 円',' JPY'));
+        const detail=document.createElement('small');detail.textContent=[entry.model,entry.shop,conditions.find(x=>x[0]===entry.condition)?.[tr(1,2)]].filter(Boolean).join(' · ');
+        row.append(title,detail);
+        if(positive(price.value)){const difference=entry.price-Number(price.value);const compare=document.createElement('small');compare.textContent=tr('店頭の値札との差（送料別）：','Difference from store tag (before shipping): ')+(difference===0?tr('同額','same price'):formatNumber(Math.abs(difference))+tr(difference>0?' 円高い':' 円安い',difference>0?' JPY higher':' JPY lower'));row.append(compare);}
+
+        if(offMallURL(entry.url)){const link=document.createElement('a');link.href=offMallURL(entry.url);link.target='_blank';link.rel='noopener noreferrer';link.textContent=tr('掲載商品を開く ↗','Open listing ↗');row.append(link);}
+        const remove=document.createElement('button');remove.type='button';remove.textContent=tr('この比較記録を削除','Remove this comparison');remove.onclick=()=>{marketListings=marketListings.filter(x=>x!==entry);renderMarket();};row.append(remove);list.append(row);
+      }
+      if(!marketListings.length)list.textContent=tr('掲載価格の記録はまだありません。','No saved listing prices yet.');
+      history.replaceChildren();
+      for(const h of observations){
+        const line=document.createElement('div');
+        line.textContent=[h.date,h.shop,h.condition?conditions.find(x=>x[0]===h.condition)?.[tr(1,2)]:null,h.basePrice!=null?formatNumber(h.basePrice)+tr(' 円（値札）',' JPY (tag)'):''].filter(Boolean).join(' · ');
+        history.append(line);
+      }
+    }
+    if(shopView){
+      const section=document.createElement('div');
+      section.style.cssText='display:grid;gap:8px;border-top:1px solid #916d49;margin-top:12px;padding-top:12px';
+      const heading=document.createElement('strong');heading.textContent=tr('オフモール掲載価格の記録','Off Mall listing price records');
+      const help=document.createElement('small');help.textContent=tr('商品ページのURLを貼り付けて取得。取得できない場合は、商品ページのスクリーンショットかコピーした文字から価格を読み取れます。成約価格とは別に保存します。','Paste a product URL to retrieve it. If blocked, read a screenshot or copied page text. Listing prices are saved separately from completed sales.');
+      const field=(title, control)=>{const l=document.createElement('label');l.textContent=title;l.append(control);section.append(l);return control;};
+      const input=(type='text')=>{const el=document.createElement('input');el.type=type;return el;};
+      const button=(ja,en)=>{const el=document.createElement('button');el.type='button';el.textContent=tr(ja,en);return el;};
+      section.append(heading,help);
+      const url=field(tr('商品ページURL（任意）','Product URL (optional)'),input('url'));url.placeholder='https://netmall.hardoff.co.jp/product/…';
+      const read=button('URLから価格を取得','Retrieve price from URL');section.append(read);
+      const file=input('file');file.accept='image/*';file.hidden=true;section.append(file);
+      const scan=button('商品画面のスクリーンショットを読む','Read product screenshot');section.append(scan);scan.onclick=()=>file.click();
+      const paste=field(tr('商品ページの文字を貼り付け（任意）','Paste product page text (optional)'),document.createElement('textarea'));paste.rows=2;
+      const parse=button('貼り付けた内容から価格を読む','Read price from pasted text');section.append(parse);
+      const amount=field(tr('掲載価格（税込・円）','Listing price (tax included, JPY)'),input('number'));amount.min='1';amount.inputMode='numeric';
+      const shipping=field(tr('通販の送料（判明時のみ・円）','Online shipping (if known, JPY)'),input('number'));shipping.min='0';shipping.inputMode='numeric';
+      const model=field(tr('通販商品の型番（確認）','Listed model (verify)'),input());
+      const store=field(tr('通販の店舗名（任意）','Online store branch (optional)'),input());
+      const kind=field(tr('通販商品の状態（確認）','Listed condition (verify)'),document.createElement('select'));
+      kind.append(...conditions.map(([key,ja,en])=>new Option(tr(ja,en),key)));
+      const add=button('この掲載価格を記録する','Record this listing price');section.append(add);
+      const status=document.createElement('p');status.setAttribute('role','status');status.style.margin='0';section.append(status);
+      const list=document.createElement('div');section.append(list);
+      const historyTitle=document.createElement('strong');historyTitle.textContent=tr('店頭価格の保存履歴','Saved tag price history');const history=document.createElement('div');section.append(historyTitle,history);
+      by('market-hint').after(section);
+      marketUI={url,read,file,paste,amount,shipping,model,store,kind,status,list,history};
+      function fillListing(value){
+        const result=offMallTextDetails(value);
+        if(result.price)amount.value=result.price;
+        if(result.model)model.value=result.model;else if(!model.value)model.value=form.elements.model.value.trim();
+        if(result.shop)store.value=result.shop;
+        if(result.condition)kind.value=result.condition;
+        if(!url.value){const match=String(value).match(/https:\/\/netmall\.hardoff\.co\.jp\/product\/\d+\/?/);if(match)url.value=match[0];}
+        status.textContent=result.price?tr('価格を読み取りました。商品・状態を照合して記録してください。','Price read. Verify the listing and condition, then record it.'):tr('税込価格を一つに特定できませんでした。商品画面を確認してください。','Could not identify a single tax-inclusive price. Verify the product page.');
+      }
+      parse.onclick=()=>{amount.value='';fillListing(paste.value);};
+      read.onclick=async()=>{
+        const source=offMallURL(url.value);
+        if(!source){status.textContent=tr('オフモールの商品詳細ページのURLを貼り付けてください。','Paste an Off Mall product-detail URL.');return;}
+        const token=++marketReadToken;read.disabled=true;amount.value='';status.textContent=tr('取得中…','Retrieving…');
+        const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),10000);
+        try{
+          const response=await fetch(source,{mode:'cors',credentials:'omit',signal:controller.signal});
+          if(!response.ok)throw new Error('fetch');
+          const doc=new DOMParser().parseFromString(await response.text(),'text/html');doc.querySelectorAll('script,style,template').forEach(el=>el.remove());doc.querySelectorAll('div,p,li,br,dt,dd,h1,h2,h3,section').forEach(el=>el.after(doc.createTextNode('\n')));
+          if(token===marketReadToken)fillListing(doc.body.innerText||doc.body.textContent);
+        }catch{if(token===marketReadToken)status.textContent=tr('外部サイトから直接取得できません。商品画面のスクリーンショットまたはコピーした文字を読み込んでください。','Direct access is unavailable. Read a screenshot or copied product text instead.');}
+        finally{clearTimeout(timer);if(token===marketReadToken)read.disabled=false;}
+      };
+      file.onchange=async()=>{
+        const image=file.files[0];if(!image)return;file.value='';const token=++marketReadToken;read.disabled=true;scan.disabled=true;amount.value='';status.textContent=tr('商品画面を認識中…','Reading screenshot…');
+        let worker;
+        try{
+          if(!window.Tesseract)await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js';script.onload=resolve;script.onerror=reject;document.head.append(script);});
+          worker=await window.Tesseract.createWorker(['jpn','eng']);await worker.setParameters({tessedit_pageseg_mode:'11'});
+          const {data}=await worker.recognize(image);
+          if(token===marketReadToken){paste.value=data.text;fillListing(data.text);}
+        }catch{if(token===marketReadToken)status.textContent=tr('画像を読み取れませんでした。文字の貼り付けも利用できます。','Could not read image. Try pasting text.');}
+        finally{try{await worker?.terminate();}catch{}scan.disabled=false;if(token===marketReadToken)read.disabled=false;}
+      };
+      add.onclick=()=>{
+        const n=positive(amount.value),shippingValue=shipping.value.trim(),ship=shippingValue===''?null:Number(shippingValue);
+        if(!Number.isSafeInteger(n)||n<=0||ship!==null&&(!Number.isSafeInteger(ship)||ship<0)){status.textContent=tr('価格・送料を確認してください。','Check price and shipping.');return;}
+        if(url.value.trim()&&!offMallURL(url.value)){status.textContent=tr('商品URLを確認してください。','Check product URL.');return;}
+        if(!model.value.trim()){status.textContent=tr('通販商品の型番を確認してください。','Verify the listed model.');model.focus();return;}
+        const entry={date:isoToday(),price:n,shipping:ship,url:offMallURL(url.value),shop:store.value.trim(),model:model.value.trim(),condition:kind.value,source:'offmall'};
+        if(!marketListings.some(old=>JSON.stringify(old)===JSON.stringify(entry)))marketListings.push(entry);
+        url.value='';paste.value='';amount.value='';shipping.value='';store.value='';model.value='';kind.value='unknown';
+        status.textContent=tr('比較記録に追加しました。下の「あとで見返すために保存」で機材と一緒に保存します。','Added to comparisons. Save for later to keep it with the equipment.');
+        renderMarket();
+      };
+      renderMarket();
+    }
+
     const inputs = [price,shipping,...dimensions,...available,comparables].filter(Boolean);
     function evaluate() {
+      renderMarket();
       label('purchase-sold-search','ハードオフ公式通販 ↗','Hard Off official store ↗');
       const market = by('purchase-price-result');
       const prices = by('purchase-comps').value.normalize('NFKC').split(/\n|、/).map(value =>
@@ -785,7 +916,8 @@ const equipmentPurchase = (() => {
       hasPurchaseInfo,
       productDetails,
       selectMode,
-      setPhoto(file) {
+      setPhoto(file, restored=false) {
+        if(restored){photoFile=file;return;}
         resetPhotoGPS();
         photoFile = file;text='';conditionText='';conditionPrimary='';
         if(autoShop&&shop.value===autoShop)shop.value='';
@@ -799,8 +931,9 @@ const equipmentPurchase = (() => {
       },
       setText(value, priceHint = null, detail='',hardOffTag=false,primary='') { text = value;conditionText=detail;conditionPrimary=primary;fill(priceHint);fillShop(hardOffTag);photoOCRReady=true;photoHardOff=hardOffTag||hardOffName.test(shop.value);maybeLookupPhoto(); },
       updateProductReference,
-      reset(keepMode) { resetPhotoGPS();productKey='';autoPrice='';autoYear='';autoShop='';if(productMessage)productMessage.textContent='';if(productSource)productSource.hidden=true;if(shopMessage)shopMessage.textContent='';photoFile = null;text='';conditionText='';conditionPrimary='';autoNotes='';autoCondition='';if(conditionReview)conditionReview.hidden=true;if(confirmedComps)confirmedComps.checked=false;locationRequest++;setLocation(undefined);selectMode(keepMode);evaluate(); },
+      reset(keepMode) { resetMarket(); resetPhotoGPS();productKey='';autoPrice='';autoYear='';autoShop='';if(productMessage)productMessage.textContent='';if(productSource)productSource.hidden=true;if(shopMessage)shopMessage.textContent='';photoFile = null;text='';conditionText='';conditionPrimary='';autoNotes='';autoCondition='';if(conditionReview)conditionReview.hidden=true;if(confirmedComps)confirmedComps.checked=false;locationRequest++;setLocation(undefined);selectMode(keepMode);evaluate(); },
       restore(record) {
+        resetMarket(); marketListings=Array.isArray(record.marketListings)?record.marketListings.slice():[]; observations=Array.isArray(record.observations)?record.observations.slice():[]; if(!observations.length&&record.date)observations.push({date:record.date,shop:record.shop,condition:record.condition,basePrice:record.basePrice??record.price,shippingCost:record.shippingCost,total:record.price,notes:record.notes}); renderMarket();
         resetPhotoGPS();locationRequest++;
         autoPrice='';autoYear='';autoShop='';productKey='';if(shopMessage)shopMessage.textContent='';
         text='';conditionText='';conditionPrimary='';autoNotes='';autoCondition='';if(conditionReview)conditionReview.hidden=true;if(confirmedComps)confirmedComps.checked=false;
@@ -816,6 +949,7 @@ const equipmentPurchase = (() => {
         dimensions.forEach((input,index) => { input.value = record.dimensions?.[index] ?? ''; });
         available.forEach((input,index) => { input.value = record.space?.[index] ?? ''; });
         by('purchase-comps').value = record.comparables || '';
+        if(confirmedComps)confirmedComps.checked=record.comparablesConfirmed===true;
         by('purchase-notes').value = record.notes || '';
         resizeNotes();requestAnimationFrame(resizeNotes);
         evaluate();
@@ -836,6 +970,10 @@ const equipmentPurchase = (() => {
           space:available.map(input=>positive(input.value))
         };
         record.comparables = by('purchase-comps').value.trim();
+        record.comparablesConfirmed=Boolean(confirmedComps?.checked);
+        record.marketListings=marketListings.slice();
+        record.observations=observations.slice();
+        if(candidate){const observation={date:isoToday(),shop:record.shop,condition:record.condition,basePrice,shippingCost,total,notes};const last=record.observations.at(-1);if(!last||JSON.stringify(last)!==JSON.stringify(observation))record.observations.push(observation);}
         if (candidate) {
           record.notes = notes;
         } else {
@@ -948,5 +1086,5 @@ const equipmentPurchase = (() => {
     box.append(form);
     return box;
   }
-  return {mount,renderHistory,savePhoto,readTag,deleteTag,tagPrice,tagDimensions,tagCondition,suggestedCeiling,nearbyHardOff,stages,conditions};
+  return {mount,renderHistory,savePhoto,readTag,deleteTag,offMallPrice,offMallTextDetails,offMallURL,tagPrice,tagDimensions,tagCondition,suggestedCeiling,nearbyHardOff,stages,conditions};
 })();
