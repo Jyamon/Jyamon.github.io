@@ -349,6 +349,8 @@ function renderWanted() {
     const compare=document.createElement('a');
     compare.textContent=tr('比較に入れる','Add to comparison');
     entry.append(name,detail,open);
+    const listings=candidate.record.marketListings||[], history=candidate.record.observations||[];
+    if(listings.length||history.length>1){const info=document.createElement('small');info.textContent=[listings.length?tr('通販掲載価格 '+listings.length+'件','Online listings: '+listings.length):'',history.length>1?tr('店頭価格履歴 '+history.length+'件','Tag history: '+history.length):''].filter(Boolean).join(' · ');entry.append(info);}
     if(Object.hasOwn(categories,candidate.category)){
       compare.href=specPageUrl(candidate.category,candidate.id,'want');
     }else{
@@ -403,7 +405,7 @@ async function openWanted(candidate) {
   try {
     const photo = await equipmentPurchase.readTag(candidate.record.tag);
     if (photo && activeWanted === original && !previewURL) {
-      purchaseFlow.setPhoto(photo);
+      purchaseFlow.setPhoto(photo,true);
       showPhotoPreview(photo);
     }
   } catch {
