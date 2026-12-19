@@ -56,3 +56,12 @@ c9896744afe3ce5927964414cfd5a362f9bc911b：完了表示のある現在の解析i
 
 ## 統合Excel・記録バックアップ
 26a42b82ada26c1ce0a50fa7b4d244f690ba6ffd、40804a9bedb4890b6ef427841f6583e5c9ee7128：10シートExcel書き出し。0f998b152f21387e499d48043644531ddb5aed69：JSON記録バックアップ、形式・ID重複検査、空の一覧へのみ復元、書込失敗時のロールバック試行。既存Excel入出力は維持。統合Excel再取込、既存データへの安全なマージ、写真/音源実体、ブラウザ実行テスト未対応。本番未反映。
+
+## Automated verification checkpoint — 2026-12-20
+- Node syntax and workbook/identity tests passed: run 50550914096.
+- Backup validation and duplicate storage key checks passed: runs 50551227555, 50551448895.
+- Chromium backup UI passed: run 50552051854 (Ubuntu 24.04 pinned after unsupported Ubuntu 26.04 runner failure).
+- Gear card UI expense/listening/sale and net cost passed: run 50552291614.
+- Shared SOUND LAB session with simulated analysis DOM, sold exclusion, workbook rows passed: run 50552501873.
+- SHOP CHECK actual marketListings and observations export passed: run 50552875950.
+- Tests use isolated fixtures; full actual page handoff, real audio/OCR, iPhone, integrated Excel import, photo/audio backup, help links and production deployment remain unverified or unfinished. Main unchanged. Preserve OCR implementation.
