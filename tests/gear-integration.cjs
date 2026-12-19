@@ -31,3 +31,9 @@ console.log('Backup validation and duplicate rejection passed');
 
 assert.throws(()=>validate({...backup,owned:{amp:[owned.amp[0],{...owned.amp[1],key:'a'}]}}));
 console.log('Duplicate storage key rejection passed');
+
+const observed={...wanted[0],record:{price:1000,marketListings:[{price:1200,url:'https://example.test/item'}],observations:[{price:1500},{price:1000}]}};
+const history=ctx.CvalGearWorkbook.tables({},[observed]).find(s=>s.name==='発見・価格履歴').rows;
+assert.equal(JSON.parse(history[1][6]).marketListings[0].price,1200);
+assert.equal(JSON.parse(history[1][6]).observations.length,2);
+console.log('SHOP CHECK price history export passed');
