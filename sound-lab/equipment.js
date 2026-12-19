@@ -1202,6 +1202,7 @@ function recordedSpecOptions(recordings,catalog,opamps){
 $('maker').onchange = render;
 $('search').oninput = render;
 function updateCatalogReference() {
+  purchaseFlow.updateProductReference();
   const model = form.elements.model.value.trim().toUpperCase();
   const brand = form.elements.brand.value.trim();
   const manufacturer = value => value.toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/^TEXASINSTRUMENTS$/, 'TI');
@@ -1852,7 +1853,7 @@ async function scanPhoto(event, role = 'label') {
     const texts = [scan.text];
     let priceHint = null;
     const priceDiagnostics = {};
-    let conditionText = '';
+    let conditionText = '', hardOffTag = false;
     const getEnglish = async () => {
       if (!englishWorker) englishWorker = await window.Tesseract.createWorker('eng');
       return englishWorker;
@@ -1905,6 +1906,7 @@ async function scanPhoto(event, role = 'label') {
         const needHeading=true; // Dedicated item type line takes priority.
         const output=await readTagHeading(ocrWorker,thumbnail,await getEnglish(),needHeading,priceDiagnostics.priceTopRatio);
         conditionText=output.conditionText || '';
+        hardOffTag=output.junkHeader;
         if(output.heading.trim()){
           texts.push(output.heading);
           result.category = output.category || photoCandidates(output.heading).category || result.category;
@@ -1963,7 +1965,7 @@ async function scanPhoto(event, role = 'label') {
     const modelDigits=Number(result.model?.match(/\d+$/)?.[0]);
     const textualPrice=!priceDiagnostics.hasColoredHeader&&!priceDiagnostics.hasRedPrice
       ? textPrices.find(value=>value!==modelDigits&&textPrices.filter(other=>other===value).length>=2) : undefined;
-    purchaseFlow.setText(scan.text, role==='tag' ? (priceHint ?? textualPrice ?? '') : null, conditionText);
+    purchaseFlow.setText(scan.text, role==='tag' ? (priceHint ?? textualPrice ?? '') : null, conditionText, hardOffTag);
     detectedArchitecture = result.architecture;
     $('photo-architecture').hidden = !detectedArchitecture;
     $('photo-architecture').textContent = tr('読み取った入力方式：','Detected input architecture: ') + detectedArchitecture;
