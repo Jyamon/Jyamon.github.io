@@ -28,3 +28,6 @@ assert.throws(()=>validate({...backup,owned:{amp:[{brand:'Test',model:'A'}]}}));
 assert.throws(()=>validate({...backup,owned:JSON.parse('{"__proto__":[]}')}));
 assert.equal(validate({format:'CVAL-GEAR',version:1,owned:{},wanted:[]}),0);
 console.log('Backup validation and duplicate rejection passed');
+
+assert.throws(()=>validate({...backup,owned:{amp:[owned.amp[0],{...owned.amp[1],key:'a'}]}}));
+console.log('Duplicate storage key rejection passed');
