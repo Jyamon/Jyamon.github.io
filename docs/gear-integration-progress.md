@@ -65,3 +65,7 @@ c9896744afe3ce5927964414cfd5a362f9bc911b：完了表示のある現在の解析i
 - Shared SOUND LAB session with simulated analysis DOM, sold exclusion, workbook rows passed: run 50552501873.
 - SHOP CHECK actual marketListings and observations export passed: run 50552875950.
 - Tests use isolated fixtures; full actual page handoff, real audio/OCR, iPhone, integrated Excel import, photo/audio backup, help links and production deployment remain unverified or unfinished. Main unchanged. Preserve OCR implementation.
+
+
+### XLSX import blocker
+CI 50554582314: raw ZIP XML contains correct Japanese headers; SheetJS array, binary and base64 reads all corrupt the same characters. Legacy reader restored. Next: isolate an independent UTF-8 XML reader for integrated workbook imports; retain strict validation and test actual downloaded workbook roundtrip before release. Main remains unchanged.
