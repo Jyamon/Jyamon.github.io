@@ -382,8 +382,11 @@ const equipmentPurchase = (() => {
       const normalized=text.normalize('NFKC');
       const branch=normalized.match(/(?:ハード[・\s]*オフ|HARD[・.\s-]*OFF)[ \t]*([一-龯ぁ-んァ-ヶA-Za-z0-9・ー]{1,30}店)(?=\s|$|[、。])/i);
       const chain=Boolean(branch||/(?:ハード[・\s]*オフ|HARD[・.\s-]*OFF)/i.test(normalized)||isHardOffTag);
-      if(chain&&(!shop.value||shop.value===autoShop)){
-        shop.value=branch?'ハードオフ '+branch[1]:'ハードオフ';
+      // Do not replace an already inferred branch with just the chain name.
+      if(chain&&(!shop.value||shop.value===autoShop&&(branch||/^(?:ハードオフ|hard[ -]?off)$/i.test(shop.value.trim())))){
+        const nextShop=branch?'ハードオフ '+branch[1]:'ハードオフ';
+        if(photoAutoPin&&shop.value!==nextShop){setLocation(undefined);photoAutoPin=false;}
+        shop.value=nextShop;
         autoShop=shop.value;
         if(shopMessage)shopMessage.textContent=branch?tr('タグの支店名を確認してください。','Check the branch name against the tag.'):tr('ハードオフのタグと判定。支店名は未確認です。地図で確認して追記してください。','Hard Off tag detected; branch not confirmed. Check the map and enter the branch.');
       }
@@ -567,9 +570,15 @@ const equipmentPurchase = (() => {
           branchStatus.textContent=tr('50 km以内に支店名の登録がありません。地図で確認してください。','No named branches in the map data within 50 km. Check the map.');return;
         }
         const nearest=stores[0],closeUnique=nearest.meters<=150&&(!stores[1]||stores[1].meters-nearest.meters>=300);
-        if(fromPhoto&&photoHardOff&&closeUnique&&(!shop.value||shop.value===autoShop&&/^(?:ハードオフ|hard[ -]?off)$/i.test(shop.value))){
+        // Both explicitly requested current-location searches and photo-GPS searches
+        // can prefill a clear nearby branch. Never overwrite an entered/confirmed branch.
+        const genericChain=/^(?:ハードオフ|hard[ -]?off)$/i.test(shop.value.trim());
+        const reliablePosition=fromPhoto?photoHardOff:Number.isFinite(coords.accuracy)&&coords.accuracy<=100;
+        if(reliablePosition&&closeUnique&&(!shop.value.trim()||genericChain)){
           shop.value=nearest.name;autoShop=shop.value;
-          if(shopMessage)shopMessage.textContent=tr('写真のGPSから最寄り店舗を推定しました。店名を確認してください。','Closest branch inferred from photo GPS. Please verify.');
+          if(shopMessage)shopMessage.textContent=fromPhoto
+            ?tr('写真の撮影場所から支店名を推定しました。店名を確認してください。','Closest branch inferred from photo GPS. Please verify.')
+            :tr('現在地から支店名を推定しました。店名を確認してください。','Closest branch inferred from current location. Please verify.');
           locationRequest++;setLocation({lat:nearest.lat,lng:nearest.lng});photoAutoPin=true;
         }
         branchStatus.textContent=(fromPhoto?tr('撮影場所から近い順です。実際に撮った店舗を選んでください（直線距離）。','Choose the photographed store, sorted by distance from the photo.'):tr('現在地から近い順です。実際にいる店舗を選んでください（直線距離）。','Choose the actual store, sorted by distance from your location.'))+
