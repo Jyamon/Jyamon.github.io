@@ -456,7 +456,7 @@ const equipmentTransfer = (() => {
       tables:workbook.SheetNames.map(name => {
         const sheet = workbook.Sheets[name];
         const range = sheet?.['!ref'] && xlsx.utils.decode_range(sheet['!ref']);
-        const rows = range ? xlsx.utils.sheet_to_json(sheet,{header:1,raw:true,defval:''}) : [];
+        const rows = range ? Array.from({length:range.e.r-range.s.r+1},(_,r)=>Array.from({length:range.e.c-range.s.c+1},(_,c)=>sheet[xlsx.utils.encode_cell({r:r+range.s.r,c:c+range.s.c})]?.v ?? '')) : [];
         return {name,rows,firstRow:range ? range.s.r : 0};
       }),
       excelDate:value => xlsx.SSF.parse_date_code(value,{date1904:Boolean(workbook.Workbook?.WBProps?.date1904)})
