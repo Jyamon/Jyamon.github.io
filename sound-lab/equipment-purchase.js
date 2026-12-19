@@ -599,20 +599,22 @@ const equipmentPurchase = (() => {
       const historyTitle=document.createElement('strong');historyTitle.textContent=tr('店頭価格の保存履歴','Saved tag price history');const history=document.createElement('div');section.append(historyTitle,history);
       by('market-hint').after(section);
       marketUI={url,read,file,paste,amount,shipping,model,store,kind,status,list,history};
+      function clearListingFields(){amount.value='';shipping.value='';model.value='';store.value='';kind.value='unknown';}
+      url.addEventListener('input',()=>{++marketReadToken;clearListingFields();paste.value='';read.disabled=false;status.textContent='';});
       function fillListing(value){
         const result=offMallTextDetails(value);
         if(result.price)amount.value=result.price;
-        if(result.model)model.value=result.model;else if(!model.value)model.value=form.elements.model.value.trim();
+        if(result.model)model.value=result.model;
         if(result.shop)store.value=result.shop;
         if(result.condition)kind.value=result.condition;
         if(!url.value){const match=String(value).match(/https:\/\/netmall\.hardoff\.co\.jp\/product\/\d+\/?/);if(match)url.value=match[0];}
         status.textContent=result.price?tr('価格を読み取りました。商品・状態を照合して記録してください。','Price read. Verify the listing and condition, then record it.'):tr('税込価格を一つに特定できませんでした。商品画面を確認してください。','Could not identify a single tax-inclusive price. Verify the product page.');
       }
-      parse.onclick=()=>{amount.value='';fillListing(paste.value);};
+      parse.onclick=()=>{++marketReadToken;read.disabled=false;clearListingFields();fillListing(paste.value);};
       read.onclick=async()=>{
         const source=offMallURL(url.value);
         if(!source){status.textContent=tr('オフモールの商品詳細ページのURLを貼り付けてください。','Paste an Off Mall product-detail URL.');return;}
-        const token=++marketReadToken;read.disabled=true;amount.value='';status.textContent=tr('取得中…','Retrieving…');
+        const token=++marketReadToken;read.disabled=true;clearListingFields();status.textContent=tr('取得中…','Retrieving…');
         const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),10000);
         try{
           const response=await fetch(source,{mode:'cors',credentials:'omit',signal:controller.signal});
@@ -623,7 +625,7 @@ const equipmentPurchase = (() => {
         finally{clearTimeout(timer);if(token===marketReadToken)read.disabled=false;}
       };
       file.onchange=async()=>{
-        const image=file.files[0];if(!image)return;file.value='';const token=++marketReadToken;read.disabled=true;scan.disabled=true;amount.value='';status.textContent=tr('商品画面を認識中…','Reading screenshot…');
+        const image=file.files[0];if(!image)return;file.value='';const token=++marketReadToken;read.disabled=true;scan.disabled=true;clearListingFields();status.textContent=tr('商品画面を認識中…','Reading screenshot…');
         let worker;
         try{
           if(!window.Tesseract)await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js';script.onload=resolve;script.onerror=reject;document.head.append(script);});
@@ -634,6 +636,7 @@ const equipmentPurchase = (() => {
         finally{try{await worker?.terminate();}catch{}scan.disabled=false;if(token===marketReadToken)read.disabled=false;}
       };
       add.onclick=()=>{
+        if(read.disabled||scan.disabled){status.textContent=tr('読み取り完了までお待ちください。','Wait until reading finishes.');return;}
         const n=positive(amount.value),shippingValue=shipping.value.trim(),ship=shippingValue===''?null:Number(shippingValue);
         if(!Number.isSafeInteger(n)||n<=0||ship!==null&&(!Number.isSafeInteger(ship)||ship<0)){status.textContent=tr('価格・送料を確認してください。','Check price and shipping.');return;}
         if(url.value.trim()&&!offMallURL(url.value)){status.textContent=tr('商品URLを確認してください。','Check product URL.');return;}
