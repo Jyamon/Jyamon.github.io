@@ -1418,7 +1418,7 @@ async function readLabelCrop(worker, image, top, bottom) {
   return scan.text;
 }
 // Enlarge the colored store-label header and the product name beneath it.
-async function readTagHeading(worker,image) {
+async function readTagHeading(worker,image,modelWorker,needHeading=true) {
   if (!image.complete || !image.naturalWidth) await image.decode();
   const source=document.createElement('canvas'),scale=Math.min(1,1800/Math.max(image.naturalWidth,image.naturalHeight));
   const w=source.width=Math.round(image.naturalWidth*scale),h=source.height=Math.round(image.naturalHeight*scale);
@@ -1450,10 +1450,10 @@ async function readTagHeading(worker,image) {
   }
   regions.sort((a,b)=>b.area-a.area||a.top-b.top);
   const r=regions[0];
-  const read=async (left,top,right,bottom,invert=false)=>{
+  const read=async (left,top,right,bottom,invert=false,engine=worker,contrast=2)=>{
     left=Math.max(0,Math.floor(left));top=Math.max(0,Math.floor(top));
     right=Math.min(w,Math.ceil(right));bottom=Math.min(h,Math.ceil(bottom));
-    if(right-left<5||bottom-top<5)return '';
+    if(right-left<5||bottom-top<5)return {text:'',confidence:0};
     const canvas=document.createElement('canvas'),pad=16;
     const factor=Math.min(8,Math.max(1,1250/(right-left)));
     const dw=Math.round((right-left)*factor),dh=Math.round((bottom-top)*factor);
@@ -1466,24 +1466,41 @@ async function readTagHeading(worker,image) {
     for(let i=0;i<data.data.length;i+=4){
       let gray=.299*data.data[i]+.587*data.data[i+1]+.114*data.data[i+2];
       if(invert)gray=255-gray;
-      gray=Math.max(0,Math.min(255,(gray-105)*2+128));
+      gray=Math.max(0,Math.min(255,(gray-105)*contrast+128));
       data.data[i]=data.data[i+1]=data.data[i+2]=gray;
     }
     ctx.putImageData(data,pad,pad);
-    const {data:scan}=await worker.recognize(canvas);
-    return scan.text||'';
+    const {data:scan}=await engine.recognize(canvas);
+    return {text:scan.text||'',confidence:scan.confidence||0};
   };
-  try{
-    await worker.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:''});
-    if(r){
-      const heading=await read(r.left,r.top,r.right+1,r.bottom,true);
-      await worker.setParameters({tessedit_pageseg_mode:'6'});
-      const title=await read(r.left-r.width*.03,r.bottom-r.height*.06,r.right+r.width*.03,r.bottom+r.height*1.65);
-      return heading+'\n'+title;
-    }
-    await worker.setParameters({tessedit_pageseg_mode:'6'});
-    return await read(w*.08,h*.04,w*.92,h*.67);
-  }finally{await worker.setParameters({tessedit_pageseg_mode:'11',tessedit_char_whitelist:''});}
+  const output={heading:'',modelReads:[]};
+  if(r&&modelWorker){
+    // On this label format, the model is to the right of the manufacturer,
+    // beneath the colored header. Read the row and the narrower model zone separately.
+    try{
+      await modelWorker.setParameters({tessedit_pageseg_mode:'11',tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-./ '});
+      output.modelReads.push(await read(r.left-r.width*.03,r.bottom+r.height*.12,r.right+r.width*.03,r.bottom+r.height*1.65,false,modelWorker,1.05));
+      await modelWorker.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-./ '});
+      output.modelReads.push(await read(r.left+r.width*.43,r.bottom+r.height*.45,r.right+r.width*.03,r.bottom+r.height*1.4,false,modelWorker,1.4));
+    }catch(error){console.warn('Model row OCR failed',error);}
+    finally{await modelWorker.setParameters({tessedit_pageseg_mode:'11',tessedit_char_whitelist:''});}
+  }
+  if(worker&&needHeading){
+    try{
+      await worker.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:''});
+      if(r){
+        const heading=await read(r.left,r.top,r.right+1,r.bottom,true);
+        await worker.setParameters({tessedit_pageseg_mode:'6'});
+        const title=await read(r.left-r.width*.03,r.bottom-r.height*.06,r.right+r.width*.03,r.bottom+r.height*1.65);
+        output.heading=heading.text+'\n'+title.text;
+      }else{
+        await worker.setParameters({tessedit_pageseg_mode:'6'});
+        output.heading=(await read(w*.08,h*.04,w*.92,h*.67)).text;
+      }
+    }catch(error){console.warn('Japanese heading OCR failed',error);}
+    finally{await worker.setParameters({tessedit_pageseg_mode:'11',tessedit_char_whitelist:''});}
+  }
+  return output;
 }
 async function readRedTagPrice(worker,image) {
   if (!image.complete || !image.naturalWidth) await image.decode();
@@ -1719,15 +1736,43 @@ async function scanPhoto(event, role = 'label') {
         }
       }catch(error){console.warn('Additional label OCR failed',error);}
     }
-    if(role==='tag' && (!result.category || !/ジャンク|ジヤンク|JUNK|中古|新品/i.test(texts.join('').replace(/\s/g,'')))){
+    if(role==='tag'){
       try{
-        $('photo-status').textContent=tr('機器の種類と状態を再確認しています…','Checking equipment type and condition…');
-        if(!ocrWorker)ocrWorker=await window.Tesseract.createWorker(['jpn','eng']);
-        const heading=await readTagHeading(ocrWorker,thumbnail);
-        if(heading.trim()){
-          texts.push(heading);
-          result.category ||= photoCandidates(heading).category;
+        $('photo-status').textContent=tr('型番欄・機器の種類・状態を再確認しています…','Checking model area, type and condition…');
+        const needHeading=!result.category || !/ジャンク|ジヤンク|JUNK|中古|新品/i.test(texts.join('').replace(/\s/g,''));
+        const output=await readTagHeading(ocrWorker,thumbnail,await getEnglish(),needHeading);
+        if(output.heading.trim()){
+          texts.push(output.heading);
+          result.category ||= photoCandidates(output.heading).category;
         }
+        const family=model=>model.match(/^([A-Z]+(?:[-/][A-Z]+)*[-/]?)\d{2,}[A-Z0-9]*$/i)?.[1]?.toUpperCase();
+        const compatible=(a,b)=>a&&b&&(a===b||(family(a)&&family(a)===family(b)&&Math.abs(a.length-b.length)<=1));
+        const numericPrefix=result.model?.match(/^([A-Z]+(?:[-/][A-Z]+)*[-/]?)(\d{2,})$/i);
+        const repairNumericModel=model=>{
+          if(!numericPrefix||!model)return model;
+          const prefix=numericPrefix[1].toUpperCase(),upper=model.toUpperCase();
+          if(!upper.startsWith(prefix))return model;
+          const suffix=upper.slice(prefix.length);
+          if(suffix.length!==numericPrefix[2].length||!/\d/.test(suffix)||!/^[0-9OBISGZL]+$/.test(suffix))return model;
+          const fixed=suffix.replace(/[OBISGZL]/g,ch=>({O:'0',B:'8',I:'1',S:'5',G:'6',Z:'2',L:'1'})[ch]);
+          return prefix+fixed;
+        };
+        const local=output.modelReads.map(read=>{
+          if(read.text.trim())texts.push(read.text);
+          const parsed=photoCandidates(read.text);
+          const model=repairNumericModel(parsed.model);
+          return {...read,...parsed,model,normalizedGuess:model!==parsed.model};
+        }).filter(read=>read.model&&read.confidence>=35&&(!read.brand||read.brand===result.brand)&&(!result.model||compatible(read.model,result.model)));
+        const allPasses=texts.map(text=>photoCandidates(text)).filter(item=>item.model&&item.brand===result.brand&&compatible(item.model,result.model));
+        const alternativeModels=[...new Set([...local.map(r=>r.model),...allPasses.map(r=>r.model),...result.candidates])];
+        const agreed=local.find(r=>!r.normalizedGuess&&r.confidence>=55&&local.filter(other=>!other.normalizedGuess&&other.model===r.model).length>=2);
+        if(agreed && result.trusted){
+          result.model=agreed.model;
+          result.candidateBrands[agreed.model]=result.brand;
+        }
+        for(const model of alternativeModels)if(compatible(model,result.model)&&!result.candidateBrands[model])result.candidateBrands[model]=result.brand;
+        result.candidates=[...new Set([result.model,...alternativeModels])].filter(Boolean).slice(0,6);
+        result.modelConflict=alternativeModels.some(model=>model!==result.model&&compatible(model,result.model));
       }catch(error){console.warn('Tag heading OCR failed',error);}
     }
     if(role==='tag'){
@@ -1768,7 +1813,7 @@ async function scanPhoto(event, role = 'label') {
     updateCatalogReference();
     hints.hidden = !alternatives.length;
     $('photo-text').hidden = !$('read-text').value;
-    $('photo-status').textContent = result.trusted
+    $('photo-status').textContent = result.modelConflict ? tr('型番の読み取り結果に違いがあります。写真と照らし合わせ、正しい候補を選んでください。','Model readings differ. Check the photo and choose the correct candidate.') : result.trusted
       ? (role==='tag' && !$('purchase-price').value ? tr('メーカー・型番を認識しました。価格は読み取れなかったため、値札を確認して入力してください。','Model detected; please enter the price from the tag.') : tr('写真と照らし合わせて、メーカー・型番・価格・状態を確認してください。','Check the manufacturer, model, price and condition against the photo.'))
       : tr('型番を読み取れませんでした。写真を見ながら入力できます。','No model was recognized. You can enter it using the photo.');
   } catch {
