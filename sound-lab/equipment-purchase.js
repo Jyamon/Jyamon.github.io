@@ -64,7 +64,7 @@ const equipmentPurchase = (() => {
       /パーツ取り|部品取り|修理できる方|直せる方|修理前提|要修理/,
       /動作不良|動作不可|動作しない|動きません|通電確認済|音出し確認済|動作確認済|動作未確認のため/
     ];
-    const lines=[...normalize(detail).split(/\n/),...full.split(/\n/)];
+    const lines=[...normalize(detail).split(/[\n。！？]/),...full.split(/[\n。！？]/)];
     const found=[],seen=new Set(),summary=new Map();
     for(const raw of lines){
       const line=raw.trim().replace(/^[□☐☑✓○◯●・]+\s*/,'').replace(/[ \t　]+/g,'');
@@ -80,8 +80,11 @@ const equipmentPurchase = (() => {
         const device=match[1].toUpperCase(),negative=/できない|出来ない|しない|不可/.test(match[0]);
         summary.set('play:'+device,device+(negative?'再生不可':'再生の調子が悪い'));matched=true;
       }
-      if(/接続端子(?:も|の)?状態(?:が)?悪い|接続端子不良|接続端子(?:の)?接触不良/.test(line)){
-        const note=/(?:スピーカー|スヒーカー)との接続端子/.test(line)?'スピーカーとの接続端子の状態が悪い':'接続端子の状態が悪い';
+      // The same narrow tag row is read several times. Common OCR substitutions
+      // in speaker/connection/terminal must not become extra fault descriptions.
+      const speakerConnector=/(?:ス[ピヒビ]ーカー|スピーカ)との.{0,6}続.{0,2}子(?:も|の)?(?:状態(?:が)?悪い|不良|(?:の)?接触不良)/.test(line);
+      if(speakerConnector||/接続端子(?:も|の)?状態(?:が)?悪い|接続端子不良|接続端子(?:の)?接触不良/.test(line)){
+        const note=speakerConnector||/(?:ス[ピヒビ]ーカー|スピーカ)との接続端子/.test(line)?'スピーカーとの接続端子の状態が悪い':'接続端子の状態が悪い';
         if(!summary.has('connector')||note.startsWith('スピーカー'))summary.set('connector',note);
         matched=true;
       }
@@ -100,7 +103,13 @@ const equipmentPurchase = (() => {
       const rank=key=>key.startsWith('unchecked:')?0:key.startsWith('play:')?1:key==='connector'?2:3;
       return rank(a[0])-rank(b[0]);
     }).map(([,value])=>value);
-    return {kind,notes:[...order,...found].slice(0,8).join('\n')};
+    // Truncated duplicate advice from another OCR pass is not a new symptom.
+    // Keep the original OCR untouched in the separate review disclosure.
+    const uniqueFaults=found.filter(line=>{
+      if(summary.has('parts')&&/^(?:直せる方|修理できる方)[、。,.：:・]?[0-9０-９\s、。,.：:・]*$/.test(line))return false;
+      return !order.includes(line);
+    });
+    return {kind,notes:[...order,...uniqueFaults].slice(0,8).join('\n')};
   }
   function suggestedCeiling(prices,condition,confirmed) {
     const values=prices.filter(n=>Number.isFinite(n)&&n>0).sort((a,b)=>a-b);
