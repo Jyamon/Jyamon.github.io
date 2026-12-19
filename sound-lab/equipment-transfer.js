@@ -451,7 +451,7 @@ const equipmentTransfer = (() => {
     if (format === 'csv') return {tables:[{rows:readCsv(await file.arrayBuffer())}]};
     if (format !== 'xlsx') throw new Error('Unsupported file extension');
     const [xlsx, bytes] = await Promise.all([loadExcel(),file.arrayBuffer()]);
-    const workbook = xlsx.read(new Uint8Array(bytes),{type:'array'});
+    const workbook = xlsx.read(bytes);
     return {
       tables:workbook.SheetNames.map(name => {
         const sheet = workbook.Sheets[name];
