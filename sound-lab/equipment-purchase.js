@@ -205,6 +205,63 @@ const equipmentPurchase = (() => {
     const shop = by('purchase-shop');
     const notes = by('purchase-notes');
     const comparables = by('purchase-comps');
+    // Grow the editable field to show every OCR line, including wrapping on phones.
+    function resizeNotes(){
+      if(!notes.getClientRects().length)return;
+      notes.style.height='auto';
+      notes.style.height=Math.ceil(notes.scrollHeight+notes.offsetHeight-notes.clientHeight+2)+'px';
+    }
+    notes.style.overflowY='hidden';
+    notes.addEventListener('input',resizeNotes);
+    window.addEventListener('resize',resizeNotes);
+    if(typeof ResizeObserver!=='undefined'){
+      let width=0;
+      new ResizeObserver(entries=>{
+        const next=entries[0].contentRect.width;
+        if(next>0&&next!==width){width=next;resizeNotes();}
+      }).observe(notes);
+    }
+    const productCatalogue = {
+      'ONKYO|FR-UN7': {year:2005, ja:'X-UN7セットは84,000円（税込）。本体FR-UN7単体の定価は未確認。', en:'The X-UN7 set cost ¥84,000 incl. tax; standalone FR-UN7 list price unverified.', url:'https://av.watch.impress.co.jp/docs/20050914/onkyo.htm'},
+      'ONKYO|FR-UN9': {year:2005, ja:'X-UN9セットは94,500円（税込）。本体単体の定価は未確認。', en:'The X-UN9 set cost ¥94,500 incl. tax; standalone list price unverified.', url:'https://av.watch.impress.co.jp/docs/20050914/onkyo.htm'},
+      'YAMAHA|A-S501': {year:2014,price:60000,ja:'メーカー発表の発売時本体価格（税抜）。',en:'Manufacturer launch price, before tax.',url:'https://archive.yamaha.com/ja/news_release/2014/14082601.html'},
+      'YAMAHA|A-S301': {year:2014,price:40000,ja:'メーカー発表の発売時本体価格（税抜）。',en:'Manufacturer launch price, before tax.',url:'https://archive.yamaha.com/ja/news_release/2014/14082601.html'},
+      'YAMAHA|A-S801': {year:2014,price:100000,ja:'メーカー発表の発売時本体価格（税抜）。',en:'Manufacturer launch price, before tax.',url:'https://archive.yamaha.com/ja/news_release/2014/14082601.html'},
+      'PIONEER|SA-8900': {year:1975,price:78000,ja:'資料掲載：1975年頃・78,000円。',en:'Archive: circa 1975, ¥78,000.',url:'https://audio-heritage.jp/PIONEER-EXCLUSIVE/amp/sa-8900.html'},
+      'SANSUI|AU-A607': {year:1986,price:79800,ja:'AU-α607として資料掲載。',en:'Listed as AU-α607 in the archive.',url:'https://audio-heritage.jp/SANSUI/amp/au-alpha607.html'}
+    };
+    let productKey='',autoPrice='',autoYear='',autoShop='';
+    const productMessage=by('purchase-product-message'), productSource=by('purchase-product-source'),shopMessage=by('purchase-shop-message');
+    function updateProductReference(){
+      if(!shopView)return;
+      const brand=form.elements.brand.value.trim().toUpperCase();
+      const model=form.elements.model.value.normalize('NFKC').trim().toUpperCase().replace(/[‐‑–—−]/g,'-').replace(/\\s+/g,'').replace(/Α/g,'A');
+      const key=brand&&model?brand+'|'+model:'';
+      if(key===productKey)return;
+      if(autoPrice&&listPrice.value===autoPrice)listPrice.value='';
+      if(autoYear&&releaseYear.value===autoYear)releaseYear.value='';
+      autoPrice='';autoYear='';productKey=key;
+      const ref=productCatalogue[key];
+      if(ref){
+        if(ref.price&&!listPrice.value){listPrice.value=ref.price;autoPrice=listPrice.value;}
+        if(ref.year&&!releaseYear.value){releaseYear.value=ref.year;autoYear=releaseYear.value;}
+      }
+      if(productMessage)productMessage.textContent=ref?tr(ref.ja,ref.en):key?tr('発売時資料が未登録です。下のボタンで検索できます。','Original product reference not yet registered. Search below.'):'';
+      if(productSource){productSource.hidden=!ref;if(ref)productSource.href=ref.url;else productSource.removeAttribute('href');}
+    }
+    function fillShop(isHardOffTag){
+      if(!shopView)return;
+      const normalized=text.normalize('NFKC');
+      const branch=normalized.match(/(?:ハード[・\\s]*オフ|HARD[・.\\s-]*OFF)[ \\t]*([一-龯ぁ-んァ-ヶA-Za-z0-9・ー]{1,30}店)(?=\\s|$|[、。])/i);
+      const chain=Boolean(branch||/(?:ハード[・\\s]*オフ|HARD[・.\\s-]*OFF)/i.test(normalized)||isHardOffTag);
+      if(chain&&(!shop.value||shop.value===autoShop)){
+        shop.value=branch?'ハードオフ '+branch[1]:'ハードオフ';
+        autoShop=shop.value;
+        if(shopMessage)shopMessage.textContent=branch?tr('タグの支店名を確認してください。','Check the branch name against the tag.'):tr('ハードオフのタグと判定。支店名は未確認です。地図で確認して追記してください。','Hard Off tag detected; branch not confirmed. Check the map and enter the branch.');
+      }
+    }
+    by('purchase-product-search')?.addEventListener('click',()=>search(tr('発売年 発売当時 定価 メーカー カタログ','release year original list price manufacturer catalog')));
+    shop.addEventListener('input',()=>{if(shopMessage)shopMessage.textContent='';});
     const confirmedComps=by('purchase-comps-confirmed'),recommendation=by('purchase-recommendation'),rawCondition=by('purchase-condition-ocr'),conditionReview=by('purchase-condition-review');
     const hasPurchaseInfo = () => tagMode || (myGearView && (
       condition.value !== 'unknown' ||
@@ -314,6 +371,8 @@ const equipmentPurchase = (() => {
         if(rawCondition){rawCondition.textContent=conditionText||tr('状態欄を分離できませんでした。元の写真を確認してください。','Condition area could not be isolated. Check the original photo.');}
         if(conditionReview)conditionReview.hidden=false;
       }
+      resizeNotes();
+      requestAnimationFrame(resizeNotes);
       evaluate();
     }
     function setLocation(pin) {
@@ -399,15 +458,19 @@ const equipmentPurchase = (() => {
       selectMode,
       setPhoto(file) {
         photoFile = file;text='';conditionText='';
+        if(autoShop&&shop.value===autoShop)shop.value='';
+        autoShop='';if(shopMessage)shopMessage.textContent='';
         if(notes.value===autoNotes)notes.value='';
         if(autoCondition&&condition.value===autoCondition)condition.value='unknown';
         autoNotes='';autoCondition='';
         if(conditionReview)conditionReview.hidden=true;
         if(confirmedComps)confirmedComps.checked=false;
       },
-      setText(value, priceHint = null, detail='') { text = value;conditionText=detail;fill(priceHint); },
-      reset(keepMode) { photoFile = null;text='';conditionText='';autoNotes='';autoCondition='';if(conditionReview)conditionReview.hidden=true;if(confirmedComps)confirmedComps.checked=false;locationRequest++;setLocation(undefined);selectMode(keepMode);evaluate(); },
+      setText(value, priceHint = null, detail='',hardOffTag=false) { text = value;conditionText=detail;fill(priceHint);fillShop(hardOffTag); },
+      updateProductReference,
+      reset(keepMode) { productKey='';autoPrice='';autoYear='';autoShop='';if(productMessage)productMessage.textContent='';if(productSource)productSource.hidden=true;if(shopMessage)shopMessage.textContent='';photoFile = null;text='';conditionText='';autoNotes='';autoCondition='';if(conditionReview)conditionReview.hidden=true;if(confirmedComps)confirmedComps.checked=false;locationRequest++;setLocation(undefined);selectMode(keepMode);evaluate(); },
       restore(record) {
+        autoPrice='';autoYear='';autoShop='';productKey='';if(shopMessage)shopMessage.textContent='';
         text='';conditionText='';autoNotes='';autoCondition='';if(conditionReview)conditionReview.hidden=true;if(confirmedComps)confirmedComps.checked=false;
         selectMode(true);
         date.value = isoToday();
@@ -422,6 +485,7 @@ const equipmentPurchase = (() => {
         available.forEach((input,index) => { input.value = record.space?.[index] ?? ''; });
         by('purchase-comps').value = record.comparables || '';
         by('purchase-notes').value = record.notes || '';
+        resizeNotes();requestAnimationFrame(resizeNotes);
         evaluate();
       },
       async record(candidate = false, savedTag) {
