@@ -102,7 +102,7 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 </style>
 <a id="back" href="./#comparison-categories">← 機器の種類へ</a>
 <h1 id="heading"></h1>
-<p id="shop-revision" style="margin:-8px 0 10px;color:#c7a58b;font-size:.8rem">認識版 14 / OCR v14</p>
+<p id="shop-revision" style="margin:-8px 0 10px;color:#c7a58b;font-size:.8rem">認識版 15 / OCR v15</p>
 <p id="my-gear-intro" hidden></p>
 <section id="my-options" hidden>
   <details id="gear-transfer" hidden>
@@ -192,7 +192,7 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
         <label><span id="purchase-shipping-label"></span><input id="purchase-shipping" type="number" min="0" step="1" inputmode="numeric"></label>
         <p id="purchase-total" aria-live="polite"></p>
         <label><span id="purchase-condition-label"></span><select id="purchase-condition"></select></label>
-        <label style="grid-column:1/-1"><span id="purchase-notes-label"></span><textarea id="purchase-notes" rows="3" maxlength="1200"></textarea></label>
+        <label style="grid-column:1/-1"><span id="purchase-notes-label"></span><textarea id="purchase-notes" rows="5" style="width:100%;min-height:7.5em;overflow-y:hidden;resize:vertical" maxlength="1200"></textarea></label>
         <p id="purchase-recommendation" role="status" style="grid-column:1/-1;font-weight:700;color:#ffe0b8"></p>
         <details id="purchase-condition-review" hidden style="grid-column:1/-1"><summary>状態欄のOCR原文（要確認） / Condition OCR</summary><p id="purchase-condition-ocr" style="white-space:pre-wrap;overflow-wrap:anywhere"></p></details>
         <label class="equipment-only"><span id="purchase-date-label"></span><input id="purchase-date" type="date"></label>
@@ -200,9 +200,11 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
       <div class="fields" id="product-details">
         <label><span id="purchase-list-price-label"></span><input id="purchase-list-price" type="number" min="1" step="1" inputmode="numeric"></label>
         <label><span id="purchase-release-year-label"></span><input id="purchase-release-year" type="number" min="1" max="9999" step="1" inputmode="numeric"></label>
+        <div style="grid-column:1/-1"><small id="purchase-product-message" role="status"></small> <a id="purchase-product-source" target="_blank" rel="noopener noreferrer" hidden>出典 ↗</a><div class="row"><button id="purchase-product-search" type="button">発売年・定価を調べる ↗</button></div></div>
       </div>
       <div class="fields">
         <label><span id="purchase-shop-label"></span><input id="purchase-shop" maxlength="120"></label>
+        <small id="purchase-shop-message" style="grid-column:1/-1" role="status"></small>
         <div class="row"><button id="purchase-shop-map" type="button"></button></div>
       </div>
       <div id="shop-location" hidden><button id="shop-use-location" type="button"></button><p id="shop-location-status" role="status"></p></div>
@@ -288,8 +290,8 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
   <div id="compare"></div>
 </section>
 <script src="opamp-data.js?v=45" defer></script>
-<script src="equipment-purchase.js?v=tag-ocr-20261219-condition14" defer></script>
+<script src="equipment-purchase.js?v=tag-ocr-20261219-condition15" defer></script>
 <script src="equipment-photos.js?v=1" defer></script>
 <script src="equipment-transfer.js?v=3" defer></script>
-<script src="equipment.js?v=tag-ocr-20261219-r14" defer></script>
+<script src="equipment.js?v=tag-ocr-20261219-r15" defer></script>
 </html>
