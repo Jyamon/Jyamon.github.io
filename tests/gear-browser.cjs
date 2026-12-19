@@ -69,4 +69,17 @@ await page.addScriptTag({path:'sound-lab/gear-workbook.js'});
 const rows=await page.evaluate(()=>CvalGearWorkbook.tables(JSON.parse(localStorage.getItem('sound-lab-my-equipment-v1')),[]).find(s=>s.name==='試聴').rows);
 assert.equal(rows.length,3);assert.equal(rows[1][6],rows[2][6]);assert.equal(JSON.parse(rows[1][11]).rows[0][1],'0.2');
 console.log('Shared SOUND LAB session and workbook integration passed');
+const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+const temp=fs.mkdtempSync(path.join(os.tmpdir(),'cval-xlsx-'));
+try{
+ await page.addScriptTag({path:'sound-lab/equipment-transfer.js'});
+ const download=page.waitForEvent('download');
+ await page.evaluate(()=>{const data=CvalGearWorkbook.tables(JSON.parse(localStorage.getItem('sound-lab-my-equipment-v1')),[]);window.exportPromise=equipmentTransfer.download(data,'xlsx','test-gear');});
+ await page.evaluate(()=>window.exportPromise);
+ const file=path.join(temp,'test-gear.xlsx');await (await download).saveAs(file);
+ assert.equal(fs.readFileSync(file).subarray(0,2).toString(),'PK');
+ const result=await page.evaluate(async bytes=>{const file=new File([new Uint8Array(bytes)],'test-gear.xlsx');const parsed=await equipmentTransfer.readFile(file);return {names:parsed.tables.map(t=>t.name),data:CvalGearWorkbook.fromTables(parsed.tables)};},Array.from(fs.readFileSync(file)));
+ assert.equal(result.names.length,10);assert.deepEqual(result.data.owned,saved);
+ console.log('Actual XLSX download and reimport passed');
+}finally{fs.rmSync(temp,{recursive:true,force:true});}
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
