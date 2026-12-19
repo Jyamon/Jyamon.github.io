@@ -18,7 +18,7 @@ const categories = {
   cd: ['CDプレーヤー', 'CD players'], lp: ['アナログ（LP）プレーヤー', 'Turntables'],
   dac: ['DAC', 'DACs'], preamp: ['プリアンプ', 'Preamplifiers'],
   power: ['パワーアンプ', 'Power amplifiers'], integrated: ['プリメインアンプ', 'Integrated amplifiers'],
-  speaker: ['スピーカー', 'Speakers'], opamp: ['オペアンプ', 'Op amps'], other: ['その他', 'Other']
+  speaker: ['スピーカー', 'Speakers'], compo: ['コンポ', 'Mini / component systems'], opamp: ['オペアンプ', 'Op amps'], other: ['その他', 'Other']
 };
 const myView = params.get('view') === 'my';
 const specOnly=!myView&&(params.get('view')==='compare'||location.hash===comparisonAnchor||location.hash.startsWith(handoffPrefix));
@@ -49,7 +49,8 @@ const fieldsByType = {
   dac: [['対応サンプリング周波数','Supported sample rates'],['入力端子','Inputs'],['出力端子','Outputs']],
   preamp: [['ゲイン（dB）','Gain (dB)'],['入力端子','Inputs'],['出力端子','Outputs']],
   power: [['定格出力（W・負荷Ω・測定条件）','Rated power (W, load Ω and test conditions)'],['入力端子','Inputs']],
-  speaker: [['公称インピーダンス（Ω）','Nominal impedance (Ω)'],['感度（dB・測定条件）','Sensitivity (dB and test conditions)']]
+  speaker: [['公称インピーダンス（Ω）','Nominal impedance (Ω)'],['感度（dB・測定条件）','Sensitivity (dB and test conditions)']],
+  compo: [['対応メディア（CD・MD・DVD等）','Supported media (CD, MD, DVD, etc.)'],['定格出力（W・負荷Ω）','Rated output (W, load Ω)'],['入出力端子','Inputs and outputs']]
 };
 fieldsByType.integrated = fieldsByType.power;
 const fieldsFor = key => [...(fieldsByType[key] || []), ['周波数特性・測定条件','Frequency response and test conditions'], ['機能・備考','Features and notes']];
@@ -475,7 +476,7 @@ if (myView) {
   $('my-options').before($('add-panel'));
   $('temporary').hidden = true;
   purchaseFlow.selectMode(shopView);
-  const order = ['cd','lp','dac','preamp','power','integrated','opamp','speaker','other'];
+  const order = ['cd','lp','dac','preamp','power','integrated','opamp','speaker','compo','other'];
   $('category-control').hidden = false;
   const category = $('category');
   category.required = !shopView;
@@ -1333,6 +1334,12 @@ form.onsubmit = async event => {
   $('notice').textContent = message;
   render();
 };
+// Verified ONKYO component-system models (FR DVD series and FR-N9).
+// The model identity is stronger evidence than an incidental mention of speakers on a tag.
+function categoryForKnownModel(brand,model) {
+  const key=String(model||'').normalize('NFKC').toUpperCase().replace(/[‐‑‒–—−ー]/g,'-').replace(/\s+/g,'');
+  return String(brand||'').toUpperCase()==='ONKYO'&&/^(?:(?:FR|X)-UN[79](?:-?D|\(D\))?|FR-N9|X-N[79])$/.test(key)?'compo':'';
+}
 function photoCandidates(text) {
   const normalized = text.normalize('NFKC').replace(/[‐‑‒–—−ー]/g, '-').replace(/\bY[ \t]+AMAHA\b/gi,'YAMAHA').replace(/\bY[ \t]*A[ \t]*M[ \t]*A[ \t]*H[ \t]*A\b/gi,'YAMAHA');
   const uppercase = normalized.toUpperCase();
@@ -1382,15 +1389,16 @@ function photoCandidates(text) {
     || uppercase.match(/\b(JFET|MOSFET|CMOS|FET|BJT)\b/)?.[1]
     || (isTexasInstruments && /(?:^|[\n|])\s*FET(?:A|ATZ)\b|TEXAS[ \t]+INSTRUMENTS?[^\n]*\bFETA\b/m.test(uppercase) ? 'FET' : '');
   const types = [
+    ['compo',/(?:ミニ|システム|ステレオ|CD|MD|DVD|マイクロ)?コン[ポボ](?![ジシ]ット|ーネント)|MINI\s*(?:COMPONENT|SYSTEM)|(?:CD|MD|DVD)[\s/・＋+]*MD[\s/・＋+]*(?:チューナー?アンプ|TUNER\s*AMP)|(?:DVD|CD)\s*\/\s*MD\s*チューナー?アンプ/i],
     ['integrated',/プリメイ[ンソ]ア[ンソ]プ|INTEGRATED\s*AMP/i],
     ['power',/パワー\s*アンプ|POWER\s+AMP/i],['preamp',/プリアンプ|PRE[- ]?AMP/i],
     ['cd',/CD\s*(?:プレ[ーイ][ヤイア][ーァ]?|プレ[ヤイ]ー?|PLAYER)|CD\s+PLAYER/i],['lp',/レコード\s*(?:プレ[ーイ][ヤイア][ーァ]?|プレ[ヤイ]ー?)|ターンテーブル|TURNTABLE/i],
-    ['speaker',/スピーカー|LOUDSPEAKER/i],['dac',/D\/?A\s*コンバータ|DIGITAL[- ]TO[- ]ANALOG/i]
+    ['speaker',/スピーカー(?!との|の接続|端子|出力|付属|なし|無し|欠品|別売)|LOUDSPEAKER/i],['dac',/D\/?A\s*コンバータ|DIGITAL[- ]TO[- ]ANALOG/i]
   ];
   const opamp = catalogModels.length>0 || /OP\s*アンプ|オペアンプ|\bOP(?:ERATIONAL)?[ -]+AMP(?:LIFIER)?\b/i.test(normalized);
   return {brand, model:best?.token||'', labeled:best?.labeled?best.token:'', candidates,
     trusted:Boolean(best && (best.labeled||best.record||best.brand) && brand), score:(best?.score||0)+(brand?5:0),
-    candidateBrands:Object.fromEntries(ranked.filter(item=>item.brand).map(item=>[item.token,item.brand])), architecture, opamp, category:opamp?'opamp':types.find(([,pattern])=>pattern.test(text)||pattern.test(text.normalize('NFKC').replace(/[\s　]+/g,'')))?.[0]||''};
+    candidateBrands:Object.fromEntries(ranked.filter(item=>item.brand).map(item=>[item.token,item.brand])), architecture, opamp, category:categoryForKnownModel(brand,best?.token)||(opamp?'opamp':types.find(([,pattern])=>pattern.test(text)||pattern.test(text.normalize('NFKC').replace(/[\s　]+/g,'')))?.[0]||'')};
 }
 async function readLabelCrop(worker, image, top, bottom) {
   if (!image.complete || !image.naturalWidth) await image.decode();
@@ -1978,6 +1986,9 @@ async function scanPhoto(event, role = 'label') {
     detectedArchitecture = result.architecture;
     $('photo-architecture').hidden = !detectedArchitecture;
     $('photo-architecture').textContent = tr('読み取った入力方式：','Detected input architecture: ') + detectedArchitecture;
+    // Run again after the dedicated model-row OCR, which can correct the earlier model.
+    const knownCategory=categoryForKnownModel(result.brand,result.model);
+    if(knownCategory&&!result.modelConflict)result.category=knownCategory;
     if (!result.category && result.brand && result.model) {
       if ((result.brand==='Sansui' && /^AU[-A]/i.test(result.model)) || (result.brand==='Yamaha' && /^A-S\d/i.test(result.model)) || (result.brand==='DENON' && /^PMA-/i.test(result.model)) || (result.brand==='Pioneer' && /^SA-\d{3,5}[A-Z]*$/i.test(result.model))) result.category='integrated';
     }
@@ -1998,6 +2009,8 @@ async function scanPhoto(event, role = 'label') {
       button.onclick = () => {
         if(result.candidateBrands[candidate])setBrandChoice(result.candidateBrands[candidate]);
         form.elements.model.value = candidate;
+        const selectedCategory=categoryForKnownModel(brandInput.value,candidate);
+        if(myView&&selectedCategory&&(!type||type===result.category)&&type!==selectedCategory){$('category').value=selectedCategory;$('category').onchange();}
         result.modelConflict=false;
         hints.hidden=true;
         $('photo-status').textContent = tr('型番を '+candidate+' に確定しました。','Model selected: '+candidate+'.');
