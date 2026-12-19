@@ -1333,7 +1333,7 @@ form.onsubmit = async event => {
   render();
 };
 function photoCandidates(text) {
-  const normalized = text.normalize('NFKC').replace(/[‐‑‒–—−ー]/g, '-');
+  const normalized = text.normalize('NFKC').replace(/[‐‑‒–—−ー]/g, '-').replace(/\bY[ \t]+AMAHA\b/gi,'YAMAHA').replace(/\bY[ \t]*A[ \t]*M[ \t]*A[ \t]*H[ \t]*A\b/gi,'YAMAHA');
   const uppercase = normalized.toUpperCase();
   const lines = uppercase.split('\n').map(line => line.trim()).filter(Boolean);
   const makerLine = normalized.match(/^(?:MANUFACTURER|BRAND|メーカー(?:名)?)[ \t]*:[ \t]*([^\n]+)$/im);
@@ -1577,22 +1577,24 @@ async function readRedTagPrice(worker,image) {
       const price=Number(value.replace(/,/g,''));
       if(price<100||price>9999999||scan.confidence<45)continue;
       readings.push({price,confidence:scan.confidence,comma:value.includes(',')});
-      if(readings.filter(r=>r.price===price).length>=2)return {price,confidence:Math.max(...readings.filter(r=>r.price===price).map(r=>r.confidence)),agreed:true};
+      if(readings.filter(r=>r.price===price).length>=2)return {best:{price,confidence:Math.max(...readings.filter(r=>r.price===price).map(r=>r.confidence)),agreed:true},readings};
     }
     readings.sort((a,b)=>b.confidence-a.confidence);
     const best=readings[0];
-    if(best&&best.confidence>=78&&(best.comma||best.confidence>=90)&&!readings.some(r=>r.price!==best.price&&r.confidence>=best.confidence-8))return best;
-    return null;
+    if(best&&best.confidence>=78&&(best.comma||best.confidence>=90)&&!readings.some(r=>r.price!==best.price&&r.confidence>=best.confidence-8))return {best,readings};
+    return {best:null,readings};
   }
   try{
     await worker.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'0123456789,'});
-    const first=regions[0],main=await readRegion(first);
+    const first=regions[0],primary=await readRegion(first),main=primary.best;
     // Larger, prominent red price wins only when reasonably unambiguous.
     const second=regions.find(r=>r!==first&&r.y0>first.y0&&r.y0-first.y1<Math.max(20,first.height*1.8)&&r.height>=first.height*.4&&r.height<=first.height*1.1);
     if(second){
       if(main&&first.height>=second.height*1.22&&main.agreed)return main.price;
-      const base=await readRegion(second);
+      const secondary=await readRegion(second),base=secondary.best;
       if(main&&base&&Math.abs(main.price-base.price*1.1)<=1)return main.price;
+      const pairs=[...new Set(primary.readings.flatMap(a=>secondary.readings.filter(b=>Math.abs(a.price-b.price*1.1)<=1).map(()=>a.price)))];
+      if(pairs.length===1)return pairs[0];
       if(main&&first.height>=second.height*1.22&&main.confidence>=78)return main.price;
       return null;
     }
@@ -1691,18 +1693,29 @@ async function scanPhoto(event, role = 'label') {
       document.head.append(script);
     });
     await ocrScript;
+    let fullImage=file;
+    try {
+      if(!thumbnail.complete||!thumbnail.naturalWidth)await thumbnail.decode();
+      const size=Math.max(thumbnail.naturalWidth,thumbnail.naturalHeight);
+      if(size>1900){
+        const resized=document.createElement('canvas'),factor=1900/size;
+        resized.width=Math.round(thumbnail.naturalWidth*factor);resized.height=Math.round(thumbnail.naturalHeight*factor);
+        resized.getContext('2d').drawImage(thumbnail,0,0,resized.width,resized.height);
+        fullImage=resized;
+      }
+    }catch(error){console.warn('Image size adjustment failed',error);}
     let scan;
     try {
       if (!ocrWorker) {
         ocrWorker = await window.Tesseract.createWorker(['eng','jpn']);
         await ocrWorker.setParameters({tessedit_pageseg_mode:'11'});
       }
-      ({data:scan}=await ocrWorker.recognize(file));
+      ({data:scan}=await ocrWorker.recognize(fullImage));
     } catch(error) {
       console.warn('Japanese OCR unavailable; trying English OCR',error);
       if (!englishWorker) englishWorker=await window.Tesseract.createWorker('eng');
       await englishWorker.setParameters({tessedit_pageseg_mode:'6',tessedit_char_whitelist:''});
-      ({data:scan}=await englishWorker.recognize(file));
+      ({data:scan}=await englishWorker.recognize(fullImage));
     }
     let result = photoCandidates(scan.text);
     const texts = [scan.text];
@@ -1727,7 +1740,7 @@ async function scanPhoto(event, role = 'label') {
         const worker=await getEnglish();
         $('photo-status').textContent=tr('メーカー・型番を再確認しています…','Checking manufacturer and model…');
         await worker.setParameters({tessedit_pageseg_mode:'6',tessedit_char_whitelist:''});
-        const {data:english}=await worker.recognize(file);
+        const {data:english}=await worker.recognize(fullImage);
         consider(english.text,true);
         if(!result.trusted || !result.brand){
           await worker.setParameters({tessedit_pageseg_mode:'11'});
@@ -1735,6 +1748,23 @@ async function scanPhoto(event, role = 'label') {
           if(!result.trusted)consider(await readLabelCrop(worker,thumbnail,.15,.7));
         }
       }catch(error){console.warn('Additional label OCR failed',error);}
+    }
+    if(role==='tag'){
+      try{
+        $('photo-status').textContent=tr('値札の価格を読み取っています…','Reading the price…');
+        priceHint=await readRedTagPrice(await getEnglish(),thumbnail);
+      }catch(error){
+        console.warn('Price OCR failed, retrying with another worker',error);
+        try{
+          if(englishWorker)await englishWorker.terminate();
+          englishWorker=undefined;
+          priceHint=await readRedTagPrice(await getEnglish(),thumbnail);
+        }catch(retryError){console.warn('Price retry failed',retryError);}
+      }
+      if(priceHint && !$('purchase-price').value){
+        $('purchase-price').value=priceHint;
+        $('purchase-price').dispatchEvent(new Event('input',{bubbles:true}));
+      }
     }
     if(role==='tag'){
       try{
@@ -1762,7 +1792,7 @@ async function scanPhoto(event, role = 'label') {
           const parsed=photoCandidates(read.text);
           const model=repairNumericModel(parsed.model);
           return {...read,...parsed,model,normalizedGuess:model!==parsed.model};
-        }).filter(read=>read.model&&read.confidence>=35&&(!read.brand||read.brand===result.brand)&&(!result.model||compatible(read.model,result.model)));
+        }).filter(read=>read.model&&read.confidence>=35&&(!read.brand||!result.brand||read.brand===result.brand)&&(!result.model||compatible(read.model,result.model)));
         const allPasses=texts.map(text=>photoCandidates(text)).filter(item=>item.model&&item.brand===result.brand&&compatible(item.model,result.model));
         const alternativeModels=[...new Set([...local.map(r=>r.model),...allPasses.map(r=>r.model),...result.candidates])];
         const agreed=local.find(r=>!r.normalizedGuess&&r.confidence>=55&&local.filter(other=>!other.normalizedGuess&&other.model===r.model).length>=2);
@@ -1775,11 +1805,15 @@ async function scanPhoto(event, role = 'label') {
         result.modelConflict=alternativeModels.some(model=>model!==result.model&&compatible(model,result.model));
       }catch(error){console.warn('Tag heading OCR failed',error);}
     }
-    if(role==='tag'){
-      try{
-        $('photo-status').textContent=tr('値札の価格を読み取っています…','Reading the price…');
-        priceHint=await readRedTagPrice(await getEnglish(),thumbnail);
-      }catch(error){console.warn('Price OCR failed',error);}
+    if (!result.brand && result.model) {
+      const evidence=texts.map(text=>photoCandidates(text));
+      const exact=[...new Set(evidence.filter(item=>item.model===result.model&&item.brand).map(item=>item.brand))];
+      const known=[...new Set(evidence.filter(item=>item.brand&&!item.model).map(item=>item.brand))];
+      if(exact.length===1)result.brand=exact[0];
+      else if(/^A-S\d{3,4}[A-Z]?$/i.test(result.model)){
+        result.brand='Yamaha';
+        result.brandInferred=true;
+      }else if(known.length===1)result.brand=known[0];
     }
     scan.text=texts.map(text=>text.trim()).filter(Boolean).join('\n\n');
     if(priceHint) scan.text += '\n'+tr('赤字価格の読み取り：¥','Detected red price: ¥')+priceHint.toLocaleString('en-US');
@@ -1797,7 +1831,7 @@ async function scanPhoto(event, role = 'label') {
     }
     applyPhotoArchitecture();
     if (result.brand && !brandChoice.value) setBrandChoice(result.brand);
-    if (!form.elements.model.value) form.elements.model.value = result.trusted ? result.model : (result.candidates.length === 1 ? result.candidates[0] : '');
+    if (!form.elements.model.value) form.elements.model.value = result.trusted || (result.model && result.candidates.length<=1) ? result.model : (result.candidates.length === 1 ? result.candidates[0] : '');
     const alternatives = result.candidates.filter(candidate => candidate !== form.elements.model.value);
     for (const candidate of alternatives) {
       const button = document.createElement('button');
@@ -1813,9 +1847,15 @@ async function scanPhoto(event, role = 'label') {
     updateCatalogReference();
     hints.hidden = !alternatives.length;
     $('photo-text').hidden = !$('read-text').value;
-    $('photo-status').textContent = result.modelConflict ? tr('型番の読み取り結果に違いがあります。写真と照らし合わせ、正しい候補を選んでください。','Model readings differ. Check the photo and choose the correct candidate.') : result.trusted
-      ? (role==='tag' && !$('purchase-price').value ? tr('メーカー・型番を認識しました。価格は読み取れなかったため、値札を確認して入力してください。','Model detected; please enter the price from the tag.') : tr('写真と照らし合わせて、メーカー・型番・価格・状態を確認してください。','Check the manufacturer, model, price and condition against the photo.'))
-      : tr('型番を読み取れませんでした。写真を見ながら入力できます。','No model was recognized. You can enter it using the photo.');
+    const missing=[];
+    if(!brandInput.value.trim())missing.push(tr('メーカー','Manufacturer'));
+    if(!form.elements.model.value.trim())missing.push(tr('型番','Model'));
+    if(role==='tag'&&!$('purchase-price').value)missing.push(tr('価格','Price'));
+    const detected=result.brandInferred?tr('メーカーは型番から推定しました。','Manufacturer inferred from the model. '):'';
+    $('photo-status').textContent = result.modelConflict
+      ? detected+tr('型番の読み取り結果に違いがあります。写真と照らし合わせ、正しい候補を選んでください。','Model readings differ. Check the photo and choose the correct candidate.')
+      : missing.length ? detected+tr('未認識：'+missing.join('・')+'。写真を見ながら入力してください。','Not recognized: '+missing.join(', ')+'. Check the photo and enter these fields.')
+      : detected+tr('写真と照らし合わせて、メーカー・型番・価格・状態を確認してください。','Check the manufacturer, model, price and condition against the photo.');
   } catch {
     try { await ocrWorker?.terminate(); } catch {}
     ocrWorker = undefined;
