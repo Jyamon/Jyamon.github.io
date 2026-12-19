@@ -1418,7 +1418,7 @@ async function readLabelCrop(worker, image, top, bottom) {
   return scan.text;
 }
 // Enlarge the colored store-label header and the product name beneath it.
-async function readTagHeading(worker,image,modelWorker,needHeading=true) {
+async function readTagHeading(worker,image,modelWorker,needHeading=true,priceTopRatio=null) {
   if (!image.complete || !image.naturalWidth) await image.decode();
   const source=document.createElement('canvas'),scale=Math.min(1,1800/Math.max(image.naturalWidth,image.naturalHeight));
   const w=source.width=Math.round(image.naturalWidth*scale),h=source.height=Math.round(image.naturalHeight*scale);
@@ -1476,7 +1476,7 @@ async function readTagHeading(worker,image,modelWorker,needHeading=true) {
     const {data:scan}=await engine.recognize(canvas);
     return {text:scan.text||'',confidence:scan.confidence||0};
   };
-  const output={heading:'',modelReads:[]};
+  const output={heading:'',conditionText:'',modelReads:[]};
   if(r&&modelWorker){
     // On this label format, the model is to the right of the manufacturer,
     // beneath the colored header. Read the row and the narrower model zone separately.
@@ -1508,6 +1508,19 @@ async function readTagHeading(worker,image,modelWorker,needHeading=true) {
         output.heading=(await read(w*.08,h*.04,w*.92,h*.67)).text;
       }
     }catch(error){console.warn('Japanese heading OCR failed',error);}
+    finally{await worker.setParameters({tessedit_pageseg_mode:'11',tessedit_char_whitelist:''});}
+  }
+  // Read only the description/check area, not the large price or the fine-print footer.
+  if(worker&&r){
+    try{
+      await worker.setParameters({tessedit_pageseg_mode:'6',tessedit_char_whitelist:''});
+      const top=r.bottom+r.width*.12;
+      const estimatedBottom=r.bottom+r.width*.61;
+      const bottom=Number.isFinite(priceTopRatio)&&priceTopRatio*h>top+r.width*.12
+        ? Math.min(estimatedBottom,priceTopRatio*h-r.width*.012) : estimatedBottom;
+      const symptomRead=await read(r.left-r.width*.025,top,r.right+r.width*.025,bottom,false,worker,1.5);
+      output.conditionText=symptomRead.text.trim();
+    }catch(error){console.warn('Condition OCR failed',error);}
     finally{await worker.setParameters({tessedit_pageseg_mode:'11',tessedit_char_whitelist:''});}
   }
   return output;
@@ -1580,6 +1593,7 @@ async function readRedTagPrice(worker,image,diagnostics={}) {
   let regions=findPriceRegions(true);
   if(!regions.length)regions=findPriceRegions(false);
   diagnostics.hasRedPrice=Boolean(regions.length);
+  if(header&&regions.length)diagnostics.priceTopRatio=regions[0].y0/h;
   if(!regions.length)return null;
   // Extract each price in its own region, magnify, and straighten italic digits.
   function priceCrop(region,shear,threshold=0,tilt=0){
@@ -1770,6 +1784,7 @@ async function scanPhoto(event, role = 'label') {
     const texts = [scan.text];
     let priceHint = null;
     const priceDiagnostics = {};
+    let conditionText = '';
     const getEnglish = async () => {
       if (!englishWorker) englishWorker = await window.Tesseract.createWorker('eng');
       return englishWorker;
@@ -1820,7 +1835,8 @@ async function scanPhoto(event, role = 'label') {
       try{
         $('photo-status').textContent=tr('型番欄・機器の種類・状態を再確認しています…','Checking model area, type and condition…');
         const needHeading=!result.category || !/ジャンク|ジヤンク|JUNK|中古|新品/i.test(texts.join('').replace(/\s/g,''));
-        const output=await readTagHeading(ocrWorker,thumbnail,await getEnglish(),needHeading);
+        const output=await readTagHeading(ocrWorker,thumbnail,await getEnglish(),needHeading,priceDiagnostics.priceTopRatio);
+        conditionText=output.conditionText || '';
         if(output.heading.trim()){
           texts.push(output.heading);
           result.category ||= photoCandidates(output.heading).category;
@@ -1871,6 +1887,7 @@ async function scanPhoto(event, role = 'label') {
       }else if(known.length===1)result.brand=known[0];
     }
     scan.text=texts.map(text=>text.trim()).filter(Boolean).join('\n\n');
+    if(conditionText)scan.text+='\n\n'+tr('状態欄の読み取り：','Condition area OCR:')+'\n'+conditionText;
     if(priceHint) scan.text += '\n'+tr('赤字価格の読み取り：¥','Detected red price: ¥')+priceHint.toLocaleString('en-US');
     $('read-text').value = scan.text.trim();
     // Do not let a failed red-price read fall back to a model number or a single uncertain text scan.
@@ -1878,7 +1895,7 @@ async function scanPhoto(event, role = 'label') {
     const modelDigits=Number(result.model?.match(/\d+$/)?.[0]);
     const textualPrice=!priceDiagnostics.hasColoredHeader&&!priceDiagnostics.hasRedPrice
       ? textPrices.find(value=>value!==modelDigits&&textPrices.filter(other=>other===value).length>=2) : undefined;
-    purchaseFlow.setText(scan.text, role==='tag' ? (priceHint ?? textualPrice ?? '') : null);
+    purchaseFlow.setText(scan.text, role==='tag' ? (priceHint ?? textualPrice ?? '') : null, conditionText);
     detectedArchitecture = result.architecture;
     $('photo-architecture').hidden = !detectedArchitecture;
     $('photo-architecture').textContent = tr('読み取った入力方式：','Detected input architecture: ') + detectedArchitecture;
