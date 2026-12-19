@@ -1418,6 +1418,37 @@ async function readLabelCrop(worker, image, top, bottom) {
   return scan.text;
 }
 // Enlarge the colored store-label header and the product name beneath it.
+// Match the printed white "ジャンク品" glyph pattern, not merely a green background.
+function matchesJunkHeader(mask,w,h,r){
+  if(!r||r.width/r.height<2.6||r.width/r.height>8||r.width<60||r.height<12)return false;
+  const W=64,H=16,ref='9999977777777777777777788778978997799877777777777777777779999999999999968999998799999999999979999999998247999999200000001999999999999981037983218999999999970279999999400232379920000000199999999999995000197031899889999991001699999910000002992012221009999999999999961039936899304999999610019999970000000079201222100999999999999954847999999930143379997107999994002672007920000000099999999999981014999999983000000899974999999200899300792000000009999999999997100089995971000000049999999996900299910093100030000279999999999984029994056000058004836999993063159970039000001000007999999999997887993001814006800650089982003999993006900000000000799999999999205972000298920450183008971000299998000890040000040079999999999900230000289993029769300110000399999400399002000002007999999999991000000399999600899960000000499999810079900000000000799999999999400001699999980069998200002799999940029990000010000079999999999994225899999999116999985347999999997206999102444003007999999999999999999999999978999999999999999999997999999999999999999999';
+  const cells=[];
+  let mean=0;
+  for(let y=1;y<H-1;y++)for(let x=2;x<W-2;x++){const v=Number(ref[y*W+x])/9;cells.push({x,y,v});mean+=v;}
+  mean/=cells.length;let refVar=0;for(const c of cells){c.v-=mean;refVar+=c.v*c.v;}
+  const clamp=(v,max)=>Math.max(0,Math.min(max-1,Math.floor(v)));
+  let best=0;
+  for(const left of [0,.035,.065,.095])for(const right of [0,.025,.05])for(const top of [0,.06,.12])for(const bottom of [0,.06,.12])for(const tilt of [-.14,-.07,0,.07,.14]){
+    let sum=0,sq=0,cross=0;
+    for(const c of cells){
+      let value=0;
+      for(const dy of [.25,.75])for(const dx of [.25,.75]){
+        const nx=(c.x+dx)/W,ny=(c.y+dy)/H;
+        const x=clamp(r.left+r.width*(left+nx*(1-left-right)),w);
+        const y=clamp(r.top+r.height*(top+ny*(1-top-bottom)+tilt*(nx-.5)),h);
+        value+=mask[y*w+x]*.25;
+      }
+      sum+=value;sq+=value*value;cross+=c.v*value;
+    }
+    const variance=sq-sum*sum/cells.length;
+    if(variance>cells.length*.01){
+      const score=cross/Math.sqrt(variance*refVar);
+      if(score>best)best=score;
+      if(best>=.85)return true;
+    }
+  }
+  return false;
+}
 async function readTagHeading(worker,image,modelWorker,needHeading=true,priceTopRatio=null) {
   if (!image.complete || !image.naturalWidth) await image.decode();
   const source=document.createElement('canvas'),scale=Math.min(1,1800/Math.max(image.naturalWidth,image.naturalHeight));
@@ -1476,7 +1507,7 @@ async function readTagHeading(worker,image,modelWorker,needHeading=true,priceTop
     const {data:scan}=await engine.recognize(canvas);
     return {text:scan.text||'',confidence:scan.confidence||0};
   };
-  const output={heading:'',conditionText:'',modelReads:[]};
+  const output={heading:'',conditionText:'',modelReads:[],junkHeader:matchesJunkHeader(mask,w,h,r)};
   if(r&&modelWorker){
     // On this label format, the model is to the right of the manufacturer,
     // beneath the colored header. Read the row and the narrower model zone separately.
@@ -1529,12 +1560,14 @@ async function readTagHeading(worker,image,modelWorker,needHeading=true,priceTop
           const lastLine=await read(r.left-r.width*.018,end-r.width*.104,r.right+r.width*.018,end-r.width*.007,false,worker,1.25,.55);
           await worker.setParameters({tessedit_pageseg_mode:'6'});
           const compressed=await read(r.left-r.width*.025,top,r.right+r.width*.025,bottom,false,worker,1.25,.66);
-          output.conditionText=[lastLine.text,compressed.text,output.conditionText].filter(Boolean).join('\n').trim();
+          const faultBand=await read(r.left-r.width*.018,Math.max(top,end-r.width*.27),r.right+r.width*.018,end-r.width*.015,false,worker,1.2,.85);
+          output.conditionText=[lastLine.text,faultBand.text,compressed.text,output.conditionText].filter(Boolean).join('\n').trim();
         }
       }
     }catch(error){console.warn('Condition OCR failed',error);}
     finally{await worker.setParameters({tessedit_pageseg_mode:'11',tessedit_char_whitelist:''});}
   }
+  if(output.junkHeader)output.heading+='\nジャンク品';
   return output;
 }
 async function readRedTagPrice(worker,image,diagnostics={}) {
