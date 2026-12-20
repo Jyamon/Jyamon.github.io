@@ -90,3 +90,9 @@ CI run 50555424797 passed actual XLSX download and restore, with exact owned fix
 - User confirmed Afro Audio (アフロオーディオ) alongside HiFi-Do and OFF Mall as priority search sources. Prefer professional store inventory; exclude person-to-person marketplaces from automatic monitoring for now. Verify each site's access terms and technical feasibility before enabling automated checks. Manual search fallback; no automatic purchasing.
 
 - User confirmed normal UI shows Hard Off/OFF Mall only. Collapsed advanced search settings allow individual opt-in to HiFi-Do and Afro Audio, both default OFF. Store preferences per browser; this is discoverable UI, not authentication or secrecy. Per-item alert opt-in remains separate. No automatic monitoring until verified.
+
+## Purchase handoff verification
+- Actual mobile-viewport Chromium SHOP CHECK → MY GEAR registration passed (run 50566279584).
+- Discovery price history, market listings and reference links preserved (run 50566368954).
+- Real PNG blob saved in existing IndexedDB photo store and read after purchase, with identical photo ID (run 50566583527).
+- Main unchanged; physical iPhone, photo backup/restore, real OCR and notification delivery remain unverified.
