@@ -516,10 +516,17 @@ immersiveCss.textContent=
 #roomThemes #immersiveEntry{font-size:12px;letter-spacing:0;width:auto;padding:8px 12px;border-radius:6px;font-weight:700}
 #roomThemes #immersiveEntry:hover{background:#ffe1ab!important;border-color:#fff3d7!important}
 @media(max-width:640px){
- :host(:not([data-immersive])) #roomThemes{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center;padding-left:9px;padding-right:9px}
- :host(:not([data-immersive])) #roomThemes #themeLabel{grid-column:1;grid-row:1;text-align:left;padding-left:3px}
- :host(:not([data-immersive])) #roomThemes>div{grid-column:1/-1;grid-row:2;width:100%;min-width:0}
- :host(:not([data-immersive])) #roomThemes #immersiveEntry{grid-column:2;grid-row:1;justify-self:end;min-height:36px;padding:7px 12px;font-size:13px}
+ :host(:not([data-immersive])) #roomThemes{position:relative;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px;align-items:stretch;padding:46px 6px 8px}
+ :host(:not([data-immersive])) #roomThemes #themeLabel{position:absolute;top:12px;left:10px;text-align:left;font-size:12px;line-height:30px}
+ :host(:not([data-immersive])) #roomThemes>div{display:contents}
+ :host(:not([data-immersive])) #roomThemes button{width:100%;min-width:0;min-height:35px;padding:5px 2px;font-size:clamp(10px,2.7vw,12px);line-height:1.2;white-space:normal;overflow-wrap:anywhere;letter-spacing:0}
+ :host(:not([data-immersive])) #roomThemes button[data-theme=original]{grid-column:1/4;grid-row:1}
+ :host(:not([data-immersive])) #roomThemes button[data-theme=modern]{grid-column:4/7;grid-row:1}
+ :host(:not([data-immersive])) #roomThemes button[data-theme=jazz]{grid-column:7/10;grid-row:1}
+ :host(:not([data-immersive])) #roomThemes #immersiveEntry{grid-column:10/13;grid-row:1;justify-self:stretch;width:100%;min-height:35px;padding:3px 2px;font-size:clamp(10px,2.7vw,12px);line-height:1.15;white-space:normal;overflow-wrap:anywhere}
+ :host(:not([data-immersive])) #roomThemes button[data-theme=sea]{grid-column:1/5;grid-row:2}
+ :host(:not([data-immersive])) #roomThemes button[data-theme=lounge]{grid-column:5/9;grid-row:2}
+ :host(:not([data-immersive])) #roomThemes button[data-theme=living]{grid-column:9/13;grid-row:2}
 }
 #immersiveTop,#immersiveDock,#immersiveBackdrop{display:none}
 :host([data-immersive]){position:fixed!important;inset:0!important;z-index:2147483646!important;width:100%!important;height:100vh!important;height:100dvh!important;max-width:none!important;overflow:hidden!important;background:#090909!important;touch-action:manipulation}
