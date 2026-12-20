@@ -33,13 +33,19 @@ function tables(owned,wanted){
  };
  for(const [category,items] of Object.entries(owned))if(Array.isArray(items))for(const item of items)add(item,category,false);
  for(const item of wanted)add(item,item.category||item.type||'',true);
- return Object.entries(sheets).map(([name,rows])=>({name,rows}));
+ return Object.entries(sheets).map(([name,rows])=>{
+ if(name!=='全機材')return {name,rows};
+ const header=rows[0],first=['メーカー','型番','分類','状態','購入日','購入店舗','購入時の状態','購入価格（送料込）','最終修理状態'];
+ const last=['機材ID','個体管理キー'];
+ const order=[...first,...header.filter(k=>!first.includes(k)&&!last.includes(k)),...last].map(k=>header.indexOf(k));
+ return {name,rows:rows.map(row=>order.map(i=>row[i]))};
+ });
 }
 function mount(){
  if(new URLSearchParams(location.search).get('view')!=='my')return;
  const anchor=document.getElementById('export-excel');if(!anchor)return;
  const button=document.createElement('button');button.type='button';button.textContent='統合Excel（全履歴）';
- const status=document.createElement('span');status.setAttribute('role','status');const scope=document.createElement('select');scope.setAttribute('aria-label','Excel出力対象');for(const [v,label] of [['all','全機材・購入候補'],['owned','所有中のみ'],['sold','売却済みのみ']])scope.append(new Option(label,v));anchor.after(scope,button,status);
+ const status=document.createElement('span');status.setAttribute('role','status');const scope=document.createElement('select');scope.setAttribute('aria-label','Excel出力対象');for(const [v,label] of [['all','全機材・購入候補'],['owned','所有中のみ'],['sold','売却済みのみ']])scope.append(new Option(label,v));anchor.after(scope,button,status);anchor.hidden=true;anchor.style.display='none';
  button.onclick=async()=>{button.disabled=true;try{
  const owned=JSON.parse(localStorage.getItem(ownedKey)||'{}'),wanted=JSON.parse(localStorage.getItem(wantKey)||'[]');
  if(!owned||Array.isArray(owned)||!Array.isArray(wanted))throw Error('Invalid data');
