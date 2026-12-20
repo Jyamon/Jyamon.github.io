@@ -343,6 +343,18 @@ function renderWanted() {
   if (!shopView) return;
   if ($('shop-map-panel')?.open) renderShopMap();
   list.replaceChildren();
+  if(wanted.length){
+    const bulk=document.createElement('details'),title=document.createElement('summary');title.textContent=tr('巡回先の一括設定','Bulk monitoring sources');bulk.append(title);
+    for(const [key,ja,en] of [['hifido','ハイファイ堂','HiFi-Do'],['afro','アフロオーディオ','Afro Audio']]){
+      const row=document.createElement('div');row.className='row';const name=document.createElement('span');name.textContent=tr(ja,en);row.append(name);
+      for(const enabled of [true,false]){const button=document.createElement('button');button.type='button';button.textContent=enabled?tr('全件ON','All on'):tr('全件OFF','All off');button.onclick=()=>{
+        if(form.dataset.saving)return;
+        if(!confirm(tr(ja+'の巡回設定を全機材で'+(enabled?'ON':'OFF')+'にしますか？',en+': change all items?')))return;
+        try{saveWanted(wanted.map(item=>({...item,monitoringSources:{...item.monitoringSources,[key]:enabled}})));if(activeWanted)activeWanted=wanted.find(item=>item.id===activeWanted.id);$('candidate-status').textContent=tr('一括設定を保存しました。','Bulk settings saved.');}catch{$('candidate-status').textContent=tr('設定を保存できませんでした。','Could not save settings.');}
+      };row.append(button);}bulk.append(row);
+    }
+    const note=document.createElement('small');note.textContent=tr('登録済み機材の巡回先のみ変更します。通知ON/OFFは変更しません。','Changes sources for existing items only, not alert switches.');bulk.append(note);list.append(bulk);
+  }
   if (!wanted.length) {
     list.append(document.createTextNode(tr('気になった機材は、購入せずにここへ保存できます。','Save equipment here before you decide to buy.')));
     return;
