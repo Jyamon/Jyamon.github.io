@@ -151,6 +151,27 @@ try{
  await actual.locator('#brand-choice').waitFor({state:'attached'});
  assert.deepEqual(errors,[]);
  console.log('Actual MY GEAR and SHOP CHECK mobile viewport smoke test passed');
+ await actual.evaluate(()=>localStorage.setItem('sound-lab-want-list-v1',JSON.stringify([{id:'legacy',brand:'Test',model:'Legacy amp',category:'power',record:{price:1000,condition:'unknown'}},{id:'other',brand:'Test',model:'Other amp',category:'power',record:{price:2000,condition:'unknown'}}])));
+ await actual.reload();
+ const alerts=actual.getByLabel('入荷・価格通知（準備中）');
+ await alerts.first().waitFor();
+ assert.equal(await alerts.count(),2);
+ assert.equal(await alerts.first().isChecked(),false);
+ await alerts.first().check();
+ await actual.reload();
+ assert.equal(await alerts.first().isChecked(),true);
+ assert.equal(await alerts.nth(1).isChecked(),false);
+ await actual.getByText('検索対象の詳細設定',{exact:true}).click();
+ assert.equal(await actual.getByLabel('ハイファイ堂',{exact:true}).isChecked(),false);
+ assert.equal(await actual.getByLabel('アフロオーディオ',{exact:true}).isChecked(),false);
+ await actual.getByLabel('ハイファイ堂',{exact:true}).check();
+ await actual.reload();
+ await actual.getByText('検索対象の詳細設定',{exact:true}).click();
+ assert.equal(await actual.getByLabel('ハイファイ堂',{exact:true}).isChecked(),true);
+ assert.equal(await actual.getByLabel('アフロオーディオ',{exact:true}).isChecked(),false);
+ assert.equal(await actual.evaluate(()=>JSON.parse(localStorage.getItem('sound-lab-want-list-v1'))[0].record.price),1000);
+ assert.deepEqual(errors,[]);
+ console.log('WANTS legacy defaults, per-item opt-in and advanced source persistence passed');
  await actual.close();
 }finally{await new Promise(r=>server.close(r));}
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
