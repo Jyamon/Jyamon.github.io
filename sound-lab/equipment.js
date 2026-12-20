@@ -275,7 +275,7 @@ function saveWanted(next) {
 }
 function deleteUnusedPhotos(removed){
   const remaining=[...wanted,...Object.values(saved).filter(Array.isArray).flat()];
-  const refs=item=>[...Object.values(item.photos||{}),item.record?.tag,item.purchase?.tag].filter(Boolean);
+  const refs=item=>[...Object.values(item.photos||{}),item.record?.tag,item.purchase?.tag,item.discoveryRecord?.tag].filter(Boolean);
   const used=new Set(remaining.flatMap(refs));
   equipmentPhotos.discard([...new Set(refs(removed))].filter(id=>!used.has(id)));
 }
@@ -320,14 +320,33 @@ function deleteButton(name,remove){
   box.append(button,confirmActions);
   return box;
 }
+const wantSourceKey = 'sound-lab-want-sources-v1';
+function renderWantSources(list) {
+  const details=document.createElement('details');
+  const summary=document.createElement('summary');
+  summary.textContent=tr('検索対象の詳細設定','Advanced search sources');
+  details.append(summary);
+  let prefs={};
+  try { prefs=JSON.parse(localStorage.getItem(wantSourceKey)||'{}')||{}; } catch {}
+  for(const [key,ja,en] of [['hifido','ハイファイ堂','HiFi-Do'],['afro','アフロオーディオ','Afro Audio']]){
+    const label=document.createElement('label'), input=document.createElement('input');
+    input.type='checkbox'; input.checked=prefs[key]===true;
+    input.onchange=()=>{try{const next={...prefs,[key]:input.checked};localStorage.setItem(wantSourceKey,JSON.stringify(next));prefs=next;}catch{input.checked=prefs[key]===true;$('candidate-status').textContent=tr('設定を保存できませんでした。','Could not save settings.');}};
+    label.append(input,document.createTextNode(tr(ja,en))); details.append(label);
+  }
+  const note=document.createElement('small');
+  note.textContent=tr('通常対象：ハードオフ・オフモール。自動巡回・通知は準備中です。','Default: Hard Off / OFF Mall. Automatic monitoring and alerts are not yet available.');
+  details.append(note);list.append(details);
+}
 function renderWanted() {
   const list = $('candidates-list');
   $('candidate-panel').hidden = !shopView;
   if (!shopView) return;
   if ($('shop-map-panel')?.open) renderShopMap();
   list.replaceChildren();
+  renderWantSources(list);
   if (!wanted.length) {
-    list.textContent = tr('気になった機材は、購入せずにここへ保存できます。','Save equipment here before you decide to buy.');
+    list.append(document.createTextNode(tr('気になった機材は、購入せずにここへ保存できます。','Save equipment here before you decide to buy.')));
     return;
   }
   for (const candidate of wanted) {
@@ -349,6 +368,16 @@ function renderWanted() {
     const compare=document.createElement('a');
     compare.textContent=tr('比較に入れる','Add to comparison');
     entry.append(name,detail,open);
+    const alertLabel=document.createElement('label'), alertInput=document.createElement('input');
+    alertInput.type='checkbox';alertInput.checked=candidate.monitoringEnabled===true;
+    alertLabel.append(alertInput,document.createTextNode(tr('入荷・価格通知（準備中）','Listing and price alerts (not yet active)')));
+    alertInput.onchange=()=>{
+      if(form.dataset.saving){alertInput.checked=candidate.monitoringEnabled===true;return;}
+      const updated={...candidate,monitoringEnabled:alertInput.checked};
+      try{saveWanted(wanted.map(item=>item.id===candidate.id?updated:item));if(activeWanted?.id===candidate.id)activeWanted=updated;}
+      catch{alertInput.checked=candidate.monitoringEnabled===true;$('candidate-status').textContent=tr('通知設定を保存できませんでした。','Could not save alert preference.');}
+    };
+    entry.append(alertLabel);
     const listings=candidate.record.marketListings||[], history=candidate.record.observations||[];
     if(listings.length||history.length>1){const info=document.createElement('small');info.textContent=[listings.length?tr('通販掲載価格 '+listings.length+'件','Online listings: '+listings.length):'',history.length>1?tr('店頭価格履歴 '+history.length+'件','Tag history: '+history.length):''].filter(Boolean).join(' · ');entry.append(info);}
     if(Object.hasOwn(categories,candidate.category)){
@@ -439,9 +468,9 @@ async function saveStoreCheck(goToEquipment=false) {
     record = await purchaseFlow.record(true,album.refs.tag);
     if (!record.tag && !photoAlbum.removed('tag') && previous?.record.tag) record.tag = previous.record.tag;
     const references = referenceValues(new FormData(form));
-    const candidate = {id:previous?.id || record.id,category:$('category').value,brand,model,record,references,photos:album.refs,...(previous?.specifications?{specifications:previous.specifications}:{})};
+    const candidate = {id:previous?.id || record.id,gearId:previous?.gearId || previous?.id || record.id,category:$('category').value,brand,model,record,references,monitoringEnabled:previous?.monitoringEnabled===true,photos:album.refs,...(previous?.specifications?{specifications:previous.specifications}:{})};
     saveWanted([candidate,...wanted.filter(item => item.id !== candidate.id)]);
-    if (previous?.record.tag && previous.record.tag !== record.tag) equipmentPurchase.deleteTag(previous.record.tag).catch(() => {});
+    if (previous?.record.tag && previous.record.tag !== record.tag) deleteUnusedPhotos(previous);
     if(goToEquipment){location.href=purchaseRegistrationURL(candidate.id);return;}
     activeWanted = undefined;
     form.reset();
@@ -538,6 +567,11 @@ function render() {
   const query = $('search').value.trim().toLowerCase();
   const visible = models.filter(({model}) => (!maker.value || maker.value === model.brand) && (model.brand + ' ' + model.model).toLowerCase().includes(query));
   $('models').replaceChildren();
+  const soldGroup=document.createElement('details');
+  const soldTitle=document.createElement('summary');
+  const isSold=model=>Array.isArray(model.gearCard?.events)&&model.gearCard.events.some(e=>e.type==='sale');
+  const soldCount=myView&&!shopView?visible.filter(({model})=>isSold(model)).length:0;
+  soldTitle.textContent=tr('売却済み機材','Sold equipment')+' ('+soldCount+')';soldGroup.append(soldTitle);
   if (!visible.length) $('models').textContent = models.length
     ? tr('条件に一致する機種がありません。','No models match.')
     : myView ? tr('登録した機材はまだありません。','No equipment registered yet.')
@@ -587,6 +621,14 @@ function render() {
         render();
         $('model-list-status').textContent=tr('マイ機材から削除しました。','Removed from My Equipment.');
       }));
+      if(window.CvalGearCard)entry.append(window.CvalGearCard.render(personal,tr,gearCard=>{
+        const updated={...personal,gearCard};
+        const next={...saved,[category]:saved[category].map(item=>item.key===personal.key?updated:item)};
+        try{localStorage.setItem(storageKey,JSON.stringify(next));}catch{return false;}
+        saved=next;
+        if(category===type){personalModels.set(personal.key,updated);temporaryModels.delete(personal.key);}
+        render();return true;
+      }));
       const album = equipmentPhotos.render(personal.photos || {},tr);
       if (album) entry.append(album);
       if(!personal.purchase && (personal.listPrice || personal.releaseYear)){
@@ -609,8 +651,9 @@ function render() {
         return true;
       }));
     }
-    $('models').append(entry);
+    if(myView&&!shopView&&isSold(model))soldGroup.append(entry);else $('models').append(entry);
   }
+  if(soldCount)$('models').append(soldGroup);
   $('selected').textContent = myView ? tr('比較画面で、登録した機材を「マイ機材」から選べます。','Choose your registered equipment under My Equipment on the comparison page.') : tr('STEP 3で2機種を比較できます。','Compare two models in STEP 3.');
   renderSpecComparison();
 }
@@ -1249,8 +1292,18 @@ form.onsubmit = async event => {
   if (!brand || !model || !type) return;
   const buying = myView && purchaseFlow.hasPurchaseInfo();
   const previousWant = activeWanted;
+  if(myView && previousWant && !buying){$('notice').textContent=tr('購入情報を入力してから登録してください。','Enter purchase information before transferring this candidate.');return;}
   const normalizedKey = modelKey(brand, model);
-  const existing = !buying && [...personalModels.values()].find(item => modelKey(standardBrand(item.brand), item.model) === normalizedKey);
+  const matches = !buying && myView && !previousWant ? [...personalModels.values()].filter(item => modelKey(standardBrand(item.brand), item.model) === normalizedKey) : [];
+  let existing;
+  if(matches.length===1 && !window.confirm(tr('同じ機種が登録されています。新しい個体を追加しますか？（キャンセルで既存個体を更新）','Add another unit of this model? Cancel to update the existing unit.')))existing=matches[0];
+  if(matches.length>1){
+    const choice=window.prompt(tr('新規追加は 0、更新する個体は番号を入力してください。','Enter 0 to add a unit, or the number of a unit to update.')+'\n'+matches.map((item,i)=>(i+1)+': '+item.model+' / '+(item.purchase?.date||'')+' / '+(item.purchase?.price||'')).join('\n'),'0');
+    if(choice===null)return;
+    if(!/^\\d+$/.test(choice.trim())||Number(choice)>matches.length){$('notice').textContent=tr('番号を確認してください。','Check the number.');return;}
+    if(Number(choice)>0)existing=matches[Number(choice)-1];
+  }
+  if(!myView&&!buying)existing=[...personalModels.values()].find(item=>modelKey(standardBrand(item.brand),item.model)===normalizedKey);
   let purchase, album;
   if (myView || event.submitter?.value === 'save') {
     form.dataset.saving = 'true';
@@ -1267,11 +1320,12 @@ form.onsubmit = async event => {
       photoButtons.forEach(button => { button.disabled = false; });
     }
   }
-  const key = purchase ? JSON.stringify([normalizedKey,purchase.id]) : existing?.key || normalizedKey;
+  const gearId = previousWant?.gearId || previousWant?.id || existing?.gearId || (existing ? JSON.stringify(['OWNED',type,existing.key]) : crypto.randomUUID());
+  const key = purchase ? JSON.stringify([normalizedKey,purchase.id]) : existing?.key || (myView ? JSON.stringify([normalizedKey,gearId]) : normalizedKey);
   const references = referenceValues(data);
   for (const [name] of referenceFields) references[name] ||= existing?.[name] || '';
   const productDetails = myView && !purchase ? purchaseFlow.productDetails?.() : undefined;
-  const entry = {...existing,key, brand, model, ...references, ...(purchase ? {purchase} : productDetails), ...(album ? {photos:album.refs} : {}),
+  const entry = {...existing,key, ...(myView?{gearId,...(previousWant?{discoveryRecord:previousWant.record,discoveryReferences:previousWant.references||{}}: {})}:{}), brand, model, ...references, ...(purchase ? {purchase} : productDetails), ...(album ? {photos:album.refs} : {}),
     ...(previousWant?.specifications?{specifications:previousWant.specifications,specSources:previousWant.specSources}:{}),
     specs:fields.map((_, i) => data.get('spec'+i).trim() || existing?.specs?.[i] || '')};
   temporaryModels.set(key, entry);
@@ -1289,7 +1343,7 @@ form.onsubmit = async event => {
         if (purchase && previousWant) {
           try {
             saveWanted(wanted.filter(item => item.id !== previousWant.id));
-            if (previousWant.record.tag && previousWant.record.tag !== purchase.tag) equipmentPurchase.deleteTag(previousWant.record.tag).catch(() => {});
+            // Keep the discovery tag: discoveryRecord retains its original reference.
           } catch {
             message += tr(' WANT LISTには候補が残っています。',' The original is still in WANT LIST.');
           }

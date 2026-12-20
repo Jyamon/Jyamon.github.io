@@ -1,0 +1,228 @@
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+(async()=>{const browser=await chromium.launch({headless:true});try{
+const page=await browser.newPage();
+await page.route('https://gear.test/**',r=>r.fulfill({contentType:'text/html',body:'<div><button id="export-excel">Excel</button></div>'}));
+await page.goto('https://gear.test/?view=my');
+await page.addScriptTag({path:'sound-lab/gear-workbook.js'});
+await page.getByText('機材データのバックアップ・復元',{exact:true}).click();
+const data={format:'CVAL-GEAR',version:1,owned:{amp:[{key:'a',gearId:'a',brand:'Test',model:'A'}]},wanted:[]};
+const upload=async d=>page.locator('input[type=file]').setInputFiles({name:'backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(d))});
+const restore=page.getByRole('button',{name:'確認して復元'});
+await upload({...data,version:2});
+await page.getByText(/読み込み失敗/).waitFor();
+assert(await restore.isDisabled());
+await upload(data);
+await page.getByText('1 件の機材記録を確認しました。').waitFor();
+await page.evaluate(()=>localStorage.setItem('sound-lab-my-equipment-v1',JSON.stringify({amp:[{key:'existing'}]})));
+await restore.click();
+await page.getByText(/既存データがあるため復元を中止/).waitFor();
+assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('sound-lab-my-equipment-v1')).amp[0].key),'existing');
+await page.evaluate(()=>localStorage.clear());
+page.once('dialog',d=>d.accept());
+await Promise.all([page.waitForEvent('load'),restore.click()]);
+assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('sound-lab-my-equipment-v1'))),data.owned);
+assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('sound-lab-want-list-v1'))),[]);
+console.log('Chromium backup UI regression passed');
+await page.addScriptTag({path:'sound-lab/gear-card.js'});
+await page.evaluate(()=>{
+ window.item={purchase:{date:'2026-12-01',price:15000,events:[{stage:'repair',date:'2026-12-02',action:'部品交換'}]}};
+ window.draw=()=>{document.body.replaceChildren(CvalGearCard.render(window.item,(ja)=>ja,card=>{window.item.gearCard=card;localStorage.setItem('test-card',JSON.stringify(card));window.draw();return true;}));document.querySelector('details').open=true;};window.draw();
+});
+await page.locator('select').selectOption('expense');
+await page.locator('[name=price]').fill('3000');
+await page.getByRole('button',{name:'記録を追加'}).click();
+await page.getByText('記録上の取得総額：18,000 円',{exact:true}).waitFor();
+await page.locator('[name=music]').fill('Test jazz');
+await page.getByRole('button',{name:'記録を追加'}).click();
+await page.getByText(/試聴.*Test jazz/).waitFor();
+await page.locator('select').selectOption('sale');
+await page.locator('[name=price]').fill('25000');
+await page.locator('[name=fees]').fill('3000');
+await page.locator('[name=shipping]').fill('1000');
+page.once('dialog',d=>d.accept());
+await page.getByRole('button',{name:'記録を追加'}).click();
+await page.getByText('記録上の実質所有費：-3,000 円',{exact:true}).waitFor();
+await page.getByText(/修理.*部品交換/).waitFor();
+assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('test-card')).events.length),3);
+assert.equal(await page.locator('select option[value=sale]').count(),0);
+console.log('Gear card cost, listening and sale UI passed');
+await page.evaluate(()=>{
+ document.body.innerHTML='<section id="abx"></section><iframe id="cval-analysis-frame"></iframe>';
+ const doc=document.querySelector('iframe').contentDocument;
+ doc.body.innerHTML='<p id="status">解析完了：test</p><table><thead id="band-head"><tr><th>Hz</th><th>dB</th></tr></thead><tbody id="bands"><tr><td>20–60</td><td>0.2</td></tr></tbody></table>';
+ localStorage.setItem('sound-lab-my-equipment-v1',JSON.stringify({amp:[{key:'a',gearId:'a',brand:'Test',model:'Amp'},{key:'sold',brand:'Test',model:'Sold',gearCard:{events:[{type:'sale'}]}}],speaker:[{key:'b',gearId:'b',brand:'Test',model:'Speaker'}]}));
+});
+await page.addScriptTag({path:'sound-lab/gear-session.js'});
+await page.getByText('MY GEARに試聴記録を保存',{exact:true}).click();
+await page.getByLabel(/amp \/ Test Amp/).check();
+await page.getByLabel(/speaker \/ Test Speaker/).check();
+assert.equal(await page.getByLabel(/Test Sold/).count(),0);
+await page.getByLabel('曲名・比較音源名').fill('Jazz');
+await page.getByRole('button',{name:'選んだ機材に共通記録を保存'}).click();
+await page.getByText('解析結果と共通試聴記録を保存しました。',{exact:true}).waitFor();
+const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('sound-lab-my-equipment-v1')));
+const e1=saved.amp[0].gearCard.events[0],e2=saved.speaker[0].gearCard.events[0];
+assert.deepEqual(e1,e2);assert.equal(e1.gear.length,2);assert.equal(e1.analysis.rows[0][1],'0.2');
+assert.equal(saved.amp[1].gearCard.events.length,1);
+await page.addScriptTag({path:'sound-lab/gear-workbook.js'});
+const rows=await page.evaluate(()=>CvalGearWorkbook.tables(JSON.parse(localStorage.getItem('sound-lab-my-equipment-v1')),[]).find(s=>s.name==='試聴').rows);
+assert.equal(rows.length,3);assert.equal(rows[1][6],rows[2][6]);assert.equal(JSON.parse(rows[1][11]).rows[0][1],'0.2');
+console.log('Shared SOUND LAB session and workbook integration passed');
+const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+const temp=fs.mkdtempSync(path.join(os.tmpdir(),'cval-xlsx-'));
+try{
+ await page.addScriptTag({path:'sound-lab/equipment-transfer.js'});
+ const download=page.waitForEvent('download');
+ await page.evaluate(()=>{const data=CvalGearWorkbook.tables(JSON.parse(localStorage.getItem('sound-lab-my-equipment-v1')),[]);window.exportPromise=equipmentTransfer.download(data,'xlsx','test-gear');});
+ await page.evaluate(()=>window.exportPromise);
+ const file=path.join(temp,'test-gear.xlsx');await (await download).saveAs(file);
+ assert.equal(fs.readFileSync(file).subarray(0,2).toString(),'PK');
+ const {execFileSync}=require('node:child_process');console.log('Raw XLSX XML:',execFileSync('python3',['-c',"import zipfile,sys; z=zipfile.ZipFile(sys.argv[1]); print(z.read('xl/workbook.xml').decode('utf-8')); print(z.read('xl/worksheets/sheet2.xml').decode('utf-8')[:1500])",file],{encoding:'utf8'}));
+ page.on('console',m=>console.log('browser:',m.text()));
+ const restored=await page.evaluate(async bytes=>CvalGearWorkbook.fromTables(await CvalGearWorkbook.readWorkbook(new File([new Uint8Array(bytes)],'test-gear.xlsx'))),Array.from(fs.readFileSync(file)));assert.deepEqual(restored.owned,saved);
+ console.log('Actual XLSX download and reimport passed');
+ const edited=path.join(temp,'edited.xlsx');
+ execFileSync('python3',['-c',`import zipfile,sys,xml.etree.ElementTree as E
+ns='http://schemas.openxmlformats.org/spreadsheetml/2006/main'
+q=lambda s:'{'+ns+'}'+s
+with zipfile.ZipFile(sys.argv[1]) as src, zipfile.ZipFile(sys.argv[2],'w',zipfile.ZIP_DEFLATED) as dst:
+ for name in src.namelist():
+  data=src.read(name)
+  if name in ['xl/worksheets/sheet2.xml','xl/worksheets/sheet3.xml']:
+   root=E.fromstring(data)
+   for c in root.iter(q('c')):
+    if c.get('t')=='str':
+     v=c.find(q('v'))
+     if v is not None:
+      val=v.text or '';c.remove(v);c.set('t','inlineStr');E.SubElement(E.SubElement(c,q('is')),q('t')).text=val
+   data=E.tostring(root,encoding='utf-8',xml_declaration=True)
+  dst.writestr(name,data)`,file,edited]);
+ const inlineRestored=await page.evaluate(async bytes=>CvalGearWorkbook.fromTables(await CvalGearWorkbook.readWorkbook(new File([new Uint8Array(bytes)],'edited.xlsx'))),Array.from(fs.readFileSync(edited)));assert.deepEqual(inlineRestored.owned,saved);
+ console.log('Alternative inline-string XLSX encoding passed');
+
+}finally{fs.rmSync(temp,{recursive:true,force:true});}
+
+const http=require('node:http');
+const server=http.createServer((req,res)=>{try{const pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);const root=process.cwd(),target=path.resolve(root,'.'+pathname);if(!target.startsWith(root+path.sep)||!fs.statSync(target).isFile()){res.writeHead(404);res.end();return;}const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.css':'text/css','.json':'application/json'};res.setHeader('Content-Type',mime[path.extname(target)]||'application/octet-stream');fs.createReadStream(target).pipe(res);}catch{res.writeHead(404);res.end();}});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+try{
+ const actual=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ const errors=[];actual.on('pageerror',e=>errors.push(e.message));
+ const origin='http://127.0.0.1:'+server.address().port;
+ await actual.goto(origin+'/sound-lab/equipment.html?view=my&lang=ja');
+ await actual.getByRole('button',{name:'統合Excel（全履歴）'}).waitFor();
+ await actual.evaluate(()=>localStorage.setItem('sound-lab-my-equipment-v1',JSON.stringify({power:[{key:'actual-a',gearId:'actual-a',brand:'Test',model:'Actual amp',gearCard:{events:[]}}]})));
+ await actual.reload();
+ await actual.locator('#models').getByText(/Actual amp/).first().waitFor();
+ assert.equal(await actual.evaluate(()=>typeof CvalGearWorkbook.readWorkbook),'function');
+ await actual.getByText('機材データのバックアップ・復元',{exact:true}).click();
+ const realDownload=actual.waitForEvent('download');
+ await actual.getByRole('button',{name:'記録バックアップを保存'}).click();
+ const backupFile=await (await realDownload).path();
+ const backup=JSON.parse(fs.readFileSync(backupFile,'utf8'));
+ assert.equal(backup.owned.power[0].gearId,'actual-a');
+ await actual.locator('input[accept^=".json,.xlsx"]').setInputFiles({name:'backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});
+ await actual.getByText('1 件の機材記録を確認しました。').waitFor();
+ await actual.getByRole('button',{name:'確認して復元'}).click();
+ await actual.getByText(/既存データがあるため復元を中止/).waitFor();
+ assert.equal(await actual.evaluate(()=>JSON.parse(localStorage.getItem('sound-lab-my-equipment-v1')).power[0].gearId),'actual-a');
+ console.log('Actual MY GEAR backup and overwrite protection passed');
+ // Verify that a sale recorded on the actual MY GEAR page survives reload.
+ await actual.reload();
+ const card=actual.locator('#models details').filter({has:actual.locator('select option[value="sale"]')}).first();
+ await card.locator('summary').click();
+ await card.locator('select').selectOption('sale');
+ await card.locator('[name=price]').fill('25000');
+ await card.locator('[name=fees]').fill('3000');
+ await card.locator('[name=shipping]').fill('1000');
+ actual.once('dialog',d=>d.accept());
+ await card.getByRole('button',{name:'記録を追加'}).click();
+ await actual.waitForFunction(()=>JSON.parse(localStorage.getItem('sound-lab-my-equipment-v1')).power[0].gearCard.events.some(e=>e.type==='sale'));
+ await actual.reload();
+ const sold=await actual.evaluate(()=>JSON.parse(localStorage.getItem('sound-lab-my-equipment-v1')).power[0]);
+ assert.equal(sold.gearId,'actual-a');
+ assert.equal(sold.gearCard.events.find(e=>e.type==='sale').price,25000);
+ console.log('Actual MY GEAR sale persistence passed');
+
+
+ assert.deepEqual(errors,[]);
+ await actual.goto(origin+'/sound-lab/shop-check.html?view=my&mode=shop');
+ await actual.locator('#brand-choice').waitFor({state:'attached'});
+ assert.deepEqual(errors,[]);
+ console.log('Actual MY GEAR and SHOP CHECK mobile viewport smoke test passed');
+ await actual.evaluate(()=>localStorage.setItem('sound-lab-want-list-v1',JSON.stringify([{id:'legacy',brand:'Test',model:'Legacy amp',category:'power',record:{price:1000,condition:'unknown',marketListings:[{price:800,date:'2026-12-19',url:'https://example.com/listing'}],observations:[{price:1200,date:'2026-12-18'},{price:1000,date:'2026-12-20'}]},references:{manual:'https://example.com/manual'}},{id:'other',brand:'Test',model:'Other amp',category:'power',record:{price:2000,condition:'unknown'}}])));
+ await actual.goto(origin+'/sound-lab/shop-check.html?view=my&mode=shop&lang=ja#candidate-panel');
+ const alerts=actual.getByLabel('入荷・価格通知（準備中）');
+ await alerts.first().waitFor();
+ assert.equal(await alerts.count(),2);
+ assert.equal(await alerts.first().isChecked(),false);
+ await alerts.first().check();
+ await actual.reload();
+ assert.equal(await alerts.first().isChecked(),true);
+ assert.equal(await alerts.nth(1).isChecked(),false);
+ await actual.getByText('検索対象の詳細設定',{exact:true}).click();
+ assert.equal(await actual.getByLabel('ハイファイ堂',{exact:true}).isChecked(),false);
+ assert.equal(await actual.getByLabel('アフロオーディオ',{exact:true}).isChecked(),false);
+ await actual.getByLabel('ハイファイ堂',{exact:true}).check();
+ await actual.reload();
+ await actual.getByText('検索対象の詳細設定',{exact:true}).click();
+ assert.equal(await actual.getByLabel('ハイファイ堂',{exact:true}).isChecked(),true);
+ assert.equal(await actual.getByLabel('アフロオーディオ',{exact:true}).isChecked(),false);
+ assert.equal(await actual.evaluate(()=>JSON.parse(localStorage.getItem('sound-lab-want-list-v1'))[0].record.price),1000);
+ assert.deepEqual(errors,[]);
+ console.log('WANTS legacy defaults, per-item opt-in and advanced source persistence passed');
+
+ // Store a real image blob using the existing photo database, then attach it to the candidate.
+ const photoId=await actual.evaluate(async()=>{
+   const bytes=Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII='),c=>c.charCodeAt(0));
+   const id=await equipmentPurchase.savePhoto(new Blob([bytes],{type:'image/png'}));
+   const items=JSON.parse(localStorage.getItem('sound-lab-want-list-v1'));
+   items.find(x=>x.id==='legacy').photos={front:id};
+   localStorage.setItem('sound-lab-want-list-v1',JSON.stringify(items));
+   return id;
+ });
+ await actual.reload();
+ // Purchase a saved candidate using the actual registration form.
+ await actual.locator('#candidates-list .model-entry').filter({hasText:'Legacy amp'}).getByRole('link',{name:'購入したのでマイ機材へ →'}).click();
+ await actual.waitForURL(/equipment\.html.*candidate=legacy/);
+ await actual.locator('input[name=model]').waitFor();
+ await actual.waitForFunction(()=>document.querySelector('input[name=model]').value==='Legacy amp');
+ await actual.locator('#remember').click();
+ await actual.waitForFunction(()=>JSON.parse(localStorage.getItem('sound-lab-my-equipment-v1')).power.some(x=>x.gearId==='legacy'));
+ const moved=await actual.evaluate(()=>({owned:JSON.parse(localStorage.getItem('sound-lab-my-equipment-v1')),wanted:JSON.parse(localStorage.getItem('sound-lab-want-list-v1'))}));
+ const bought=moved.owned.power.filter(x=>x.gearId==='legacy');
+ assert.equal(bought.length,1);
+ assert.equal(bought[0].discoveryRecord.price,1000);
+ assert.equal(bought[0].discoveryRecord.marketListings[0].price,800);
+ assert.equal(bought[0].discoveryRecord.observations.length,2);
+ assert.equal(bought[0].discoveryReferences.manual,'https://example.com/manual');
+ assert.equal(bought[0].purchase.price,1000);
+ assert.equal(bought[0].photos.front,photoId);
+ assert.equal(await actual.evaluate(async id=>(await equipmentPurchase.readTag(id))?.type,photoId),'image/png');
+ assert.deepEqual(moved.wanted.map(x=>x.id),['other']);
+ assert.deepEqual(errors,[]);
+ console.log('Actual WANTS purchase handoff and identity preservation passed');
+ await actual.getByText('機材データのバックアップ・復元',{exact:true}).click();
+ const photoDownload=actual.waitForEvent('download');
+ await actual.getByRole('button',{name:'写真付きバックアップを保存'}).click();
+ const photoBackup=JSON.parse(fs.readFileSync(await (await photoDownload).path(),'utf8'));
+ assert.equal(photoBackup.images.length,1);
+ assert.equal(photoBackup.images[0].id,photoId);
+ await actual.evaluate(()=>{localStorage.removeItem('sound-lab-my-equipment-v1');localStorage.removeItem('sound-lab-want-list-v1');});
+ await actual.locator('input[accept^=".json,.xlsx"]').setInputFiles({name:'photos.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(photoBackup))});
+ await actual.getByRole('button',{name:'確認して復元'}).waitFor();
+ await actual.waitForFunction(()=>[...document.querySelectorAll('button')].some(b=>b.textContent==='確認して復元'&&!b.disabled));
+ actual.once('dialog',d=>d.accept());
+ await Promise.all([actual.waitForEvent('load'),actual.getByRole('button',{name:'確認して復元'}).click()]);
+ const restoredPhoto=await actual.evaluate(async()=>{
+ const item=JSON.parse(localStorage.getItem('sound-lab-my-equipment-v1')).power.find(x=>x.gearId==='legacy');
+ const blob=await equipmentPurchase.readTag(item.photos.front);
+ return {id:item.photos.front,bytes:Array.from(new Uint8Array(await blob.arrayBuffer()))};
+ });
+ assert.notEqual(restoredPhoto.id,photoId);
+ assert.deepEqual(Buffer.from(restoredPhoto.bytes),Buffer.from(photoBackup.images[0].base64,'base64'));
+ console.log('Photo-inclusive backup and restore byte equality passed');
+ await actual.close();
+}finally{await new Promise(r=>server.close(r));}
+}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

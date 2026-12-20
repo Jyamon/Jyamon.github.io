@@ -1,0 +1,170 @@
+/* Separate integrated workbook export; legacy import/export remains unchanged. */
+(function(){
+'use strict';
+const ownedKey='sound-lab-my-equipment-v1',wantKey='sound-lab-want-list-v1';
+function tables(owned,wanted){
+ const base=['機材ID','分類','メーカー','型番','状態'];
+ const sheets={ '全機材':[[...base,'個体管理キー']], 'WANTS':[[...base,'登録情報']], 'MY GEAR':[[...base,'登録情報']], '発見・価格履歴':[[...base,'発見記録','価格履歴']], '購入':[[...base,'購入日','購入価格','購入情報']], '修理':[[...base,'日付','状態','症状','対処','残存症状']], '試聴':[[...base,'日付','共通試聴ID','曲名','条件','感想','使用機材','解析結果']], '売却':[[...base,'日付','価格','手数料','送料','メモ']], '仕様':[[...base,'仕様・登録情報']], '関連資料':[[...base,'資料リンク','写真参照']] };
+ const json=v=>v==null?'':JSON.stringify(v);
+ const add=(item,category,want)=>{
+ const events=item.gearCard?.events||[],sold=events.some(e=>e.type==='sale'),status=want?'WANT':sold?'SOLD':'OWNED';
+ const id=item.gearId||(want?item.id:JSON.stringify(['OWNED',category,item.key]));
+ const b=[id,category,item.brand||'',item.model||'',status];
+ sheets['全機材'].push([...b,item.key||item.id||'']);
+ sheets[want?'WANTS':'MY GEAR'].push([...b,json(item)]);
+ const d=want?item.record:item.discoveryRecord;
+ if(d)sheets['発見・価格履歴'].push([...b,json(d),json({marketListings:d.marketListings||d.marketHistory||[],observations:d.observations||d.priceHistory||[]})]);
+ const p=item.purchase;if(p){sheets['購入'].push([...b,p.date||'',p.price??'',json(p)]);for(const e of p.events||[])if(e.stage!=='purchased')sheets['修理'].push([...b,e.date||'',e.stage||'',e.symptoms||'',e.action||'',e.remaining||'']);}
+ for(const e of events){if(e.type==='listening')sheets['試聴'].push([...b,e.date||'',e.sessionId||e.id||'',e.music||'',e.conditions||'',e.notes||'',json(e.gear),json(e.analysis)]);if(e.type==='sale')sheets['売却'].push([...b,e.date||'',e.price??'',e.fees??'',e.shipping??'',e.notes||'']);}
+ sheets['仕様'].push([...b,json(item.specs||item)]);
+ sheets['関連資料'].push([...b,json(item.references||item.discoveryReferences),json(item.photos)]);
+ };
+ for(const [category,items] of Object.entries(owned))if(Array.isArray(items))for(const item of items)add(item,category,false);
+ for(const item of wanted)add(item,item.category||item.type||'',true);
+ return Object.entries(sheets).map(([name,rows])=>({name,rows}));
+}
+function mount(){
+ if(new URLSearchParams(location.search).get('view')!=='my')return;
+ const anchor=document.getElementById('export-excel');if(!anchor)return;
+ const button=document.createElement('button');button.type='button';button.textContent='統合Excel（全履歴）';
+ const status=document.createElement('span');status.setAttribute('role','status');anchor.after(button,status);
+ button.onclick=async()=>{button.disabled=true;try{
+ const owned=JSON.parse(localStorage.getItem(ownedKey)||'{}'),wanted=JSON.parse(localStorage.getItem(wantKey)||'[]');
+ if(!owned||Array.isArray(owned)||!Array.isArray(wanted))throw Error('Invalid data');
+ const data=tables(owned,wanted);
+ if(data.some(s=>s.rows.some(r=>r.some(v=>typeof v==='string'&&v.length>32767))))throw Error('Excelのセル上限を超える記録があります。');
+ await equipmentTransfer.download(data,'xlsx','CVAL-GEAR-'+new Date().toISOString().slice(0,10));status.textContent='書き出し完了（写真・音源本体は含みません）';
+ }catch(e){status.textContent='書き出し失敗：'+e.message;}finally{button.disabled=false;}};
+}
+ function validate(data){
+ if(!data||data.version!==1||data.format!=='CVAL-GEAR'||!data.owned||typeof data.owned!=='object'||Array.isArray(data.owned)||!Array.isArray(data.wanted))throw Error('形式が違います');
+ const ids=new Set();let count=0;
+ function check(item,id){if(!item||typeof item!=='object'||typeof item.brand!=='string'||typeof item.model!=='string'||typeof id!=='string'||!id||ids.has(id))throw Error('機材IDの欠落・重複、または不正な記録');ids.add(id);count++;}
+ for(const [category,items] of Object.entries(data.owned)){if(['__proto__','constructor','prototype'].includes(category)||!Array.isArray(items))throw Error('不正な分類');const keys=new Set();for(const item of items){if(typeof item?.key!=='string'||!item.key||keys.has(item.key))throw Error('個体キーの欠落・重複');keys.add(item.key);check(item,item.gearId||JSON.stringify(['OWNED',category,item.key]));}}
+ for(const item of data.wanted)check(item,item?.gearId||item?.id);
+ return count;
+ }
+function fromTables(tables){
+ const data={format:'CVAL-GEAR',version:1,owned:{},wanted:[]};
+ for(const name of ['WANTS','MY GEAR']){
+ const matches=tables.filter(t=>t.name===name);if(matches.length!==1)throw Error('必要なシートがありません：'+name);
+ const rows=matches[0].rows,header=rows[0]||[];
+ const cols=['機材ID','分類','メーカー','型番','状態','登録情報'].map(k=>header.indexOf(k));
+ if(cols.some(i=>i<0))throw Error('必要な列がありません：'+name);
+ for(const row of rows.slice(1)){if(row.every(v=>v===''||v==null))continue;
+ const [id,category,brand,model,status,raw]=cols.map(i=>row[i]);
+ const item=JSON.parse(raw);
+ if(!item||item.brand!==brand||item.model!==model||typeof category!=='string'||['__proto__','constructor','prototype'].includes(category))throw Error('登録情報と列の内容が一致しません');
+ const expected=item.gearId||(name==='WANTS'?item.id:JSON.stringify(['OWNED',category,item.key]));
+ if(id!==expected)throw Error('機材IDが一致しません');
+ if(name==='WANTS'){if(status!=='WANT'||(item.category||item.type||'')!==category)throw Error('候補の状態・分類が一致しません');data.wanted.push(item);}
+ else{const sold=item.gearCard?.events?.some(e=>e.type==='sale');if(status!==(sold?'SOLD':'OWNED'))throw Error('所有状態が一致しません');(data.owned[category]||=[]).push(item);}
+ }
+ }
+ validate(data);return data;
+}
+
+async function readWorkbook(file){
+ const bytes=new Uint8Array(await file.arrayBuffer()),v=new DataView(bytes.buffer);
+ const u16=p=>v.getUint16(p,true),u32=p=>v.getUint32(p,true);
+ let end=bytes.length-22;while(end>=Math.max(0,bytes.length-65557)&&u32(end)!==0x06054b50)end--;
+ if(end<0||u32(end)!==0x06054b50||u16(end+4)||u16(end+6))throw Error('不正なZIP形式');
+ const entries=new Map(),decoder=new TextDecoder('utf-8',{fatal:true});let p=u32(end+16),total=0;
+ for(let i=0;i<u16(end+10);i++){
+ if(u32(p)!==0x02014b50)throw Error('不正なZIP項目');
+ const n=u16(p+28),x=u16(p+30),c=u16(p+32),name=decoder.decode(bytes.subarray(p+46,p+46+n)),size=u32(p+24);
+ total+=size;if(total>80*1024*1024||entries.has(name))throw Error('ZIP容量または重複項目');
+ entries.set(name,{method:u16(p+10),flags:u16(p+8),compressed:u32(p+20),size,offset:u32(p+42)});p+=46+n+x+c;
+ }
+ async function xml(name){
+ const e=entries.get(name);if(!e||e.flags&1||u32(e.offset)!==0x04034b50)throw Error('必要なXMLがありません');
+ const start=e.offset+30+u16(e.offset+26)+u16(e.offset+28),raw=bytes.slice(start,start+e.compressed);
+ let out;if(e.method===0)out=raw;else if(e.method===8){const reader=new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();let count=0;const chunks=[];while(true){const r=await reader.read();if(r.done)break;count+=r.value.length;if(count>e.size){await reader.cancel();throw Error('ZIP容量不一致');}chunks.push(r.value);}out=new Uint8Array(await new Blob(chunks).arrayBuffer());}else throw Error('未対応の圧縮形式');
+ if(out.length!==e.size)throw Error('ZIP容量不一致');
+ const str=decoder.decode(out);if(/<!DOCTYPE/i.test(str))throw Error('不正なXML');
+ const doc=new DOMParser().parseFromString(str,'application/xml');if(doc.getElementsByTagName('parsererror').length)throw Error('XML解析失敗');return doc;
+ }
+ const all=(el,n)=>Array.from(el.getElementsByTagNameNS('*',n));
+ const wb=await xml('xl/workbook.xml'),rels=await xml('xl/_rels/workbook.xml.rels');
+ const paths=new Map(all(rels,'Relationship').filter(r=>r.getAttribute('TargetMode')!=='External').map(r=>[r.getAttribute('Id'),r.getAttribute('Target')]));
+ const resolve=t=>{if(!t||t.includes('..')||t.includes(':'))throw Error('不正なXML参照');return t.startsWith('/')?t.slice(1):'xl/'+t;};
+ const sharedRel=all(rels,'Relationship').find(r=>r.getAttribute('Type')?.endsWith('/sharedStrings'));
+ const shared=sharedRel?all(await xml(resolve(sharedRel.getAttribute('Target'))),'si').map(si=>all(si,'t').map(t=>t.textContent).join('')):[];
+ const result=[];
+ for(const sheet of all(wb,'sheet')){
+ const name=sheet.getAttribute('name');if(!['WANTS','MY GEAR'].includes(name))continue;
+ const id=sheet.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id')||sheet.getAttribute('r:id');
+ const doc=await xml(resolve(paths.get(id))),rows=[];
+ for(const row of all(doc,'row')){
+ const cells=[];for(const cell of all(row,'c')){
+ const ref=cell.getAttribute('r')||'',m=/^([A-Z]+)[0-9]+$/.exec(ref);if(!m)throw Error('不正なセル位置');
+ let col=0;for(const ch of m[1])col=col*26+ch.charCodeAt(0)-64;if(col>16384)throw Error('不正な列');
+ const type=cell.getAttribute('t'),value=all(cell,'v')[0]?.textContent||'';
+ if(all(cell,'f').length)throw Error('復元用シートに数式があります');
+ if(type==='s'&&(!/^\d+$/.test(value)||Number(value)>=shared.length))throw Error('不正な共有文字列');
+ cells[col-1]=type==='s'?shared[Number(value)]:type==='inlineStr'?all(cell,'t').map(t=>t.textContent).join(''):value;
+ }rows.push(Array.from(cells,x=>x??''));
+ }result.push({name,rows});
+ }return result;
+}
+
+function photoRefs(data){
+ const refs=new Set();
+ for(const item of [...Object.values(data.owned).flat(),...data.wanted]){
+ for(const id of [...Object.values(item.photos||{}),item.record?.tag,item.purchase?.tag,item.discoveryRecord?.tag])if(typeof id==='string'&&id)refs.add(id);
+ }return refs;
+}
+async function packPhotos(data){
+ const images=[];let total=0;
+ for(const id of photoRefs(data)){
+ const blob=await equipmentPurchase.readTag(id);
+ if(!blob)throw Error('写真が見つかりません：'+id);
+ total+=blob.size;if(total>12*1024*1024)throw Error('写真容量が12MBを超えています');
+ const bytes=new Uint8Array(await blob.arrayBuffer());let binary='';
+ for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
+ images.push({id,type:blob.type,base64:btoa(binary)});
+ }return images;
+}
+async function restorePhotos(data){
+ if(!data.images)return [];
+ if(!Array.isArray(data.images))throw Error('不正な写真データ');
+ const refs=photoRefs(data),map=new Map(),created=[];
+ try{
+ for(const image of data.images){
+ if(!refs.has(image.id)||map.has(image.id)||!['image/png','image/jpeg','image/webp','image/gif','image/heic','image/heif','image/avif','image/bmp','image/tiff'].includes(image.type))throw Error('不正な写真情報');
+ const bytes=Uint8Array.from(atob(image.base64),c=>c.charCodeAt(0));
+ const id=await equipmentPurchase.savePhoto(new Blob([bytes],{type:image.type}));created.push(id);map.set(image.id,id);
+ }
+ if(map.size!==refs.size)throw Error('写真が不足しています');
+ for(const item of [...Object.values(data.owned).flat(),...data.wanted]){
+ for(const key of Object.keys(item.photos||{}))if(map.has(item.photos[key]))item.photos[key]=map.get(item.photos[key]);
+ for(const record of [item.record,item.purchase,item.discoveryRecord])if(map.has(record?.tag))record.tag=map.get(record.tag);
+ }return created;
+ }catch(e){for(const id of created)await equipmentPurchase.deleteTag(id).catch(()=>{});throw e;}
+}
+function mountBackup(){
+ if(new URLSearchParams(location.search).get('view')!=='my')return;
+ const anchor=document.getElementById('export-excel');if(!anchor)return;
+ const box=document.createElement('details'),summary=document.createElement('summary');summary.textContent='機材データのバックアップ・復元';box.append(summary);
+ const note=document.createElement('p');note.textContent='この端末の記録をJSONで保存します。統合Excelも復元できます（登録情報列を使用）。写真付き保存も選べます（写真合計12MBまで、音源は対象外）。復元は空の機材データに限り、既存記録を上書きしません。';box.append(note);
+ const save=document.createElement('button');save.type='button';save.textContent='記録バックアップを保存';
+ const input=document.createElement('input');input.type='file';input.accept='.json,.xlsx,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+ const restore=document.createElement('button');restore.type='button';restore.textContent='確認して復元';restore.disabled=true;
+ const status=document.createElement('p');status.setAttribute('role','status');const withPhotos=document.createElement('button');withPhotos.type='button';withPhotos.textContent='写真付きバックアップを保存';box.append(save,withPhotos,input,restore,status);anchor.parentElement.after(box);
+ let pending=null,readToken=0;
+ const read=()=>({owned:JSON.parse(localStorage.getItem(ownedKey)||'{}'),wanted:JSON.parse(localStorage.getItem(wantKey)||'[]')});
+
+ const downloadBackup=async(includePhotos)=>{save.disabled=withPhotos.disabled=true;try{const data={format:'CVAL-GEAR',version:1,createdAt:new Date().toISOString(),...read()};validate(data);if(includePhotos)data.images=await packPhotos(data);const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='CVAL-GEAR-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);status.textContent='バックアップを作成しました。';}catch(e){status.textContent=e.message;}finally{save.disabled=withPhotos.disabled=false;}};
+ save.onclick=()=>downloadBackup(false);withPhotos.onclick=()=>downloadBackup(true);
+ input.onchange=async()=>{const token=++readToken;pending=null;restore.disabled=true;try{const file=input.files[0];if(!file)return;if(file.size>20*1024*1024)throw Error('ファイルが大きすぎます');const data=/\.xlsx$/i.test(file.name)?fromTables(await readWorkbook(file)):JSON.parse(await file.text());const count=validate(data);if(token!==readToken)return;pending=data;status.textContent=count+' 件の機材記録を確認しました。';restore.disabled=false;}catch(e){if(token===readToken)status.textContent='読み込み失敗：'+e.message;}};
+ restore.onclick=async()=>{if(!pending)return;restore.disabled=true;let created=[];try{const current=read();if(Object.values(current.owned).some(v=>!Array.isArray(v)||v.length)||current.wanted.length)throw Error('既存データがあるため復元を中止しました');if(!confirm('空の機材一覧に復元しますか？'))return;
+ const snapshot=JSON.parse(JSON.stringify(pending));created=await restorePhotos(snapshot);const latest=read();if(Object.values(latest.owned).some(v=>!Array.isArray(v)||v.length)||latest.wanted.length)throw Error('復元中に既存データが変更されました');
+ const oldOwned=localStorage.getItem(ownedKey),oldWanted=localStorage.getItem(wantKey);
+ try{localStorage.setItem(ownedKey,JSON.stringify(snapshot.owned));localStorage.setItem(wantKey,JSON.stringify(snapshot.wanted));}catch(e){for(const [k,v] of [[ownedKey,oldOwned],[wantKey,oldWanted]]){if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}throw e;}
+ pending=null;restore.disabled=true;status.textContent='復元しました。画面を再読み込みします。';location.reload();
+ }catch(e){for(const id of created)await equipmentPurchase.deleteTag(id).catch(()=>{});status.textContent='復元中止：'+e.message;}finally{if(pending)restore.disabled=false;}};
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mountBackup,{once:true});else mountBackup();
+globalThis.CvalGearWorkbook=Object.freeze({tables,validate,fromTables,readWorkbook});
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
+})();

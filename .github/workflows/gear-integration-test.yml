@@ -1,0 +1,28 @@
+name: Gear integration checks
+on:
+  push:
+    branches: [feature/gear-integration]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: JavaScript syntax checks
+        run: |
+          for f in sound-lab/gear-{db,card,session,workbook}.js sound-lab/equipment{,-purchase,-transfer,-photos}.js; do
+            node --check "$f" || exit 1
+          done
+      - name: Workbook and identity regression
+        run: node tests/gear-integration.cjs
+      - name: Install browser test tools
+        run: |
+          npm install --no-save --package-lock=false playwright@1.51.1
+          npx playwright install --with-deps chromium
+      - name: Backup browser UI regression
+        run: node tests/gear-browser.cjs
