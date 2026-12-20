@@ -257,7 +257,7 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
     <div id="notice" role="status"></div>
   </form>
 </details>
-<section id="candidate-panel" hidden>
+<section id="candidate-panel" tabindex="-1" style="scroll-margin-top:16px" hidden>
   <h2 id="candidate-title"></h2>
   <p id="candidate-status" role="status"></p>
   <div id="candidates-list"></div>
@@ -295,4 +295,19 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 <script src="equipment-photos.js?v=1" defer></script>
 <script src="equipment-transfer.js?v=3" defer></script>
 <script src="equipment.js?v=gear-integration-20261220" defer></script>
+<script>
+document.addEventListener('DOMContentLoaded',()=>{
+ const link=document.getElementById('shop-want-link'), panel=document.getElementById('candidate-panel');
+ if(!link||!panel)return;
+ link.addEventListener('click',event=>{
+  event.preventDefault();
+  panel.hidden=false;
+  if(location.hash!=='#candidate-panel')location.hash='candidate-panel';
+  requestAnimationFrame(()=>{
+   panel.scrollIntoView({block:'start',behavior:'auto'});
+   panel.focus({preventScroll:true});
+  });
+ });
+});
+</script>
 </html>
