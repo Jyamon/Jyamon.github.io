@@ -571,10 +571,10 @@ function render() {
   if(myView&&!shopView){
     models.sort((a,b)=>String(b.model.registeredAt||b.model.purchase?.date||'').localeCompare(String(a.model.registeredAt||a.model.purchase?.date||'')));
     let recent=$('recent-gear');if(!recent){recent=document.createElement('section');recent.id='recent-gear';recent.style.cssText='border:1px solid #638db5;border-radius:12px;padding:14px;margin:14px 0';$('add-panel').before(recent);}
-    recent.replaceChildren();const title=document.createElement('h2');title.textContent=tr('MY GEAR・最近登録した機材','MY GEAR · Recent registrations');recent.append(title);
+    recent.after($('model-list'));recent.replaceChildren();const title=document.createElement('h2');title.textContent=tr('MY GEAR・最近登録した機材','MY GEAR · Recent registrations');recent.append(title);
     const owned=models.filter(({model})=>!model.gearCard?.events?.some(e=>e.type==='sale'));
     for(const {model} of owned.slice(0,3)){const row=document.createElement('div');row.style.cssText='padding:9px 0;border-bottom:1px solid #638db555';row.textContent=model.brand+' '+model.model;recent.append(row);}
-    const all=document.createElement('button');all.type='button';all.textContent=tr('登録済み機材をすべて表示','Show all registered equipment')+' ('+owned.length+')';all.style.cssText='width:100%;margin-top:10px';all.onclick=()=>{revealRegistrationForm();$('add-panel').open=false;$('model-list').hidden=false;$('model-list').scrollIntoView({block:'start'});};recent.append(all);
+    const all=document.createElement('button');all.type='button';all.textContent=tr('登録済み機材をすべて表示','Show all registered equipment')+' ('+owned.length+')';all.style.cssText='width:100%;margin-top:10px';all.onclick=()=>{const nav=$('gear-search-nav');if(nav){nav.dataset.first='category';nav.dataset.stage='3';$('gear-category-filter').value='';$('maker').value='';$('search').value='';$('gear-fault-filter').value='';$('gear-sort-filter').value='new';render();}$('model-list').scrollIntoView({block:'start'});};recent.append(all);
   }
   const selectable = new Set(myView?[]:specOptions().map(option=>option.key));
   const hasSavedModels = Object.values(saved).some(list => Array.isArray(list) && list.length);
@@ -622,7 +622,7 @@ function render() {
       if(stage===1)options(first,2);else nav.append(button(control(first).selectedOptions[0]?.textContent||title(first),()=>{nav.dataset.stage='1';control(second).value='';render();},true));
       if(stage>=2){const h=document.createElement('strong');h.textContent=title(second);nav.append(h);if(stage===2)options(second,3);else nav.append(button(control(second).selectedOptions[0]?.textContent||title(second),()=>{nav.dataset.stage='2';render();},true));}
       if(stage>=3){const h=document.createElement('strong');h.textContent=tr('表示順','Sort order');nav.append(h);const g=grid();for(const opt of sortFilter.options)g.append(button(opt.textContent,()=>{sortFilter.value=opt.value;render();},sortFilter.value===opt.value));}
-      nav.append(button(tr('絞り込みをリセット','Reset filters'),()=>{categoryFilter.value='';maker.value='';sortFilter.value='new';nav.dataset.first='';nav.dataset.stage='0';render();}));
+      nav.append(button(tr('絞り込みをリセット','Reset filters'),()=>{categoryFilter.value='';maker.value='';sortFilter.value='new';nav.dataset.first='';nav.dataset.stage='0';$('search').value='';if($('gear-fault-filter'))$('gear-fault-filter').value='';render();}));
     }
   }
   const query = $('search').value.trim().toLowerCase();
@@ -632,6 +632,14 @@ function render() {
     faultFilter.append(new Option(tr('すべての症状','All faults'),''));
     for(const [id,ja,en] of [['no_power','電源が入らない','No power'],['power_drop','電源が途中で落ちる','Power shuts off'],['one_channel','片チャンネル音が出ない','One channel silent'],['scratch','ガリ・接触不良','Scratchy controls'],['noise','ノイズ・異音','Noise'],['disc_spin','ディスクが回らない','Disc does not spin'],['disc_read','ディスク読み取り不良','Disc read failure'],['tray','トレイ開閉不良','Tray fault'],['remote','リモコンなし','Remote missing'],['remote_present','リモコンあり','Remote included'],['volume_fault','音量調整異常','Volume control fault'],['panel_damage','前面パネル破損','Front panel damage'],['cosmetic_damage','傷・へこみ','Scratches / dents'],['knob_missing','つまみ欠品','Knob missing'],['untested','動作未確認','Untested']])faultFilter.append(new Option(tr(ja,en),id));
     $('search').after(faultFilter);faultFilter.onchange=render;
+  }
+  if(myView&&!shopView){
+    const nav=$('gear-search-nav'),ready=Number(nav.dataset.stage)>=3;
+    for(const id of ['selected','spec-step-link','model-list-status','models','my-exports']){const el=$(id);if(el)el.style.display=ready?'':'none';}
+    $('search').closest('label').style.display=ready?'':'none';
+    if(faultFilter)faultFilter.style.display=ready?'':'none';
+    $('model-list-intro').style.display='none';
+    let print=$('gear-print');if(!print){print=document.createElement('button');print.id='gear-print';print.type='button';print.textContent=tr('検索結果を印刷・PDF保存','Print / save results as PDF');$('my-exports').querySelector('.row').append(print);print.onclick=()=>{const style=document.createElement('style');style.textContent='@media print{body *{visibility:hidden}#models,#models *{visibility:visible}#models{position:absolute;left:0;top:0;width:100%;color:#000;background:#fff}#models button{display:none}}';document.head.append(style);window.print();style.remove();};}
   }
   const visible = models.filter(({model,category}) => (!categoryFilter?.value||category===categoryFilter.value) && (!faultFilter?.value || (model.purchase?.faultIds||model.discoveryRecord?.faultIds||[]).includes(faultFilter.value)) && (!maker.value || maker.value === model.brand) && (model.brand + ' ' + model.model).toLowerCase().includes(query));
   if(sortFilter){const stamp=model=>String(model.registeredAt||model.purchase?.date||'');if(sortFilter.value==='old')visible.sort((a,b)=>stamp(a.model).localeCompare(stamp(b.model)));if(sortFilter.value.startsWith('year-')){const year=m=>Number(m.purchase?.releaseYear||m.releaseYear)||0;visible.sort((a,b)=>!year(a.model)?(!year(b.model)?0:1):!year(b.model)?-1:(sortFilter.value==='year-new'?year(b.model)-year(a.model):year(a.model)-year(b.model)));}if(sortFilter.value==='az')visible.sort((a,b)=>(a.model.brand+' '+a.model.model).localeCompare(b.model.brand+' '+b.model.model,'en',{numeric:true,sensitivity:'base'}));}
