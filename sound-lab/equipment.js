@@ -321,6 +321,11 @@ function deleteButton(name,remove,wantOnly=false){
   return box;
 }
 const wantSourceKey = 'sound-lab-want-sources-v1';
+const wantExtraSources = [
+  ['hifido','ハイファイ堂','HiFi-Do','https://www.hifido.co.jp/'],
+  ['afro','アフロオーディオ','Afro Audio','https://www.afroaudio.jp/'],
+  ['uaudio','U-AUDIO','U-AUDIO','https://www.u-audio.com/']
+];
 function renderWantSources(list,candidate) {
   const details=document.createElement('details');details.style.width='100%';details.dataset.extraSources='true';
   const summary=document.createElement('summary');
@@ -328,7 +333,7 @@ function renderWantSources(list,candidate) {
   details.append(summary);
   const standard=document.createElement('small');standard.textContent=tr('オフモール：標準巡回先（通知ON時）','OFF Mall: default when alerts enabled');list.append(standard);
   let prefs=candidate.monitoringSources||{};
-  for(const [key,ja,en] of [['hifido','ハイファイ堂','HiFi-Do'],['afro','アフロオーディオ','Afro Audio']]){
+  for(const [key,ja,en] of wantExtraSources){
     const label=document.createElement('label'), input=document.createElement('input');
     input.type='checkbox'; input.checked=prefs[key]===true;
     input.onchange=()=>{try{const next={...prefs,[key]:input.checked};const current=wanted.find(item=>item.id===candidate.id);if(!current||form.dataset.saving)throw Error('busy');const updated={...current,monitoringSources:next};saveWanted(wanted.map(item=>item.id===candidate.id?updated:item));if(activeWanted?.id===candidate.id)activeWanted=updated;prefs=next;}catch{input.checked=prefs[key]===true;$('candidate-status').textContent=tr('設定を保存できませんでした。','Could not save settings.');}};
@@ -347,8 +352,8 @@ function renderWanted() {
   list.replaceChildren();
   if(wanted.length){
     const bulk=document.createElement('details'),title=document.createElement('summary');title.textContent=tr('巡回先：オフモール（標準）','Monitoring: OFF Mall (default)');bulk.append(title);bulk.dataset.bulkSources='true';bulk.open=!!bulkOpen;const heading=document.createElement('small');heading.textContent=tr('追加巡回先の一括設定（任意）','Bulk optional sources');bulk.append(heading);
-    for(const [key,ja,en] of [['hifido','ハイファイ堂','HiFi-Do'],['afro','アフロオーディオ','Afro Audio']]){
-      const row=document.createElement('div');row.className='row';const name=document.createElement('span');name.textContent=tr(ja,en);row.append(name);
+    for(const [key,ja,en,url] of wantExtraSources){
+      const row=document.createElement('div');row.className='row';const name=document.createElement('a');name.href=url;name.target='_blank';name.rel='noopener noreferrer';name.textContent=tr(ja,en)+' ↗';row.append(name);
       for(const enabled of [true,false]){const button=document.createElement('button');button.type='button';button.textContent=enabled?tr('全件ON','All on'):tr('全件OFF','All off');button.onclick=()=>{
         if(form.dataset.saving)return;
         if(!confirm(tr(ja+'の巡回設定を全機材で'+(enabled?'ON':'OFF')+'にしますか？',en+': change all items?')))return;
