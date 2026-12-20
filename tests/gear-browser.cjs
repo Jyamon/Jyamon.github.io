@@ -133,7 +133,7 @@ try{
  await actual.reload();
  await actual.getByRole('button',{name:/登録済み機材をすべて表示/}).click();
  const card=actual.locator('#models details').filter({has:actual.locator('select option[value="sale"]')}).first();
- await card.locator('summary').click();
+ await card.locator(':scope > summary').click();
  await card.locator('select:has(option[value="listening"])').selectOption('sale');
  await card.locator('[name=price]').fill('25000');
  await card.locator('[name=fees]').fill('3000');
