@@ -346,7 +346,7 @@ function renderWanted() {
   const expanded=new Set([...list.querySelectorAll('.want-item[open]')].map(card=>card.dataset.wantId));const extraExpanded=new Set([...list.querySelectorAll('.want-item [data-extra-sources][open]')].map(el=>el.closest('.want-item').dataset.wantId));const bulkOpen=list.querySelector('[data-bulk-sources]')?.open;
   list.replaceChildren();
   if(wanted.length){
-    const bulk=document.createElement('details'),title=document.createElement('summary');title.textContent=tr('巡回先の一括設定','Bulk monitoring sources');bulk.append(title);bulk.dataset.bulkSources='true';bulk.open=!!bulkOpen;
+    const bulk=document.createElement('details'),title=document.createElement('summary');title.textContent=tr('巡回先：オフモール（標準）','Monitoring: OFF Mall (default)');bulk.append(title);bulk.dataset.bulkSources='true';bulk.open=!!bulkOpen;const heading=document.createElement('small');heading.textContent=tr('追加巡回先の一括設定（任意）','Bulk optional sources');bulk.append(heading);
     for(const [key,ja,en] of [['hifido','ハイファイ堂','HiFi-Do'],['afro','アフロオーディオ','Afro Audio']]){
       const row=document.createElement('div');row.className='row';const name=document.createElement('span');name.textContent=tr(ja,en);row.append(name);
       for(const enabled of [true,false]){const button=document.createElement('button');button.type='button';button.textContent=enabled?tr('全件ON','All on'):tr('全件OFF','All off');button.onclick=()=>{
