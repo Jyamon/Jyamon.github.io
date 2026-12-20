@@ -392,7 +392,8 @@ function setRoomLanguage(){
 setRoomLanguage()
 new MutationObserver(setRoomLanguage).observe(document.documentElement,{attributes:true,attributeFilter:['lang']})
 
-/* Listening-room display preferences. Playback and original photo stay intact. */
+
+/* Listening-room appearance: three independent room scenes, one shared player. */
 const themeKey='cval-listening-room-theme-v1'
 const modes=['original','modern','jazz']
 const themeBar=document.createElement('div')
@@ -401,82 +402,69 @@ themeBar.innerHTML='<span id="themeLabel">試聴室の表示</span><div role="gr
 main.prepend(themeBar)
 const scene=document.createElement('div')
 scene.id='themeScene'
-scene.innerHTML='<div class="themePhoto"></div><div class="themeInfo"><span class="themeKicker">C-VAL / LISTENING ROOM</span><button type="button" class="themeAlbum" aria-label="ジャケットを見る"><span class="themeVinyl"></span><span class="themeCover"></span></button><span class="themeTrack"></span><span class="themeState"></span></div>'
+scene.innerHTML='<div class="themeBrand"><span> COROSUKE’S </span><b>コロ助のジャンク<br>オーディオライブラリー</b></div>'
 room.append(scene)
-scene.querySelector('.themeAlbum').onclick=()=>$('#disc').click()
+const themeAssets=document.createElement('link')
+themeAssets.rel='stylesheet';themeAssets.href='/listening-room/room-scenes.css?v=1'
+root.append(themeAssets)
 const themeCss=document.createElement('style')
 themeCss.textContent=`
 #roomThemes{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;background:#1d1915;border-bottom:1px solid #7e6542;color:#f3d9ac;font:13px system-ui}
 #roomThemes>div{display:flex;gap:5px;margin-right:auto}
 @media(min-width:641px){#roomThemes{padding-right:230px}}
 @media(min-width:641px) and (max-width:780px){#roomThemes{padding-top:50px;padding-right:14px}}
-
 #roomThemes button{border:1px solid #786346;border-radius:6px;padding:9px 12px;background:#29231c;color:#f4d8ae;font:600 11px system-ui;letter-spacing:.07em}
 #roomThemes button[aria-pressed=true]{background:#edcb91;color:#20160c;border-color:#ffe0aa}
 #themeScene{display:none}
-main[data-theme=modern],main[data-theme=jazz]{--theme-accent:#99e4e3;--theme-bg:#14232a;--theme-border:#38616a;--theme-ink:#e5f4f6}
+main[data-theme=modern],main[data-theme=jazz]{--theme-accent:#b9e4e8;--theme-bg:#14232a;--theme-border:#38616a;--theme-ink:#e5f4f6}
 main[data-theme=jazz]{--theme-accent:#e4bf79;--theme-bg:#291918;--theme-border:#88654b;--theme-ink:#fff1d9}
-main:not([data-theme=original]) #room{background:var(--theme-bg)}
-main:not([data-theme=original]) #room>picture,main:not([data-theme=original]) #room>canvas,main:not([data-theme=original]) #room>#lamp,main:not([data-theme=original]) #room>.point,main:not([data-theme=original]) #room>#disc,main:not([data-theme=original]) #room>#now,main:not([data-theme=original]) #guide,main:not([data-theme=original]) #roomHelp>div:first-child{display:none!important}
-main:not([data-theme=original]) #room{min-height:0!important}
+main:not([data-theme=original]) #room{background:var(--theme-bg);min-height:0!important}
+main:not([data-theme=original]) #room>picture,main:not([data-theme=original]) #room>canvas,main:not([data-theme=original]) #room>#lamp,main:not([data-theme=original]) #room>.point,main:not([data-theme=original]) #room>#disc,main:not([data-theme=original]) #guide,main:not([data-theme=original]) #roomHelp>div:first-child{display:none!important}
 main:not([data-theme=original]) #room:after{display:none}
-main:not([data-theme=original]) #themeScene{display:grid;grid-template-columns:1fr 1fr;min-height:350px;isolation:isolate;position:relative;color:var(--theme-ink)}
-.themePhoto{background:url(../hero-pc.jpg) center/cover no-repeat;min-width:0}
-.themeInfo{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;min-width:0;padding:24px 16px;position:relative;background:radial-gradient(ellipse at center,#446d762c,transparent 75%)}
-.themeKicker{font:600 10px system-ui;letter-spacing:.23em;color:var(--theme-accent)}
-.themeAlbum{position:relative;border:0;background:none;display:block;width:min(55%,220px);aspect-ratio:1;padding:0;isolation:isolate}
-.themeCover{position:absolute;inset:0;background-position:center;background-size:cover;border-radius:4px;box-shadow:0 12px 28px #0009}
-.themeVinyl{position:absolute;inset:2%;border-radius:50%;background:radial-gradient(circle,#ddd 0 2%,#a17d51 2.5% 15%,#171619 15.5% 23%,transparent 24%),repeating-radial-gradient(circle,#0d0e11 0 2px,#27262a 3px 4px);box-shadow:0 5px 18px #000a;display:none}
-.themeTrack{font:600 clamp(16px,2.8vw,30px) system-ui;line-height:1.3;overflow-wrap:anywhere;max-width:100%}
-.themeState{font:12px system-ui;color:var(--theme-accent);overflow-wrap:anywhere}
-main[data-theme=modern] .themePhoto{filter:saturate(.67);border-right:1px solid var(--theme-border)}
-main[data-theme=jazz] #themeScene{grid-template-columns:1fr;min-height:390px}
-main[data-theme=jazz] .themePhoto{position:absolute;inset:0;z-index:-2;filter:brightness(.38) sepia(.18)}
-main[data-theme=jazz] .themeInfo{background:linear-gradient(100deg,#180b0bd0,#180b0b35,#180b0bd0);padding:32px 20px}
-main[data-theme=jazz] .themeAlbum{transform:translateX(-18%);width:min(43%,220px)}
-main[data-theme=jazz] .themeVinyl{display:block;transform:translateX(64%)}
-main[data-theme=jazz].on .themeVinyl{animation:themeSpin 2s linear infinite}
-@keyframes themeSpin{from{transform:translateX(64%) rotate(0)}to{transform:translateX(64%) rotate(360deg)}}
-main[data-theme=jazz] .themeTrack{font-family:Georgia,serif;font-style:italic}
+main:not([data-theme=original]) #themeScene{display:block;position:relative;isolation:isolate;aspect-ratio:16/9;max-height:62svh;background-position:center;background-size:cover;background-repeat:no-repeat;overflow:hidden;color:var(--theme-ink);transition:filter .8s}
+#themeScene:after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#090b0bcf 0%,#090b0b36 30%,transparent 60%);pointer-events:none;z-index:-1}
+.themeBrand{position:absolute;left:5%;bottom:7%;max-width:80%;text-shadow:0 2px 8px #000,0 1px 18px #000;font-family:Georgia,serif;color:#fff6e9}
+.themeBrand span{display:block;font-size:clamp(10px,1.6vw,17px);letter-spacing:.28em;margin-bottom:6px;font-weight:600}
+.themeBrand b{display:block;font-size:clamp(19px,3vw,40px);line-height:1.25;letter-spacing:.04em}
+main[data-theme=modern] .themeBrand{font-family:system-ui,sans-serif}
+main:not([data-theme=original]) #room #now{width:13%;bottom:6%;right:4%}
+main:not([data-theme=original]) #now :is(span,b){display:none}
 main:not([data-theme=original]) :is(section,#actions,#roomThemes,#screen,#nine,#nine>* ,#roomHelp){background:var(--theme-bg);border-color:var(--theme-border);color:var(--theme-ink)}
 main:not([data-theme=original]) :is(#actions>*,#change,#nine i,#roomThemes button){border-color:var(--theme-border);color:var(--theme-ink);background:transparent}
 main:not([data-theme=original]) #roomThemes button[aria-pressed=true]{background:var(--theme-accent);color:#132024;border-color:var(--theme-accent)}
 main:not([data-theme=original]) :is(#screen strong,#screen small,#nine small,#nine i,#recover){color:var(--theme-accent)}
 main:not([data-theme=original]) #nine :is(a,button):is(:hover,:focus-visible,.lit){background:#ffffff18}
-main:not([data-theme=original])[data-light="1"] .themePhoto{filter:brightness(1.1) saturate(.8)}
-main[data-theme=jazz][data-light="1"] .themePhoto{filter:brightness(.65) sepia(.18)}
-main:not([data-theme=original])[data-light="2"] .themePhoto{filter:brightness(.25) saturate(.7)}
-@media(max-width:640px){#roomThemes{flex-wrap:wrap;justify-content:center;padding:48px 6px 9px;gap:6px}#roomThemes>div{justify-content:center;width:100%}#roomThemes button{flex:1;max-width:140px;padding:9px 5px}
-main[data-theme=modern] #themeScene{grid-template-columns:1fr;min-height:0}main[data-theme=modern] .themePhoto{height:clamp(100px,34vw,200px);border:0;border-bottom:1px solid var(--theme-border);background-image:url(../hero-mobile.jpg);background-position:center 48%}
-main[data-theme=modern] .themeInfo{padding:16px 12px;gap:8px}.themeAlbum{width:37%}main[data-theme=jazz] #themeScene{min-height:300px}main[data-theme=jazz] .themePhoto{background-image:url(../hero-mobile.jpg)}main[data-theme=jazz] .themeAlbum{width:43%}}
-@media(prefers-reduced-motion:reduce){main[data-theme=jazz].on .themeVinyl{animation:none}}
-`
-// Shadow-DOM styles resolve URLs against the document, not room.js.
-themeCss.textContent=themeCss.textContent.replaceAll('../hero-','hero-')
-root.append(themeCss)
-function updateThemeScene(){
- const art=$('#now div').style.backgroundImage
- scene.querySelector('.themeCover').style.backgroundImage=art
- scene.querySelector('.themeTrack').textContent=$('#now b').textContent
- scene.querySelector('.themeState').textContent=$('#status').textContent
+main:not([data-theme=original])[data-light="1"] #themeScene{filter:brightness(1.13)}
+main:not([data-theme=original])[data-light="2"] #themeScene{filter:brightness(.62)}
+@media(max-width:640px){
+ #roomThemes{flex-wrap:wrap;justify-content:center;padding:46px 6px 8px;gap:5px}
+ #roomThemes>div{justify-content:center;width:100%;margin:0}#roomThemes button{flex:1;max-width:140px;padding:9px 5px}
+ main:not([data-theme=original]) #themeScene{aspect-ratio:16/10;max-height:none}
+ main:not([data-theme=original]) .themeBrand{bottom:6%;left:4%;max-width:76%}
+ main:not([data-theme=original]) .themeBrand b{font-size:clamp(17px,5.2vw,23px)}
+ main:not([data-theme=original]) #room #now{width:19%;bottom:5%;right:4%}
+ main:not([data-theme=original]) section{padding:12px 10px;gap:10px}
+ main:not([data-theme=original]) #screen{padding:10px}
+ main:not([data-theme=original]) #bgListen{margin:6px auto 2px;padding:6px 10px;min-height:33px}
+ main:not([data-theme=original]) #recover{padding:4px 0}
 }
+`
+root.append(themeCss)
 function themeLanguage(){
  const en=document.documentElement.lang==='en'
  $('#themeLabel').textContent=en?'Room display':'試聴室の表示'
- scene.querySelector('.themeAlbum').setAttribute('aria-label',en?'View album cover':'ジャケットを見る')
+ scene.querySelector('b').innerHTML=en?'Junk Audio<br>Library':'コロ助のジャンク<br>オーディオライブラリー'
+ nowCard.setAttribute('aria-label',en?'View album cover':'ジャケットを見る')
 }
 function setTheme(mode,persist){
  if(!modes.includes(mode))mode='original'
  main.dataset.theme=mode
  themeBar.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.theme===mode)))
  if(persist){try{localStorage.setItem(themeKey,mode)}catch(e){}}
- updateThemeScene()
 }
 themeBar.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>setTheme(b.dataset.theme,true)))
 let initialTheme='original';try{initialTheme=localStorage.getItem(themeKey)||'original'}catch(e){}
 setTheme(initialTheme,false);themeLanguage()
-new MutationObserver(updateThemeScene).observe($('#now'),{attributes:true,childList:true,characterData:true,subtree:true})
-new MutationObserver(updateThemeScene).observe($('#status'),{childList:true,characterData:true,subtree:true})
 new MutationObserver(themeLanguage).observe(document.documentElement,{attributes:true,attributeFilter:['lang']})
 
 function reveal(){if($('#room img').naturalWidth){host.hidden=false;host.closest('header').classList.add('has-room')}}
