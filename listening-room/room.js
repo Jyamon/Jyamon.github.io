@@ -490,13 +490,173 @@ function setTheme(mode,persist){
   const pos=alternatePins[mode][i];if(!pos)return
   ;['--alt-x','--alt-y','--alt-mx','--alt-my'].forEach((key,j)=>pin.style.setProperty(key,pos[j%2]+'%'))
  })
- themeBar.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.theme===mode)))
+ themeBar.querySelectorAll('button[data-theme]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.theme===mode)))
  if(persist){try{localStorage.setItem(themeKey,mode)}catch(e){}}
 }
 themeBar.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>setTheme(b.dataset.theme,true)))
 let initialTheme='original';try{initialTheme=localStorage.getItem(themeKey)||'original'}catch(e){}
 setTheme(initialTheme,false);themeLanguage()
 new MutationObserver(themeLanguage).observe(document.documentElement,{attributes:true,attributeFilter:['lang']})
+
+
+/* Immersive listening mode: the same player, with a viewport-sized room and compact controls. */
+const immersiveEntry=document.createElement('button')
+immersiveEntry.id='immersiveEntry';immersiveEntry.type='button';themeBar.append(immersiveEntry)
+const immersiveBackdrop=document.createElement('div');immersiveBackdrop.id='immersiveBackdrop';immersiveBackdrop.setAttribute('aria-hidden','true');main.prepend(immersiveBackdrop)
+const immersiveTop=document.createElement('div');immersiveTop.id='immersiveTop'
+immersiveTop.innerHTML='<button type="button" id="immersiveControls" aria-pressed="true">操作を隠す</button><button type="button" id="immersiveExit">× ホームへ</button>'
+main.append(immersiveTop)
+const dock=document.createElement('div');dock.id='immersiveDock'
+dock.innerHTML='<div id="immersiveTrack"><button type="button" id="immersivePlay" aria-pressed="false">▶</button><div id="immersiveTitle"><strong></strong><small></small></div><button type="button" id="immersiveNext">⇄</button></div><div id="immersiveOptions"><button type="button" id="immersiveShelf">レコード棚</button><button type="button" id="immersiveLight">照明</button><button type="button" id="immersiveGuide">目印</button><label><span>VOL</span><input type="range" min="0" max="100" aria-label="音量"></label></div><div id="immersiveExtra"><button type="button" id="immersiveBackground">バックグラウンド再生</button><button type="button" id="immersiveRecover">音が出ないとき</button></div>'
+main.append(dock)
+const immersiveCss=document.createElement('style')
+immersiveCss.textContent=
+`
+#immersiveEntry{flex:none;white-space:nowrap;border-color:#d2b17a!important;background:#513c26!important;color:#fff2d3!important;min-height:36px}
+#roomThemes #immersiveEntry{font-size:12px;letter-spacing:0;width:auto}
+#immersiveTop,#immersiveDock,#immersiveBackdrop{display:none}
+:host([data-immersive]){position:fixed!important;inset:0!important;z-index:2147483646!important;width:100%!important;height:100vh!important;height:100dvh!important;max-width:none!important;overflow:hidden!important;background:#090909!important;touch-action:manipulation}
+:host([data-immersive]) main{position:relative!important;width:100%!important;height:100%!important;max-width:none!important;min-width:0!important;overflow:hidden!important;background:#111;isolation:isolate;--immersive-ratio:1.77778}
+:host([data-immersive]) #immersiveBackdrop{display:block;position:absolute;inset:-32px;z-index:-1;background-position:center;background-size:cover;filter:blur(25px) brightness(.38);opacity:.85;pointer-events:none}
+:host([data-immersive]) #room{position:absolute!important;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,calc(100vh * var(--immersive-ratio)));width:min(100vw,calc(100dvh * var(--immersive-ratio)));height:auto;max-height:100%;overflow:hidden;min-height:0!important;box-shadow:0 0 80px #0007}
+:host([data-immersive]) #room #themeScene{max-height:none!important}
+:host([data-immersive]) #room .themeBrand{display:none}
+:host([data-immersive]) #themeScene:after{background:linear-gradient(0deg,#090b0b35,transparent 30%)}
+:host([data-immersive]) main>section,:host([data-immersive]) #actions,:host([data-immersive]) #roomHelp,:host([data-immersive]) #nine,:host([data-immersive]) #immersiveEntry{display:none!important}
+:host([data-immersive]) #roomThemes{position:absolute;z-index:8;top:calc(env(safe-area-inset-top,0px) + 54px);left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);padding:8px!important;gap:6px;justify-content:center;border:1px solid #ffffff35;border-radius:12px;background:#100f0de8;box-shadow:0 8px 24px #0006;backdrop-filter:blur(12px);transition:opacity .28s}
+:host([data-immersive]) #roomThemes #themeLabel{display:none}
+:host([data-immersive]) #roomThemes>div{display:grid;grid-template-columns:repeat(6,minmax(0,auto));gap:5px;margin:0;width:auto}
+:host([data-immersive]) #roomThemes button{padding:9px 10px;white-space:nowrap;font-size:12px;min-height:36px;letter-spacing:0}
+:host([data-immersive]) #immersiveTop{display:flex;position:absolute;z-index:10;top:calc(env(safe-area-inset-top,0px) + 8px);right:calc(env(safe-area-inset-right,0px) + 10px);gap:7px}
+:host([data-immersive]) #immersiveTop button{background:#12100ed9;color:#fff4dd;border:1px solid #ffffff45;border-radius:22px;padding:8px 13px;min-height:40px;font-size:12px;box-shadow:0 2px 10px #0007}
+:host([data-immersive]) #immersiveDock{display:grid;position:absolute;z-index:9;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);left:50%;transform:translateX(-50%);width:min(690px,calc(100% - 24px));padding:12px 16px;gap:8px;border:1px solid #e0c29855;border-radius:16px;background:#11100ee8;color:#fff1d6;box-shadow:0 10px 36px #000a;backdrop-filter:blur(16px);transition:opacity .28s}
+#immersiveDock button{color:#fbe5bf;background:#ffffff0c;border:1px solid #bda27b55;border-radius:8px;padding:7px 10px;min-height:36px;font-size:12px;white-space:nowrap}
+#immersiveTrack{display:grid;grid-template-columns:46px minmax(0,1fr) 42px;align-items:center;gap:12px}
+#immersiveDock #immersivePlay{border-radius:50%;width:46px;height:46px;font-size:20px;background:#e6c589;color:#15110c;border:0}
+#immersiveTitle{min-width:0}
+#immersiveTitle strong{font:600 clamp(17px,3vw,23px) Georgia,serif;color:#fff0d5;margin:0 0 3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#immersiveTitle small{font:11px system-ui;color:#d4c9b4;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#immersiveOptions{display:flex;gap:6px;align-items:center}
+#immersiveOptions label{display:flex;flex:1;align-items:center;gap:6px;min-width:60px;color:#e6d5b9;font:10px system-ui}
+#immersiveOptions input{flex:1;width:100%;min-width:35px;accent-color:#e6c589}
+#immersiveExtra{display:flex;gap:6px;justify-content:flex-end}
+#immersiveExtra button{min-height:28px;padding:4px 8px;font-size:10px}
+:host([data-immersive][data-controls-hidden]) :is(#roomThemes,#immersiveDock){opacity:0;pointer-events:none;visibility:hidden}
+:host([data-immersive][data-controls-hidden]) #room>.point,:host([data-immersive][data-controls-hidden]) #room #now,:host([data-immersive][data-controls-hidden]) #room>#disc{opacity:0!important;pointer-events:none!important}
+:host([data-immersive][data-controls-hidden]) #immersiveTop{opacity:.65}
+:host([data-immersive]) dialog{max-height:calc(100dvh - 28px);overflow:auto}
+@media(max-width:640px){
+ :host([data-immersive]) main[data-theme=original]{--immersive-ratio:1.0797}
+ :host([data-immersive]) #roomThemes>div{grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
+ :host([data-immersive]) #roomThemes{width:calc(100% - 20px);max-width:none}
+ :host([data-immersive]) #roomThemes button{padding:9px 3px;font-size:clamp(9px,2.6vw,11px)}
+ :host([data-immersive]) #immersiveDock{padding:10px;gap:7px}
+ #immersiveOptions button{padding:7px;font-size:11px}
+ #immersiveOptions label{min-width:52px;gap:3px}
+ #immersiveTrack{gap:8px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ :host([data-immersive]) #roomThemes{top:6px;left:8px;transform:none;max-width:calc(100% - 205px);padding:4px!important}
+ :host([data-immersive]) #roomThemes>div{grid-template-columns:repeat(3,minmax(0,1fr))}
+ :host([data-immersive]) #roomThemes button{min-height:27px;padding:5px 7px;font-size:10px}
+ :host([data-immersive]) #immersiveDock{bottom:6px;gap:4px;padding:7px 11px;max-width:600px}
+ #immersiveTrack{grid-template-columns:36px minmax(0,1fr) 36px;gap:8px}
+ #immersiveDock #immersivePlay{width:36px;height:36px;font-size:16px}
+ #immersiveDock button{min-height:28px;padding:4px 7px}
+ #immersiveExtra{display:none}
+}
+`
+root.append(immersiveCss)
+let immersiveActive=false,immersiveTimer=0,immersiveNative=false,immersivePrior=null
+function immersiveLang(){
+ const en=document.documentElement.lang==='en'
+ immersiveEntry.textContent=en?'⛶ Full screen':'⛶ 全画面リスニング'
+ $('#immersiveExit').textContent=en?'× Home':'× ホームへ'
+ $('#immersiveShelf').textContent=en?'Record shelf':'レコード棚'
+ $('#immersiveRecover').textContent=en?'No sound?':'音が出ないとき'
+ $('#immersiveNext').setAttribute('aria-label',en?'Next track':'曲切替')
+ $('#immersiveOptions input').setAttribute('aria-label',en?'Volume':'音量')
+ syncImmersive()
+}
+function syncImmersive(){
+ const en=document.documentElement.lang==='en',hidden=host.hasAttribute('data-controls-hidden')
+ $('#immersiveControls').textContent=hidden?(en?'Show controls':'操作を表示'):(en?'Hide controls':'操作を隠す')
+ $('#immersiveControls').setAttribute('aria-pressed',String(!hidden))
+ $('#immersivePlay').textContent=on?'Ⅱ':'▶'
+ $('#immersivePlay').setAttribute('aria-pressed',String(on))
+ $('#immersivePlay').setAttribute('aria-label',on?(en?'Stop playback':'停止'):(en?'Play':'再生'))
+ $('#immersiveTitle strong').textContent=$('#sleeve strong').textContent
+ $('#immersiveTitle small').textContent=$('#status').textContent
+ $('#immersiveOptions input').value=$('section input').value
+ $('#immersiveLight').textContent=en?'Light: '+['Auto','Bright','Night'][light]:'照明 · '+['自動','明るめ','深夜'][light]
+ $('#immersiveGuide').textContent=en?'Markers: '+['Soft','Bright','Off'][guideMode]:'目印 · '+['ほのか','明るめ','なし'][guideMode]
+ $('#immersiveBackground').textContent=$('#bgListen').textContent
+ $('#immersiveRecover').hidden=$('#recover').hidden
+}
+function refreshImmersiveBackdrop(){
+ if(!immersiveActive)return
+ const source=main.dataset.theme==='original'?'url("'+$('#room img').currentSrc+'")':getComputedStyle(scene).backgroundImage
+ immersiveBackdrop.style.backgroundImage=source==='none'?'none':source
+}
+function revealImmersive(){
+ if(!immersiveActive)return
+ host.removeAttribute('data-controls-hidden');syncImmersive()
+ clearTimeout(immersiveTimer)
+ immersiveTimer=setTimeout(()=>{
+  if(!immersiveActive)return
+  if(root.querySelector('dialog[open]')||(matchMedia('(hover:hover)').matches&&(dock.matches(':hover')||themeBar.matches(':hover')))||root.activeElement?.matches('input')&&matchMedia('(hover:hover)').matches){revealImmersive();return}
+  if(on){host.setAttribute('data-controls-hidden','');syncImmersive()}
+ },5500)
+}
+function enterImmersive(){
+ if(immersiveActive)return
+ immersiveActive=true
+ immersivePrior={html:document.documentElement.style.overflow,body:document.body.style.overflow,scrollX:window.scrollX,scrollY:window.scrollY}
+ document.documentElement.style.overflow='hidden';document.body.style.overflow='hidden'
+ host.setAttribute('data-immersive','');host.removeAttribute('data-controls-hidden')
+ refreshImmersiveBackdrop();revealImmersive()
+ const request=host.requestFullscreen||host.webkitRequestFullscreen
+ if(request){try{const result=request.call(host);if(result?.then)result.then(()=>{immersiveNative=true}).catch(()=>{});else immersiveNative=true}catch(e){}}
+}
+function leaveImmersive(){
+ if(!immersiveActive)return
+ immersiveActive=false;clearTimeout(immersiveTimer)
+ host.removeAttribute('data-immersive');host.removeAttribute('data-controls-hidden')
+ if(immersivePrior){document.documentElement.style.overflow=immersivePrior.html;document.body.style.overflow=immersivePrior.body;window.scrollTo(immersivePrior.scrollX,immersivePrior.scrollY)}
+ if(document.fullscreenElement===host||document.webkitFullscreenElement===host){const exit=document.exitFullscreen||document.webkitExitFullscreen;try{exit?.call(document)?.catch?.(()=>{})}catch(e){}}
+ immersiveNative=false;immersiveEntry.focus({preventScroll:true})
+}
+function fullscreenChanged(){
+ if(document.fullscreenElement===host||document.webkitFullscreenElement===host){immersiveNative=true;return}
+ if(immersiveActive&&immersiveNative)leaveImmersive()
+}
+document.addEventListener('fullscreenchange',fullscreenChanged)
+document.addEventListener('webkitfullscreenchange',fullscreenChanged)
+document.addEventListener('keydown',e=>{if(immersiveActive&&e.key==='Escape'&&!root.querySelector('dialog[open]')){e.preventDefault();leaveImmersive()}})
+immersiveEntry.onclick=enterImmersive
+ $('#immersiveExit').onclick=leaveImmersive
+ $('#immersiveControls').onclick=()=>{if(host.hasAttribute('data-controls-hidden'))revealImmersive();else{clearTimeout(immersiveTimer);host.setAttribute('data-controls-hidden','');syncImmersive()}}
+for(const [id,target] of [['immersivePlay','power'],['immersiveNext','change'],['immersiveShelf','shelf'],['immersiveLight','light'],['immersiveGuide','guide'],['immersiveBackground','bgListen'],['immersiveRecover','recover']]){
+ $('#'+id).onclick=()=>{$('#'+target).click();revealImmersive();syncImmersive()}
+}
+$('#immersiveOptions input').oninput=e=>{$('section input').value=e.target.value;$('section input').dispatchEvent(new Event('input'));revealImmersive()}
+room.addEventListener('click',e=>{if(immersiveActive&&!e.target.closest('button,a'))revealImmersive()})
+root.addEventListener('pointermove',e=>{if(immersiveActive&&e.pointerType==='mouse'&&host.hasAttribute('data-controls-hidden'))revealImmersive()})
+root.addEventListener('click',e=>{
+ if(!immersiveActive)return
+ const p=e.target.closest('.point[data-num]')
+ if(p&&p.dataset.num!=='6'){leaveImmersive();return}
+ if(e.target.closest('#collection a')===more){leaveImmersive();return}
+ if(e.target.closest('#immersiveTop'))return
+ revealImmersive()
+},true)
+new MutationObserver(()=>{syncImmersive();if(immersiveActive&&on&&!host.hasAttribute('data-controls-hidden'))revealImmersive()}).observe(main,{attributes:true,attributeFilter:['class']})
+new MutationObserver(()=>{syncImmersive();refreshImmersiveBackdrop()}).observe(main,{attributes:true,attributeFilter:['data-theme','data-light']})
+new MutationObserver(syncImmersive).observe($('#screen'),{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['hidden','class']})
+new MutationObserver(immersiveLang).observe(document.documentElement,{attributes:true,attributeFilter:['lang']})
+root.addEventListener('load',e=>{if(e.target.tagName==='LINK'||e.target.tagName==='IMG')refreshImmersiveBackdrop()},true)
+window.addEventListener('resize',refreshImmersiveBackdrop)
+immersiveLang()
 
 function reveal(){if($('#room img').naturalWidth){host.hidden=false;host.closest('header').classList.add('has-room')}}
 $('#room img').addEventListener('load',reveal);reveal()
