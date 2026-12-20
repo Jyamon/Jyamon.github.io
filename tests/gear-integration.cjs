@@ -9,7 +9,7 @@ assert.equal(sheets.length,10);
 const sheet=n=>sheets.find(s=>s.name===n).rows;
 assert.equal(sheet('全機材').length,4);
 assert.equal(new Set(sheet('全機材').slice(1).map(r=>r[sheet('全機材')[0].indexOf('機材ID')])).size,3);
-assert.equal(sheet('全機材')[1][sheet('全機材')[0].indexOf('状態')],'SOLD');
+assert.equal(sheet('全機材')[1][sheet('全機材')[0].indexOf('状態')],'売却済み');
 assert.equal(sheet('購入')[1][6],15000);
 assert.equal(sheet('修理')[1][8],'parts');
 assert.equal(sheet('試聴')[1][6],'s');
@@ -65,3 +65,8 @@ assert.match(col('関連YouTube動画'),/https:\/\/youtu.be\/example/);
 assert.equal(ledger.find(s=>s.name==='関連資料').rows[2].at(-1),'https://youtu.be/example');
 assert.deepEqual(JSON.parse(JSON.stringify(ctx.CvalGearWorkbook.fromTables(ledger).owned)),fixture);
 console.log('Ledger cost, notes, video and round trip passed');
+
+const ja=ctx.CvalGearWorkbook.tables({integrated:[{key:'ja',brand:'Yamaha',model:'A',purchase:{condition:'junk',price:16500}}]},[{id:'ja-w',brand:'Pioneer',model:'B',category:'integrated',record:{condition:'junk',price:5500}}]).find(s=>s.name==='全機材').rows;
+for(const [i,label] of [[1,'所有中'],[2,'購入候補']]){assert.equal(ja[i][ja[0].indexOf('分類')],'プリメインアンプ');assert.equal(ja[i][ja[0].indexOf('状態')],label);assert.equal(ja[i][ja[0].indexOf('購入時の状態')],'ジャンク');}
+assert.equal(ja[2][ja[0].indexOf('購入候補・店頭価格')],5500);
+assert.equal(ja[2][ja[0].indexOf('購入価格（送料込）')],'');
