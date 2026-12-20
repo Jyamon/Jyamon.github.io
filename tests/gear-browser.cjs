@@ -128,6 +128,23 @@ try{
  await actual.getByText(/既存データがあるため復元を中止/).waitFor();
  assert.equal(await actual.evaluate(()=>JSON.parse(localStorage.getItem('sound-lab-my-equipment-v1')).power[0].gearId),'actual-a');
  console.log('Actual MY GEAR backup and overwrite protection passed');
+ // Verify that a sale recorded on the actual MY GEAR page survives reload.
+ await actual.reload();
+ const card=actual.locator('#models details').filter({has:actual.locator('select option[value="sale"]')}).first();
+ await card.locator('summary').click();
+ await card.locator('select').selectOption('sale');
+ await card.locator('[name=price]').fill('25000');
+ await card.locator('[name=fees]').fill('3000');
+ await card.locator('[name=shipping]').fill('1000');
+ actual.once('dialog',d=>d.accept());
+ await card.getByRole('button',{name:'記録を追加'}).click();
+ await actual.waitForFunction(()=>JSON.parse(localStorage.getItem('sound-lab-my-equipment-v1')).power[0].gearCard.events.some(e=>e.type==='sale'));
+ await actual.reload();
+ const sold=await actual.evaluate(()=>JSON.parse(localStorage.getItem('sound-lab-my-equipment-v1')).power[0]);
+ assert.equal(sold.gearId,'actual-a');
+ assert.equal(sold.gearCard.events.find(e=>e.type==='sale').price,25000);
+ console.log('Actual MY GEAR sale persistence passed');
+
 
  assert.deepEqual(errors,[]);
  await actual.goto(origin+'/sound-lab/shop-check.html?view=my&mode=shop');
