@@ -100,15 +100,15 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 #gear-import-preview .row-error{color:#ffd5c4}
 #shop-want-link{display:none}.my-equipment-view #shop-want-link{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:44px;box-sizing:border-box;padding:8px 12px;margin:8px 0 12px;border:1px solid #916d49;border-radius:8px;background:#34271c;color:inherit;text-decoration:none}.my-equipment-view #shop-want-link span{font-size:.85rem}html:lang(ja) #shop-want-link span[lang=en],html:lang(en) #shop-want-link span[lang=ja]{display:none}
 
-#candidate-panel:not(.want-list-open){display:none!important}
-#candidate-panel.want-list-open{display:block!important}
+#want-list-group[open] #candidate-panel:not([hidden]){display:block!important}
+#want-list-group:not([open]) #candidate-panel{display:none!important}
 
 #want-list-group{display:none}
 .my-equipment-view #want-list-group{display:block;border:1px solid #638db5;border-radius:12px;background:#292018;margin:8px 0 16px;overflow:hidden}
 .my-equipment-view #want-list-group #shop-want-link{margin:0;border:0;border-radius:0;background:transparent}
 #want-list-group #candidate-panel{margin:0;border:0;border-top:1px solid #638db5;border-radius:0;background:transparent}
 #want-list-group #candidate-title{display:none}
-#shop-want-link[aria-expanded=true] span[aria-hidden=true]{transform:rotate(90deg)}
+#want-list-group[open] #shop-want-link span[aria-hidden=true]{transform:rotate(90deg)}
 </style>
 <a id="back" href="./#comparison-categories">← 機器の種類へ</a>
 <h1 id="heading"></h1>
@@ -151,15 +151,15 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
   <div id="model-list-status" role="status"></div>
   <div id="models"></div>
 </section>
-<div id="want-list-group">
-<a id="shop-want-link" aria-controls="candidate-panel" aria-expanded="false" href="#candidate-panel"><strong>WANT LIST</strong><span lang="ja">気になる機材・保存した店頭チェック</span><span lang="en">Saved store checks</span><span aria-hidden="true"> ›</span></a>
+<details id="want-list-group">
+<summary id="shop-want-link"><strong>WANT LIST</strong><span lang="ja">気になる機材・保存した店頭チェック</span><span lang="en">Saved store checks</span><span aria-hidden="true"> ›</span></summary>
 <section id="candidate-panel" tabindex="-1" style="scroll-margin-top:16px" hidden>
   <h2 id="candidate-title"></h2>
   <p id="candidate-status" role="status"></p>
   <div id="candidates-list"></div>
   <details id="shop-map-panel" hidden><summary id="shop-map-title"></summary><p id="shop-map-status" role="status"></p><div id="shop-map" hidden></div></details>
 </section>
-</div>
+</details>
 <details id="add-panel">
   <summary id="add-title"></summary>
   <form id="add">
@@ -310,24 +310,8 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 <script src="equipment.js?v=want-list-toggle-20261220-2" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded',()=>{
- const link=document.getElementById('shop-want-link'), panel=document.getElementById('candidate-panel');
- if(!link||!panel)return;
- const group=document.getElementById('want-list-group');
- const heading=document.getElementById('heading');
- if(group&&heading)heading.after(group);
- const setOpen=open=>{
-  panel.classList.toggle('want-list-open',open);
-  link.setAttribute('aria-expanded',String(open));
-  if(open)panel.hidden=false;
- };
- setOpen(location.hash==='#candidate-panel');
- link.addEventListener('click',event=>{
-  event.preventDefault();
-  const open=!panel.classList.contains('want-list-open');
-  setOpen(open);
-  history.replaceState(null,'',location.pathname+location.search+(open?'#candidate-panel':''));
-  if(open)group.scrollIntoView({block:'start',behavior:'auto'});
- });
+ const group=document.getElementById('want-list-group'), heading=document.getElementById('heading');
+ if(group&&heading){heading.after(group);if(location.hash==='#candidate-panel')group.open=true;}
 });
 </script>
 </html>
