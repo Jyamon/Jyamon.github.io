@@ -437,7 +437,8 @@ const equipmentPurchase = (() => {
     const notes = by('purchase-notes');
     const comparables = by('purchase-comps');
     const faultDefs=[
-      ['no_power','電源が入らない','No power',/通電しない|通電不可|電源が?入らない|電源入らず/],
+      ['junk','ジャンク品','Junk',/ジャンク/],
+      ['no_power','電源が入らない','No power',/通電しない|通電しません|通電せず|通電不可|電源が?入らない|電源入らず/],
       ['power_drop','電源が途中で落ちる','Power shuts off',/電源.{0,12}落ち|点灯後.{0,12}落ち/],
       ['one_channel','片チャンネル音が出ない','One channel silent',/片[側チャンネル]{1,7}.{0,8}音が?出ない|[左右LR]チャンネル.{0,8}音が?出ない/],
       ['volume_fault','音量調整異常','Volume control fault',/ボリューム.{0,8}[0０ゼロ].{0,12}音が?出|音量が?下がらない/],
@@ -458,18 +459,25 @@ const equipmentPurchase = (() => {
     const raw=document.createElement('details'),rawTitle=document.createElement('summary'),rawText=document.createElement('p');rawTitle.textContent=tr('OCR原文','Original OCR');rawText.style.whiteSpace='pre-wrap';raw.append(rawTitle,rawText);faultBox.append(raw);
     const cropBox=document.createElement('div'),cropTitle=document.createElement('strong');cropTitle.textContent=tr('症状の写真（範囲を調整）','Fault photo (adjust crop)');cropBox.append(cropTitle);cropBox.hidden=true;faultBox.prepend(cropBox);
     const cropImage=document.createElement('img');cropImage.style.cssText='width:100%;max-height:360px;object-fit:contain';cropImage.hidden=true;
-    const cropControls=document.createElement('div');cropBox.append(cropControls);
+    const cropControls=document.createElement('details'),adjustTitle=document.createElement('summary');adjustTitle.textContent=tr('微調整・回転','Fine adjustment / rotation');cropControls.append(adjustTitle);cropBox.append(cropControls);
     let cropURL='',cropRegion=[0,0,100,100],cropRotation=0;
     const cropCanvas=document.createElement('canvas');cropCanvas.style.cssText='width:100%;height:auto;cursor:zoom-in';cropBox.insertBefore(cropCanvas,cropControls);
     const sliders=['左','上','幅','高さ'].map((name,i)=>{const l=document.createElement('label'),input=document.createElement('input');l.textContent=name;input.type='range';input.min=i<2?'0':'5';input.max='100';input.value=cropRegion[i];input.oninput=()=>{cropRegion[i]=Number(input.value);drawCrop();};l.append(input);cropControls.append(l);return input;});
     const rotate=document.createElement('button');rotate.type='button';rotate.textContent=tr('写真を90°回転','Rotate 90°');rotate.onclick=()=>{cropRotation=(cropRotation+90)%360;drawCrop();};cropControls.append(rotate);const resetCrop=document.createElement('button');resetCrop.type='button';resetCrop.textContent=tr('全体に戻す','Reset crop');resetCrop.onclick=()=>{cropRegion=[0,0,100,100];sliders.forEach((input,i)=>input.value=cropRegion[i]);drawCrop();};cropControls.append(resetCrop);
     function drawCrop(){if(!cropImage.naturalWidth)return;const src=document.createElement('canvas'),turn=cropRotation%180!==0;src.width=turn?cropImage.naturalHeight:cropImage.naturalWidth;src.height=turn?cropImage.naturalWidth:cropImage.naturalHeight;const ctx=src.getContext('2d');ctx.translate(src.width/2,src.height/2);ctx.rotate(cropRotation*Math.PI/180);ctx.drawImage(cropImage,-cropImage.naturalWidth/2,-cropImage.naturalHeight/2);const [x,y,w,h]=cropRegion;const sx=Math.min(src.width-1,src.width*x/100),sy=Math.min(src.height-1,src.height*y/100),sw=Math.max(1,Math.min(src.width-sx,src.width*w/100)),sh=Math.max(1,Math.min(src.height-sy,src.height*h/100));const scale=Math.min(1,1200/sw,1200/sh);cropCanvas.width=Math.max(1,Math.round(sw*scale));cropCanvas.height=Math.max(1,Math.round(sh*scale));cropCanvas.getContext('2d').drawImage(src,sx,sy,sw,sh,0,0,cropCanvas.width,cropCanvas.height);}
-    cropCanvas.onclick=()=>{const win=window.open('','_blank');if(win){const img=win.document.createElement('img');img.src=cropCanvas.toDataURL();img.style.width='100%';win.document.body.append(img);}};
+    cropCanvas.style.touchAction='none';const pointers=new Map();let gesture=null;
+    function syncCrop(){sliders.forEach((input,i)=>input.value=cropRegion[i]);drawCrop();}
+    function startGesture(){const pts=[...pointers.values()];gesture=pts.length?{x:pts.reduce((a,p)=>a+p.x,0)/pts.length,y:pts.reduce((a,p)=>a+p.y,0)/pts.length,d:pts.length===2?Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y):0,region:cropRegion.slice()}:null;}
+    cropCanvas.onpointerdown=e=>{cropCanvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});startGesture();};
+    cropCanvas.onpointermove=e=>{if(!pointers.has(e.pointerId)||!gesture)return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});const pts=[...pointers.values()],x=pts.reduce((a,p)=>a+p.x,0)/pts.length,y=pts.reduce((a,p)=>a+p.y,0)/pts.length;const rect=cropCanvas.getBoundingClientRect(),g=gesture.region;const ratio=pts.length===2&&gesture.d>0?gesture.d/Math.max(1,Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y)):1;const w=Math.max(5,Math.min(100,g[2]*ratio)),h=Math.max(5,Math.min(100,g[3]*ratio));cropRegion=[Math.max(0,Math.min(100-w,g[0]+(g[2]-w)/2-(x-gesture.x)*g[2]/Math.max(1,rect.width))),Math.max(0,Math.min(100-h,g[1]+(g[3]-h)/2-(y-gesture.y)*g[3]/Math.max(1,rect.height))),w,h];syncCrop();};
+    cropCanvas.onpointerup=cropCanvas.onpointercancel=e=>{pointers.delete(e.pointerId);startGesture();};
+    cropCanvas.ondblclick=()=>{const win=window.open('','_blank');if(win){const img=win.document.createElement('img');img.src=cropCanvas.toDataURL();img.style.width='100%';win.document.body.append(img);}};
     function cropPhoto(file,keep=false){if(cropURL)URL.revokeObjectURL(cropURL);cropURL='';cropBox.hidden=!file;if(!keep){cropRegion=[0,0,100,100];cropRotation=0;}sliders.forEach((input,i)=>input.value=cropRegion[i]);if(file){cropURL=URL.createObjectURL(file);cropImage.onload=drawCrop;cropImage.src=cropURL;}else{cropImage.removeAttribute('src');cropCanvas.width=1;cropCanvas.height=1;}}
-    const faultInputs=new Map();for(const [id,ja,en] of faultDefs){const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.style.width='20px';l.style.display='flex';l.style.alignItems='center';l.style.gap='8px';l.append(c,document.createTextNode(tr(ja,en)));faultBox.append(l);faultInputs.set(id,c);c.onchange=()=>{if(c.checked&&id==='remote')faultInputs.get('remote_present').checked=false;if(c.checked&&id==='remote_present')faultInputs.get('remote').checked=false;};}
+    const faultInputs=new Map();for(const [id,ja,en] of faultDefs){const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.style.width='20px';l.style.display='flex';l.style.alignItems='center';l.style.gap='8px';l.append(c,document.createTextNode(tr(ja,en)));faultBox.append(l);faultInputs.set(id,c);c.onchange=()=>{if(id==='junk'){if(c.checked)condition.value='junk';else if(condition.value==='junk')condition.value='unknown';condition.dispatchEvent(new Event('change'));}if(c.checked&&id==='remote')faultInputs.get('remote_present').checked=false;if(c.checked&&id==='remote_present')faultInputs.get('remote').checked=false;};}
     notes.closest('label').before(faultBox);
+    condition.addEventListener('change',()=>{faultInputs.get('junk').checked=condition.value==='junk';});
     function setFaults(ids=[],original=''){for(const [id,c] of faultInputs)c.checked=ids.includes(id);rawText.textContent=original;raw.open=false;}
-    function suggestFaults(original){const normalized=original.replace(/\s+/g,'');const ids=faultDefs.filter(([id,ja,en,re])=>re.test(normalized)).map(x=>x[0]);if(ids.includes('remote')&&ids.includes('remote_present')){ids.splice(ids.indexOf('remote'),1);ids.splice(ids.indexOf('remote_present'),1);}setFaults(ids,original);}
+    function suggestFaults(original){const normalized=original.replace(/\s+/g,'');const ids=faultDefs.filter(([id,ja,en,re])=>re.test(normalized)).map(x=>x[0]);if(ids.includes('remote')&&ids.includes('remote_present')){ids.splice(ids.indexOf('remote'),1);ids.splice(ids.indexOf('remote_present'),1);}setFaults(ids,original);if(condition.value==='junk')faultInputs.get('junk').checked=true;if(ids.includes('junk'))condition.value='junk';}
 
     // Grow the editable field to show every OCR line, including wrapping on phones.
     function resizeNotes(){
@@ -983,7 +991,7 @@ const equipmentPurchase = (() => {
         if(shipping)shipping.value = record.shippingCost ?? '';
         if(listPrice)listPrice.value = record.listPrice ?? '';
         if(releaseYear)releaseYear.value = record.releaseYear ?? '';
-        condition.value = record.condition;
+        condition.value = record.condition;faultInputs.get('junk').checked=condition.value==='junk';
         dimensions.forEach((input,index) => { input.value = record.dimensions?.[index] ?? ''; });
         available.forEach((input,index) => { input.value = record.space?.[index] ?? ''; });
         by('purchase-comps').value = record.comparables || '';
@@ -1007,7 +1015,7 @@ const equipmentPurchase = (() => {
           dimensions:dimensions.map(input=>positive(input.value)),
           space:available.map(input=>positive(input.value))
         };
-        record.faultIds=[...faultInputs].filter(([id,c])=>c.checked).map(([id])=>id);record.faultOCR=rawText.textContent;if(photoFile)record.faultCrop={region:cropRegion.slice(),rotation:cropRotation};
+        faultInputs.get('junk').checked=condition.value==='junk';record.faultIds=[...faultInputs].filter(([id,c])=>c.checked).map(([id])=>id);record.faultOCR=rawText.textContent;if(photoFile)record.faultCrop={region:cropRegion.slice(),rotation:cropRotation};
         record.comparables = by('purchase-comps').value.trim();
         record.comparablesConfirmed=Boolean(confirmedComps?.checked);
         record.marketListings=marketListings.slice();
