@@ -131,7 +131,7 @@ async function restorePhotos(data){
  const refs=photoRefs(data),map=new Map(),created=[];
  try{
  for(const image of data.images){
- if(!refs.has(image.id)||map.has(image.id)||!/^image\\/(png|jpeg|webp|gif|heic|heif|avif|bmp|tiff)$/i.test(image.type))throw Error('不正な写真情報');
+ if(!refs.has(image.id)||map.has(image.id)||!['image/png','image/jpeg','image/webp','image/gif','image/heic','image/heif','image/avif','image/bmp','image/tiff'].includes(image.type))throw Error('不正な写真情報');
  const bytes=Uint8Array.from(atob(image.base64),c=>c.charCodeAt(0));
  const id=await equipmentPurchase.savePhoto(new Blob([bytes],{type:image.type}));created.push(id);map.set(image.id,id);
  }
