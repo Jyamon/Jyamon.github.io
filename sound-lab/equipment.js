@@ -635,15 +635,16 @@ function render() {
   }
   if(myView&&!shopView){
     const nav=$('gear-search-nav'),ready=Number(nav.dataset.stage)>=3;
-    for(const id of ['selected','spec-step-link','model-list-status','models','my-exports']){const el=$(id);if(el)el.style.display=ready?'':'none';}
-    $('search').closest('label').style.display=ready?'':'none';
-    if(faultFilter)faultFilter.style.display=ready?'':'none';
-    $('model-list-intro').style.display='none';
+    for(const id of ['models','my-exports']){const el=$(id);if(el)el.style.display=ready?'':'none';}
+    $('search').closest('label').style.display='none';
+    if(faultFilter)faultFilter.style.display='none';
+    $('model-list-intro').style.display='none';for(const id of ['selected','spec-step-link','model-list-status']){const el=$(id);if(el)el.style.display='none';}
     let print=$('gear-print');if(!print){print=document.createElement('button');print.id='gear-print';print.type='button';print.textContent=tr('検索結果を印刷・PDF保存','Print / save results as PDF');$('my-exports').querySelector('.row').append(print);print.onclick=()=>{const style=document.createElement('style');style.textContent='@media print{body *{visibility:hidden}#models,#models *{visibility:visible}#models{position:absolute;left:0;top:0;width:100%;color:#000;background:#fff}#models button{display:none}}';document.head.append(style);window.print();style.remove();};}
   }
   const visible = models.filter(({model,category}) => (!categoryFilter?.value||category===categoryFilter.value) && (!faultFilter?.value || (model.purchase?.faultIds||model.discoveryRecord?.faultIds||[]).includes(faultFilter.value)) && (!maker.value || maker.value.toLowerCase() === model.brand.toLowerCase()) && (model.brand + ' ' + model.model).toLowerCase().includes(query));
   if(sortFilter){const stamp=model=>String(model.registeredAt||model.purchase?.date||'');if(sortFilter.value==='old')visible.sort((a,b)=>stamp(a.model).localeCompare(stamp(b.model)));if(sortFilter.value.startsWith('year-')){const year=m=>Number(m.purchase?.releaseYear||m.releaseYear)||0;visible.sort((a,b)=>!year(a.model)?(!year(b.model)?0:1):!year(b.model)?-1:(sortFilter.value==='year-new'?year(b.model)-year(a.model):year(a.model)-year(b.model)));}if(sortFilter.value==='az')visible.sort((a,b)=>(a.model.brand+' '+a.model.model).localeCompare(b.model.brand+' '+b.model.model,'en',{numeric:true,sensitivity:'base'}));}
   $('models').replaceChildren();
+  if(myView&&!shopView){const heading=document.createElement('h2');heading.textContent=tr('検索結果','Search results')+'：'+visible.length+tr('台',' items');$('models').append(heading);}
   const soldGroup=document.createElement('details');
   const soldTitle=document.createElement('summary');
   const isSold=model=>Array.isArray(model.gearCard?.events)&&model.gearCard.events.some(e=>e.type==='sale');
@@ -658,6 +659,7 @@ function render() {
     entry.className = 'model-entry';
     const title = document.createElement('strong');
     title.textContent = model.brand+' '+model.model;
+    if(myView&&!shopView){entry.style.cssText='border:1px solid #638db5;border-radius:12px;padding:14px;margin:10px 0';title.style.cssText='display:block;font-size:1.25rem;margin-bottom:10px';}
     entry.append(title);
     const key = myView || personalModels.has(model.key) ? specKey('my',category,model.key)
       : temporaryModels.has(model.key) ? specKey('candidate',category,model.key)
