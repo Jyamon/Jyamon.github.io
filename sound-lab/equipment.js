@@ -595,8 +595,8 @@ function render() {
   maker.value=makers.includes(previous)?previous:'';
   if(categoryFilter){
     const available=[...new Set(models.filter(({model})=>!maker.value||model.brand===maker.value).map(({category})=>category))];
-    categoryFilter.replaceChildren(new Option(tr('すべての機材','All equipment'),''),...Object.entries(categories).filter(([key])=>available.includes(key)).map(([key,words])=>new Option(tr(...words),key)));
-    categoryFilter.value=available.includes(previousCategory)?previousCategory:'';
+    categoryFilter.replaceChildren(new Option(tr('すべての機材','All equipment'),''),...Object.entries(categories).map(([key,words])=>new Option(tr(...words),key)));
+    categoryFilter.value=Object.hasOwn(categories,previousCategory)?previousCategory:'';
   }
   if(categoryFilter&&sortFilter){
     let nav=$('gear-search-nav');
