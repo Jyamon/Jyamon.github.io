@@ -29,14 +29,14 @@ await page.evaluate(()=>{
  window.item={purchase:{date:'2026-12-01',price:15000,events:[{stage:'repair',date:'2026-12-02',action:'部品交換'}]}};
  window.draw=()=>{document.body.replaceChildren(CvalGearCard.render(window.item,(ja)=>ja,card=>{window.item.gearCard=card;localStorage.setItem('test-card',JSON.stringify(card));window.draw();return true;}));document.querySelector('details').open=true;};window.draw();
 });
-await page.locator('select').selectOption('expense');
+await page.locator('select:has(option[value="listening"])').selectOption('expense');
 await page.locator('[name=price]').fill('3000');
 await page.getByRole('button',{name:'記録を追加'}).click();
 await page.getByText('記録上の取得総額：18,000 円',{exact:true}).waitFor();
 await page.locator('[name=music]').fill('Test jazz');
 await page.getByRole('button',{name:'記録を追加'}).click();
 await page.getByText(/試聴.*Test jazz/).waitFor();
-await page.locator('select').selectOption('sale');
+await page.locator('select:has(option[value="listening"])').selectOption('sale');
 await page.locator('[name=price]').fill('25000');
 await page.locator('[name=fees]').fill('3000');
 await page.locator('[name=shipping]').fill('1000');
@@ -132,7 +132,7 @@ try{
  await actual.reload();
  const card=actual.locator('#models details').filter({has:actual.locator('select option[value="sale"]')}).first();
  await card.locator('summary').click();
- await card.locator('select').selectOption('sale');
+ await card.locator('select:has(option[value="listening"])').selectOption('sale');
  await card.locator('[name=price]').fill('25000');
  await card.locator('[name=fees]').fill('3000');
  await card.locator('[name=shipping]').fill('1000');
