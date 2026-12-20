@@ -436,6 +436,26 @@ const equipmentPurchase = (() => {
     const shop = by('purchase-shop');
     const notes = by('purchase-notes');
     const comparables = by('purchase-comps');
+    const faultDefs=[
+      ['no_power','電源が入らない','No power',/通電しない|通電不可|電源が?入らない|電源入らず/],
+      ['power_drop','電源が途中で落ちる','Power shuts off',/電源.{0,12}落ち|点灯後.{0,12}落ち/],
+      ['one_channel','片チャンネル音が出ない','One channel silent',/片[側チャンネル]{1,7}.{0,8}音が?出ない|[左右LR]チャンネル.{0,8}音が?出ない/],
+      ['scratch','ガリ・接触不良','Scratchy controls',/ガリあり|ガリがある|接触不良/],
+      ['noise','ノイズ・異音','Noise',/ノイズあり|異音あり|ハム音あり/],
+      ['disc_spin','ディスクが回らない','Disc does not spin',/ディスクが?回らない|CDが?回らない/],
+      ['disc_read','ディスク読み取り不良','Disc read failure',/読み込まない|読み取り不良|認識しない/],
+      ['tray','トレイ開閉不良','Tray fault',/トレイ.{0,8}(開かない|閉まらない|開閉不良)/],
+      ['remote','リモコンなし','Remote missing',/リモコン(?:が?ない|なし|無し|欠品)/],
+      ['untested','動作未確認','Untested',/動作未確認|動作確認していません/]
+    ];
+    const faultBox=document.createElement('div');faultBox.style.gridColumn='1/-1';
+    const faultTitle=document.createElement('strong');faultTitle.textContent=tr('故障チェック（自動候補を確認・修正）','Fault checklist (review suggestions)');faultBox.append(faultTitle);
+    const raw=document.createElement('details'),rawTitle=document.createElement('summary'),rawText=document.createElement('p');rawTitle.textContent=tr('OCR原文','Original OCR');rawText.style.whiteSpace='pre-wrap';raw.append(rawTitle,rawText);faultBox.append(raw);
+    const faultInputs=new Map();for(const [id,ja,en] of faultDefs){const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.style.width='20px';l.style.display='flex';l.style.alignItems='center';l.style.gap='8px';l.append(c,document.createTextNode(tr(ja,en)));faultBox.append(l);faultInputs.set(id,c);}
+    notes.closest('label').before(faultBox);
+    function setFaults(ids=[],original=''){for(const [id,c] of faultInputs)c.checked=ids.includes(id);rawText.textContent=original;raw.open=Boolean(original);}
+    function suggestFaults(original){const normalized=original.replace(/\\s+/g,'');setFaults(faultDefs.filter(([id,ja,en,re])=>re.test(normalized)).map(x=>x[0]),original);}
+
     // Grow the editable field to show every OCR line, including wrapping on phones.
     function resizeNotes(){
       if(!notes.getClientRects().length)return;
@@ -922,7 +942,7 @@ const equipmentPurchase = (() => {
       setPhoto(file, restored=false) {
         if(restored){photoFile=file;return;}
         resetPhotoGPS();
-        photoFile = file;text='';conditionText='';conditionPrimary='';
+        setFaults();photoFile = file;text='';conditionText='';conditionPrimary='';
         if(autoShop&&shop.value===autoShop)shop.value='';
         autoShop='';if(shopMessage)shopMessage.textContent='';
         if(notes.value===autoNotes)notes.value='';
@@ -932,11 +952,11 @@ const equipmentPurchase = (() => {
         if(confirmedComps)confirmedComps.checked=false;
         beginPhotoGPS(file);
       },
-      setText(value, priceHint = null, detail='',hardOffTag=false,primary='') { text = value;conditionText=detail;conditionPrimary=primary;fill(priceHint);fillShop(hardOffTag);photoOCRReady=true;photoHardOff=hardOffTag||hardOffName.test(shop.value);maybeLookupPhoto(); },
+      setText(value, priceHint = null, detail='',hardOffTag=false,primary='') { text = value;conditionText=detail;conditionPrimary=primary;fill(priceHint);if(shopView)suggestFaults(detail||primary||value);fillShop(hardOffTag);photoOCRReady=true;photoHardOff=hardOffTag||hardOffName.test(shop.value);maybeLookupPhoto(); },
       updateProductReference,
-      reset(keepMode) { resetMarket(); resetPhotoGPS();productKey='';autoPrice='';autoYear='';autoShop='';if(productMessage)productMessage.textContent='';if(productSource)productSource.hidden=true;if(shopMessage)shopMessage.textContent='';photoFile = null;text='';conditionText='';conditionPrimary='';autoNotes='';autoCondition='';if(conditionReview)conditionReview.hidden=true;if(confirmedComps)confirmedComps.checked=false;locationRequest++;setLocation(undefined);selectMode(keepMode);evaluate(); },
+      reset(keepMode) { setFaults();resetMarket(); resetPhotoGPS();productKey='';autoPrice='';autoYear='';autoShop='';if(productMessage)productMessage.textContent='';if(productSource)productSource.hidden=true;if(shopMessage)shopMessage.textContent='';photoFile = null;text='';conditionText='';conditionPrimary='';autoNotes='';autoCondition='';if(conditionReview)conditionReview.hidden=true;if(confirmedComps)confirmedComps.checked=false;locationRequest++;setLocation(undefined);selectMode(keepMode);evaluate(); },
       restore(record) {
-        resetMarket(); marketListings=Array.isArray(record.marketListings)?record.marketListings.slice():[]; observations=Array.isArray(record.observations)?record.observations.slice():[]; if(!observations.length&&record.date)observations.push({date:record.date,shop:record.shop,condition:record.condition,basePrice:record.basePrice??record.price,shippingCost:record.shippingCost,total:record.price,notes:record.notes}); renderMarket();
+        setFaults(record.faultIds||[],record.faultOCR||'');resetMarket(); marketListings=Array.isArray(record.marketListings)?record.marketListings.slice():[]; observations=Array.isArray(record.observations)?record.observations.slice():[]; if(!observations.length&&record.date)observations.push({date:record.date,shop:record.shop,condition:record.condition,basePrice:record.basePrice??record.price,shippingCost:record.shippingCost,total:record.price,notes:record.notes}); renderMarket();
         resetPhotoGPS();locationRequest++;
         autoPrice='';autoYear='';autoShop='';productKey='';if(shopMessage)shopMessage.textContent='';
         text='';conditionText='';conditionPrimary='';autoNotes='';autoCondition='';if(conditionReview)conditionReview.hidden=true;if(confirmedComps)confirmedComps.checked=false;
@@ -972,6 +992,7 @@ const equipmentPurchase = (() => {
           dimensions:dimensions.map(input=>positive(input.value)),
           space:available.map(input=>positive(input.value))
         };
+        record.faultIds=[...faultInputs].filter(([id,c])=>c.checked).map(([id])=>id);record.faultOCR=rawText.textContent;
         record.comparables = by('purchase-comps').value.trim();
         record.comparablesConfirmed=Boolean(confirmedComps?.checked);
         record.marketListings=marketListings.slice();
