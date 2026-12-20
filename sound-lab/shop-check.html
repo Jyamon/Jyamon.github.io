@@ -99,6 +99,8 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 #gear-import-preview dd{margin:0 0 4px;white-space:pre-wrap}
 #gear-import-preview .row-error{color:#ffd5c4}
 #shop-want-link{display:none}.my-equipment-view #shop-want-link{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:44px;box-sizing:border-box;padding:8px 12px;margin:8px 0 12px;border:1px solid #916d49;border-radius:8px;background:#34271c;color:inherit;text-decoration:none}.my-equipment-view #shop-want-link span{font-size:.85rem}html:lang(ja) #shop-want-link span[lang=en],html:lang(en) #shop-want-link span[lang=ja]{display:none}
+
+.shop-view #candidate-panel:not(:target){display:none!important}
 </style>
 <a id="back" href="./#comparison-categories">← 機器の種類へ</a>
 <h1 id="heading"></h1>
@@ -141,7 +143,13 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
   <div id="model-list-status" role="status"></div>
   <div id="models"></div>
 </section>
-<a id="shop-want-link" href="#candidate-panel"><strong>WANT LIST</strong><span lang="ja">気になる機材・保存した店頭チェック</span><span lang="en">Saved store checks</span><span aria-hidden="true"> ›</span></a>
+<a id="shop-want-link" aria-controls="candidate-panel" aria-expanded="false" href="#candidate-panel"><strong>WANT LIST</strong><span lang="ja">気になる機材・保存した店頭チェック</span><span lang="en">Saved store checks</span><span aria-hidden="true"> ›</span></a>
+<section id="candidate-panel" tabindex="-1" style="scroll-margin-top:16px" hidden>
+  <h2 id="candidate-title"></h2>
+  <p id="candidate-status" role="status"></p>
+  <div id="candidates-list"></div>
+  <details id="shop-map-panel" hidden><summary id="shop-map-title"></summary><p id="shop-map-status" role="status"></p><div id="shop-map" hidden></div></details>
+</section>
 <details id="add-panel">
   <summary id="add-title"></summary>
   <form id="add">
@@ -257,12 +265,7 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
     <div id="notice" role="status"></div>
   </form>
 </details>
-<section id="candidate-panel" tabindex="-1" style="scroll-margin-top:16px" hidden>
-  <h2 id="candidate-title"></h2>
-  <p id="candidate-status" role="status"></p>
-  <div id="candidates-list"></div>
-  <details id="shop-map-panel" hidden><summary id="shop-map-title"></summary><p id="shop-map-status" role="status"></p><div id="shop-map" hidden></div></details>
-</section>
+
 <section id="spec-compare-panel" hidden>
   <h2 id="compare-title"></h2>
   <label id="spec-type-control"><span id="spec-type-label">機器の種類</span><select id="spec-type"></select></label>
@@ -301,8 +304,10 @@ document.addEventListener('DOMContentLoaded',()=>{
  if(!link||!panel)return;
  link.addEventListener('click',event=>{
   event.preventDefault();
+  if(location.hash==='#candidate-panel'){history.replaceState(null,'',location.pathname+location.search);link.setAttribute('aria-expanded','false');return;}
   panel.hidden=false;
-  if(location.hash!=='#candidate-panel')location.hash='candidate-panel';
+  location.hash='candidate-panel';
+  link.setAttribute('aria-expanded','true');
   requestAnimationFrame(()=>{
    panel.scrollIntoView({block:'start',behavior:'auto'});
    panel.focus({preventScroll:true});
