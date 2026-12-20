@@ -598,6 +598,33 @@ function render() {
     categoryFilter.replaceChildren(new Option(tr('すべての機材','All equipment'),''),...Object.entries(categories).filter(([key])=>available.includes(key)).map(([key,words])=>new Option(tr(...words),key)));
     categoryFilter.value=available.includes(previousCategory)?previousCategory:'';
   }
+  if(categoryFilter&&sortFilter){
+    let nav=$('gear-search-nav');
+    if(!nav){
+      nav=document.createElement('div');nav.id='gear-search-nav';nav.style.cssText='display:grid;gap:10px;margin:12px 0';
+      categoryFilter.closest('label').before(nav);
+      categoryFilter.closest('label').hidden=true;maker.closest('label').hidden=true;sortFilter.closest('label').hidden=true;
+      nav.dataset.first='';nav.dataset.stage='0';
+      sortFilter.append(new Option(tr('発売年が新しい順','Newest release'),'year-new'),new Option(tr('発売年が古い順','Oldest release'),'year-old'));
+    }
+    nav.replaceChildren();
+    const button=(label,fn,selected=false)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='padding:12px 8px;border:1px solid #638db5;border-radius:9px;'+(selected?'background:#365b80;color:white;':'');b.onclick=fn;return b;};
+    const grid=()=>{const g=document.createElement('div');g.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px';nav.append(g);return g;};
+    const title=k=>k==='category'?tr('機材の種類','Equipment type'):tr('メーカー','Manufacturer');
+    const control=k=>k==='category'?categoryFilter:maker;
+    const first=nav.dataset.first,second=first==='category'?'maker':'category';
+    const start=k=>{nav.dataset.first=k;nav.dataset.stage='1';categoryFilter.value='';maker.value='';render();};
+    if(!first){const g=grid();g.append(button(title('category'),()=>start('category')),button(title('maker'),()=>start('maker')));}
+    else{
+      const stage=Number(nav.dataset.stage);
+      const head=document.createElement('strong');head.textContent=title(first);nav.append(head);
+      const options=(k,next)=>{const g=grid(),sel=control(k);for(const opt of sel.options)g.append(button(opt.textContent,()=>{sel.value=opt.value;nav.dataset.stage=String(next);render();},sel.value===opt.value));};
+      if(stage===1)options(first,2);else nav.append(button(control(first).selectedOptions[0]?.textContent||title(first),()=>{nav.dataset.stage='1';control(second).value='';render();},true));
+      if(stage>=2){const h=document.createElement('strong');h.textContent=title(second);nav.append(h);if(stage===2)options(second,3);else nav.append(button(control(second).selectedOptions[0]?.textContent||title(second),()=>{nav.dataset.stage='2';render();},true));}
+      if(stage>=3){const h=document.createElement('strong');h.textContent=tr('表示順','Sort order');nav.append(h);const g=grid();for(const opt of sortFilter.options)g.append(button(opt.textContent,()=>{sortFilter.value=opt.value;render();},sortFilter.value===opt.value));}
+      nav.append(button(tr('絞り込みをリセット','Reset filters'),()=>{categoryFilter.value='';maker.value='';sortFilter.value='new';nav.dataset.first='';nav.dataset.stage='0';render();}));
+    }
+  }
   const query = $('search').value.trim().toLowerCase();
   let faultFilter=$('gear-fault-filter');
   if(myView&&!shopView&&!faultFilter){
@@ -607,7 +634,7 @@ function render() {
     $('search').after(faultFilter);faultFilter.onchange=render;
   }
   const visible = models.filter(({model,category}) => (!categoryFilter?.value||category===categoryFilter.value) && (!faultFilter?.value || (model.purchase?.faultIds||model.discoveryRecord?.faultIds||[]).includes(faultFilter.value)) && (!maker.value || maker.value === model.brand) && (model.brand + ' ' + model.model).toLowerCase().includes(query));
-  if(sortFilter){const stamp=model=>String(model.registeredAt||model.purchase?.date||'');if(sortFilter.value==='old')visible.sort((a,b)=>stamp(a.model).localeCompare(stamp(b.model)));if(sortFilter.value==='az')visible.sort((a,b)=>(a.model.brand+' '+a.model.model).localeCompare(b.model.brand+' '+b.model.model,'en',{numeric:true,sensitivity:'base'}));}
+  if(sortFilter){const stamp=model=>String(model.registeredAt||model.purchase?.date||'');if(sortFilter.value==='old')visible.sort((a,b)=>stamp(a.model).localeCompare(stamp(b.model)));if(sortFilter.value.startsWith('year-')){const year=m=>Number(m.purchase?.releaseYear||m.releaseYear)||0;visible.sort((a,b)=>!year(a.model)?(!year(b.model)?0:1):!year(b.model)?-1:(sortFilter.value==='year-new'?year(b.model)-year(a.model):year(a.model)-year(b.model)));}if(sortFilter.value==='az')visible.sort((a,b)=>(a.model.brand+' '+a.model.model).localeCompare(b.model.brand+' '+b.model.model,'en',{numeric:true,sensitivity:'base'}));}
   $('models').replaceChildren();
   const soldGroup=document.createElement('details');
   const soldTitle=document.createElement('summary');
