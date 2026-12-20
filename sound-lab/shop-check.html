@@ -109,6 +109,7 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 #want-list-group #candidate-panel{margin:0;border:0;border-top:1px solid #638db5;border-radius:0;background:transparent}
 #want-list-group #candidate-title{display:none}
 #want-list-group[open] #shop-want-link span[aria-hidden=true]{transform:rotate(90deg)}
+.want-item{border-bottom:1px solid #916d49;padding:10px 0}.want-item>summary{cursor:pointer}.want-item>summary strong,.want-item>summary small{display:block}.want-item>summary small{margin-top:5px;color:#d7bfa4}.want-item>.model-entry{padding-top:12px}#keep-candidate{background:#263d53;color:white;border-color:#638db5;font-weight:700}
 </style>
 <a id="back" href="./#comparison-categories">← 機器の種類へ</a>
 <h1 id="heading"></h1>
@@ -215,19 +216,19 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
         <details id="purchase-condition-review" hidden style="grid-column:1/-1"><summary>状態欄のOCR原文（要確認） / Condition OCR</summary><p id="purchase-condition-ocr" style="white-space:pre-wrap;overflow-wrap:anywhere"></p></details>
         <label class="equipment-only"><span id="purchase-date-label"></span><input id="purchase-date" type="date"></label>
       </div>
-      <div class="fields" id="product-details">
+      <details class="extra-specs"><summary>発売年・定価（任意） / Product details</summary><div class="fields" id="product-details">
         <label><span id="purchase-list-price-label"></span><input id="purchase-list-price" type="number" min="1" step="1" inputmode="numeric"></label>
         <label><span id="purchase-release-year-label"></span><input id="purchase-release-year" type="number" min="1" max="9999" step="1" inputmode="numeric"></label>
         <div style="grid-column:1/-1"><small id="purchase-product-message" role="status"></small> <a id="purchase-product-source" target="_blank" rel="noopener noreferrer" hidden>出典 ↗</a><div class="row"><button id="purchase-product-search" type="button">発売年・定価を調べる ↗</button></div></div>
       </div>
-      <div class="fields">
+      </details><div class="fields">
         <label><span id="purchase-shop-label"></span><input id="purchase-shop" maxlength="120"></label>
         <small id="purchase-shop-message" style="grid-column:1/-1" role="status"></small>
         <div style="grid-column:1/-1"><p id="shop-photo-gps-status" role="status" style="margin:0 0 6px"></p><button id="shop-find-photo-branch" type="button" hidden style="width:100%;background:#a65e31;color:white;font-weight:600;margin-bottom:8px">写真の撮影場所から支店名を探す</button><button id="shop-find-branch" type="button" style="width:100%;background:#a65e31;color:white;font-weight:600">現在地から支店名を探す</button><p id="shop-branch-status" role="status" style="margin:6px 0"></p><div id="shop-branch-results" hidden></div><small>写真・現在地の位置情報は端末内で照合。店舗データ：<a href="https://www.hardoff.co.jp/shop/list/?a=100&amp;t1=on" target="_blank" rel="noopener noreferrer">ハードオフ公式店舗一覧</a>（2026年12月19日取得）／予備データ：<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a></small></div>
         <div class="row"><button id="purchase-shop-map" type="button"></button></div>
       </div>
       <div id="shop-location" hidden><button id="shop-use-location" type="button"></button><p id="shop-location-status" role="status"></p></div>
-      <div id="market-check">
+      <details class="extra-specs"><summary>通販価格・相場比較（任意） / Market prices</summary><div id="market-check">
         <h3 id="market-title"></h3>
         <div class="row market-actions">
           <button id="purchase-sold-search" type="button"></button>
@@ -238,7 +239,7 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
         <label style="display:flex;align-items:flex-start;gap:8px"><input type="checkbox" id="purchase-comps-confirmed" style="width:20px;height:20px;flex:none"><span id="purchase-comps-confirmed-label"></span></label>
         <p id="purchase-price-result" role="status"></p>
       </div>
-      <div><div class="row"><button id="purchase-size-search" type="button"></button></div>
+      </details><details class="extra-specs"><summary>外寸・設置場所（任意） / Dimensions</summary><div><div class="row"><button id="purchase-size-search" type="button"></button></div>
       <h3 id="purchase-size-title"></h3>
       <p id="purchase-device-size"></p>
       <div class="purchase-dimensions">
@@ -252,7 +253,7 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
         <input id="available-height" placeholder="高さ / H" aria-label="置き場所の高さ / available height" type="number" min="0.1" step="any" inputmode="decimal">
         <input id="available-depth" placeholder="奥行 / D" aria-label="置き場所の奥行 / available depth" type="number" min="0.1" step="any" inputmode="decimal">
       </div>
-      <p id="purchase-fit" role="status"></p></div>
+      <p id="purchase-fit" role="status"></p></div></details>
 
     </fieldset>
     <details class="extra-specs equipment-only">
@@ -307,11 +308,13 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 <script src="equipment-purchase.js?v=market-history-20261220-1" defer></script>
 <script src="equipment-photos.js?v=1" defer></script>
 <script src="equipment-transfer.js?v=3" defer></script>
-<script src="equipment.js?v=want-list-toggle-20261220-2" defer></script>
+<script src="equipment.js?v=want-compact-20261220-1" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded',()=>{
  const group=document.getElementById('want-list-group'), heading=document.getElementById('heading');
  if(group&&heading){heading.after(group);if(location.hash==='#candidate-panel')group.open=true;}
+ const save=document.getElementById('keep-candidate'),notice=document.getElementById('notice'),market=document.getElementById('market-check');
+ if(save&&market){const options=market.closest('details');if(options){const actions=document.createElement('div');actions.className='row';actions.append(save,notice);options.before(actions);save.textContent='WANT LISTに登録';}}
 });
 </script>
 </html>
