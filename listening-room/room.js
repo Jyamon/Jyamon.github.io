@@ -421,7 +421,7 @@ main[data-theme=jazz]{--theme-accent:#e4bf79;--theme-bg:#291918;--theme-border:#
 main:not([data-theme=original]) #room{background:var(--theme-bg);min-height:0!important}
 main:not([data-theme=original]) #room>picture,main:not([data-theme=original]) #room>canvas,main:not([data-theme=original]) #room>#lamp,main:not([data-theme=original]) #room>.point,main:not([data-theme=original]) #room>#disc,main:not([data-theme=original]) #guide,main:not([data-theme=original]) #roomHelp>div:first-child{display:none!important}
 main:not([data-theme=original]) #room:after{display:none}
-main:not([data-theme=original]) #themeScene{display:block;position:relative;isolation:isolate;aspect-ratio:16/9;max-height:62svh;background-position:center;background-size:cover;background-repeat:no-repeat;overflow:hidden;color:var(--theme-ink);transition:filter .8s}
+main:not([data-theme=original]) #themeScene{display:block;position:relative;isolation:isolate;width:100%;aspect-ratio:16/9;max-height:62svh;background-position:center;background-size:cover;background-repeat:no-repeat;overflow:hidden;color:var(--theme-ink);transition:filter .8s}
 #themeScene:after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#090b0bcf 0%,#090b0b36 30%,transparent 60%);pointer-events:none;z-index:-1}
 .themeBrand{position:absolute;left:5%;bottom:7%;max-width:80%;text-shadow:0 2px 8px #000,0 1px 18px #000;font-family:Georgia,serif;color:#fff6e9}
 .themeBrand span{display:block;font-size:clamp(10px,1.6vw,17px);letter-spacing:.28em;margin-bottom:6px;font-weight:600}
