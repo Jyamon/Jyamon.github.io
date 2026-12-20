@@ -407,7 +407,10 @@ scene.querySelector('.themeAlbum').onclick=()=>$('#disc').click()
 const themeCss=document.createElement('style')
 themeCss.textContent=`
 #roomThemes{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;background:#1d1915;border-bottom:1px solid #7e6542;color:#f3d9ac;font:13px system-ui}
-#roomThemes>div{display:flex;gap:5px}
+#roomThemes>div{display:flex;gap:5px;margin-right:auto}
+@media(min-width:641px){#roomThemes{padding-right:230px}}
+@media(min-width:641px) and (max-width:780px){#roomThemes{padding-top:50px;padding-right:14px}}
+
 #roomThemes button{border:1px solid #786346;border-radius:6px;padding:9px 12px;background:#29231c;color:#f4d8ae;font:600 11px system-ui;letter-spacing:.07em}
 #roomThemes button[aria-pressed=true]{background:#edcb91;color:#20160c;border-color:#ffe0aa}
 #themeScene{display:none}
@@ -443,7 +446,7 @@ main:not([data-theme=original]) #nine :is(a,button):is(:hover,:focus-visible,.li
 main:not([data-theme=original])[data-light="1"] .themePhoto{filter:brightness(1.1) saturate(.8)}
 main[data-theme=jazz][data-light="1"] .themePhoto{filter:brightness(.65) sepia(.18)}
 main:not([data-theme=original])[data-light="2"] .themePhoto{filter:brightness(.25) saturate(.7)}
-@media(max-width:640px){#roomThemes{flex-wrap:wrap;justify-content:center;padding:9px 6px;gap:6px}#roomThemes>div{justify-content:center;width:100%}#roomThemes button{flex:1;max-width:140px;padding:9px 5px}
+@media(max-width:640px){#roomThemes{flex-wrap:wrap;justify-content:center;padding:48px 6px 9px;gap:6px}#roomThemes>div{justify-content:center;width:100%}#roomThemes button{flex:1;max-width:140px;padding:9px 5px}
 main[data-theme=modern] #themeScene{grid-template-columns:1fr;min-height:0}main[data-theme=modern] .themePhoto{height:clamp(100px,34vw,200px);border:0;border-bottom:1px solid var(--theme-border);background-image:url(../hero-mobile.jpg);background-position:center 48%}
 main[data-theme=modern] .themeInfo{padding:16px 12px;gap:8px}.themeAlbum{width:37%}main[data-theme=jazz] #themeScene{min-height:300px}main[data-theme=jazz] .themePhoto{background-image:url(../hero-mobile.jpg)}main[data-theme=jazz] .themeAlbum{width:43%}}
 @media(prefers-reduced-motion:reduce){main[data-theme=jazz].on .themeVinyl{animation:none}}
