@@ -84,3 +84,5 @@ CI run 50555424797 passed actual XLSX download and restore, with exact owned fix
 - Future optional monitoring: OFF Mall and HiFi-Do; alert on new matching listings regardless of price, price drops, and highlight listings below observed price. Show price, condition, store and listing URL; deduplicate alerts.
 - No owner-funded AI or credentials; ordinary scheduled code only if site terms and access permit. Private watchlists must not be published. Background notifications require separate opt-in infrastructure; not implemented or verified.
 - Actual MY GEAR sale persistence and prior regression suite passed in run 50557603941. Full purchase handoff browser test remains pending. Main unchanged.
+
+- User confirmed per-item monitoring ON/OFF, default OFF including legacy entries; OFF is memo-only, ON opts into new listing and price alerts. Stop monitoring upon purchase or removal. Do not claim monitoring is active before notification infrastructure is verified.
