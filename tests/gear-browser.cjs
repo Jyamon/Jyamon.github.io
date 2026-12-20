@@ -151,7 +151,7 @@ try{
  await actual.locator('#brand-choice').waitFor({state:'attached'});
  assert.deepEqual(errors,[]);
  console.log('Actual MY GEAR and SHOP CHECK mobile viewport smoke test passed');
- await actual.evaluate(()=>localStorage.setItem('sound-lab-want-list-v1',JSON.stringify([{id:'legacy',brand:'Test',model:'Legacy amp',category:'power',record:{price:1000,condition:'unknown'}},{id:'other',brand:'Test',model:'Other amp',category:'power',record:{price:2000,condition:'unknown'}}])));
+ await actual.evaluate(()=>localStorage.setItem('sound-lab-want-list-v1',JSON.stringify([{id:'legacy',brand:'Test',model:'Legacy amp',category:'power',record:{price:1000,condition:'unknown',marketListings:[{price:800,date:'2026-12-19',url:'https://example.com/listing'}],observations:[{price:1200,date:'2026-12-18'},{price:1000,date:'2026-12-20'}]},references:{manual:'https://example.com/manual'}},{id:'other',brand:'Test',model:'Other amp',category:'power',record:{price:2000,condition:'unknown'}}])));
  await actual.goto(origin+'/sound-lab/shop-check.html?view=my&mode=shop&lang=ja#candidate-panel');
  const alerts=actual.getByLabel('入荷・価格通知（準備中）');
  await alerts.first().waitFor();
@@ -184,6 +184,9 @@ try{
  const bought=moved.owned.power.filter(x=>x.gearId==='legacy');
  assert.equal(bought.length,1);
  assert.equal(bought[0].discoveryRecord.price,1000);
+ assert.equal(bought[0].discoveryRecord.marketListings[0].price,800);
+ assert.equal(bought[0].discoveryRecord.observations.length,2);
+ assert.equal(bought[0].discoveryReferences.manual,'https://example.com/manual');
  assert.equal(bought[0].purchase.price,1000);
  assert.deepEqual(moved.wanted.map(x=>x.id),['other']);
  assert.deepEqual(errors,[]);
