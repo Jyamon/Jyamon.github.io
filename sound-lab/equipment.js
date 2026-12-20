@@ -279,19 +279,19 @@ function deleteUnusedPhotos(removed){
   const used=new Set(remaining.flatMap(refs));
   equipmentPhotos.discard([...new Set(refs(removed))].filter(id=>!used.has(id)));
 }
-function deleteButton(name,remove){
+function deleteButton(name,remove,wantOnly=false){
   const box=document.createElement('span');
   box.className='record-delete';
   const button=document.createElement('button');
   button.type='button';
-  button.textContent=tr('削除','Delete');
+  button.textContent=wantOnly?tr('WANT LISTから削除','Remove from WANT LIST'):tr('削除','Delete');
   button.setAttribute('aria-label',name+tr('を削除',' — Delete'));
   button.setAttribute('aria-expanded','false');
   const confirmActions=document.createElement('span');
   confirmActions.className='record-delete-confirm row';
   confirmActions.hidden=true;
   const message=document.createElement('span');
-  message.textContent=tr(name+'を削除しますか？','Delete '+name+'?');
+  message.textContent=wantOnly?tr(name+'をWANT LISTから削除しますか？ 保存した店頭チェックの記録も削除されます。','Remove '+name+' and its saved store check from WANT LIST?'):tr(name+'を削除しますか？','Delete '+name+'?');
   const cancel=document.createElement('button');
   cancel.type='button';
   cancel.textContent=tr('キャンセル','Cancel');
@@ -400,8 +400,8 @@ function renderWanted() {
       }else{
         deleteUnusedPhotos(candidate);
       }
-      $('candidate-status').textContent=tr('店頭チェックの記録を削除しました。','Store check deleted.');
-    }));
+      $('candidate-status').textContent=tr('WANT LISTから削除しました。','Removed from WANT LIST.');
+    },true));
     const album = equipmentPhotos.render(candidate.photos || {},tr);
     if (album) entry.append(album);
     list.append(entry);
