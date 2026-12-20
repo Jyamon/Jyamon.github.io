@@ -551,6 +551,17 @@ header.has-room .hero-tools button{min-height:32px}
 .library-tabs .lit{outline:1px solid #e5b15f;outline-offset:-2px}
 </style>
 <script src="listening-room/room.js?v=13" defer></script>
+<style>
+.cval-use-notice{max-width:760px;margin:15px auto 20px;text-align:left;background:var(--bg-panel);border:1px solid var(--border);border-radius:9px;color:var(--text-dim);font-size:.85rem}
+.cval-use-notice summary{padding:12px 15px;cursor:pointer;color:var(--text);font-weight:600;list-style:revert}
+.cval-use-notice summary:focus-visible{outline:2px solid var(--accent-light);outline-offset:3px}
+.cval-use-notice .use-body{padding:0 15px 15px;line-height:1.8;overflow-wrap:anywhere}
+.cval-use-notice .use-body p+p{margin-top:10px}
+.cval-use-notice .use-en{display:none}
+html[lang=en] .cval-use-notice .use-ja{display:none}
+html[lang=en] .cval-use-notice summary .use-en{display:inline}
+html[lang=en] .cval-use-notice div.use-en{display:block}
+</style>
 </head>
 <body>
 
@@ -893,6 +904,21 @@ header.has-room .hero-tools button{min-height:32px}
   </div>
   <div><a class="footer-about" href="https://jyamon.github.io/about/">ABOUT サイト紹介</a></div>
 <section class="cval-stream-credit" aria-label="動画・配信で使う方へ" lang="ja"><h2>動画・配信で使う方へ</h2><p>このホームページの音源比較ソフト（聴き比べ・頭ピタ・周波数解析・ABX）は、YouTube動画や配信の中で自由に使っていただいて構いません。</p><p>その際は、画面上か概要欄で「コロ助のジャンクオーディオlibraryのホームページの音源比較ソフト」と分かるように紹介し、このホームページへのリンクを貼っていただけると嬉しいです。</p><p class="cval-stream-url"><a href="https://jyamon.github.io/">https://jyamon.github.io/</a></p><div class="cval-developer-credit"><span class="cval-credit-signature">Developed by C-VAL / コロ助</span><a class="cval-credit-link" href="https://www.youtube.com/channel/UCtiFADFOIigfYPlEWlqKv_Q" target="_blank" rel="noopener noreferrer" aria-label="コロ助のジャンクオーディオlibrary YouTubeチャンネル（別タブ）"><span class="cval-credit-play" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12" focusable="false" aria-hidden="true"><path d="M5 2.5L13 8L5 13.5Z" fill="#fff"/></svg></span><span class="cval-credit-channel">コロ助のジャンクオーディオlibrary</span></a></div></section>
+  <details class="cval-use-notice" id="cval-use-notice">
+    <summary><span class="use-ja" lang="ja">ご利用にあたって</span><span class="use-en" lang="en">Before using C-VAL</span></summary>
+    <div class="use-body use-ja" lang="ja">
+      <p>C-VALは、皆さまにオーディオを楽しんでいただくため、個人で開発・運営している無料のサイトです。</p>
+      <p>提供する情報や各種ツールの正確性、完全性および動作を保証するものではありません。機材の購入、修理、改造等については、ご自身で十分にご確認のうえ、ご自身の判断と責任で行ってください。</p>
+      <p>登録した機材データについては、定期的にバックアップすることをおすすめします。</p>
+      <p>皆さまと一緒に、より便利で楽しいオーディオサイトに育てていければ幸いです。</p>
+    </div>
+    <div class="use-body use-en" lang="en">
+      <p>C-VAL is a free website developed and run independently to help everyone enjoy audio.</p>
+      <p>We do not guarantee the accuracy, completeness or operation of the information and tools provided. Please verify relevant details and use your own judgment and responsibility when purchasing, repairing or modifying equipment.</p>
+      <p>We recommend backing up your registered equipment data regularly.</p>
+      <p>We hope to make C-VAL more useful and enjoyable together with you.</p>
+    </div>
+  </details>
   <div>&copy; Corosuke's Vintage Junk Audio Library</div>
 <div class="cval-footer-credit"><span class="jazz-ja">音楽制作：NICK JYAMON · 音楽生成：Suno</span><span class="jazz-en">Music by NICK JYAMON · Generated using Suno</span> · <a href="#music-usage" class="cval-usage-link"><span class="jazz-ja">音源利用条件</span><span class="jazz-en">Music use and credits</span></a></div></footer>
 
