@@ -54,16 +54,18 @@ function render(item,tr,onSave){
  const date=field(tr('日付','Date'),'date','date');date.required=true;const now=new Date();date.value=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
  const music=field(tr('曲・音源','Music / source'),'text','music');
  const price=field(tr('金額（円）','Amount (JPY)'),'number','price');price.min='0';price.step='1';
+ const expenseKind=el('select');for(const [value,label] of [['repair',tr('修理費用','Repair expense')],['other',tr('その他の費用','Other expense')]])expenseKind.append(new Option(label,value));const expenseLabel=el('label',tr('費用区分','Expense category'));expenseLabel.append(expenseKind);fields.append(expenseLabel);
  const fees=field(tr('手数料（円）','Fees (JPY)'),'number','fees');fees.min='0';fees.step='1';
  const shipping=field(tr('送料（円）','Shipping (JPY)'),'number','shipping');shipping.min='0';shipping.step='1';
  const notes=field(tr('メモ・評価・理由','Notes / evaluation / reason'),'textarea','notes');
- function toggle(){const s=kind.value==='sale',l=kind.value==='listening';music.parentElement.hidden=!l;price.parentElement.hidden=l;fees.parentElement.hidden=!s;shipping.parentElement.hidden=!s;price.required=!l;}
+ function toggle(){const s=kind.value==='sale',l=kind.value==='listening';music.parentElement.hidden=!l;price.parentElement.hidden=l;fees.parentElement.hidden=!s;shipping.parentElement.hidden=!s;price.required=!l;expenseLabel.hidden=kind.value!=='expense';}
  kind.onchange=toggle;toggle();
  const save=el('button',tr('記録を追加','Add entry'));save.type='submit';const feedback=el('p');feedback.setAttribute('role','status');
  form.append(fields,save,feedback);box.append(form);
  form.onsubmit=e=>{e.preventDefault();const type=kind.value;if(type==='sale'&&!root.confirm(tr('売却済みとして記録しますか？履歴は保持されます。','Mark sold? History will be retained.')))return;
  const number=n=>n.value===''?null:Number(n.value);const entry={id:crypto.randomUUID(),type,date:date.value,notes:notes.value.trim()};
  if(type==='listening')entry.music=music.value.trim();else entry.price=number(price);
+ if(type==='expense')entry.expenseKind=expenseKind.value;
  if(type==='sale'){entry.fees=number(fees);entry.shipping=number(shipping);}
  if(!onSave({...card,events:[...events,entry]}))feedback.textContent=tr('保存できませんでした。','Could not save.');
  };
