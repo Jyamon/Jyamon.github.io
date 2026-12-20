@@ -381,7 +381,7 @@ function renderWanted() {
     compare.textContent=tr('比較に入れる','Add to comparison');
     const card=document.createElement('details'),summary=document.createElement('summary');
     card.className='want-item';card.dataset.wantId=candidate.id;card.open=expanded.has(candidate.id);summary.append(name,detail);card.append(summary,entry);
-    entry.append(open);open.textContent=tr('登録内容を開く・編集','Open / edit saved record');
+    purchased.style.cssText='display:block;width:100%;box-sizing:border-box;text-align:center;padding:14px 10px;background:#365b80;color:white;border-radius:8px;font-weight:bold;text-decoration:none';entry.append(purchased,open);open.textContent=tr('登録内容を開く・編集','Open / edit saved record');
     const alertLabel=document.createElement('label'), alertInput=document.createElement('input');
     alertInput.type='checkbox';alertInput.checked=candidate.monitoringEnabled===true;
     alertLabel.append(alertInput,document.createTextNode(tr('入荷・価格通知（準備中）','Listing and price alerts (not yet active)')));
@@ -407,7 +407,7 @@ function renderWanted() {
       label.append(select);
       entry.append(label);
     }
-    entry.append(compare,purchased,deleteButton(name.textContent,()=>{
+    entry.append(compare,deleteButton(name.textContent,()=>{
       saveWanted(wanted.filter(item=>item.id!==candidate.id));
       if(activeWanted?.id===candidate.id){
         activeWanted=undefined;
@@ -568,6 +568,14 @@ function render() {
   const models=myView&&!shopView
     ?Object.entries(saved).flatMap(([category,list])=>Object.hasOwn(categories,category)&&Array.isArray(list)?list.map(model=>({category,model})):[])
     :Array.from(listedModels().values(),model=>({category:type,model}));
+  if(myView&&!shopView){
+    models.sort((a,b)=>String(b.model.registeredAt||b.model.purchase?.date||'').localeCompare(String(a.model.registeredAt||a.model.purchase?.date||'')));
+    let recent=$('recent-gear');if(!recent){recent=document.createElement('section');recent.id='recent-gear';recent.style.cssText='border:1px solid #638db5;border-radius:12px;padding:14px;margin:14px 0';$('add-panel').before(recent);}
+    recent.replaceChildren();const title=document.createElement('h2');title.textContent=tr('MY GEAR・最近登録した機材','MY GEAR · Recent registrations');recent.append(title);
+    const owned=models.filter(({model})=>!model.gearCard?.events?.some(e=>e.type==='sale'));
+    for(const {model} of owned.slice(0,3)){const row=document.createElement('div');row.style.cssText='padding:9px 0;border-bottom:1px solid #638db555';row.textContent=model.brand+' '+model.model;recent.append(row);}
+    const all=document.createElement('button');all.type='button';all.textContent=tr('登録済み機材をすべて表示','Show all registered equipment')+' ('+owned.length+')';all.style.cssText='width:100%;margin-top:10px';all.onclick=()=>{revealRegistrationForm();$('add-panel').open=false;$('model-list').hidden=false;$('model-list').scrollIntoView({block:'start'});};recent.append(all);
+  }
   const selectable = new Set(myView?[]:specOptions().map(option=>option.key));
   const hasSavedModels = Object.values(saved).some(list => Array.isArray(list) && list.length);
   $('export').disabled = !hasSavedModels;
@@ -1346,7 +1354,7 @@ form.onsubmit = async event => {
   const references = referenceValues(data);
   for (const [name] of referenceFields) references[name] ||= existing?.[name] || '';
   const productDetails = myView && !purchase ? purchaseFlow.productDetails?.() : undefined;
-  const entry = {...existing,key, ...(myView?{gearId,...(previousWant?{discoveryRecord:previousWant.record,discoveryReferences:previousWant.references||{}}: {})}:{}), brand, model, ...references, ...(purchase ? {purchase} : productDetails), ...(album ? {photos:album.refs} : {}),
+  const entry = {...existing,key, ...(myView?{registeredAt:existing?.registeredAt||new Date().toISOString(),gearId,...(previousWant?{discoveryRecord:previousWant.record,discoveryReferences:previousWant.references||{}}: {})}:{}), brand, model, ...references, ...(purchase ? {purchase} : productDetails), ...(album ? {photos:album.refs} : {}),
     ...(previousWant?.specifications?{specifications:previousWant.specifications,specSources:previousWant.specSources}:{}),
     specs:fields.map((_, i) => data.get('spec'+i).trim() || existing?.specs?.[i] || '')};
   temporaryModels.set(key, entry);
@@ -1394,7 +1402,7 @@ form.onsubmit = async event => {
           `Saved ${brand} ${model} (${savedThisSession} this session).`
         );
         $('take-photo').textContent = tr('次の機材を撮る','Photograph the next item');
-        $('take-photo').focus();
+        if(previousWant&&!shopView){$('add-panel').open=false;}else $('take-photo').focus();
       }
     } catch {
       equipmentPhotos.discard(album?.created);
@@ -1410,6 +1418,7 @@ form.onsubmit = async event => {
   }
   $('notice').textContent = message;
   render();
+  if(myView&&!shopView&&!$('add-panel').open)$('recent-gear')?.scrollIntoView({block:'start'});
 };
 // Verified ONKYO component-system models (FR DVD series and FR-N9).
 // The model identity is stronger evidence than an incidental mention of speakers on a tag.
