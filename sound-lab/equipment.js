@@ -367,7 +367,9 @@ function renderWanted() {
     purchased.href=purchaseRegistrationURL(candidate.id);
     const compare=document.createElement('a');
     compare.textContent=tr('比較に入れる','Add to comparison');
-    entry.append(name,detail,open);
+    const card=document.createElement('details'),summary=document.createElement('summary');
+    card.className='want-item';summary.append(name,detail);card.append(summary,entry);
+    entry.append(open);open.textContent=tr('登録内容を開く・編集','Open / edit saved record');
     const alertLabel=document.createElement('label'), alertInput=document.createElement('input');
     alertInput.type='checkbox';alertInput.checked=candidate.monitoringEnabled===true;
     alertLabel.append(alertInput,document.createTextNode(tr('入荷・価格通知（準備中）','Listing and price alerts (not yet active)')));
@@ -404,7 +406,7 @@ function renderWanted() {
     },true));
     const album = equipmentPhotos.render(candidate.photos || {},tr);
     if (album) entry.append(album);
-    list.append(entry);
+    list.append(card);
   }
 }
 async function openWanted(candidate) {
