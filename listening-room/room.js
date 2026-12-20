@@ -395,10 +395,10 @@ new MutationObserver(setRoomLanguage).observe(document.documentElement,{attribut
 
 /* Listening-room appearance: three independent room scenes, one shared player. */
 const themeKey='cval-listening-room-theme-v1'
-const modes=['original','modern','jazz']
+const modes=['original','modern','jazz','sea','lounge','living']
 const themeBar=document.createElement('div')
 themeBar.id='roomThemes'
-themeBar.innerHTML='<span id="themeLabel">試聴室の表示</span><div role="group" aria-labelledby="themeLabel"><button type="button" data-theme="original">ORIGINAL</button><button type="button" data-theme="modern">MODERN</button><button type="button" data-theme="jazz">JAZZ</button></div>'
+themeBar.innerHTML='<span id="themeLabel">試聴室の表示</span><div role="group" aria-labelledby="themeLabel"><button type="button" data-theme="original">ORIGINAL</button><button type="button" data-theme="modern">MODERN</button><button type="button" data-theme="jazz">JAZZ</button><button type="button" data-theme="sea">海のカフェ</button><button type="button" data-theme="lounge">ジャズラウンジ</button><button type="button" data-theme="living">オーディオリビング</button></div>'
 main.prepend(themeBar)
 const scene=document.createElement('div')
 scene.id='themeScene'
@@ -407,17 +407,25 @@ room.append(scene)
 const themeAssets=document.createElement('link')
 themeAssets.rel='stylesheet';themeAssets.href='/listening-room/room-scenes-objects.css?v=1'
 root.append(themeAssets)
+const sceneStyles=new Set()
+function loadSceneStyle(mode){
+ if(!['sea','lounge','living'].includes(mode)||sceneStyles.has(mode))return
+ sceneStyles.add(mode)
+ const link=document.createElement('link');link.rel='stylesheet';link.href='/listening-room/room-scene-'+mode+'.css?v=1';root.append(link)
+}
 const themeCss=document.createElement('style')
 themeCss.textContent=`
 #roomThemes{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;background:#1d1915;border-bottom:1px solid #7e6542;color:#f3d9ac;font:13px system-ui}
-#roomThemes>div{display:flex;gap:5px;margin-right:auto}
+#roomThemes>div{display:grid;grid-template-columns:repeat(6,minmax(0,auto));gap:5px;margin-right:auto;min-width:0}
 @media(min-width:641px){#roomThemes{padding-right:230px}}
-@media(min-width:641px) and (max-width:780px){#roomThemes{padding-top:50px;padding-right:14px}}
+@media(min-width:641px) and (max-width:1050px){#roomThemes{padding-top:50px;padding-right:14px}#roomThemes>div{grid-template-columns:repeat(3,minmax(0,auto))}}
 #roomThemes button{border:1px solid #786346;border-radius:6px;padding:9px 12px;background:#29231c;color:#f4d8ae;font:600 11px system-ui;letter-spacing:.07em}
 #roomThemes button[aria-pressed=true]{background:#edcb91;color:#20160c;border-color:#ffe0aa}
 #themeScene{display:none}
 main[data-theme=modern],main[data-theme=jazz]{--theme-accent:#b9e4e8;--theme-bg:#14232a;--theme-border:#38616a;--theme-ink:#e5f4f6}
-main[data-theme=jazz]{--theme-accent:#e4bf79;--theme-bg:#291918;--theme-border:#88654b;--theme-ink:#fff1d9}
+main[data-theme=jazz],main[data-theme=lounge]{--theme-accent:#e4bf79;--theme-bg:#291918;--theme-border:#88654b;--theme-ink:#fff1d9}
+main[data-theme=sea]{--theme-accent:#bce6ef;--theme-bg:#193740;--theme-border:#527c88;--theme-ink:#f0fbff}
+main[data-theme=living]{--theme-accent:#e0c6a4;--theme-bg:#302b25;--theme-border:#85705a;--theme-ink:#fff3df}
 main:not([data-theme=original]) #room{background:var(--theme-bg);min-height:0!important}
 main:not([data-theme=original]) #room>picture,main:not([data-theme=original]) #room>canvas,main:not([data-theme=original]) #room>#lamp,main:not([data-theme=original]) #room>#disc{display:none!important}
 main:not([data-theme=original]) #room:after{display:none}
@@ -440,7 +448,7 @@ main:not([data-theme=original])[data-light="1"] #themeScene{filter:brightness(1.
 main:not([data-theme=original])[data-light="2"] #themeScene{filter:brightness(.62)}
 @media(max-width:640px){
  #roomThemes{flex-wrap:wrap;justify-content:center;padding:46px 6px 8px;gap:5px}
- #roomThemes>div{justify-content:center;width:100%;margin:0}#roomThemes button{flex:1;max-width:140px;padding:9px 5px}
+ #roomThemes>div{grid-template-columns:repeat(3,minmax(0,1fr));justify-content:center;width:100%;margin:0}#roomThemes button{width:100%;max-width:none;padding:9px 4px;font-size:clamp(9px,2.8vw,11px);letter-spacing:0;white-space:nowrap}
  main:not([data-theme=original]) #themeScene{aspect-ratio:16/9;max-height:none}
  main:not([data-theme=original]) .themeBrand{bottom:3%;left:3%;max-width:94%;pointer-events:none}
  main:not([data-theme=original]) .themeBrand b{font-size:clamp(12px,3.5vw,20px)}
@@ -458,6 +466,7 @@ root.append(themeCss)
 function themeLanguage(){
  const en=document.documentElement.lang==='en'
  $('#themeLabel').textContent=en?'Room display':'試聴室の表示'
+ const labels={sea:en?'SEA CAFÉ':'海のカフェ',lounge:en?'JAZZ LOUNGE':'ジャズラウンジ',living:en?'AUDIO LIVING':'オーディオリビング'};for(const [key,label] of Object.entries(labels))themeBar.querySelector('[data-theme="'+key+'"]').textContent=label
  scene.querySelector('b').textContent=en?'Junk Audio Library':'コロ助のジャンクオーディオライブラリー'
  nowCard.setAttribute('aria-label',en?'View album cover':'ジャケットを見る')
 }
@@ -468,11 +477,15 @@ function themeLanguage(){
 // LIGHT lamp; JACKET album sleeve. Same coordinates at every viewport.
 const alternatePins={
  modern:[[10,63],[32,51.5],[47.8,33.6],[44.8,50.1],[30.3,72.8],[62.2,48.5],[48.2,77.3],[84.5,47.8],[68.5,78.9],[17.5,24.9],[65,30.2]],
- jazz:[[11.5,54.5],[24.7,27.9],[52.9,35.3],[62,53.6],[50.7,56],[33,55],[70,71.8],[83.8,30.7],[41.4,71.4],[8.1,19.9],[80.5,52.8]]
+ jazz:[[11.5,54.5],[24.7,27.9],[52.9,35.3],[62,53.6],[50.7,56],[33,55],[70,71.8],[83.8,30.7],[41.4,71.4],[8.1,19.9],[80.5,52.8]],
+ sea:[[36,69.5],[95,36.5],[67.5,36],[84.5,38],[61.5,55],[12.5,42],[95,15.5],[38,39],[66,72],[52.5,24],[77,13]],
+ lounge:[[31,69],[82,18],[56,39],[80,42],[49,60],[24,38],[83,33],[90,57],[60.5,72],[12,23],[37,34]],
+ living:[[36,70],[43.5,60],[52,36],[67,37],[57,60],[93,39],[95,20],[25.5,37],[53,72],[21,10],[74.5,67]]
 }
 function setTheme(mode,persist){
  if(!modes.includes(mode))mode='original'
  main.dataset.theme=mode
+ loadSceneStyle(mode)
  if(alternatePins[mode])room.querySelectorAll('.point').forEach((pin,i)=>{
   const pos=alternatePins[mode][i];if(!pos)return
   ;['--alt-x','--alt-y','--alt-mx','--alt-my'].forEach((key,j)=>pin.style.setProperty(key,pos[j%2]+'%'))
