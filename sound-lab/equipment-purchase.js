@@ -440,6 +440,7 @@ const equipmentPurchase = (() => {
       ['no_power','電源が入らない','No power',/通電しない|通電不可|電源が?入らない|電源入らず/],
       ['power_drop','電源が途中で落ちる','Power shuts off',/電源.{0,12}落ち|点灯後.{0,12}落ち/],
       ['one_channel','片チャンネル音が出ない','One channel silent',/片[側チャンネル]{1,7}.{0,8}音が?出ない|[左右LR]チャンネル.{0,8}音が?出ない/],
+      ['volume_fault','音量調整異常','Volume control fault',/ボリューム.{0,8}[0０ゼロ].{0,12}音が?出|音量が?下がらない/],
       ['scratch','ガリ・接触不良','Scratchy controls',/ガリあり|ガリがある|接触不良/],
       ['noise','ノイズ・異音','Noise',/ノイズあり|異音あり|ハム音あり/],
       ['disc_spin','ディスクが回らない','Disc does not spin',/ディスクが?回らない|CDが?回らない/],
@@ -451,6 +452,16 @@ const equipmentPurchase = (() => {
     const faultBox=document.createElement('div');faultBox.style.gridColumn='1/-1';
     const faultTitle=document.createElement('strong');faultTitle.textContent=tr('故障チェック（自動候補を確認・修正）','Fault checklist (review suggestions)');faultBox.append(faultTitle);
     const raw=document.createElement('details'),rawTitle=document.createElement('summary'),rawText=document.createElement('p');rawTitle.textContent=tr('OCR原文','Original OCR');rawText.style.whiteSpace='pre-wrap';raw.append(rawTitle,rawText);faultBox.append(raw);
+    const cropBox=document.createElement('details'),cropTitle=document.createElement('summary');cropTitle.textContent=tr('値札写真の症状部分を確認・切り抜く','Review / crop fault area');cropBox.append(cropTitle);cropBox.hidden=true;faultBox.prepend(cropBox);
+    const cropImage=document.createElement('img');cropImage.style.cssText='width:100%;max-height:360px;object-fit:contain';cropBox.append(cropImage);
+    const cropControls=document.createElement('div');cropBox.append(cropControls);
+    let cropURL='',cropRegion=[0,0,100,100],cropRotation=0;
+    const cropCanvas=document.createElement('canvas');cropCanvas.style.cssText='width:100%;height:auto;cursor:zoom-in';cropBox.append(cropCanvas);
+    const sliders=['左','上','幅','高さ'].map((name,i)=>{const l=document.createElement('label'),input=document.createElement('input');l.textContent=name;input.type='range';input.min=i<2?'0':'5';input.max='100';input.value=cropRegion[i];input.oninput=()=>{cropRegion[i]=Number(input.value);drawCrop();};l.append(input);cropControls.append(l);return input;});
+    const rotate=document.createElement('button');rotate.type='button';rotate.textContent=tr('写真を90°回転','Rotate 90°');rotate.onclick=()=>{cropRotation=(cropRotation+90)%360;drawCrop();};cropControls.append(rotate);
+    function drawCrop(){if(!cropImage.naturalWidth)return;const src=document.createElement('canvas'),turn=cropRotation%180!==0;src.width=turn?cropImage.naturalHeight:cropImage.naturalWidth;src.height=turn?cropImage.naturalWidth:cropImage.naturalHeight;const ctx=src.getContext('2d');ctx.translate(src.width/2,src.height/2);ctx.rotate(cropRotation*Math.PI/180);ctx.drawImage(cropImage,-cropImage.naturalWidth/2,-cropImage.naturalHeight/2);const [x,y,w,h]=cropRegion;const sx=Math.min(src.width-1,src.width*x/100),sy=Math.min(src.height-1,src.height*y/100),sw=Math.max(1,Math.min(src.width-sx,src.width*w/100)),sh=Math.max(1,Math.min(src.height-sy,src.height*h/100));const scale=Math.min(1,1200/sw,1200/sh);cropCanvas.width=Math.max(1,Math.round(sw*scale));cropCanvas.height=Math.max(1,Math.round(sh*scale));cropCanvas.getContext('2d').drawImage(src,sx,sy,sw,sh,0,0,cropCanvas.width,cropCanvas.height);}
+    cropCanvas.onclick=()=>{const win=window.open('','_blank');if(win){const img=win.document.createElement('img');img.src=cropCanvas.toDataURL();img.style.width='100%';win.document.body.append(img);}};
+    function cropPhoto(file,keep=false){if(cropURL)URL.revokeObjectURL(cropURL);cropURL='';cropBox.hidden=!file;if(!keep){cropRegion=[0,0,100,100];cropRotation=0;}sliders.forEach((input,i)=>input.value=cropRegion[i]);if(file){cropURL=URL.createObjectURL(file);cropImage.onload=drawCrop;cropImage.src=cropURL;}else{cropImage.removeAttribute('src');cropCanvas.width=1;cropCanvas.height=1;}}
     const faultInputs=new Map();for(const [id,ja,en] of faultDefs){const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.style.width='20px';l.style.display='flex';l.style.alignItems='center';l.style.gap='8px';l.append(c,document.createTextNode(tr(ja,en)));faultBox.append(l);faultInputs.set(id,c);}
     notes.closest('label').before(faultBox);
     function setFaults(ids=[],original=''){for(const [id,c] of faultInputs)c.checked=ids.includes(id);rawText.textContent=original;raw.open=Boolean(original);}
@@ -940,7 +951,7 @@ const equipmentPurchase = (() => {
       productDetails,
       selectMode,
       setPhoto(file, restored=false) {
-        if(restored){photoFile=file;return;}
+        if(restored){photoFile=file;cropPhoto(file,true);return;}cropPhoto(file);
         resetPhotoGPS();
         setFaults();photoFile = file;text='';conditionText='';conditionPrimary='';
         if(autoShop&&shop.value===autoShop)shop.value='';
@@ -954,9 +965,9 @@ const equipmentPurchase = (() => {
       },
       setText(value, priceHint = null, detail='',hardOffTag=false,primary='') { text = value;conditionText=detail;conditionPrimary=primary;fill(priceHint);if(shopView)suggestFaults(detail||primary||value);fillShop(hardOffTag);photoOCRReady=true;photoHardOff=hardOffTag||hardOffName.test(shop.value);maybeLookupPhoto(); },
       updateProductReference,
-      reset(keepMode) { setFaults();resetMarket(); resetPhotoGPS();productKey='';autoPrice='';autoYear='';autoShop='';if(productMessage)productMessage.textContent='';if(productSource)productSource.hidden=true;if(shopMessage)shopMessage.textContent='';photoFile = null;text='';conditionText='';conditionPrimary='';autoNotes='';autoCondition='';if(conditionReview)conditionReview.hidden=true;if(confirmedComps)confirmedComps.checked=false;locationRequest++;setLocation(undefined);selectMode(keepMode);evaluate(); },
+      reset(keepMode) { cropPhoto(null);setFaults();resetMarket(); resetPhotoGPS();productKey='';autoPrice='';autoYear='';autoShop='';if(productMessage)productMessage.textContent='';if(productSource)productSource.hidden=true;if(shopMessage)shopMessage.textContent='';photoFile = null;text='';conditionText='';conditionPrimary='';autoNotes='';autoCondition='';if(conditionReview)conditionReview.hidden=true;if(confirmedComps)confirmedComps.checked=false;locationRequest++;setLocation(undefined);selectMode(keepMode);evaluate(); },
       restore(record) {
-        setFaults(record.faultIds||[],record.faultOCR||'');resetMarket(); marketListings=Array.isArray(record.marketListings)?record.marketListings.slice():[]; observations=Array.isArray(record.observations)?record.observations.slice():[]; if(!observations.length&&record.date)observations.push({date:record.date,shop:record.shop,condition:record.condition,basePrice:record.basePrice??record.price,shippingCost:record.shippingCost,total:record.price,notes:record.notes}); renderMarket();
+        cropPhoto(null);if(Array.isArray(record.faultCrop?.region)&&record.faultCrop.region.length===4){cropRegion=record.faultCrop.region.slice();cropRotation=record.faultCrop.rotation||0;}setFaults(record.faultIds||[],record.faultOCR||'');resetMarket(); marketListings=Array.isArray(record.marketListings)?record.marketListings.slice():[]; observations=Array.isArray(record.observations)?record.observations.slice():[]; if(!observations.length&&record.date)observations.push({date:record.date,shop:record.shop,condition:record.condition,basePrice:record.basePrice??record.price,shippingCost:record.shippingCost,total:record.price,notes:record.notes}); renderMarket();
         resetPhotoGPS();locationRequest++;
         autoPrice='';autoYear='';autoShop='';productKey='';if(shopMessage)shopMessage.textContent='';
         text='';conditionText='';conditionPrimary='';autoNotes='';autoCondition='';if(conditionReview)conditionReview.hidden=true;if(confirmedComps)confirmedComps.checked=false;
@@ -992,7 +1003,7 @@ const equipmentPurchase = (() => {
           dimensions:dimensions.map(input=>positive(input.value)),
           space:available.map(input=>positive(input.value))
         };
-        record.faultIds=[...faultInputs].filter(([id,c])=>c.checked).map(([id])=>id);record.faultOCR=rawText.textContent;
+        record.faultIds=[...faultInputs].filter(([id,c])=>c.checked).map(([id])=>id);record.faultOCR=rawText.textContent;if(photoFile)record.faultCrop={region:cropRegion.slice(),rotation:cropRotation};
         record.comparables = by('purchase-comps').value.trim();
         record.comparablesConfirmed=Boolean(confirmedComps?.checked);
         record.marketListings=marketListings.slice();
