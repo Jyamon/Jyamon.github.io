@@ -152,7 +152,7 @@ try{
  assert.deepEqual(errors,[]);
  console.log('Actual MY GEAR and SHOP CHECK mobile viewport smoke test passed');
  await actual.evaluate(()=>localStorage.setItem('sound-lab-want-list-v1',JSON.stringify([{id:'legacy',brand:'Test',model:'Legacy amp',category:'power',record:{price:1000,condition:'unknown'}},{id:'other',brand:'Test',model:'Other amp',category:'power',record:{price:2000,condition:'unknown'}}])));
- await actual.reload();
+ await actual.goto(origin+'/sound-lab/shop-check.html?view=my&mode=shop&lang=ja#candidate-panel');
  const alerts=actual.getByLabel('入荷・価格通知（準備中）');
  await alerts.first().waitFor();
  assert.equal(await alerts.count(),2);
