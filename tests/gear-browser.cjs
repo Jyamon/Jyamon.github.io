@@ -211,6 +211,7 @@ try{
  assert.deepEqual(moved.wanted.map(x=>x.id),['other']);
  assert.deepEqual(errors,[]);
  console.log('Actual WANTS purchase handoff and identity preservation passed');
+ await actual.getByRole('button',{name:/登録済み機材をすべて表示/}).click();
  await actual.getByText('機材データのバックアップ・復元',{exact:true}).click();
  const photoDownload=actual.waitForEvent('download');
  await actual.getByRole('button',{name:'写真付きバックアップを保存'}).click();
