@@ -447,6 +447,10 @@ const equipmentPurchase = (() => {
       ['disc_read','ディスク読み取り不良','Disc read failure',/読み込まない|読み取り不良|認識しない/],
       ['tray','トレイ開閉不良','Tray fault',/トレイ.{0,8}(開かない|閉まらない|開閉不良)/],
       ['remote','リモコンなし','Remote missing',/リモコン(?:が?ない|なし|無し|欠品)/],
+      ['remote_present','リモコンあり','Remote included',/リモコン(?:付き|付属|あり|有り)/],
+      ['panel_damage','前面パネル破損','Front panel damage',/(?:前面|フロント)パネル.{0,5}(?:割れ|破損|ひび)/],
+      ['cosmetic_damage','傷・へこみ','Scratches / dents',/傷あり|キズあり|へこみあり|凹みあり/],
+      ['knob_missing','つまみ欠品','Knob missing',/(?:つまみ|ツマミ|ノブ).{0,5}(?:欠品|なし|無し)/],
       ['untested','動作未確認','Untested',/動作未確認|動作確認していません/]
     ];
     const faultBox=document.createElement('div');faultBox.style.gridColumn='1/-1';
@@ -462,10 +466,10 @@ const equipmentPurchase = (() => {
     function drawCrop(){if(!cropImage.naturalWidth)return;const src=document.createElement('canvas'),turn=cropRotation%180!==0;src.width=turn?cropImage.naturalHeight:cropImage.naturalWidth;src.height=turn?cropImage.naturalWidth:cropImage.naturalHeight;const ctx=src.getContext('2d');ctx.translate(src.width/2,src.height/2);ctx.rotate(cropRotation*Math.PI/180);ctx.drawImage(cropImage,-cropImage.naturalWidth/2,-cropImage.naturalHeight/2);const [x,y,w,h]=cropRegion;const sx=Math.min(src.width-1,src.width*x/100),sy=Math.min(src.height-1,src.height*y/100),sw=Math.max(1,Math.min(src.width-sx,src.width*w/100)),sh=Math.max(1,Math.min(src.height-sy,src.height*h/100));const scale=Math.min(1,1200/sw,1200/sh);cropCanvas.width=Math.max(1,Math.round(sw*scale));cropCanvas.height=Math.max(1,Math.round(sh*scale));cropCanvas.getContext('2d').drawImage(src,sx,sy,sw,sh,0,0,cropCanvas.width,cropCanvas.height);}
     cropCanvas.onclick=()=>{const win=window.open('','_blank');if(win){const img=win.document.createElement('img');img.src=cropCanvas.toDataURL();img.style.width='100%';win.document.body.append(img);}};
     function cropPhoto(file,keep=false){if(cropURL)URL.revokeObjectURL(cropURL);cropURL='';cropBox.hidden=!file;if(!keep){cropRegion=[0,0,100,100];cropRotation=0;}sliders.forEach((input,i)=>input.value=cropRegion[i]);if(file){cropURL=URL.createObjectURL(file);cropImage.onload=drawCrop;cropImage.src=cropURL;}else{cropImage.removeAttribute('src');cropCanvas.width=1;cropCanvas.height=1;}}
-    const faultInputs=new Map();for(const [id,ja,en] of faultDefs){const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.style.width='20px';l.style.display='flex';l.style.alignItems='center';l.style.gap='8px';l.append(c,document.createTextNode(tr(ja,en)));faultBox.append(l);faultInputs.set(id,c);}
+    const faultInputs=new Map();for(const [id,ja,en] of faultDefs){const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.style.width='20px';l.style.display='flex';l.style.alignItems='center';l.style.gap='8px';l.append(c,document.createTextNode(tr(ja,en)));faultBox.append(l);faultInputs.set(id,c);c.onchange=()=>{if(c.checked&&id==='remote')faultInputs.get('remote_present').checked=false;if(c.checked&&id==='remote_present')faultInputs.get('remote').checked=false;};}
     notes.closest('label').before(faultBox);
     function setFaults(ids=[],original=''){for(const [id,c] of faultInputs)c.checked=ids.includes(id);rawText.textContent=original;raw.open=false;}
-    function suggestFaults(original){const normalized=original.replace(/\s+/g,'');setFaults(faultDefs.filter(([id,ja,en,re])=>re.test(normalized)).map(x=>x[0]),original);}
+    function suggestFaults(original){const normalized=original.replace(/\s+/g,'');const ids=faultDefs.filter(([id,ja,en,re])=>re.test(normalized)).map(x=>x[0]);if(ids.includes('remote')&&ids.includes('remote_present')){ids.splice(ids.indexOf('remote'),1);ids.splice(ids.indexOf('remote_present'),1);}setFaults(ids,original);}
 
     // Grow the editable field to show every OCR line, including wrapping on phones.
     function resizeNotes(){
@@ -568,7 +572,7 @@ const equipmentPurchase = (() => {
       }, true);
     }
     if(shopView){
-      label('purchase-notes-label','状態・故障内容（写真で確認・修正）','Condition and faults (review against photo)');
+      label('purchase-notes-label','その他の備考（チェック項目以外・自由入力）','Condition and faults (review against photo)');
       label('market-ai-search','状態込みで購入目安をAI検索 ↗','AI search for buying limit ↗');
       label('market-hint-text','AI検索はPerplexityで開きます。型番・状態・故障内容・値札価格を渡します。購入目安の計算は、同程度の状態の成約価格（送料込み）を2件以上入力して確認してください。','AI search opens in Perplexity with the model, condition, faults and tag price. Enter at least two equivalent completed-sale totals to calculate a buying limit.');
       label('purchase-comps-confirmed-label','同じ型番・同程度の故障や状態の成約価格（送料込み）を入力した','These are completed sales of the same model and comparable condition, including shipping');
