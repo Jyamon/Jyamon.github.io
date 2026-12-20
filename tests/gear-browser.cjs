@@ -111,7 +111,7 @@ try{
  const errors=[];actual.on('pageerror',e=>errors.push(e.message));
  const origin='http://127.0.0.1:'+server.address().port;
  await actual.goto(origin+'/sound-lab/equipment.html?view=my&lang=ja');
- await actual.getByRole('button',{name:'統合Excel（全履歴）'}).waitFor({state:'attached'});
+ await actual.getByRole('button',{name:'統合Excel（全履歴）',includeHidden:true}).waitFor({state:'attached'});
  await actual.evaluate(()=>localStorage.setItem('sound-lab-my-equipment-v1',JSON.stringify({power:[{key:'actual-a',gearId:'actual-a',brand:'Test',model:'Actual amp',gearCard:{events:[]}}]})));
  await actual.reload();
  await actual.getByRole('button',{name:/登録済み機材をすべて表示/}).click();
