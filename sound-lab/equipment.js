@@ -567,7 +567,14 @@ function render() {
   maker.replaceChildren(new Option(tr('すべてのメーカー','All manufacturers'), ''), ...makers.map(name => new Option(name,name)));
   maker.value = makers.includes(previous) ? previous : '';
   const query = $('search').value.trim().toLowerCase();
-  const visible = models.filter(({model}) => (!maker.value || maker.value === model.brand) && (model.brand + ' ' + model.model).toLowerCase().includes(query));
+  let faultFilter=$('gear-fault-filter');
+  if(myView&&!shopView&&!faultFilter){
+    faultFilter=document.createElement('select');faultFilter.id='gear-fault-filter';faultFilter.setAttribute('aria-label',tr('購入時の症状','Purchase fault'));
+    faultFilter.append(new Option(tr('すべての症状','All faults'),''));
+    for(const [id,ja,en] of [['no_power','電源が入らない','No power'],['power_drop','電源が途中で落ちる','Power shuts off'],['one_channel','片チャンネル音が出ない','One channel silent'],['scratch','ガリ・接触不良','Scratchy controls'],['noise','ノイズ・異音','Noise'],['disc_spin','ディスクが回らない','Disc does not spin'],['disc_read','ディスク読み取り不良','Disc read failure'],['tray','トレイ開閉不良','Tray fault'],['remote','リモコンなし','Remote missing'],['untested','動作未確認','Untested']])faultFilter.append(new Option(tr(ja,en),id));
+    $('search').after(faultFilter);faultFilter.onchange=render;
+  }
+  const visible = models.filter(({model}) => (!faultFilter?.value || (model.purchase?.faultIds||model.discoveryRecord?.faultIds||[]).includes(faultFilter.value)) && (!maker.value || maker.value === model.brand) && (model.brand + ' ' + model.model).toLowerCase().includes(query));
   $('models').replaceChildren();
   const soldGroup=document.createElement('details');
   const soldTitle=document.createElement('summary');
