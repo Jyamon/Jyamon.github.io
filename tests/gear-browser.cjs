@@ -29,14 +29,14 @@ await page.evaluate(()=>{
  window.item={purchase:{date:'2026-12-01',price:15000,events:[{stage:'repair',date:'2026-12-02',action:'部品交換'}]}};
  window.draw=()=>{document.body.replaceChildren(CvalGearCard.render(window.item,(ja)=>ja,card=>{window.item.gearCard=card;localStorage.setItem('test-card',JSON.stringify(card));window.draw();return true;}));document.querySelector('details').open=true;};window.draw();
 });
-await page.locator('select').selectOption('expense');
+await page.locator('select:has(option[value="listening"])').selectOption('expense');
 await page.locator('[name=price]').fill('3000');
 await page.getByRole('button',{name:'記録を追加'}).click();
 await page.getByText('記録上の取得総額：18,000 円',{exact:true}).waitFor();
 await page.locator('[name=music]').fill('Test jazz');
 await page.getByRole('button',{name:'記録を追加'}).click();
 await page.getByText(/試聴.*Test jazz/).waitFor();
-await page.locator('select').selectOption('sale');
+await page.locator('select:has(option[value="listening"])').selectOption('sale');
 await page.locator('[name=price]').fill('25000');
 await page.locator('[name=fees]').fill('3000');
 await page.locator('[name=shipping]').fill('1000');
@@ -111,9 +111,10 @@ try{
  const errors=[];actual.on('pageerror',e=>errors.push(e.message));
  const origin='http://127.0.0.1:'+server.address().port;
  await actual.goto(origin+'/sound-lab/equipment.html?view=my&lang=ja');
- await actual.getByRole('button',{name:'統合Excel（全履歴）'}).waitFor();
+ await actual.getByRole('button',{name:'統合Excel（全履歴）',includeHidden:true}).waitFor({state:'attached'});
  await actual.evaluate(()=>localStorage.setItem('sound-lab-my-equipment-v1',JSON.stringify({power:[{key:'actual-a',gearId:'actual-a',brand:'Test',model:'Actual amp',gearCard:{events:[]}}]})));
  await actual.reload();
+ await actual.getByRole('button',{name:/登録済み機材をすべて表示/}).click();
  await actual.locator('#models').getByText(/Actual amp/).first().waitFor();
  assert.equal(await actual.evaluate(()=>typeof CvalGearWorkbook.readWorkbook),'function');
  await actual.getByText('機材データのバックアップ・復元',{exact:true}).click();
@@ -130,9 +131,10 @@ try{
  console.log('Actual MY GEAR backup and overwrite protection passed');
  // Verify that a sale recorded on the actual MY GEAR page survives reload.
  await actual.reload();
+ await actual.getByRole('button',{name:/登録済み機材をすべて表示/}).click();
  const card=actual.locator('#models details').filter({has:actual.locator('select option[value="sale"]')}).first();
- await card.locator('summary').click();
- await card.locator('select').selectOption('sale');
+ await card.locator(':scope > summary').click();
+ await card.locator('select:has(option[value="listening"])').selectOption('sale');
  await card.locator('[name=price]').fill('25000');
  await card.locator('[name=fees]').fill('3000');
  await card.locator('[name=shipping]').fill('1000');
@@ -153,6 +155,9 @@ try{
  console.log('Actual MY GEAR and SHOP CHECK mobile viewport smoke test passed');
  await actual.evaluate(()=>localStorage.setItem('sound-lab-want-list-v1',JSON.stringify([{id:'legacy',brand:'Test',model:'Legacy amp',category:'power',record:{price:1000,condition:'unknown',marketListings:[{price:800,date:'2026-12-19',url:'https://example.com/listing'}],observations:[{price:1200,date:'2026-12-18'},{price:1000,date:'2026-12-20'}]},references:{manual:'https://example.com/manual'}},{id:'other',brand:'Test',model:'Other amp',category:'power',record:{price:2000,condition:'unknown'}}])));
  await actual.goto(origin+'/sound-lab/shop-check.html?view=my&mode=shop&lang=ja#candidate-panel');
+ const firstWant=actual.locator('.want-item').filter({hasText:'Legacy amp'});
+ const openWant=async()=>{if(!(await firstWant.evaluate(e=>e.open)))await firstWant.locator(':scope > summary').click();};
+ await openWant();
  const alerts=actual.getByLabel('入荷・価格通知（準備中）');
  await alerts.first().waitFor();
  assert.equal(await alerts.count(),2);
@@ -161,14 +166,16 @@ try{
  await actual.reload();
  assert.equal(await alerts.first().isChecked(),true);
  assert.equal(await alerts.nth(1).isChecked(),false);
- await actual.getByText('検索対象の詳細設定',{exact:true}).click();
- assert.equal(await actual.getByLabel('ハイファイ堂',{exact:true}).isChecked(),false);
- assert.equal(await actual.getByLabel('アフロオーディオ',{exact:true}).isChecked(),false);
- await actual.getByLabel('ハイファイ堂',{exact:true}).check();
+ await openWant();
+ await firstWant.getByText('追加巡回先の設定（任意）',{exact:true}).click();
+ assert.equal(await firstWant.getByLabel('ハイファイ堂',{exact:true}).isChecked(),false);
+ assert.equal(await firstWant.getByLabel('アフロオーディオ',{exact:true}).isChecked(),false);
+ await firstWant.getByLabel('ハイファイ堂',{exact:true}).check();
  await actual.reload();
- await actual.getByText('検索対象の詳細設定',{exact:true}).click();
- assert.equal(await actual.getByLabel('ハイファイ堂',{exact:true}).isChecked(),true);
- assert.equal(await actual.getByLabel('アフロオーディオ',{exact:true}).isChecked(),false);
+ await openWant();
+ await firstWant.getByText('追加巡回先の設定（任意）',{exact:true}).click();
+ assert.equal(await firstWant.getByLabel('ハイファイ堂',{exact:true}).isChecked(),true);
+ assert.equal(await firstWant.getByLabel('アフロオーディオ',{exact:true}).isChecked(),false);
  assert.equal(await actual.evaluate(()=>JSON.parse(localStorage.getItem('sound-lab-want-list-v1'))[0].record.price),1000);
  assert.deepEqual(errors,[]);
  console.log('WANTS legacy defaults, per-item opt-in and advanced source persistence passed');
@@ -184,7 +191,8 @@ try{
  });
  await actual.reload();
  // Purchase a saved candidate using the actual registration form.
- await actual.locator('#candidates-list .model-entry').filter({hasText:'Legacy amp'}).getByRole('link',{name:'購入したのでマイ機材へ →'}).click();
+ await openWant();
+ await firstWant.getByRole('link',{name:'購入したのでマイ機材へ →'}).click();
  await actual.waitForURL(/equipment\.html.*candidate=legacy/);
  await actual.locator('input[name=model]').waitFor();
  await actual.waitForFunction(()=>document.querySelector('input[name=model]').value==='Legacy amp');
@@ -203,6 +211,7 @@ try{
  assert.deepEqual(moved.wanted.map(x=>x.id),['other']);
  assert.deepEqual(errors,[]);
  console.log('Actual WANTS purchase handoff and identity preservation passed');
+ await actual.getByRole('button',{name:/登録済み機材をすべて表示/}).click();
  await actual.getByText('機材データのバックアップ・復元',{exact:true}).click();
  const photoDownload=actual.waitForEvent('download');
  await actual.getByRole('button',{name:'写真付きバックアップを保存'}).click();

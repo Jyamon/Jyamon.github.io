@@ -469,6 +469,14 @@ const equipmentTransfer = (() => {
       const workbook = xlsx.utils.book_new();
       for (const {name:sheetName,rows} of tables) {
         const sheet = xlsx.utils.aoa_to_sheet(rows);
+        if(sheetName==='関連資料'){
+          const col=rows[0].indexOf('動画URL');
+          if(col>=0)for(let i=1;i<rows.length;i++){
+            const cell=sheet[xlsx.utils.encode_cell({r:i,c:col})];
+            if(!cell||typeof cell.v!=='string')continue;
+            try{const url=new URL(cell.v);if(url.protocol==='https:'&&['youtube.com','www.youtube.com','m.youtube.com','youtu.be'].includes(url.hostname)&&!url.username&&!url.password)cell.l={Target:url.href};}catch{}
+          }
+        }
         sheet['!autofilter'] = {ref:sheet['!ref']};
         sheet['!cols'] = rows[0].map(label => ({wch:Math.max(16,Math.min(42,label.length * 2))}));
         xlsx.utils.book_append_sheet(workbook,sheet,sheetName);

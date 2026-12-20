@@ -26,22 +26,46 @@ function render(item,tr,onSave){
  }
  totals.append(el('small',tr('修理部品代などは追加費用として登録してください。未入力の費用は集計に含まれません。売却手数料・送料が不要なら0を入力してください。','Record repair parts as extra expenses. Unrecorded costs are excluded. Enter 0 for no sale fees or shipping.')));
  box.append(totals);
+ const details=el('details');details.append(el('summary',tr('備考・関連動画','Notes and related videos')));
+ const memo=el('textarea');memo.value=card.memo||'';memo.placeholder=tr('機材全体の備考','General notes');memo.setAttribute('aria-label',tr('備考','Notes'));
+ const videos=Array.isArray(card.videos)?card.videos:[];
+ const videoList=el('div');const rows=[];
+ function videoRow(v={}){
+ const row=el('div');row.className='fields';
+ const title=el('input');title.placeholder=tr('動画タイトル','Video title');title.value=v.title||'';
+ const url=el('input');url.type='url';url.placeholder='https://www.youtube.com/watch?v=...';url.value=v.url||'';
+ const remove=el('button',tr('削除','Remove'));remove.type='button';
+ const record={title,url,row};rows.push(record);remove.onclick=()=>{rows.splice(rows.indexOf(record),1);row.remove();};
+ row.append(title,url,remove);
+ if(v.url&&youtube(v.url)){const link=el('a',tr('動画を開く','Open video'));link.href=v.url;link.target='_blank';link.rel='noopener noreferrer';row.append(link);}
+ videoList.append(row);
+ }
+ function youtube(value){try{const u=new URL(value);return u.protocol==='https:'&&['youtube.com','www.youtube.com','m.youtube.com','youtu.be'].includes(u.hostname);}catch{return false;}}
+ videos.forEach(videoRow);
+ const addVideo=el('button',tr('動画を追加','Add video'));addVideo.type='button';addVideo.onclick=()=>videoRow();
+ const saveMemo=el('button',tr('備考・動画を保存','Save notes and videos'));saveMemo.type='button';
+ const memoStatus=el('p');memoStatus.setAttribute('role','status');
+ saveMemo.onclick=()=>{const next=rows.map(r=>({title:r.title.value.trim(),url:r.url.value.trim()})).filter(v=>v.title||v.url);if(next.some(v=>!youtube(v.url))){memoStatus.textContent=tr('有効なYouTubeのHTTPS URLを入力してください。','Enter a valid HTTPS YouTube URL.');return;}if(!onSave({...card,memo:memo.value.trim(),videos:next}))memoStatus.textContent=tr('保存できませんでした。','Could not save.');};
+ details.append(memo,videoList,addVideo,saveMemo,memoStatus);box.append(details);
+
  const form=el('form');const fields=el('div');fields.className='fields';
  function field(label,type,name){const l=el('label',label),n=el(type==='textarea'?'textarea':'input');if(type!=='textarea')n.type=type;n.name=name;l.append(n);fields.append(l);return n;}
  const kind=el('select');for(const k of ['listening','expense','sale']){if(k==='sale'&&sale)continue;kind.append(new Option(labels[k],k));}const kl=el('label',tr('記録の種類','Entry type'));kl.append(kind);fields.append(kl);
  const date=field(tr('日付','Date'),'date','date');date.required=true;const now=new Date();date.value=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
  const music=field(tr('曲・音源','Music / source'),'text','music');
  const price=field(tr('金額（円）','Amount (JPY)'),'number','price');price.min='0';price.step='1';
+ const expenseKind=el('select');for(const [value,label] of [['repair',tr('修理費用','Repair expense')],['other',tr('その他の費用','Other expense')]])expenseKind.append(new Option(label,value));const expenseLabel=el('label',tr('費用区分','Expense category'));expenseLabel.append(expenseKind);fields.append(expenseLabel);
  const fees=field(tr('手数料（円）','Fees (JPY)'),'number','fees');fees.min='0';fees.step='1';
  const shipping=field(tr('送料（円）','Shipping (JPY)'),'number','shipping');shipping.min='0';shipping.step='1';
  const notes=field(tr('メモ・評価・理由','Notes / evaluation / reason'),'textarea','notes');
- function toggle(){const s=kind.value==='sale',l=kind.value==='listening';music.parentElement.hidden=!l;price.parentElement.hidden=l;fees.parentElement.hidden=!s;shipping.parentElement.hidden=!s;price.required=!l;}
+ function toggle(){const s=kind.value==='sale',l=kind.value==='listening';music.parentElement.hidden=!l;price.parentElement.hidden=l;fees.parentElement.hidden=!s;shipping.parentElement.hidden=!s;price.required=!l;expenseLabel.hidden=kind.value!=='expense';}
  kind.onchange=toggle;toggle();
  const save=el('button',tr('記録を追加','Add entry'));save.type='submit';const feedback=el('p');feedback.setAttribute('role','status');
  form.append(fields,save,feedback);box.append(form);
  form.onsubmit=e=>{e.preventDefault();const type=kind.value;if(type==='sale'&&!root.confirm(tr('売却済みとして記録しますか？履歴は保持されます。','Mark sold? History will be retained.')))return;
  const number=n=>n.value===''?null:Number(n.value);const entry={id:crypto.randomUUID(),type,date:date.value,notes:notes.value.trim()};
  if(type==='listening')entry.music=music.value.trim();else entry.price=number(price);
+ if(type==='expense')entry.expenseKind=expenseKind.value;
  if(type==='sale'){entry.fees=number(fees);entry.shipping=number(shipping);}
  if(!onSave({...card,events:[...events,entry]}))feedback.textContent=tr('保存できませんでした。','Could not save.');
  };

@@ -4,20 +4,32 @@
 const ownedKey='sound-lab-my-equipment-v1',wantKey='sound-lab-want-list-v1';
 function tables(owned,wanted){
  const base=['機材ID','分類','メーカー','型番','状態'];
- const sheets={ '全機材':[[...base,'個体管理キー']], 'WANTS':[[...base,'登録情報']], 'MY GEAR':[[...base,'登録情報']], '発見・価格履歴':[[...base,'発見記録','価格履歴']], '購入':[[...base,'購入日','購入価格','購入情報']], '修理':[[...base,'日付','状態','症状','対処','残存症状']], '試聴':[[...base,'日付','共通試聴ID','曲名','条件','感想','使用機材','解析結果']], '売却':[[...base,'日付','価格','手数料','送料','メモ']], '仕様':[[...base,'仕様・登録情報']], '関連資料':[[...base,'資料リンク','写真参照']] };
+ const sheets={ '全機材':[[...base,'個体管理キー','購入日','購入店舗','購入時の状態','購入価格（送料込）','故障・症状','最終修理状態','修理内容','登録済み修理費用','その他費用','未分類費用','登録済み追加費用','記録上の取得総額','売却日','売却価格','手数料','売却送料','売却手取り','記録上の売却収支','備考','関連YouTube動画']], 'WANTS':[[...base,'登録情報']], 'MY GEAR':[[...base,'登録情報']], '発見・価格履歴':[[...base,'発見記録','価格履歴']], '購入':[[...base,'購入日','購入価格','購入情報']], '修理':[[...base,'日付','状態','症状','対処','残存症状']], '試聴':[[...base,'日付','共通試聴ID','曲名','条件','感想','使用機材','解析結果']], '売却':[[...base,'日付','価格','手数料','送料','メモ']], '仕様':[[...base,'仕様・登録情報']], '関連資料':[[...base,'資料リンク','写真参照','動画タイトル','動画URL']] };
+ const stages={purchased:'購入済み',repairing:'修理中',repaired:'修理後・確認中',partial:'一部未修復',working:'完動確認済み',unrepaired:'修理不可'};
+ const stageLabel=v=>stages[v]||v||'';
  const json=v=>v==null?'':JSON.stringify(v);
  const add=(item,category,want)=>{
  const events=item.gearCard?.events||[],sold=events.some(e=>e.type==='sale'),status=want?'WANT':sold?'SOLD':'OWNED';
  const id=item.gearId||(want?item.id:JSON.stringify(['OWNED',category,item.key]));
  const b=[id,category,item.brand||'',item.model||'',status];
- sheets['全機材'].push([...b,item.key||item.id||'']);
+ const purchase=item.purchase, repairs=(purchase?.events||[]).filter(e=>e.stage!=='purchased'), last=repairs.at(-1), sale=events.find(e=>e.type==='sale');
+ const valid=v=>v!=null&&v!==''&&Number.isSafeInteger(Number(v))&&Number(v)>=0;
+ const amount=v=>valid(v)?Number(v):'';
+ const expenses=events.filter(e=>e.type==='expense');
+ const extra=expenses.every(e=>valid(e.price))?expenses.reduce((n,e)=>n+Number(e.price),0):'';
+ const subtotal=kind=>{const list=expenses.filter(e=>(['repair','other'].includes(e.expenseKind)?e.expenseKind:'unknown')===kind);return want||!list.length||list.some(e=>!valid(e.price))?'':list.reduce((n,e)=>n+Number(e.price),0);};
+ const acquisition=valid(purchase?.price)&&extra!==''?Number(purchase.price)+extra:'';
+ const net=sale&&[sale.price,sale.fees,sale.shipping].every(valid)?Number(sale.price)-Number(sale.fees)-Number(sale.shipping):'';
+ const record=want?item.record:purchase;
+ sheets['全機材'].push([...b,item.key||item.id||'',purchase?.date||'',record?.shop||'',record?.condition||'',amount(purchase?.price),repairs.map(e=>e.symptoms).filter(Boolean).join(' / '),stageLabel(last?.stage)|| (purchase?'修理記録なし':''),repairs.map(e=>e.action).filter(Boolean).join(' / '),subtotal('repair'),subtotal('other'),subtotal('unknown'),want?'':extra,acquisition,sale?.date||'',amount(sale?.price),amount(sale?.fees),amount(sale?.shipping),net,net!==''&&acquisition!==''?net-acquisition:'',item.gearCard?.memo||'',(item.gearCard?.videos||[]).map(v=>[v.title,v.url].filter(Boolean).join(' ')).join('\n')]);
  sheets[want?'WANTS':'MY GEAR'].push([...b,json(item)]);
  const d=want?item.record:item.discoveryRecord;
  if(d)sheets['発見・価格履歴'].push([...b,json(d),json({marketListings:d.marketListings||d.marketHistory||[],observations:d.observations||d.priceHistory||[]})]);
- const p=item.purchase;if(p){sheets['購入'].push([...b,p.date||'',p.price??'',json(p)]);for(const e of p.events||[])if(e.stage!=='purchased')sheets['修理'].push([...b,e.date||'',e.stage||'',e.symptoms||'',e.action||'',e.remaining||'']);}
+ const p=item.purchase;if(p){sheets['購入'].push([...b,p.date||'',p.price??'',json(p)]);for(const e of p.events||[])if(e.stage!=='purchased')sheets['修理'].push([...b,e.date||'',stageLabel(e.stage),e.symptoms||'',e.action||'',e.remaining||'']);}
  for(const e of events){if(e.type==='listening')sheets['試聴'].push([...b,e.date||'',e.sessionId||e.id||'',e.music||'',e.conditions||'',e.notes||'',json(e.gear),json(e.analysis)]);if(e.type==='sale')sheets['売却'].push([...b,e.date||'',e.price??'',e.fees??'',e.shipping??'',e.notes||'']);}
  sheets['仕様'].push([...b,json(item.specs||item)]);
- sheets['関連資料'].push([...b,json(item.references||item.discoveryReferences),json(item.photos)]);
+ sheets['関連資料'].push([...b,json(item.references||item.discoveryReferences),json(item.photos),'','']);
+ for(const v of item.gearCard?.videos||[])sheets['関連資料'].push([...b,'','',v.title||'',v.url||'']);
  };
  for(const [category,items] of Object.entries(owned))if(Array.isArray(items))for(const item of items)add(item,category,false);
  for(const item of wanted)add(item,item.category||item.type||'',true);
@@ -27,13 +39,14 @@ function mount(){
  if(new URLSearchParams(location.search).get('view')!=='my')return;
  const anchor=document.getElementById('export-excel');if(!anchor)return;
  const button=document.createElement('button');button.type='button';button.textContent='統合Excel（全履歴）';
- const status=document.createElement('span');status.setAttribute('role','status');anchor.after(button,status);
+ const status=document.createElement('span');status.setAttribute('role','status');const scope=document.createElement('select');scope.setAttribute('aria-label','Excel出力対象');for(const [v,label] of [['all','全機材・購入候補'],['owned','所有中のみ'],['sold','売却済みのみ']])scope.append(new Option(label,v));anchor.after(scope,button,status);
  button.onclick=async()=>{button.disabled=true;try{
  const owned=JSON.parse(localStorage.getItem(ownedKey)||'{}'),wanted=JSON.parse(localStorage.getItem(wantKey)||'[]');
  if(!owned||Array.isArray(owned)||!Array.isArray(wanted))throw Error('Invalid data');
- const data=tables(owned,wanted);
+ const selected=scope.value;const filtered=selected==='all'?owned:Object.fromEntries(Object.entries(owned).map(([k,items])=>[k,items.filter(item=>Boolean(item.gearCard?.events?.some(e=>e.type==='sale'))===(selected==='sold'))]));
+ const data=tables(filtered,selected==='all'?wanted:[]);
  if(data.some(s=>s.rows.some(r=>r.some(v=>typeof v==='string'&&v.length>32767))))throw Error('Excelのセル上限を超える記録があります。');
- await equipmentTransfer.download(data,'xlsx','CVAL-GEAR-'+new Date().toISOString().slice(0,10));status.textContent='書き出し完了（写真・音源本体は含みません）';
+ await equipmentTransfer.download(data,'xlsx','CVAL-GEAR-'+selected+'-'+new Date().toISOString().slice(0,10));status.textContent='書き出し完了（写真・音源本体は含みません）';
  }catch(e){status.textContent='書き出し失敗：'+e.message;}finally{button.disabled=false;}};
 }
  function validate(data){
