@@ -45,3 +45,23 @@ assert.throws(()=>ctx.CvalGearWorkbook.fromTables(sheets.filter(s=>s.name!=='WAN
 const bad=JSON.parse(JSON.stringify(sheets));bad.find(s=>s.name==='MY GEAR').rows[1][0]='wrong';
 assert.throws(()=>ctx.CvalGearWorkbook.fromTables(bad));
 console.log('Integrated Excel table round trip passed');
+
+const fixture=JSON.parse(JSON.stringify(owned));
+fixture.amp[0].gearCard.memo='修理済み・動作確認';
+fixture.amp[0].gearCard.videos=[{title:'修理動画',url:'https://youtu.be/example'}];
+fixture.amp[0].gearCard.events.push({type:'expense',expenseKind:'repair',price:1500},{type:'expense',expenseKind:'other',price:500},{type:'expense',price:1000});
+const ledger=ctx.CvalGearWorkbook.tables(fixture,[]);
+const [header,row,unknown]=ledger.find(s=>s.name==='全機材').rows;
+const col=(name,r=row)=>r[header.indexOf(name)];
+assert.equal(col('登録済み修理費用'),1500);
+assert.equal(col('その他費用'),500);
+assert.equal(col('未分類費用'),1000);
+assert.equal(col('記録上の取得総額'),18000);
+assert.equal(col('売却手取り'),21000);
+assert.equal(col('記録上の売却収支'),3000);
+assert.equal(col('購入価格（送料込）',unknown),'');
+assert.equal(col('備考'),'修理済み・動作確認');
+assert.match(col('関連YouTube動画'),/https:\/\/youtu.be\/example/);
+assert.equal(ledger.find(s=>s.name==='関連資料').rows[2].at(-1),'https://youtu.be/example');
+assert.deepEqual(JSON.parse(JSON.stringify(ctx.CvalGearWorkbook.fromTables(ledger).owned)),fixture);
+console.log('Ledger cost, notes, video and round trip passed');
