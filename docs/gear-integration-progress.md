@@ -86,3 +86,5 @@ CI run 50555424797 passed actual XLSX download and restore, with exact owned fix
 - Actual MY GEAR sale persistence and prior regression suite passed in run 50557603941. Full purchase handoff browser test remains pending. Main unchanged.
 
 - User confirmed per-item monitoring ON/OFF, default OFF including legacy entries; OFF is memo-only, ON opts into new listing and price alerts. Stop monitoring upon purchase or removal. Do not claim monitoring is active before notification infrastructure is verified.
+
+- User confirmed Afro Audio (アフロオーディオ) alongside HiFi-Do and OFF Mall as priority search sources. Prefer professional store inventory; exclude person-to-person marketplaces from automatic monitoring for now. Verify each site's access terms and technical feasibility before enabling automated checks. Manual search fallback; no automatic purchasing.
