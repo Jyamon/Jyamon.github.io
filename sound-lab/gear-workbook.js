@@ -5,6 +5,8 @@ const ownedKey='sound-lab-my-equipment-v1',wantKey='sound-lab-want-list-v1';
 function tables(owned,wanted){
  const base=['機材ID','分類','メーカー','型番','状態'];
  const sheets={ '全機材':[[...base,'個体管理キー','購入日','購入店舗','購入時の状態','購入価格（送料込）','故障・症状','最終修理状態','修理内容','登録済み修理費用','その他費用','未分類費用','登録済み追加費用','記録上の取得総額','売却日','売却価格','手数料','売却送料','売却手取り','記録上の売却収支','備考','関連YouTube動画']], 'WANTS':[[...base,'登録情報']], 'MY GEAR':[[...base,'登録情報']], '発見・価格履歴':[[...base,'発見記録','価格履歴']], '購入':[[...base,'購入日','購入価格','購入情報']], '修理':[[...base,'日付','状態','症状','対処','残存症状']], '試聴':[[...base,'日付','共通試聴ID','曲名','条件','感想','使用機材','解析結果']], '売却':[[...base,'日付','価格','手数料','送料','メモ']], '仕様':[[...base,'仕様・登録情報']], '関連資料':[[...base,'資料リンク','写真参照','動画タイトル','動画URL']] };
+ const stages={purchased:'購入済み',repairing:'修理中',repaired:'修理後・確認中',partial:'一部未修復',working:'完動確認済み',unrepaired:'修理不可'};
+ const stageLabel=v=>stages[v]||v||'';
  const json=v=>v==null?'':JSON.stringify(v);
  const add=(item,category,want)=>{
  const events=item.gearCard?.events||[],sold=events.some(e=>e.type==='sale'),status=want?'WANT':sold?'SOLD':'OWNED';
@@ -19,11 +21,11 @@ function tables(owned,wanted){
  const acquisition=valid(purchase?.price)&&extra!==''?Number(purchase.price)+extra:'';
  const net=sale&&[sale.price,sale.fees,sale.shipping].every(valid)?Number(sale.price)-Number(sale.fees)-Number(sale.shipping):'';
  const record=want?item.record:purchase;
- sheets['全機材'].push([...b,item.key||item.id||'',purchase?.date||'',record?.shop||'',record?.condition||'',amount(purchase?.price),repairs.map(e=>e.symptoms).filter(Boolean).join(' / '),last?.stage||'',repairs.map(e=>e.action).filter(Boolean).join(' / '),subtotal('repair'),subtotal('other'),subtotal('unknown'),want?'':extra,acquisition,sale?.date||'',amount(sale?.price),amount(sale?.fees),amount(sale?.shipping),net,net!==''&&acquisition!==''?net-acquisition:'',item.gearCard?.memo||'',(item.gearCard?.videos||[]).map(v=>[v.title,v.url].filter(Boolean).join(' ')).join('\n')]);
+ sheets['全機材'].push([...b,item.key||item.id||'',purchase?.date||'',record?.shop||'',record?.condition||'',amount(purchase?.price),repairs.map(e=>e.symptoms).filter(Boolean).join(' / '),stageLabel(last?.stage)|| (purchase?'修理記録なし':''),repairs.map(e=>e.action).filter(Boolean).join(' / '),subtotal('repair'),subtotal('other'),subtotal('unknown'),want?'':extra,acquisition,sale?.date||'',amount(sale?.price),amount(sale?.fees),amount(sale?.shipping),net,net!==''&&acquisition!==''?net-acquisition:'',item.gearCard?.memo||'',(item.gearCard?.videos||[]).map(v=>[v.title,v.url].filter(Boolean).join(' ')).join('\n')]);
  sheets[want?'WANTS':'MY GEAR'].push([...b,json(item)]);
  const d=want?item.record:item.discoveryRecord;
  if(d)sheets['発見・価格履歴'].push([...b,json(d),json({marketListings:d.marketListings||d.marketHistory||[],observations:d.observations||d.priceHistory||[]})]);
- const p=item.purchase;if(p){sheets['購入'].push([...b,p.date||'',p.price??'',json(p)]);for(const e of p.events||[])if(e.stage!=='purchased')sheets['修理'].push([...b,e.date||'',e.stage||'',e.symptoms||'',e.action||'',e.remaining||'']);}
+ const p=item.purchase;if(p){sheets['購入'].push([...b,p.date||'',p.price??'',json(p)]);for(const e of p.events||[])if(e.stage!=='purchased')sheets['修理'].push([...b,e.date||'',stageLabel(e.stage),e.symptoms||'',e.action||'',e.remaining||'']);}
  for(const e of events){if(e.type==='listening')sheets['試聴'].push([...b,e.date||'',e.sessionId||e.id||'',e.music||'',e.conditions||'',e.notes||'',json(e.gear),json(e.analysis)]);if(e.type==='sale')sheets['売却'].push([...b,e.date||'',e.price??'',e.fees??'',e.shipping??'',e.notes||'']);}
  sheets['仕様'].push([...b,json(item.specs||item)]);
  sheets['関連資料'].push([...b,json(item.references||item.discoveryReferences),json(item.photos),'','']);
