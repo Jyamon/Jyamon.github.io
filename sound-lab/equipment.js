@@ -322,11 +322,11 @@ function deleteButton(name,remove,wantOnly=false){
 }
 const wantSourceKey = 'sound-lab-want-sources-v1';
 function renderWantSources(list,candidate) {
-  const details=document.createElement('div');details.style.cssText='width:100%;display:grid;gap:6px';
-  const summary=document.createElement('strong');
-  summary.textContent=tr('この機材の巡回先','Monitoring sources for this item');
+  const details=document.createElement('details');details.style.width='100%';details.dataset.extraSources='true';
+  const summary=document.createElement('summary');
+  summary.textContent=tr('追加巡回先の設定（任意）','Optional additional sources');
   details.append(summary);
-  const standard=document.createElement('small');standard.textContent=tr('オフモール：標準巡回先（通知ON時）','OFF Mall: default when alerts enabled');details.append(standard);
+  const standard=document.createElement('small');standard.textContent=tr('オフモール：標準巡回先（通知ON時）','OFF Mall: default when alerts enabled');list.append(standard);
   let prefs=candidate.monitoringSources||{};
   for(const [key,ja,en] of [['hifido','ハイファイ堂','HiFi-Do'],['afro','アフロオーディオ','Afro Audio']]){
     const label=document.createElement('label'), input=document.createElement('input');
@@ -343,7 +343,7 @@ function renderWanted() {
   $('candidate-panel').hidden = !shopView;
   if (!shopView) return;
   if ($('shop-map-panel')?.open) renderShopMap();
-  const expanded=new Set([...list.querySelectorAll('.want-item[open]')].map(card=>card.dataset.wantId));const bulkOpen=list.querySelector('[data-bulk-sources]')?.open;
+  const expanded=new Set([...list.querySelectorAll('.want-item[open]')].map(card=>card.dataset.wantId));const extraExpanded=new Set([...list.querySelectorAll('.want-item [data-extra-sources][open]')].map(el=>el.closest('.want-item').dataset.wantId));const bulkOpen=list.querySelector('[data-bulk-sources]')?.open;
   list.replaceChildren();
   if(wanted.length){
     const bulk=document.createElement('details'),title=document.createElement('summary');title.textContent=tr('巡回先の一括設定','Bulk monitoring sources');bulk.append(title);bulk.dataset.bulkSources='true';bulk.open=!!bulkOpen;
@@ -391,7 +391,7 @@ function renderWanted() {
       try{saveWanted(wanted.map(item=>item.id===candidate.id?updated:item));if(activeWanted?.id===candidate.id)activeWanted=updated;}
       catch{alertInput.checked=candidate.monitoringEnabled===true;$('candidate-status').textContent=tr('通知設定を保存できませんでした。','Could not save alert preference.');}
     };
-    alertLabel.style.display='flex';alertLabel.style.alignItems='center';alertLabel.style.gap='8px';alertInput.style.width='20px';alertInput.style.flex='none';entry.append(alertLabel);renderWantSources(entry,candidate);
+    alertLabel.style.display='flex';alertLabel.style.alignItems='center';alertLabel.style.gap='8px';alertInput.style.width='20px';alertInput.style.flex='none';entry.append(alertLabel);renderWantSources(entry,candidate);entry.querySelector('[data-extra-sources]').open=extraExpanded.has(candidate.id);
     const listings=candidate.record.marketListings||[], history=candidate.record.observations||[];
     if(listings.length||history.length>1){const info=document.createElement('small');info.textContent=[listings.length?tr('通販掲載価格 '+listings.length+'件','Online listings: '+listings.length):'',history.length>1?tr('店頭価格履歴 '+history.length+'件','Tag history: '+history.length):''].filter(Boolean).join(' · ');entry.append(info);}
     if(Object.hasOwn(categories,candidate.category)){
