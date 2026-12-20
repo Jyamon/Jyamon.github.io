@@ -203,6 +203,26 @@ try{
  assert.deepEqual(moved.wanted.map(x=>x.id),['other']);
  assert.deepEqual(errors,[]);
  console.log('Actual WANTS purchase handoff and identity preservation passed');
+ await actual.getByText('機材データのバックアップ・復元',{exact:true}).click();
+ const photoDownload=actual.waitForEvent('download');
+ await actual.getByRole('button',{name:'写真付きバックアップを保存'}).click();
+ const photoBackup=JSON.parse(fs.readFileSync(await (await photoDownload).path(),'utf8'));
+ assert.equal(photoBackup.images.length,1);
+ assert.equal(photoBackup.images[0].id,photoId);
+ await actual.evaluate(()=>{localStorage.removeItem('sound-lab-my-equipment-v1');localStorage.removeItem('sound-lab-want-list-v1');});
+ await actual.locator('input[accept^=".json,.xlsx"]').setInputFiles({name:'photos.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(photoBackup))});
+ await actual.getByRole('button',{name:'確認して復元'}).waitFor();
+ await actual.waitForFunction(()=>[...document.querySelectorAll('button')].some(b=>b.textContent==='確認して復元'&&!b.disabled));
+ actual.once('dialog',d=>d.accept());
+ await Promise.all([actual.waitForEvent('load'),actual.getByRole('button',{name:'確認して復元'}).click()]);
+ const restoredPhoto=await actual.evaluate(async()=>{
+ const item=JSON.parse(localStorage.getItem('sound-lab-my-equipment-v1')).power.find(x=>x.gearId==='legacy');
+ const blob=await equipmentPurchase.readTag(item.photos.front);
+ return {id:item.photos.front,bytes:Array.from(new Uint8Array(await blob.arrayBuffer()))};
+ });
+ assert.notEqual(restoredPhoto.id,photoId);
+ assert.deepEqual(Buffer.from(restoredPhoto.bytes),Buffer.from(photoBackup.images[0].base64,'base64'));
+ console.log('Photo-inclusive backup and restore byte equality passed');
  await actual.close();
 }finally{await new Promise(r=>server.close(r));}
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
