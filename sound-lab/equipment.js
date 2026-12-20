@@ -322,10 +322,11 @@ function deleteButton(name,remove,wantOnly=false){
 }
 const wantSourceKey = 'sound-lab-want-sources-v1';
 function renderWantSources(list,candidate) {
-  const details=document.createElement('details');
-  const summary=document.createElement('summary');
-  summary.textContent=tr('検索対象の詳細設定','Advanced search sources');
+  const details=document.createElement('div');details.style.cssText='width:100%;display:grid;gap:6px';
+  const summary=document.createElement('strong');
+  summary.textContent=tr('この機材の巡回先','Monitoring sources for this item');
   details.append(summary);
+  const standard=document.createElement('small');standard.textContent=tr('オフモール：標準巡回先（通知ON時）','OFF Mall: default when alerts enabled');details.append(standard);
   let prefs=candidate.monitoringSources||{};
   for(const [key,ja,en] of [['hifido','ハイファイ堂','HiFi-Do'],['afro','アフロオーディオ','Afro Audio']]){
     const label=document.createElement('label'), input=document.createElement('input');
@@ -334,7 +335,7 @@ function renderWantSources(list,candidate) {
     label.style.display='flex';label.style.alignItems='center';label.style.gap='8px';input.style.width='20px';input.style.flex='none';label.append(input,document.createTextNode(tr(ja,en))); details.append(label);
   }
   const note=document.createElement('small');
-  note.textContent=tr('通常対象：ハードオフ・オフモール。自動巡回・通知は準備中です。','Default: Hard Off / OFF Mall. Automatic monitoring and alerts are not yet available.');
+  note.textContent=tr('追加巡回先は任意です。通知OFFの機材は巡回しません。自動巡回・通知は準備中です。','Additional sources are optional. Items with alerts off are not monitored. Monitoring and alerts are not yet available.');
   details.append(note);list.append(details);
 }
 function renderWanted() {
@@ -342,9 +343,10 @@ function renderWanted() {
   $('candidate-panel').hidden = !shopView;
   if (!shopView) return;
   if ($('shop-map-panel')?.open) renderShopMap();
+  const expanded=new Set([...list.querySelectorAll('.want-item[open]')].map(card=>card.dataset.wantId));const bulkOpen=list.querySelector('[data-bulk-sources]')?.open;
   list.replaceChildren();
   if(wanted.length){
-    const bulk=document.createElement('details'),title=document.createElement('summary');title.textContent=tr('巡回先の一括設定','Bulk monitoring sources');bulk.append(title);
+    const bulk=document.createElement('details'),title=document.createElement('summary');title.textContent=tr('巡回先の一括設定','Bulk monitoring sources');bulk.append(title);bulk.dataset.bulkSources='true';bulk.open=!!bulkOpen;
     for(const [key,ja,en] of [['hifido','ハイファイ堂','HiFi-Do'],['afro','アフロオーディオ','Afro Audio']]){
       const row=document.createElement('div');row.className='row';const name=document.createElement('span');name.textContent=tr(ja,en);row.append(name);
       for(const enabled of [true,false]){const button=document.createElement('button');button.type='button';button.textContent=enabled?tr('全件ON','All on'):tr('全件OFF','All off');button.onclick=()=>{
@@ -378,7 +380,7 @@ function renderWanted() {
     const compare=document.createElement('a');
     compare.textContent=tr('比較に入れる','Add to comparison');
     const card=document.createElement('details'),summary=document.createElement('summary');
-    card.className='want-item';summary.append(name,detail);card.append(summary,entry);
+    card.className='want-item';card.dataset.wantId=candidate.id;card.open=expanded.has(candidate.id);summary.append(name,detail);card.append(summary,entry);
     entry.append(open);open.textContent=tr('登録内容を開く・編集','Open / edit saved record');
     const alertLabel=document.createElement('label'), alertInput=document.createElement('input');
     alertInput.type='checkbox';alertInput.checked=candidate.monitoringEnabled===true;
