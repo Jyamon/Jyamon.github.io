@@ -419,8 +419,10 @@ themeCss.textContent=`
 main[data-theme=modern],main[data-theme=jazz]{--theme-accent:#b9e4e8;--theme-bg:#14232a;--theme-border:#38616a;--theme-ink:#e5f4f6}
 main[data-theme=jazz]{--theme-accent:#e4bf79;--theme-bg:#291918;--theme-border:#88654b;--theme-ink:#fff1d9}
 main:not([data-theme=original]) #room{background:var(--theme-bg);min-height:0!important}
-main:not([data-theme=original]) #room>picture,main:not([data-theme=original]) #room>canvas,main:not([data-theme=original]) #room>#lamp,main:not([data-theme=original]) #room>.point,main:not([data-theme=original]) #room>#disc,main:not([data-theme=original]) #guide,main:not([data-theme=original]) #roomHelp>div:first-child{display:none!important}
+main:not([data-theme=original]) #room>picture,main:not([data-theme=original]) #room>canvas,main:not([data-theme=original]) #room>#lamp,main:not([data-theme=original]) #room>#disc{display:none!important}
 main:not([data-theme=original]) #room:after{display:none}
+main:not([data-theme=original]) #room>.point{left:var(--alt-x);top:var(--alt-y);z-index:2}
+@media(max-width:640px){main:not([data-theme=original]) #room>.point{left:var(--alt-mx);top:var(--alt-my)}}
 main:not([data-theme=original]) #themeScene{display:block;position:relative;isolation:isolate;width:100%;aspect-ratio:16/9;max-height:62svh;background-position:center;background-size:cover;background-repeat:no-repeat;overflow:hidden;color:var(--theme-ink);transition:filter .8s}
 #themeScene:after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#090b0bcf 0%,#090b0b36 30%,transparent 60%);pointer-events:none;z-index:-1}
 .themeBrand{position:absolute;left:5%;bottom:7%;max-width:80%;text-shadow:0 2px 8px #000,0 1px 18px #000;font-family:Georgia,serif;color:#fff6e9}
@@ -456,9 +458,18 @@ function themeLanguage(){
  scene.querySelector('b').innerHTML=en?'Junk Audio<br>Library':'コロ助のジャンク<br>オーディオライブラリー'
  nowCard.setAttribute('aria-label',en?'View album cover':'ジャケットを見る')
 }
+// Keep original hotspots unchanged; use separate positions for each new room.
+const alternatePins={
+ modern:[[8,25,10,18],[24,30,29,22],[78,30,72,22],[49,55,49,46],[37,39,15,43],[65,54,70,44],[88,55,90,46],[8,55,10,67],[91,25,90,18],[50,15,50,18],[68,76,69,70]],
+ jazz:[[34,18,30,18],[24,36,12,41],[75,36,88,41],[46,50,49,45],[36,57,31,46],[64,50,70,46],[87,55,90,65],[8,35,10,19],[91,18,90,18],[53,12,51,18],[68,75,69,70]]
+}
 function setTheme(mode,persist){
  if(!modes.includes(mode))mode='original'
  main.dataset.theme=mode
+ if(alternatePins[mode])room.querySelectorAll('.point').forEach((pin,i)=>{
+  const pos=alternatePins[mode][i];if(!pos)return
+  ;['--alt-x','--alt-y','--alt-mx','--alt-my'].forEach((key,j)=>pin.style.setProperty(key,pos[j]+'%'))
+ })
  themeBar.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.theme===mode)))
  if(persist){try{localStorage.setItem(themeKey,mode)}catch(e){}}
 }
