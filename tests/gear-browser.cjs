@@ -172,6 +172,22 @@ try{
  assert.equal(await actual.evaluate(()=>JSON.parse(localStorage.getItem('sound-lab-want-list-v1'))[0].record.price),1000);
  assert.deepEqual(errors,[]);
  console.log('WANTS legacy defaults, per-item opt-in and advanced source persistence passed');
+
+ // Purchase a saved candidate using the actual registration form.
+ await actual.locator('#candidates-list .model-entry').filter({hasText:'Legacy amp'}).getByRole('link',{name:'購入したのでマイ機材へ →'}).click();
+ await actual.waitForURL(/equipment\.html.*candidate=legacy/);
+ await actual.locator('input[name=model]').waitFor();
+ await actual.waitForFunction(()=>document.querySelector('input[name=model]').value==='Legacy amp');
+ await actual.locator('#remember').click();
+ await actual.waitForFunction(()=>JSON.parse(localStorage.getItem('sound-lab-my-equipment-v1')).power.some(x=>x.gearId==='legacy'));
+ const moved=await actual.evaluate(()=>({owned:JSON.parse(localStorage.getItem('sound-lab-my-equipment-v1')),wanted:JSON.parse(localStorage.getItem('sound-lab-want-list-v1'))}));
+ const bought=moved.owned.power.filter(x=>x.gearId==='legacy');
+ assert.equal(bought.length,1);
+ assert.equal(bought[0].discoveryRecord.price,1000);
+ assert.equal(bought[0].purchase.price,1000);
+ assert.deepEqual(moved.wanted.map(x=>x.id),['other']);
+ assert.deepEqual(errors,[]);
+ console.log('Actual WANTS purchase handoff and identity preservation passed');
  await actual.close();
 }finally{await new Promise(r=>server.close(r));}
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
