@@ -402,10 +402,10 @@ themeBar.innerHTML='<span id="themeLabel">試聴室の表示</span><div role="gr
 main.prepend(themeBar)
 const scene=document.createElement('div')
 scene.id='themeScene'
-scene.innerHTML='<div class="themeBrand"><span> COROSUKE’S </span><b>コロ助のジャンク<br>オーディオライブラリー</b></div>'
+scene.innerHTML='<div class="themeBrand"><span> COROSUKE’S </span><b>コロ助のジャンクオーディオライブラリー</b></div>'
 room.append(scene)
 const themeAssets=document.createElement('link')
-themeAssets.rel='stylesheet';themeAssets.href='/listening-room/room-scenes.css?v=1'
+themeAssets.rel='stylesheet';themeAssets.href='/listening-room/room-scenes-objects.css?v=1'
 root.append(themeAssets)
 const themeCss=document.createElement('style')
 themeCss.textContent=`
@@ -423,11 +423,11 @@ main:not([data-theme=original]) #room>picture,main:not([data-theme=original]) #r
 main:not([data-theme=original]) #room:after{display:none}
 main:not([data-theme=original]) #room>.point{left:var(--alt-x);top:var(--alt-y);z-index:2}
 @media(max-width:640px){main:not([data-theme=original]) #room>.point{left:var(--alt-mx);top:var(--alt-my)}}
-main:not([data-theme=original]) #themeScene{display:block;position:relative;isolation:isolate;width:100%;aspect-ratio:16/9;max-height:62svh;background-position:center;background-size:cover;background-repeat:no-repeat;overflow:hidden;color:var(--theme-ink);transition:filter .8s}
+main:not([data-theme=original]) #themeScene{display:block;position:relative;isolation:isolate;width:100%;aspect-ratio:16/9;max-height:none;background-position:center;background-size:100% 100%;background-repeat:no-repeat;overflow:hidden;color:var(--theme-ink);transition:filter .8s}
 #themeScene:after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#090b0bcf 0%,#090b0b36 30%,transparent 60%);pointer-events:none;z-index:-1}
-.themeBrand{position:absolute;left:5%;bottom:7%;max-width:80%;text-shadow:0 2px 8px #000,0 1px 18px #000;font-family:Georgia,serif;color:#fff6e9}
+.themeBrand{position:absolute;left:4%;bottom:3%;max-width:94%;text-shadow:0 2px 8px #000,0 1px 18px #000;font-family:Georgia,serif;color:#fff6e9}
 .themeBrand span{display:block;font-size:clamp(10px,1.6vw,17px);letter-spacing:.28em;margin-bottom:6px;font-weight:600}
-.themeBrand b{display:block;font-size:clamp(19px,3vw,40px);line-height:1.25;letter-spacing:.04em}
+.themeBrand b{display:block;font-size:clamp(16px,2.5vw,34px);line-height:1.2;letter-spacing:.04em}
 main[data-theme=modern] .themeBrand{font-family:system-ui,sans-serif}
 main:not([data-theme=original]) #room #now{width:13%;bottom:6%;right:4%}
 main:not([data-theme=original]) #now :is(span,b){display:none}
@@ -441,9 +441,12 @@ main:not([data-theme=original])[data-light="2"] #themeScene{filter:brightness(.6
 @media(max-width:640px){
  #roomThemes{flex-wrap:wrap;justify-content:center;padding:46px 6px 8px;gap:5px}
  #roomThemes>div{justify-content:center;width:100%;margin:0}#roomThemes button{flex:1;max-width:140px;padding:9px 5px}
- main:not([data-theme=original]) #themeScene{aspect-ratio:16/10;max-height:none}
- main:not([data-theme=original]) .themeBrand{bottom:6%;left:4%;max-width:76%}
- main:not([data-theme=original]) .themeBrand b{font-size:clamp(17px,5.2vw,23px)}
+ main:not([data-theme=original]) #themeScene{aspect-ratio:16/9;max-height:none}
+ main:not([data-theme=original]) .themeBrand{bottom:3%;left:3%;max-width:94%;pointer-events:none}
+ main:not([data-theme=original]) .themeBrand b{font-size:clamp(12px,3.5vw,20px)}
+ main:not([data-theme=original]) .themeBrand span{font-size:8px;margin-bottom:2px}
+ main:not([data-theme=original]) #room>.point{width:36px;height:36px}
+ @media(max-width:360px){main:not([data-theme=original]) #room>.point{width:32px;height:32px}}
  main:not([data-theme=original]) #room #now{width:19%;bottom:5%;right:4%}
  main:not([data-theme=original]) section{padding:12px 10px;gap:10px}
  main:not([data-theme=original]) #screen{padding:10px}
@@ -455,20 +458,24 @@ root.append(themeCss)
 function themeLanguage(){
  const en=document.documentElement.lang==='en'
  $('#themeLabel').textContent=en?'Room display':'試聴室の表示'
- scene.querySelector('b').innerHTML=en?'Junk Audio<br>Library':'コロ助のジャンク<br>オーディオライブラリー'
+ scene.querySelector('b').textContent=en?'Junk Audio Library':'コロ助のジャンクオーディオライブラリー'
  nowCard.setAttribute('aria-label',en?'View album cover':'ジャケットを見る')
 }
 // Keep original hotspots unchanged; use separate positions for each new room.
+// The coordinates below refer to the actual 16:9 image pixels.
+// NEWS newspaper; SHOP price tag; MY GEAR amplifier; SOUND LAB spectrum analyzer;
+// AUDIO APPS tablet; MUSIC turntable; REPAIR tools; CREATORS guitar; JAZZ MAP map;
+// LIGHT lamp; JACKET album sleeve. Same coordinates at every viewport.
 const alternatePins={
- modern:[[8,25,10,18],[24,30,29,22],[78,30,72,22],[49,55,49,46],[37,39,15,43],[65,54,70,44],[88,55,90,46],[8,55,10,67],[91,25,90,18],[50,15,50,18],[68,76,69,70]],
- jazz:[[34,18,30,18],[24,36,12,41],[75,36,88,41],[46,50,49,45],[36,57,31,46],[64,50,70,46],[87,55,90,65],[8,35,10,19],[91,18,90,18],[53,12,51,18],[68,75,69,70]]
+ modern:[[10,63],[32,51.5],[47.8,33.6],[44.8,50.1],[30.3,72.8],[62.2,48.5],[48.2,77.3],[84.5,47.8],[68.5,78.9],[17.5,24.9],[65,30.2]],
+ jazz:[[11.5,54.5],[24.7,27.9],[52.9,35.3],[62,53.6],[50.7,56],[33,55],[70,71.8],[83.8,30.7],[41.4,71.4],[8.1,19.9],[80.5,52.8]]
 }
 function setTheme(mode,persist){
  if(!modes.includes(mode))mode='original'
  main.dataset.theme=mode
  if(alternatePins[mode])room.querySelectorAll('.point').forEach((pin,i)=>{
   const pos=alternatePins[mode][i];if(!pos)return
-  ;['--alt-x','--alt-y','--alt-mx','--alt-my'].forEach((key,j)=>pin.style.setProperty(key,pos[j]+'%'))
+  ;['--alt-x','--alt-y','--alt-mx','--alt-my'].forEach((key,j)=>pin.style.setProperty(key,pos[j%2]+'%'))
  })
  themeBar.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.theme===mode)))
  if(persist){try{localStorage.setItem(themeKey,mode)}catch(e){}}
