@@ -582,10 +582,22 @@ function render() {
   $('export-excel').disabled = !hasSavedModels;
   $('export-csv').disabled = !hasSavedModels;
   const maker = $('maker');
-  const previous = maker.value;
-  const makers = [...new Set(models.map(({model}) => model.brand))].sort((a,b) => a.localeCompare(b));
-  maker.replaceChildren(new Option(tr('すべてのメーカー','All manufacturers'), ''), ...makers.map(name => new Option(name,name)));
-  maker.value = makers.includes(previous) ? previous : '';
+  let categoryFilter=$('gear-category-filter'),sortFilter=$('gear-sort-filter');
+  if(myView&&!shopView&&!categoryFilter){
+    categoryFilter=document.createElement('select');categoryFilter.id='gear-category-filter';
+    const label=document.createElement('label');label.textContent=tr('機材の種類','Equipment type');label.append(categoryFilter);maker.closest('label').before(label);categoryFilter.onchange=render;
+    sortFilter=document.createElement('select');sortFilter.id='gear-sort-filter';sortFilter.append(new Option(tr('登録が新しい順','Newest registration'), 'new'),new Option(tr('登録が古い順','Oldest registration'),'old'),new Option(tr('メーカー・型番のアルファベット順','Manufacturer / model A–Z'),'az'));
+    const order=document.createElement('label');order.textContent=tr('表示順','Sort order');order.append(sortFilter);$('search').closest('label').after(order);sortFilter.onchange=render;
+  }
+  const previous=maker.value,previousCategory=categoryFilter?.value||'';
+  const makers=[...new Set(models.filter(({category})=>!previousCategory||category===previousCategory).map(({model})=>model.brand))].sort((a,b)=>a.localeCompare(b));
+  maker.replaceChildren(new Option(tr('すべてのメーカー','All manufacturers'),''),...makers.map(name=>new Option(name,name)));
+  maker.value=makers.includes(previous)?previous:'';
+  if(categoryFilter){
+    const available=[...new Set(models.filter(({model})=>!maker.value||model.brand===maker.value).map(({category})=>category))];
+    categoryFilter.replaceChildren(new Option(tr('すべての機材','All equipment'),''),...Object.entries(categories).filter(([key])=>available.includes(key)).map(([key,words])=>new Option(tr(...words),key)));
+    categoryFilter.value=available.includes(previousCategory)?previousCategory:'';
+  }
   const query = $('search').value.trim().toLowerCase();
   let faultFilter=$('gear-fault-filter');
   if(myView&&!shopView&&!faultFilter){
@@ -594,7 +606,8 @@ function render() {
     for(const [id,ja,en] of [['no_power','電源が入らない','No power'],['power_drop','電源が途中で落ちる','Power shuts off'],['one_channel','片チャンネル音が出ない','One channel silent'],['scratch','ガリ・接触不良','Scratchy controls'],['noise','ノイズ・異音','Noise'],['disc_spin','ディスクが回らない','Disc does not spin'],['disc_read','ディスク読み取り不良','Disc read failure'],['tray','トレイ開閉不良','Tray fault'],['remote','リモコンなし','Remote missing'],['remote_present','リモコンあり','Remote included'],['volume_fault','音量調整異常','Volume control fault'],['panel_damage','前面パネル破損','Front panel damage'],['cosmetic_damage','傷・へこみ','Scratches / dents'],['knob_missing','つまみ欠品','Knob missing'],['untested','動作未確認','Untested']])faultFilter.append(new Option(tr(ja,en),id));
     $('search').after(faultFilter);faultFilter.onchange=render;
   }
-  const visible = models.filter(({model}) => (!faultFilter?.value || (model.purchase?.faultIds||model.discoveryRecord?.faultIds||[]).includes(faultFilter.value)) && (!maker.value || maker.value === model.brand) && (model.brand + ' ' + model.model).toLowerCase().includes(query));
+  const visible = models.filter(({model,category}) => (!categoryFilter?.value||category===categoryFilter.value) && (!faultFilter?.value || (model.purchase?.faultIds||model.discoveryRecord?.faultIds||[]).includes(faultFilter.value)) && (!maker.value || maker.value === model.brand) && (model.brand + ' ' + model.model).toLowerCase().includes(query));
+  if(sortFilter){const stamp=model=>String(model.registeredAt||model.purchase?.date||'');if(sortFilter.value==='old')visible.sort((a,b)=>stamp(a.model).localeCompare(stamp(b.model)));if(sortFilter.value==='az')visible.sort((a,b)=>(a.model.brand+' '+a.model.model).localeCompare(b.model.brand+' '+b.model.model,'en',{numeric:true,sensitivity:'base'}));}
   $('models').replaceChildren();
   const soldGroup=document.createElement('details');
   const soldTitle=document.createElement('summary');
