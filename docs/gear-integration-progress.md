@@ -96,3 +96,8 @@ CI run 50555424797 passed actual XLSX download and restore, with exact owned fix
 - Discovery price history, market listings and reference links preserved (run 50566368954).
 - Real PNG blob saved in existing IndexedDB photo store and read after purchase, with identical photo ID (run 50566583527).
 - Main unchanged; physical iPhone, photo backup/restore, real OCR and notification delivery remain unverified.
+
+## Photo backup checkpoint
+- Optional JSON backup embeds referenced image bytes, with a provisional 12 MiB photo limit. Restore allocates fresh image IDs and remaps references; existing records are protected.
+- Actual browser download and restore byte equality passed in run 50568689054. Audio files are not included. Physical iPhone and larger backups remain untested.
+- Cache version updated in equipment.html; main remains unchanged.
