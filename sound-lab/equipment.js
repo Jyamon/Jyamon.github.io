@@ -320,14 +320,33 @@ function deleteButton(name,remove){
   box.append(button,confirmActions);
   return box;
 }
+const wantSourceKey = 'sound-lab-want-sources-v1';
+function renderWantSources(list) {
+  const details=document.createElement('details');
+  const summary=document.createElement('summary');
+  summary.textContent=tr('検索対象の詳細設定','Advanced search sources');
+  details.append(summary);
+  let prefs={};
+  try { prefs=JSON.parse(localStorage.getItem(wantSourceKey)||'{}')||{}; } catch {}
+  for(const [key,ja,en] of [['hifido','ハイファイ堂','HiFi-Do'],['afro','アフロオーディオ','Afro Audio']]){
+    const label=document.createElement('label'), input=document.createElement('input');
+    input.type='checkbox'; input.checked=prefs[key]===true;
+    input.onchange=()=>{try{const next={...prefs,[key]:input.checked};localStorage.setItem(wantSourceKey,JSON.stringify(next));prefs=next;}catch{input.checked=prefs[key]===true;$('candidate-status').textContent=tr('設定を保存できませんでした。','Could not save settings.');}};
+    label.append(input,document.createTextNode(tr(ja,en))); details.append(label);
+  }
+  const note=document.createElement('small');
+  note.textContent=tr('通常対象：ハードオフ・オフモール。自動巡回・通知は準備中です。','Default: Hard Off / OFF Mall. Automatic monitoring and alerts are not yet available.');
+  details.append(note);list.append(details);
+}
 function renderWanted() {
   const list = $('candidates-list');
   $('candidate-panel').hidden = !shopView;
   if (!shopView) return;
   if ($('shop-map-panel')?.open) renderShopMap();
   list.replaceChildren();
+  renderWantSources(list);
   if (!wanted.length) {
-    list.textContent = tr('気になった機材は、購入せずにここへ保存できます。','Save equipment here before you decide to buy.');
+    list.append(document.createTextNode(tr('気になった機材は、購入せずにここへ保存できます。','Save equipment here before you decide to buy.')));
     return;
   }
   for (const candidate of wanted) {
@@ -349,6 +368,16 @@ function renderWanted() {
     const compare=document.createElement('a');
     compare.textContent=tr('比較に入れる','Add to comparison');
     entry.append(name,detail,open);
+    const alertLabel=document.createElement('label'), alertInput=document.createElement('input');
+    alertInput.type='checkbox';alertInput.checked=candidate.monitoringEnabled===true;
+    alertLabel.append(alertInput,document.createTextNode(tr('入荷・価格通知（準備中）','Listing and price alerts (not yet active)')));
+    alertInput.onchange=()=>{
+      if(form.dataset.saving){alertInput.checked=candidate.monitoringEnabled===true;return;}
+      const updated={...candidate,monitoringEnabled:alertInput.checked};
+      try{saveWanted(wanted.map(item=>item.id===candidate.id?updated:item));if(activeWanted?.id===candidate.id)activeWanted=updated;}
+      catch{alertInput.checked=candidate.monitoringEnabled===true;$('candidate-status').textContent=tr('通知設定を保存できませんでした。','Could not save alert preference.');}
+    };
+    entry.append(alertLabel);
     const listings=candidate.record.marketListings||[], history=candidate.record.observations||[];
     if(listings.length||history.length>1){const info=document.createElement('small');info.textContent=[listings.length?tr('通販掲載価格 '+listings.length+'件','Online listings: '+listings.length):'',history.length>1?tr('店頭価格履歴 '+history.length+'件','Tag history: '+history.length):''].filter(Boolean).join(' · ');entry.append(info);}
     if(Object.hasOwn(categories,candidate.category)){
@@ -439,7 +468,7 @@ async function saveStoreCheck(goToEquipment=false) {
     record = await purchaseFlow.record(true,album.refs.tag);
     if (!record.tag && !photoAlbum.removed('tag') && previous?.record.tag) record.tag = previous.record.tag;
     const references = referenceValues(new FormData(form));
-    const candidate = {id:previous?.id || record.id,gearId:previous?.gearId || previous?.id || record.id,category:$('category').value,brand,model,record,references,photos:album.refs,...(previous?.specifications?{specifications:previous.specifications}:{})};
+    const candidate = {id:previous?.id || record.id,gearId:previous?.gearId || previous?.id || record.id,category:$('category').value,brand,model,record,references,monitoringEnabled:previous?.monitoringEnabled===true,photos:album.refs,...(previous?.specifications?{specifications:previous.specifications}:{})};
     saveWanted([candidate,...wanted.filter(item => item.id !== candidate.id)]);
     if (previous?.record.tag && previous.record.tag !== record.tag) deleteUnusedPhotos(previous);
     if(goToEquipment){location.href=purchaseRegistrationURL(candidate.id);return;}
