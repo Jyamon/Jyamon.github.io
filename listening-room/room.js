@@ -512,8 +512,15 @@ main.append(dock)
 const immersiveCss=document.createElement('style')
 immersiveCss.textContent=
 `
-#immersiveEntry{flex:none;white-space:nowrap;border-color:#d2b17a!important;background:#513c26!important;color:#fff2d3!important;min-height:36px}
-#roomThemes #immersiveEntry{font-size:12px;letter-spacing:0;width:auto}
+#immersiveEntry{flex:none;white-space:nowrap;border-color:#9b805575!important;background:transparent!important;color:var(--theme-ink,#f3d9ac)!important;min-height:30px}
+#roomThemes #immersiveEntry{font-size:11px;letter-spacing:0;width:auto;padding:5px 9px;border-radius:6px;font-weight:500}
+#roomThemes #immersiveEntry:hover{background:#ffffff12!important;border-color:#d2b17a!important}
+@media(max-width:640px){
+ :host(:not([data-immersive])) #roomThemes{display:grid;grid-template-columns:1fr auto 1fr;gap:5px;align-items:center}
+ :host(:not([data-immersive])) #roomThemes #themeLabel{grid-column:2;grid-row:1;text-align:center}
+ :host(:not([data-immersive])) #roomThemes>div{grid-column:1/-1;grid-row:2;width:100%;min-width:0}
+ :host(:not([data-immersive])) #roomThemes #immersiveEntry{grid-column:3;grid-row:1;justify-self:end;min-height:28px;padding:4px 7px;font-size:11px}
+}
 #immersiveTop,#immersiveDock,#immersiveBackdrop{display:none}
 :host([data-immersive]){position:fixed!important;inset:0!important;z-index:2147483646!important;width:100%!important;height:100vh!important;height:100dvh!important;max-width:none!important;overflow:hidden!important;background:#090909!important;touch-action:manipulation}
 :host([data-immersive]) main{position:relative!important;width:100%!important;height:100%!important;max-width:none!important;min-width:0!important;overflow:hidden!important;background:#111;isolation:isolate;--immersive-ratio:1.77778}
@@ -570,7 +577,7 @@ root.append(immersiveCss)
 let immersiveActive=false,immersiveTimer=0,immersiveNative=false,immersivePrior=null
 function immersiveLang(){
  const en=document.documentElement.lang==='en'
- immersiveEntry.textContent=en?'⛶ Full screen':'⛶ 全画面リスニング'
+ immersiveEntry.textContent=en?'⛶ Full screen':'⛶ 全画面';immersiveEntry.title=en?'Full-screen listening':'全画面リスニング';immersiveEntry.setAttribute('aria-label',immersiveEntry.title)
  $('#immersiveExit').textContent=en?'× Home':'× ホームへ'
  $('#immersiveShelf').textContent=en?'Record shelf':'レコード棚'
  $('#immersiveRecover').textContent=en?'No sound?':'音が出ないとき'
