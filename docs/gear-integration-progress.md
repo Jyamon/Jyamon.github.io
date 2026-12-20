@@ -78,3 +78,9 @@ CI run 50555424797 passed actual XLSX download and restore, with exact owned fix
 - Actual MY GEAR JSON backup download and nonempty-storage restore rejection passed (run 50556507650).
 - Public-use requirement: no owner-funded AI calls, no embedded AI credentials, no automatic paid services. User data must remain isolated; do not publish personal records or media. Audit existing and new public runtime network calls before release. Optional AI must use the user's own environment, not owner credentials.
 - Existing OCR remains frozen. Physical iPhone testing, full discovery-to-sale flow, media backup, safe merge and site-wide network audit remain open. Main remains untouched.
+
+## WANTS LIST and monitoring requirements (user confirmed)
+- Keep candidate input simple: manufacturer, model, equipment photo, observed price, store, observation date. Preserve existing records and transfer discovery history on purchase.
+- Future optional monitoring: OFF Mall and HiFi-Do; alert on new matching listings regardless of price, price drops, and highlight listings below observed price. Show price, condition, store and listing URL; deduplicate alerts.
+- No owner-funded AI or credentials; ordinary scheduled code only if site terms and access permit. Private watchlists must not be published. Background notifications require separate opt-in infrastructure; not implemented or verified.
+- Actual MY GEAR sale persistence and prior regression suite passed in run 50557603941. Full purchase handoff browser test remains pending. Main unchanged.
