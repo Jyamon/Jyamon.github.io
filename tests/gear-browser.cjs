@@ -173,6 +173,16 @@ try{
  assert.deepEqual(errors,[]);
  console.log('WANTS legacy defaults, per-item opt-in and advanced source persistence passed');
 
+ // Store a real image blob using the existing photo database, then attach it to the candidate.
+ const photoId=await actual.evaluate(async()=>{
+   const bytes=Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII='),c=>c.charCodeAt(0));
+   const id=await equipmentPurchase.savePhoto(new Blob([bytes],{type:'image/png'}));
+   const items=JSON.parse(localStorage.getItem('sound-lab-want-list-v1'));
+   items.find(x=>x.id==='legacy').photos={front:id};
+   localStorage.setItem('sound-lab-want-list-v1',JSON.stringify(items));
+   return id;
+ });
+ await actual.reload();
  // Purchase a saved candidate using the actual registration form.
  await actual.locator('#candidates-list .model-entry').filter({hasText:'Legacy amp'}).getByRole('link',{name:'購入したのでマイ機材へ →'}).click();
  await actual.waitForURL(/equipment\.html.*candidate=legacy/);
@@ -188,6 +198,8 @@ try{
  assert.equal(bought[0].discoveryRecord.observations.length,2);
  assert.equal(bought[0].discoveryReferences.manual,'https://example.com/manual');
  assert.equal(bought[0].purchase.price,1000);
+ assert.equal(bought[0].photos.front,photoId);
+ assert.equal(await actual.evaluate(async id=>(await equipmentPurchase.readTag(id))?.type,photoId),'image/png');
  assert.deepEqual(moved.wanted.map(x=>x.id),['other']);
  assert.deepEqual(errors,[]);
  console.log('Actual WANTS purchase handoff and identity preservation passed');
