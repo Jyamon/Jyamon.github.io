@@ -37,7 +37,7 @@ function tables(owned,wanted){
  if(name!=='全機材')return {name,rows};
  const categories={cd:'CDプレーヤー',lp:'レコードプレーヤー',dac:'DAC',preamp:'プリアンプ',power:'パワーアンプ',integrated:'プリメインアンプ',speaker:'スピーカー',compo:'コンポ',opamp:'オペアンプ',other:'その他'};
  const states={OWNED:'所有中',WANT:'購入候補',SOLD:'売却済み'};
- const conditions={junk:'ジャンク',unknown:'不明',used:'中古',new:'新品',working:'動作品'};
+ const conditions={junk:'ジャンク',unknown:'未確認',used:'中古',new:'新品',working:'動作確認の表示あり'};
  rows[0].push('購入候補・店頭価格');
  for(let i=1;i<rows.length;i++){const row=rows[i];const candidate=row[4]==='WANT'?wanted.find(w=>(w.gearId||w.id)===row[0]):null;const price=candidate?.record?.price;row.push(price!=null&&price!==''&&Number.isSafeInteger(Number(price))&&Number(price)>=0?Number(price):'');row[1]=categories[row[1]]||row[1];row[4]=states[row[4]]||row[4];row[8]=conditions[row[8]]||row[8];}
  const header=rows[0],first=['メーカー','型番','分類','状態','購入日','購入店舗','購入時の状態','購入価格（送料込）','購入候補・店頭価格','最終修理状態'];
