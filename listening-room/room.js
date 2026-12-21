@@ -672,6 +672,67 @@ root.addEventListener('load',e=>{if(e.target.tagName==='LINK'||e.target.tagName=
 window.addEventListener('resize',refreshImmersiveBackdrop)
 immersiveLang()
 
+
+/* Desktop home: restore the photo as the first visible surface. */
+const heroNav=document.querySelector('header .hero-tools .nav-tools')
+if(heroNav){
+ const compactStyle=document.createElement('style')
+ compactStyle.textContent='@media(min-width:641px){:host([data-compact-toolbar]:not([data-immersive])) #roomThemes{display:none!important}}'
+ root.append(compactStyle)
+ const toolbarStyle=document.createElement('style')
+ toolbarStyle.textContent=`
+ #desktopRoomTools{display:none}
+ @media(min-width:641px){
+ header.has-room .hero-tools{z-index:6}
+ header.has-room #desktopRoomTools{display:flex;align-items:center;gap:6px}
+ #desktopRoomTools details{position:relative;margin:0;padding:0;text-align:left}
+ #desktopRoomTools summary,#desktopRoomTools button{box-sizing:border-box;cursor:pointer;min-height:32px;border:1px solid rgba(231,190,131,.65);border-radius:7px;background:rgba(31,22,14,.9);color:#f4d6a8;font:inherit;font-size:.75rem;letter-spacing:0;white-space:nowrap;padding:4px 10px;line-height:22px}
+ #desktopRoomTools summary{list-style:none;display:flex;gap:8px;align-items:center}
+ #desktopRoomTools summary::-webkit-details-marker{display:none}
+ #desktopRoomTools summary::after{content:'▾';font-size:.85em}
+ #desktopRoomTools details[open] summary::after{content:'▴'}
+ #desktopRoomTools .room-options{position:absolute;right:0;top:calc(100% + 6px);display:grid;gap:4px;min-width:185px;padding:7px;border:1px solid #a6865d;border-radius:9px;background:#21180ff7;box-shadow:0 6px 22px #0009}
+ #desktopRoomTools details:not([open]) .room-options{display:none}
+ #desktopRoomTools .room-options button{text-align:left;width:100%}
+ #desktopRoomTools .room-options button[aria-pressed=true]{background:#80603b;color:#fff5df}
+ #desktopRoomTools button:hover,#desktopRoomTools summary:hover{border-color:#ffe0a5;background:#594029}
+ #desktopRoomTools :is(button,summary):focus-visible{outline:2px solid #ffe0a5;outline-offset:2px}
+ #desktopRoomTools #desktopImmersive{background:#e6c28a;color:#21170e;font-weight:700}
+ }
+ `
+ document.head.append(toolbarStyle)
+ const compact=document.createElement('div')
+ compact.id='desktopRoomTools'
+ compact.innerHTML='<button type="button" id="desktopImmersive"></button><details><summary></summary><div class="room-options" role="group"></div></details>'
+ heroNav.prepend(compact)
+ const dropdown=compact.querySelector('details'),summary=compact.querySelector('summary'),options=compact.querySelector('.room-options'),full=compact.querySelector('#desktopImmersive')
+ for(const source of themeBar.querySelectorAll('button[data-theme]')){
+  const button=document.createElement('button')
+  button.type='button';button.dataset.roomChoice=source.dataset.theme
+  button.onclick=()=>{source.click();dropdown.open=false;summary.focus({preventScroll:true})}
+  options.append(button)
+ }
+ function syncCompact(){
+  const en=document.documentElement.lang==='en'
+  summary.textContent=en?'Select listening room':'試聴室の選択'
+  options.setAttribute('aria-label',summary.textContent)
+  full.textContent=en?'⛶ Full screen':'⛶ 全画面'
+  full.title=immersiveEntry.title;full.setAttribute('aria-label',immersiveEntry.title)
+  for(const button of options.children){
+   const source=themeBar.querySelector('[data-theme="'+button.dataset.roomChoice+'"]')
+   button.textContent=source.textContent;button.setAttribute('aria-pressed',source.getAttribute('aria-pressed'))
+  }
+ }
+ full.onclick=()=>{dropdown.open=false;enterImmersive()}
+ document.addEventListener('click',e=>{if(dropdown.open&&!e.composedPath().includes(dropdown))dropdown.open=false})
+ compact.addEventListener('keydown',e=>{if(e.key==='Escape'&&dropdown.open){e.stopPropagation();dropdown.open=false;summary.focus()}})
+ new MutationObserver(syncCompact).observe(themeBar,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['aria-pressed','title']})
+ new MutationObserver(syncCompact).observe(document.documentElement,{attributes:true,attributeFilter:['lang']})
+ new MutationObserver(()=>{if(!host.hasAttribute('data-immersive')&&matchMedia('(min-width:641px)').matches)full.focus({preventScroll:true})}).observe(host,{attributes:true,attributeFilter:['data-immersive']})
+ syncCompact()
+ host.setAttribute('data-compact-toolbar','')
+}
+
 function reveal(){if($('#room img').naturalWidth){host.hidden=false;host.closest('header').classList.add('has-room')}}
 $('#room img').addEventListener('load',reveal);reveal()
 })()
