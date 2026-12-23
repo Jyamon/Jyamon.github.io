@@ -207,6 +207,8 @@
   /* 録音 */
   .rec-row{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
   .rec-row button{ flex:1 1 auto; font-size:17px; }
+  .rec-gear label{display:block;font-size:14px;font-weight:700;margin-top:8px}.rec-gear input,.rec-gear select,.rec-gear textarea{display:block;width:100%;max-width:100%;box-sizing:border-box;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;margin:4px 0;font:inherit}.rec-gear textarea{resize:vertical}
+  .rec-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.rec-pair>div{min-width:0;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--panel2)}.rec-pair label{display:block;font-weight:800;margin:4px 0}.rec-pair select,.rec-pair button{width:100%;min-width:0;max-width:100%;font-size:14px;margin:4px 0}.rec-pair select{padding:8px 4px}.rec-pair .rec-date{font-size:12px;overflow-wrap:anywhere;min-height:2.8em}.rec-pair .rec-a{color:var(--a-color)}.rec-pair .rec-b{color:var(--b-color)}.rec-plot svg{width:100%;height:auto;display:block}.rec-plot{margin:8px 0}.rec-storage{font-size:13px;color:var(--sub);margin:8px 0;line-height:1.6}
   .rec-indicator{
     display:none; align-items:center; gap:8px; font-weight:800; font-size:17px;
     font-variant-numeric:tabular-nums;
@@ -455,11 +457,11 @@
     <div class="manual-body" style="line-height:1.75">
       <p style="margin:0 0 8px">スピーカーの設置を見直し、調整前後の音の違いを自分の耳で確かめましょう。</p>
       <ol style="padding-left:1.5em;margin:8px 0">
-        <li><b>調整前の録音（A）</b><br><span class="hint">普段の試聴位置で、ピンクノイズの自動再生と録音を同時に開始します。いつもの曲を使うこともできます。</span></li>
+        <li><b>調整前の録音（A）</b><br><span class="hint">普段の試聴位置でピンクノイズを録音し、終了後に低音スイープを自動測定します。いつもの曲を録音することもできます。</span></li>
         <li><b>左右バランス・位相チェック</b><br><span class="hint">左右の音量差や逆接続を確認し、案内に沿って調整します。</span></li>
         <li><b>定在波の測定・調整</b><br><span class="hint">低音の山・谷を測り、スピーカーや試聴位置を見直します。</span></li>
-        <li><b>調整後の録音（B）</b><br><span class="hint">Aと同じテスト音・音量・マイク位置・向き・高さで録音します。</span></li>
-        <li><b>調整前後の音を比較</b><br><span class="hint">AとBを聴き比べ、調整の効果を確認します。</span></li>
+        <li><b>調整後の録音（B）</b><br><span class="hint">Aと同じテスト音・音量・マイク位置・向き・高さで録音し、低音スイープも測ります。</span></li>
+        <li><b>調整前後の音を比較</b><br><span class="hint">AとBの音と色分けした低音スイープを比較します。録音日時・機材・備考を端末に残し、次回も比較できます。</span></li>
       </ol>
       <p class="hint">録音は省略して測定だけ行うこともできます。</p>
     </div>
@@ -482,14 +484,18 @@
   <div class="steps">① 調整前の音を録音（任意） → ② 左右・位相チェックと定在波測定 → ③ 調整後の音を録音して聴き比べる。iPhone とオーディオは LINE（有線）または Bluetooth で接続してください。</div>
   <div class="card" id="beforeCard">
     <h2>セッティング前の音を録音する</h2>
-    <div class="hint">普段の試聴位置にiPhoneを置き、オーディオにつないでください。<b>録音ボタンを押すと、左右のスピーカーからピンクノイズが流れ、同時に録音が始まります。</b> もう一度押すと音と録音が止まります。音楽で比較する場合は外部音源を選んでください。録音中はページを開いたままにしてください。</div>
+    <div class="hint">普段の試聴位置にiPhoneを置き、オーディオにつないでください。<b>録音ボタンを押すと、左右のスピーカーからピンクノイズが流れ、同時に録音が始まります。</b> もう一度押すとピンクノイズと録音が止まり、続いて低音のスイープ測定（約18秒）が自動で始まります。音楽で比較する場合は外部音源を選んでください。録音中はページを開いたままにしてください。</div>
     <div class="rowline" style="margin-top:12px;flex-wrap:wrap"><label for="recSourceA">録音に使う音</label><select id="recSourceA" class="panel-select" aria-label="録音に使う音"><option value="pink">ピンクノイズ（自動）</option><option value="external">外部音源（自分で再生）</option></select></div>
     <div class="rowline" id="recGainRowA" style="margin-top:8px;flex-wrap:wrap"><label for="recGainA">テスト音の出力設定</label><select id="recGainA" class="panel-select" aria-label="テスト音の出力設定"><option value="-24">小（−24 dB）</option><option value="-18" selected>標準（−18 dB）</option><option value="-12">大（−12 dB）</option></select></div>
     <div class="hint" id="recHintA"></div>
+    <div class="rec-gear" style="margin:10px 0"><strong>今回使用する機材（任意）</strong>
+    <label for="recAmpA">アンプ</label><select id="recStockAmpA" aria-label="MY GEARからアンプを選ぶ"></select><input id="recAmpA" type="text" maxlength="160" placeholder="アンプ名・型番を入力">
+    <label for="recSpeakerA">スピーカー</label><select id="recStockSpeakerA" aria-label="MY GEARからスピーカーを選ぶ"></select><input id="recSpeakerA" type="text" maxlength="160" placeholder="スピーカー名・型番を入力">
+    <label for="recNotesA">備考</label><textarea id="recNotesA" rows="2" maxlength="1000" placeholder="ケーブル、設置位置、変更点など"></textarea><div class="hint" id="recGearHintA"></div></div>
     <div class="controls"><button type="button" class="btn-red" id="btnBeforeRec">● 調整前 A を録音</button></div>
-    <div id="beforeRecState" class="flow-state" aria-live="polite">まだ調整前の録音はありません。</div><div id="beforeRecTimer" class="hint" hidden></div>
+    <div id="beforeRecState" class="flow-state" aria-live="polite">まだ調整前の録音はありません。</div><div id="recSweepTop" class="hint" aria-live="polite"></div><button type="button" id="btnSweepA" hidden style="width:100%;margin:6px 0">Aのスイープを測る</button><div id="beforeRecTimer" class="hint" hidden></div>
     <a id="recListLink" href="#recordCompare" hidden>録音した音を確認する</a>
-    <div class="hint">録音を停止したら、iPhoneを左右スピーカーから等距離の中央に移し、下の自動チェックに進んでください。録音は省略しても測定できます。</div>
+    <div class="hint">録音とスイープが終了したら、iPhoneを左右スピーカーから等距離の中央に移し、下の自動チェックに進んでください。録音は省略しても測定できます。</div>
   </div>
   <!-- 自動測定と判定 -->
   <div class="card" id="autoCard">
@@ -753,17 +759,24 @@
     <div class="rowline" style="margin-top:12px;flex-wrap:wrap"><label for="recSourceB">録音に使う音</label><select id="recSourceB" class="panel-select" aria-label="録音に使う音"><option value="pink">ピンクノイズ（自動）</option><option value="external">外部音源（自分で再生）</option></select></div>
     <div class="rowline" id="recGainRowB" style="margin-top:8px;flex-wrap:wrap"><label for="recGainB">テスト音の出力設定</label><select id="recGainB" class="panel-select" aria-label="テスト音の出力設定"><option value="-24">小（−24 dB）</option><option value="-18" selected>標準（−18 dB）</option><option value="-12">大（−12 dB）</option></select></div>
     <div class="hint" id="recHintB" aria-live="polite"></div>
-    <div class="rec-row">
-      <button type="button" class="btn-red" id="btnRec">● 調整後 B を録音</button>
-      <span class="rec-indicator" id="recIndicator">
-        <span class="rec-dot"></span><span id="recTime">0:00</span>
-      </span>
+    <details id="recGearDetails" class="manual-card"><summary>使用機材・備考を確認／変更</summary><div class="rec-gear" style="margin:10px 0"><strong>今回使用する機材（任意）</strong>
+    <label for="recAmpB">アンプ</label><select id="recStockAmpB" aria-label="MY GEARからアンプを選ぶ"></select><input id="recAmpB" type="text" maxlength="160" placeholder="アンプ名・型番を入力">
+    <label for="recSpeakerB">スピーカー</label><select id="recStockSpeakerB" aria-label="MY GEARからスピーカーを選ぶ"></select><input id="recSpeakerB" type="text" maxlength="160" placeholder="スピーカー名・型番を入力">
+    <label for="recNotesB">備考</label><textarea id="recNotesB" rows="2" maxlength="1000" placeholder="ケーブル、設置位置、変更点など"></textarea><div class="hint" id="recGearHintB"></div></div></details>
+    <div class="rec-pair">
+      <div><label class="rec-a" for="recPickA">比較基準 A</label><select id="recPickA" aria-label="比較基準Aの録音日時"></select><div class="rec-date" id="recDateA">録音なし</div><button type="button" class="btn-red" id="btnRecMirror">● A：録音</button><button type="button" id="btnPlayA">▶ Aを聴く</button><button type="button" id="btnSweepPickA">Aのスイープを測る</button></div>
+      <div><label class="rec-b" for="recPickB">比較対象 B</label><select id="recPickB" aria-label="比較対象Bの録音日時"></select><div class="rec-date" id="recDateB">録音なし</div><button type="button" class="btn-red" id="btnRec">● B：録音</button><button type="button" id="btnPlayB">▶ Bを聴く</button><button type="button" id="btnSweepB">Bのスイープを測る</button></div>
     </div>
+    <div class="rec-indicator" id="recIndicator"><span class="rec-dot"></span><span id="recTime">0:00</span></div>
+    <div class="hint">A・Bは過去の録音も選べます。新しいAを録ると上の録音と同じように記録されます。ピンクノイズ録音を止めると自動的にスイープが始まります。</div>
+    <div id="recSweepBottom" class="hint" aria-live="polite"></div>
+    <h3 style="margin:16px 0 6px">低音スイープ比較（25〜200 Hz）</h3>
+    <div id="recSweepPlot" class="rec-plot"></div><div id="recSweepSummary" class="hint">A・Bのスイープ結果があると比較できます。</div>
     <div id="afterRecState" class="flow-state" aria-live="polite">まだ調整後の録音はありません。</div>
     <div class="hint" id="compareRecState">AとBの録音がそろうと聴き比べできます。</div>
-    <div id="takeList"></div>
-    <div class="no-takes" id="noTakes">まだ録音はありません。</div>
-    <div class="hint">録音はWAV（モノラル・最大10分）です。10分経過すると録音と自動テスト音が停止します。音量の自動補正や時間合わせは行いません。録音はページを閉じると消えるため、残したい音は保存／共有またはダウンロードしてください。</div>
+    <div class="rec-storage" id="recStorage" role="status">端末の録音履歴を読み込み中…</div>
+    <details class="manual-card" id="recHistoryList"><summary>録音履歴・WAV保存／共有</summary><div id="takeList"></div><div class="no-takes" id="noTakes">まだ録音はありません。</div></details>
+    <div class="hint">録音はWAV（モノラル・最大10分）です。このブラウザ内に自動保存します。ブラウザのデータ削除やプライベートブラウズ等で消える場合があるので、重要な録音は「保存／共有」からファイルにも保存してください。音量の自動補正や時間合わせは行いません。</div>
     </div>
   </details>
   <details class="card manual-card optional-tool" id="abTool">
@@ -933,6 +946,8 @@ var recProc = null, recZeroGain = null;
 var recModeLabel = '', recRole='B';
 var recSignalSource=null, recSignalGain=null, recPinkBuffer=null;
 var recConfig=null, recRequest=0;
+var recSetup={amp:'',speaker:'',notes:'',ampRef:null,speakerRef:null},recTakeSetup=null,recStock={amp:[],speaker:[]},recSessionIds=new Set();
+var recHistory=[],recPick={A:null,B:null},recDb=null,recLoading=true,recStorageFailed=false,recPendingWrites=0,recSweepId=null,recSweepRole=null,recSweepMessage="";
 var takeNo = 0;
 var REC_MAX_SEC = 600;
 
@@ -1549,13 +1564,14 @@ function releaseMic(){
 
 
 /* ============ ピンクノイズ信号 ============ */
-function makePinkBuffer(ctx){
+function makePinkBuffer(ctx, seed){
   var len = ctx.sampleRate * 3;
   var buf = ctx.createBuffer(1, len, ctx.sampleRate);
   var d = buf.getChannelData(0);
   var b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
   for (var i=0;i<len;i++){
-    var white = Math.random()*2-1;
+    if(seed!==undefined)seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    var white = (seed===undefined?Math.random():seed/4294967296)*2-1;
     b0 = 0.99886*b0 + white*0.0555179;
     b1 = 0.99332*b1 + white*0.0750759;
     b2 = 0.96900*b2 + white*0.1538520;
@@ -2585,20 +2601,93 @@ $('btnGuideSpeak').addEventListener('click', function(){
 function selectedRecConfig(){
   return {source:$('recSourceA').value,db:Number($('recGainA').value)};
 }
+function recFind(id){return recHistory.find(function(t){return t.id===id;})||null;}
+function recChosen(role){return recFind(recPick[role]);}
 function priorAConfig(){
-  var take=takeList.querySelector('[data-rec-role="A"]');
-  return take ? {source:take.dataset.recSource,db:Number(take.dataset.recDb)} : null;
+  var take=recChosen('A');
+  return take ? {source:take.source,db:take.db} : null;
+}
+function recDate(ts){var d=new Date(ts);function p(n){return String(n).padStart(2,'0');}return d.getFullYear()+'/'+p(d.getMonth()+1)+'/'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());}
+function recSetupText(t){var g=t&&t.setup;if(!g)return '';return [g.amp&&'アンプ：'+g.amp,g.speaker&&'スピーカー：'+g.speaker,g.notes&&'備考：'+g.notes].filter(Boolean).join(' ／ ');}
+function recReadStock(){
+  recStock={amp:[],speaker:[]};var fail=false;
+  try{var data=JSON.parse(localStorage.getItem('sound-lab-my-equipment-v1')||'{}');
+    ['preamp','power','integrated','compo','speaker'].forEach(function(cat){var items=data[cat];if(!Array.isArray(items))return;items.forEach(function(item){if(!item||!item.key||item.gearCard?.events?.some(function(e){return e.type==='sale';}))return;var name=[item.brand,item.model].filter(Boolean).join(' ');if(name)recStock[cat==='speaker'?'speaker':'amp'].push({id:JSON.stringify([cat,item.key]),name:name,category:cat,key:item.key,gearId:item.gearId||null});});});
+  }catch(e){fail=true;}
+  ['A','B'].forEach(function(k){
+    [['amp','Amp'],['speaker','Speaker']].forEach(function(pair){var kind=pair[0],select=$('recStock'+pair[1]+k);select.replaceChildren();var empty=document.createElement('option');empty.value='';empty.textContent=recStock[kind].length?'MY GEAR から選ぶ（任意）':'登録機材なし・手入力できます';select.appendChild(empty);recStock[kind].forEach(function(item){var opt=document.createElement('option');opt.value=item.id;opt.textContent=item.name;select.appendChild(opt);});select.value=recSetup[kind+'Ref']?.id||'';});
+    $('recGearHint'+k).textContent=fail?'MY GEARを読み込めません。手入力できます。':'C-VALの所有機材から選択できます。選択せず手入力でもOKです。';
+  });
+}
+function recSyncGear(){
+  ['A','B'].forEach(function(k){[['amp','Amp'],['speaker','Speaker'],['notes','Notes']].forEach(function(pair){var el=$('rec'+pair[1]+k);if(el.value!==recSetup[pair[0]])el.value=recSetup[pair[0]];});['amp','speaker'].forEach(function(kind){var cap=kind==='amp'?'Amp':'Speaker';$('recStock'+cap+k).value=recSetup[kind+'Ref']?.id||'';});});
+  try{localStorage.setItem('setting-sync-last-setup-v1',JSON.stringify(recSetup));}catch(e){}
+}
+function recInitGear(){
+  try{var saved=JSON.parse(localStorage.getItem('setting-sync-last-setup-v1')||'{}');['amp','speaker','notes'].forEach(function(k){if(typeof saved[k]==='string')recSetup[k]=saved[k];});['ampRef','speakerRef'].forEach(function(k){if(saved[k]&&typeof saved[k]==='object')recSetup[k]=saved[k];});}catch(e){}
+  recReadStock();recSyncGear();
+  ['A','B'].forEach(function(k){[['amp','Amp'],['speaker','Speaker'],['notes','Notes']].forEach(function(pair){var kind=pair[0],cap=pair[1];$('rec'+cap+k).addEventListener('input',function(){recSetup[kind]=this.value;if(kind!=='notes')recSetup[kind+'Ref']=null;recSyncGear();});if(kind!=='notes')$('recStock'+cap+k).addEventListener('change',function(){var item=recStock[kind].find(function(x){return x.id===this.value;},this);recSetup[kind+'Ref']=item||null;if(item)recSetup[kind]=item.name;recSyncGear();});});});
+  window.addEventListener('storage',function(e){if(e.key==='sound-lab-my-equipment-v1')recReadStock();});window.addEventListener('pageshow',recReadStock);
+}
+function recDescribe(t){return recDate(t.ts)+' '+t.role+'｜'+(t.source==='pink'?'ピンクノイズ':'外部音源');}
+function recRemember(){
+  try{localStorage.setItem('setting-sync-comparison-v1',JSON.stringify(recPick));}catch(e){}
+}
+function recSelectOptions(){
+  var pending=recording||recStarting||recLoading||swSweepRunning;
+  ['A','B'].forEach(function(role){
+    var select=$('recPick'+role), t=recChosen(role);
+    select.replaceChildren();
+    var empty=document.createElement('option');empty.value='';empty.textContent='録音を選ぶ';select.appendChild(empty);
+    recHistory.forEach(function(t){var o=document.createElement('option');o.value=t.id;o.textContent=recDescribe(t);select.appendChild(o);});
+    select.value=t?t.id:'';
+    select.disabled=pending;
+    $('recDate'+role).textContent=t?recDescribe(t)+'｜'+fmtClock(t.duration)+(recSetupText(t)?' ／ '+recSetupText(t):''):'録音なし';
+  });
+}
+function recStorageStatus(){
+  $('recStorage').textContent=recLoading?'端末の録音履歴を読み込み中…':recStorageFailed?'端末への自動保存に失敗した録音があります。重要な録音はWAV保存／共有を利用してください。':recPendingWrites?'端末に保存中…':'この端末のブラウザに録音履歴を自動保存｜'+recHistory.length+'件';
+}
+function recWrite(type,value){
+  if(!recDb){recStorageFailed=true;recStorageStatus();return Promise.resolve(false);}
+  recPendingWrites++;recStorageStatus();
+  return new Promise(function(resolve){
+    try{var tx=recDb.transaction('takes','readwrite');var st=tx.objectStore('takes');if(type==='delete')st.delete(value);else st.put(value);tx.oncomplete=function(){resolve(true);};tx.onabort=tx.onerror=function(){resolve(false);};}catch(e){resolve(false);}
+  }).then(function(ok){recPendingWrites--;if(!ok)recStorageFailed=true;recStorageStatus();return ok;});
+}
+function recLoad(){
+  var done=false;
+  function finish(items,failed){if(done)return;done=true;clearTimeout(timer);recLoading=false;if(failed)recStorageFailed=true;
+    if(items){recHistory=items.filter(function(t){return t.blob&&t.id;}).sort(function(a,b){return b.ts-a.ts;});recHistory.forEach(renderTake);}
+    try{var saved=JSON.parse(localStorage.getItem('setting-sync-comparison-v1')||'{}');recPick.A=recFind(saved.A)?saved.A:null;recPick.B=recFind(saved.B)?saved.B:null;}catch(e){}
+    ['A','B'].forEach(function(role){if(!recPick[role]){var t=recHistory.find(function(t){return t.role===role;});if(t)recPick[role]=t.id;}});
+    var baseline=recChosen('A');if(baseline){$('recSourceA').value=baseline.source;$('recGainA').value=String(baseline.db);}
+    recSelectOptions();recStorageStatus();updateRecWorkflow();renderRecSweep();
+  }
+  var timer=setTimeout(function(){finish(null,true);},5000);
+  try{var req=indexedDB.open('setting-sync-recordings-v1',1);req.onupgradeneeded=function(){if(!req.result.objectStoreNames.contains('takes'))req.result.createObjectStore('takes',{keyPath:'id'});};req.onerror=req.onblocked=function(){finish(null,true);};req.onsuccess=function(){if(done){req.result.close();return;}recDb=req.result;recDb.onversionchange=function(){recDb.close();recDb=null;recStorageFailed=true;recStorageStatus();};var read=recDb.transaction('takes','readonly').objectStore('takes').getAll();read.onsuccess=function(){finish(read.result,false);};read.onerror=function(){finish(null,true);};};}catch(e){finish(null,true);}
+}
+function recPickAudio(role){var t=recChosen(role);if(!t)return null;var row=document.getElementById('rec-take-'+t.id);return row?row.querySelector('audio'):null;}
+function recPlay(role){
+  if(recording||recStarting||autoRunning||capturing||swSweepRunning||swLive||swCapturing)return;
+  var audio=recPickAudio(role);if(!audio)return;
+  if(!audio.paused){audio.pause();return;}
+  audio.currentTime=0;audio.play().catch(function(){showError('録音を再生できませんでした。');});
+}
+function recPlaybackButtons(){
+  var busy=recording||recStarting||autoRunning||capturing||swSweepRunning||swLive||swCapturing;
+  ['A','B'].forEach(function(role){var a=recPickAudio(role),btn=$('btnPlay'+role);btn.disabled=!!(busy||!a);btn.textContent=a&&!a.paused?'■ '+role+' 停止':'▶ '+role+'を聴く';});
 }
 function recConfigFor(role){return role==='B'?(priorAConfig()||selectedRecConfig()):selectedRecConfig();}
 function syncRecOptions(){
-  var pending=recording||recStarting, a=selectedRecConfig(), saved=priorAConfig(), b=saved||a;
+  var pending=recording||recStarting||recLoading||!!recSweepId, a=selectedRecConfig(), saved=priorAConfig(), b=saved||a;
   $('recSourceB').value=b.source;$('recGainB').value=String(b.db);
   ['recSourceA','recGainA'].forEach(function(id){$(id).disabled=pending;});
   ['recSourceB','recGainB'].forEach(function(id){$(id).disabled=pending||!!saved;});
   $('recGainRowA').style.display=a.source==='pink'?'':'none';
   $('recGainRowB').style.display=b.source==='pink'?'':'none';
-  $('recHintA').textContent=a.source==='pink'?'アンプの音量を小さくして開始してください。AとBでアンプの音量・マイクの位置・高さ・向きをそろえてください。':'別の再生機器で曲を鳴らして録音します。アプリは外部音源を開始・停止しません。AとBで同じ曲・同じ部分・同じ音量にしてください。';
-  $('recHintB').textContent=(saved?'最新の調整前Aの録音条件を引き継ぎます。':'Aの録音がない場合は条件を選択できます。')+(b.source==='pink'?' ピンクノイズは録音と同時に開始・停止します。':' 外部音源の再生・停止はご自身で行ってください。');
+  $('recHintA').textContent=a.source==='pink'?'アンプの音量を小さくして開始してください。AとBでアンプの音量・マイクの位置・高さ・向きをそろえてください。録音後は自動スイープが終わるまで動かさないでください。':'別の再生機器で曲を鳴らして録音します。アプリは外部音源を開始・停止しません。AとBで同じ曲・同じ部分・同じ音量にしてください。';
+  $('recHintB').textContent=(saved?'選択した比較基準Aの録音条件を引き継ぎます。':'Aの録音がない場合は条件を選択できます。')+(b.source==='pink'?' ピンクノイズは録音と同時に開始・停止します。':' 外部音源の再生・停止はご自身で行ってください。');
 }
 function stopRecSignal(){
   if(recSignalSource){try{recSignalSource.stop();}catch(e){}try{recSignalSource.disconnect();}catch(e){}recSignalSource=null;}
@@ -2606,7 +2695,7 @@ function stopRecSignal(){
 }
 function startRecSignal(config){
   if(config.source!=='pink')return;
-  if(!recPinkBuffer)recPinkBuffer=makePinkBuffer(audioCtx);
+  if(!recPinkBuffer)recPinkBuffer=makePinkBuffer(audioCtx, 20261224);
   recSignalSource=audioCtx.createBufferSource();
   recSignalSource.buffer=recPinkBuffer;recSignalSource.loop=true;
   recSignalGain=audioCtx.createGain();
@@ -2619,24 +2708,36 @@ function startRecSignal(config){
 }
 function updateRecWorkflow(){
   syncRecOptions();
-  var a=takeList.querySelectorAll('[data-rec-role="A"]').length,b=takeList.querySelectorAll('[data-rec-role="B"]').length,pending=recording||recStarting;
+  var a=recChosen('A'),b=recChosen('B'),pending=recording||recStarting,sweeping=!!recSweepId&&swSweepRunning;
   var stopLabel=recConfig&&recConfig.source==='pink'?'音と録音を停止':'録音を停止';
-  $('btnBeforeRec').textContent=pending&&recRole==='A'?(recording?'■ A：'+stopLabel:'■ 録音準備を中止'):(recConfigFor('A').source==='pink'?'● A：テスト音再生・録音開始':'● 調整前 A を録音');
-  btnRec.textContent=pending&&recRole==='B'?(recording?'■ B：'+stopLabel:'■ 録音準備を中止'):(recConfigFor('B').source==='pink'?'● B：テスト音再生・録音開始':'● 調整後 B を録音');
-  $('btnBeforeRec').disabled=!!(pending&&recRole!=='A');btnRec.disabled=!!(pending&&recRole!=='B');
-  $('beforeRecState').textContent=pending&&recRole==='A'?'調整前 A を録音'+(recording?'中':'準備中')+'…':a?'調整前 A：'+a+'件録音済み':'まだ調整前の録音はありません。';
-  $('afterRecState').textContent=pending&&recRole==='B'?'調整後 B を録音'+(recording?'中':'準備中')+'…':b?'調整後 B：'+b+'件録音済み':'まだ調整後の録音はありません。';
+  var top=$('btnBeforeRec'),mirror=$('btnRecMirror');
+  top.textContent=sweeping&&recSweepRole==='A'?'■ A：スイープ中止':pending&&recRole==='A'?(recording?'■ A：'+stopLabel:'■ 録音準備を中止'):(recConfigFor('A').source==='pink'?'● A：テスト音再生・録音開始':'● 調整前 A を録音');
+  mirror.textContent=sweeping&&recSweepRole==='A'?'■ A：測定中止':pending&&recRole==='A'?'■ A：停止':'● A：録音';
+  btnRec.textContent=sweeping&&recSweepRole==='B'?'■ B：測定中止':pending&&recRole==='B'?'■ B：停止':'● B：録音';
+  top.disabled=mirror.disabled=!!(recLoading||(pending&&recRole!=='A')||(sweeping&&recSweepRole!=='A'));
+  btnRec.disabled=!!(recLoading||(pending&&recRole!=='B')||(sweeping&&recSweepRole!=='B'));
+  $('beforeRecState').textContent=pending&&recRole==='A'?'調整前 A を録音'+(recording?'中':'準備中')+'…':a?'比較基準 A：'+recDescribe(a):'まだ調整前の録音はありません。';
+  $('afterRecState').textContent=pending&&recRole==='B'?'調整後 B を録音'+(recording?'中':'準備中')+'…':b?'比較対象 B：'+recDescribe(b):'まだ調整後の録音はありません。';
   $('beforeRecTimer').hidden=!(recording&&recRole==='A');
-  $('beforeRecState').classList.toggle('ready',a>0);$('afterRecState').classList.toggle('ready',b>0);$('recListLink').hidden=!a;
-  var latestA=takeList.querySelector('[data-rec-role="A"]'),latestB=takeList.querySelector('[data-rec-role="B"]');
-  var match=latestA&&latestB&&latestA.dataset.recSource===latestB.dataset.recSource&&(latestA.dataset.recSource!=='pink'||latestA.dataset.recDb===latestB.dataset.recDb);
-  $('compareRecState').textContent=a&&b?(match?'AとBがそろいました。下の録音を再生して聴き比べてください。':'最新のAとBの録音条件が異なります。Bを録り直すと最新のAの条件にそろいます。'):a?'調整後 B を録音すると聴き比べできます。':b?'調整前 A がありません。次回はセッティング前から録音してください。':'AとBの録音がそろうと聴き比べできます。';
+  $('beforeRecState').classList.toggle('ready',!!a);$('afterRecState').classList.toggle('ready',!!b);$('recListLink').hidden=!a;
+  $('recPickA').disabled=$('recPickB').disabled=!!(pending||recLoading||swSweepRunning);
+  ['A','B'].forEach(function(k){var t=recChosen(k);$('recDate'+k).textContent=t?recDescribe(t)+'｜'+fmtClock(t.duration)+(recSetupText(t)?' ／ '+recSetupText(t):''):'録音なし';['Amp','Speaker','Notes','StockAmp','StockSpeaker'].forEach(function(field){$('rec'+field+k).disabled=!!(pending||swSweepRunning||recLoading);});});
+  var match=a&&b&&a.source===b.source&&(a.source!=='pink'||a.db===b.db);
+  $('compareRecState').textContent=a&&b?(a.id===b.id?'同じ録音が選ばれています。別の録音を選んでください。':match?'A・Bを交互に再生して聴き比べてください。':'録音の音源または出力設定が異なります。同条件での比較をおすすめします。'):a?'調整後 B を録音、または過去の録音を選択してください。':'AとBの録音がそろうと聴き比べできます。';
+  $('recSweepTop').textContent=$('recSweepBottom').textContent=recSweepMessage;
+  var blocked=pending||swSweepRunning||autoRunning||capturing||swLive||swCapturing||recLoading;
+  $('btnSweepA').hidden=!(a&&!a.sweep&&recSessionIds.has(a.id));$('btnSweepA').disabled=!!blocked;
+  $('btnSweepPickA').hidden=!(a&&!a.sweep&&recSessionIds.has(a.id));$('btnSweepPickA').disabled=!!blocked;
+  $('btnSweepB').hidden=!(b&&!b.sweep&&recSessionIds.has(b.id));$('btnSweepB').disabled=!!blocked;
+  recPlaybackButtons();
 }
 function startRecording(role){
-  if(recording||recStarting)return;
+  if(recording||recStarting||recLoading)return;
   if(autoRunning||capturing||swSweepRunning||swLive||swCapturing){showError('測定を停止してから録音を開始してください。');return;}
   recRole=role==='A'?'A':'B';
   recConfig=recConfigFor(recRole);
+  recSweepMessage='';
+  recTakeSetup=JSON.parse(JSON.stringify(recSetup));
   var request=++recRequest;
   recStarting=true;updateManualButtons();
   hideError();
@@ -2734,7 +2835,7 @@ function encodeWav(chunks, totalSamples, sampleRate){
   return new Blob([buffer], { type:'audio/wav' });
 }
 
-function stopRecording(fromStop){
+function stopRecording(fromStop,autoSweep){
   if (!recording) return;
   recording = false;
   stopRecSignal();
@@ -2759,88 +2860,73 @@ function stopRecording(fromStop){
   var blob = encodeWav(recChunks, recSamples, sampleRate);
   recChunks = []; recSamples = 0;
   takeNo++;
-  addTake(blob, duration, sampleRate);
-  if(!fromStop)releaseIdleMic();
+  var take=addTake(blob, duration, sampleRate);
+  if(autoSweep&&!fromStop&&take.source==='pink'&&!document.hidden){runRecSweep(take);}
+  else{if(autoSweep&&take.source==='external'){recSweepMessage='外部音源を停止してから、スイープ測定ボタンを押してください。';updateRecWorkflow();}if(!fromStop)releaseIdleMic();}
 }
 
-function addTake(blob, duration, sampleRate){
-  noTakes.style.display = 'none';
-  var url = URL.createObjectURL(blob);
-  var now = new Date();
-  function pad(n){ return (n<10?'0':'') + n; }
-  var stamp = now.getFullYear() + pad(now.getMonth()+1) + pad(now.getDate()) +
-              '-' + pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds());
-  var modeCode = recConfig.source==='pink'?'pink':'external';
-  var fileName = 'setting-sync-' + recRole + '-' + stamp + '-' + modeCode + '.wav';
-  var sizeMB = (blob.size/1024/1024).toFixed(1);
-
-  var div = document.createElement('div');
-  div.className = 'take';div.dataset.recRole=recRole;div.dataset.recSource=recConfig.source;div.dataset.recDb=String(recConfig.db);
-
-  var name = document.createElement('div');
-  name.className = 'take-name';
-  name.textContent = (recRole==='A'?'調整前 A':'調整後 B')+' ｜ テイク'+takeNo+'（'+recModeLabel+'）';
-  div.appendChild(name);
-
-  var meta = document.createElement('div');
-  meta.className = 'take-meta';
-  meta.textContent =
-    now.getHours() + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds()) +
-    ' ／ ' + fmtClock(duration) + ' ／ ' + sizeMB + ' MB ／ WAV ' +
-    Math.round(sampleRate/1000) + 'kHz モノラル';
-  div.appendChild(meta);
-
-  var audio = document.createElement('audio');
-  audio.controls = true;
-  audio.src = url;
-  audio.setAttribute('playsinline', '');
-  audio.addEventListener('play', function(){
-    if(recording||recStarting){audio.pause();showError('録音を停止してから再生してください。');return;}
-    /* 再生音がマイクに回り込まないよう、ピンクノイズは止める */
-    if (pinkPlaying) stopPink();
-    takeList.querySelectorAll('audio').forEach(function(other){if(other!==audio)other.pause();});
+function addTake(blob,duration,sampleRate){
+  var ts=recStartAt||Date.now(),now=new Date(ts);function pad(n){return String(n).padStart(2,'0');}
+  var stamp=now.getFullYear()+pad(now.getMonth()+1)+pad(now.getDate())+'-'+pad(now.getHours())+pad(now.getMinutes())+pad(now.getSeconds());
+  var t={id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),ts:ts,role:recRole,source:recConfig.source,db:recConfig.db,duration:duration,sampleRate:sampleRate,blob:blob,setup:recTakeSetup,sweep:null,fileName:'setting-sync-'+recRole+'-'+stamp+'-'+recConfig.source+'.wav'};
+  recHistory.unshift(t);recSessionIds.add(t.id);recPick[t.role]=t.id;recRemember();renderTake(t);recSelectOptions();recWrite('put',t);updateRecWorkflow();renderRecSweep();return t;
+}
+function renderTake(t){
+  noTakes.style.display='none';
+  var url=URL.createObjectURL(t.blob),div=document.createElement('div');
+  div.id='rec-take-'+t.id;div.className='take';div.dataset.recRole=t.role;
+  var name=document.createElement('div');name.className='take-name';name.textContent=recDescribe(t);div.appendChild(name);
+  var meta=document.createElement('div');meta.className='take-meta';meta.textContent=fmtClock(t.duration)+' ／ '+(t.blob.size/1024/1024).toFixed(1)+' MB ／ WAV '+Math.round(t.sampleRate/1000)+'kHz モノラル';div.appendChild(meta);
+  if(recSetupText(t)){var gear=document.createElement('div');gear.className='take-meta';gear.textContent=recSetupText(t);div.appendChild(gear);}
+  var audio=document.createElement('audio');audio.controls=true;audio.preload='none';audio.src=url;audio.setAttribute('playsinline','');
+  audio.addEventListener('play',function(){
+    if(recording||recStarting||autoRunning||capturing||swSweepRunning||swLive||swCapturing){audio.pause();showError('測定・録音を停止してから再生してください。');return;}
+    if(pinkPlaying)stopPink();takeList.querySelectorAll('audio').forEach(function(other){if(other!==audio)other.pause();});recPlaybackButtons();
   });
-  div.appendChild(audio);
-
-  var actions = document.createElement('div');
-  actions.className = 'take-actions';
-
-  var file = null;
-  try{ file = new File([blob], fileName, { type:'audio/wav' }); }catch(e){}
-  if (file && navigator.canShare && navigator.canShare({ files:[file] })){
-    var shareBtn = document.createElement('button');
-    shareBtn.type = 'button';
-    shareBtn.textContent = '保存／共有';
-    shareBtn.addEventListener('click', function(){
-      navigator.share({ files:[file], title:fileName }).catch(function(){});
+  ['pause','ended'].forEach(function(event){audio.addEventListener(event,recPlaybackButtons);});div.appendChild(audio);
+  var actions=document.createElement('div');actions.className='take-actions';
+  var file=null;try{file=new File([t.blob],t.fileName,{type:'audio/wav'});}catch(e){}
+  if(file&&navigator.canShare&&navigator.canShare({files:[file]})){var btn=document.createElement('button');btn.type='button';btn.textContent='保存／共有';btn.addEventListener('click',function(){navigator.share({files:[file],title:t.fileName}).catch(function(){});});actions.appendChild(btn);}
+  var dl=document.createElement('a');dl.href=url;dl.download=t.fileName;dl.textContent='ダウンロード';actions.appendChild(dl);
+  var del=document.createElement('button');del.type='button';del.textContent='削除';del.addEventListener('click',function(){
+    if(recording||recStarting||swSweepRunning)return;
+    if(!confirm(recDescribe(t)+' の録音と測定結果を削除しますか？'))return;
+    del.disabled=true;
+    recWrite('delete',t.id).then(function(ok){if(!ok&&recDb){del.disabled=false;showError('端末の録音を削除できませんでした。');return;}
+      audio.pause();URL.revokeObjectURL(url);div.remove();recHistory=recHistory.filter(function(x){return x.id!==t.id;});
+      ['A','B'].forEach(function(role){if(recPick[role]===t.id)recPick[role]=null;});recRemember();recSelectOptions();recStorageStatus();if(!recHistory.length)noTakes.style.display='';updateRecWorkflow();renderRecSweep();
     });
-    actions.appendChild(shareBtn);
-  }
-
-  var dl = document.createElement('a');
-  dl.href = url;
-  dl.download = fileName;
-  dl.textContent = 'ダウンロード';
-  actions.appendChild(dl);
-
-  var del = document.createElement('button');
-  del.type = 'button';
-  del.textContent = '削除';
-  del.addEventListener('click', function(){
-    URL.revokeObjectURL(url);
-    div.remove();
-    if (!takeList.children.length) noTakes.style.display = '';
-    updateRecWorkflow();
-  });
-  actions.appendChild(del);
-
-  div.appendChild(actions);
-  takeList.insertBefore(div, recRole==='A'?takeList.firstChild:takeList.querySelector('[data-rec-role="B"]'));
-  updateRecWorkflow();
+  });actions.appendChild(del);div.appendChild(actions);
+  var next=Array.from(takeList.children).find(function(el){var rec=recFind(el.id.slice(9));return rec&&rec.ts<t.ts;});takeList.insertBefore(div,next||null);
 }
-
+function runRecSweep(t,role){
+  if(!t||swSweepRunning||autoRunning||capturing||swLive||swCapturing||recording||recStarting)return;
+  recSweepId=t.id;recSweepRole=role||t.role;
+  /* 過去の録音への現在の測定値の誤登録を避けるため、手動測定は確認済みの今回録音だけ。 */
+  var baseline=recChosen('A'), db=t.source==='pink'?t.db:(baseline&&baseline.sweep?baseline.sweep.db:t.db);
+  recSweepMessage='録音終了。低音スイープを測定します（約18秒）。スマホを動かさないでください。';updateRecWorkflow();
+  runSwSweep({db:db,record:t});
+}
+function renderRecSweep(){
+  var a=recChosen('A'),b=recChosen('B'),as=a&&a.sweep,bs=b&&b.sweep,box=$('recSweepPlot'),msg=$('recSweepSummary');
+  if(!as&&!bs){box.innerHTML='';msg.textContent='A・Bのスイープ結果があると比較できます。';return;}
+  var curves=[as,bs].map(function(t){if(!t)return null;var med=swMedian(t.data.map(function(x){return x.db;}));return t.data.map(function(x){return {f:x.f,rel:x.db-med};});});
+  var values=curves.filter(Boolean).flat().map(function(x){return Math.abs(x.rel);});var scale=Math.max(10,Math.ceil(Math.max.apply(null,values)/5)*5);
+  var W=360,H=220,L=40,R=14,T=26,B=32,ph=H-T-B,pw=W-L-R;
+  function xp(i){return L+i*pw/(SW_FREQS.length-1);}function yp(v){return T+ph*(scale-v)/(2*scale);}
+  var svg='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="調整前後の低音周波数特性比較">';
+  [-scale,-scale/2,0,scale/2,scale].forEach(function(v){svg+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+yp(v)+'" y2="'+yp(v)+'" stroke="'+(v===0?'#75828a':'#30383e')+'"/><text x="'+(L-4)+'" y="'+(yp(v)+4)+'" fill="#aab4ba" text-anchor="end" font-size="10">'+v+'</text>';});
+  SW_FREQS.forEach(function(f,i){svg+='<text x="'+xp(i)+'" y="'+(H-14)+'" fill="#aab4ba" text-anchor="middle" font-size="10">'+f+'</text>';});
+  ['#ffa51c','#2dd4bf'].forEach(function(color,i){var c=curves[i];if(!c)return;var pts=c.map(function(x,j){return xp(j)+','+yp(x.rel);}).join(' ');svg+='<polyline fill="none" stroke="'+color+'" stroke-width="2.5" points="'+pts+'"/>';c.forEach(function(x,j){svg+='<circle cx="'+xp(j)+'" cy="'+yp(x.rel)+'" r="3" fill="'+color+'"/>';});});
+  svg+='<text x="42" y="16" fill="#ffa51c" font-size="12" font-weight="bold">A（基準）</text><text x="160" y="16" fill="#2dd4bf" font-size="12" font-weight="bold">B（比較）</text><text x="180" y="219" fill="#aab4ba" text-anchor="middle" font-size="10">周波数 Hz ／ 各測定の中央値を0 dB</text></svg>';box.innerHTML=svg;
+  function range(c){var v=c.map(function(x){return x.rel;});return Math.max.apply(null,v)-Math.min.apply(null,v);}
+  if(as&&bs){var ra=range(curves[0]),rb=range(curves[1]),delta=ra-rb;
+    msg.textContent='山と谷の最大差：A '+ra.toFixed(1)+' dB → B '+rb.toFixed(1)+' dB（'+(delta>=0?delta.toFixed(1)+' dB縮小':(-delta).toFixed(1)+' dB拡大')+'）。'+(as.db!==bs.db?' 測定出力設定が異なります。':'')+' 低音のばらつきの変化であり、定在波だけの減少量ではありません。測定日時 A '+recDate(as.ts)+' ／ B '+recDate(bs.ts);
+  }else msg.textContent=(as?'A':'B')+'のスイープを表示中。もう一方も測ると比較できます。';
+}
 function toggleRoleRecording(role){
- if(recording){if(recRole===role)stopRecording();return;}
+ if(recSweepId&&swSweepRunning){if(recSweepRole===role)stopMeasure();return;}
+ if(recording){if(recRole===role)stopRecording(false,true);return;}
  if(recStarting){if(recRole===role)stopMeasure();return;}
  startRecording(role);
 }
@@ -2854,6 +2940,10 @@ function toggleRoleRecording(role){
 $('btnBeforeRec').addEventListener('click',function(){toggleRoleRecording('A');});
 $('recListLink').addEventListener('click',function(){$('recordCompare').open=true;});
 btnRec.addEventListener('click',function(){toggleRoleRecording('B');});
+$('btnRecMirror').addEventListener('click',function(){toggleRoleRecording('A');});
+['A','B'].forEach(function(role){$('recPick'+role).addEventListener('change',function(){takeList.querySelectorAll('audio').forEach(function(a){a.pause();});recPick[role]=this.value||null;recRemember();updateRecWorkflow();renderRecSweep();});$('btnPlay'+role).addEventListener('click',function(){recPlay(role);});});
+function manualRecSweep(role){var t=recChosen(role);if(!t||t.sweep)return;if(!recSessionIds.has(t.id)){showError('過去の録音には現在の測定結果を追加できません。現在の条件で新しく録音してください。');return;}if(!confirm('録音時と同じスピーカー・マイク位置・音量ですか？ 外部音源は停止してから開始してください。'))return;runRecSweep(t,role);}
+$('btnSweepA').addEventListener('click',function(){manualRecSweep('A');});$('btnSweepPickA').addEventListener('click',function(){manualRecSweep('A');});$('btnSweepB').addEventListener('click',function(){manualRecSweep('B');});
 ['btnAbMic','btnAnalysisMic'].forEach(function(id){$(id).addEventListener('click',function(){btnStart.click();});});
 $('btnAbPink').addEventListener('click',function(){btnPink.click();});
 
@@ -2991,7 +3081,7 @@ function swCaptureTone(freq, ms){
   });
 }
 
-function swPlayTone(freq, ms){
+function swPlayTone(freq, ms, level){
   return new Promise(function(resolve){
     ensureCtx();
     var osc = audioCtx.createOscillator();activeTone=osc;
@@ -2999,7 +3089,7 @@ function swPlayTone(freq, ms){
     osc.type = 'sine';
     osc.frequency.value = freq;
     /* サイン波はピンクノイズより強く聞こえるので 6dB 下げて出す */
-    var vol = Math.min(0.5, Math.pow(10, (pinkDb - 6)/20));
+    var vol = Math.min(0.5, Math.pow(10, ((level===undefined?pinkDb:level) - 6)/20));
     var t = audioCtx.currentTime;
     g.gain.setValueAtTime(0, t);
     g.gain.linearRampToValueAtTime(vol, t + 0.09);
@@ -3100,7 +3190,7 @@ function renderSwChart(){
   }
 }
 
-$('btnSwSweep').addEventListener('click', function(){
+function runSwSweep(options){
   if(recording||recStarting){showError('録音を停止してから定在波を測定してください。');return;}
   if (swSweepRunning){stopMeasure();$('swSweepStatus').textContent='中止します…';return;}
   if (autoRunning || capturing || swCapturing){
@@ -3108,8 +3198,11 @@ $('btnSwSweep').addEventListener('click', function(){
     return;
   }
   hideError();
+  takeList.querySelectorAll('audio').forEach(function(a){a.pause();});
+  var sweepDb=options?options.db:pinkDb;
   swSweepRunning = true;
   swSweepCancel = false;
+  updateManualButtons();
   var btn = $('btnSwSweep');
   btn.textContent = '■ 中止する';
   btn.classList.add('running');
@@ -3134,7 +3227,8 @@ $('btnSwSweep').addEventListener('click', function(){
         $('swSweepStatus').textContent = (idx+1) + ' / ' + SW_FREQS.length +
           '：' + f + ' Hz を出しています… iPhone は席の位置に置いたままにしてください。';
         bar.style.width = Math.round((idx/SW_FREQS.length)*100) + '%';
-        var tone = swPlayTone(f, 1500);
+        if(options){recSweepMessage='低音スイープ '+(idx+1)+' / '+SW_FREQS.length+'：'+f+' Hz';updateRecWorkflow();}
+        var tone = swPlayTone(f, 1500,sweepDb);
         return wait(550).then(function(){
           return swCaptureTone(f, 800);
         }).then(function(res){
@@ -3150,6 +3244,7 @@ $('btnSwSweep').addEventListener('click', function(){
     return seq.then(function(){ return data; });
   }).then(function(data){
     swSweepData = data;
+    if(options){options.record.sweep={ts:Date.now(),db:sweepDb,data:data};recWrite('put',options.record);recSweepMessage='低音スイープ測定完了：'+recDate(options.record.sweep.ts);renderRecSweep();}
     bar.style.width = '100%';
     $('swSweepStatus').textContent = '測定が終わりました。グラフと、下のアドバイスを見てください。';
     renderSwChart();
@@ -3163,12 +3258,14 @@ $('btnSwSweep').addEventListener('click', function(){
     }
   }).then(function(){
     swSweepRunning = false;
+    if(options){if(!options.record.sweep)recSweepMessage='スイープ未完了。録音は保存されています。';recSweepId=null;recSweepRole=null;}
     manualMic=false;releaseIdleMic();
     btn.textContent = '▶ 定在波を測る（席の位置）';
     btn.classList.remove('running');
     setTimeout(function(){ prog.classList.remove('on'); }, 600);
   });
-});
+}
+$('btnSwSweep').addEventListener('click',function(){runSwSweep(null);});
 
 /* ---- ② 歩きながら測る／見取り図の点 ---- */
 function renderSwWalkButton(){
@@ -3764,6 +3861,8 @@ applyModeGains();
 updateResults();
 updateMatch();
 updateManualButtons();
+recInitGear();
+recLoad();
 })();
 </script>
 </body>
