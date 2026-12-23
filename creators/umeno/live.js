@@ -15,7 +15,7 @@ const covers={
 };
 const shell=make('div','venue',header);
 shell.innerHTML=`<div class="room-grid"><div class="scene"><div class="rays"></div><div class="bloom"></div></div>
-<aside class="slate"><div class="next-gig"><b>NEXT LIVE</b><div class="gig"></div></div><ul class="upcoming-gigs" hidden></ul></aside></div>
+<div class="live-dates"><aside class="slate"><b>NEXT LIVE</b><div class="gig"></div></aside><ul class="upcoming-gigs" hidden></ul></div></div>
 <div class="housebar"><button class="start-show" aria-pressed="false">LIVE START</button><span data-ja="LIVE START で万博のライブ映像を音声付きで再生します。" data-en="LIVE START plays the Expo concert with sound."></span></div><div class="live-slot"></div>`;
 const scene=$('.scene'),start=$('.start-show'),credit=$('.stage-credit');
 const names=[['オリジナル曲','Songs'],['ライブ・MV','Live & MV'],['出演予定','Events'],['セトリ','Setlist'],['曲リスト','Repertoire'],['ラジオ','Radio'],['写真','Photos'],['グッズ','Shop'],['ゲーム','Games'],['プロフィール','About']];
