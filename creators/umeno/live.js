@@ -15,7 +15,7 @@ const covers={
 };
 const shell=make('div','venue',header);
 shell.innerHTML=`<div class="room-grid"><div class="scene"><div class="rays"></div><div class="bloom"></div></div>
-<aside class="slate"><b>NEXT LIVE</b><div class="gig"></div></aside></div>
+<aside class="slate"><div class="next-gig"><b>NEXT LIVE</b><div class="gig"></div></div><ul class="upcoming-gigs" hidden></ul></aside></div>
 <div class="housebar"><button class="start-show" aria-pressed="false">LIVE START</button><span data-ja="LIVE START で万博のライブ映像を音声付きで再生します。" data-en="LIVE START plays the Expo concert with sound."></span></div><div class="live-slot"></div>`;
 const scene=$('.scene'),start=$('.start-show'),credit=$('.stage-credit');
 const names=[['オリジナル曲','Songs'],['ライブ・MV','Live & MV'],['出演予定','Events'],['セトリ','Setlist'],['曲リスト','Repertoire'],['ラジオ','Radio'],['写真','Photos'],['グッズ','Shop'],['ゲーム','Games'],['プロフィール','About']];
@@ -225,15 +225,33 @@ releases.forEach(r=>r.querySelector('details').addEventListener('toggle',e=>{
  releases.forEach(other=>{if(other!==r)other.querySelector('details').open=false});
 }));
 let events=(window.umenoSchedule||[]).slice().sort((a,b)=>(a[0]+a[1]).localeCompare(b[0]+b[1]));
+const tokyoDay=now=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
+const eligible=(rows,today)=>rows.filter(e=>e[0]>=today&&!/公演中止|開催中止|出演キャンセル|ラジオ放送|配信のみ|アーカイブ配信/.test(e[2])).sort((a,b)=>a[0].localeCompare(b[0])||(a[1]||'').localeCompare(b[1]||''));
+function compactDate(date){
+ const d=new Date(date+'T00:00:00Z');
+ return en()?new Intl.DateTimeFormat('en-US',{timeZone:'UTC',month:'short',day:'numeric',weekday:'short'}).format(d):(d.getUTCMonth()+1)+'月'+d.getUTCDate()+'日（'+'日月火水木金土'[d.getUTCDay()]+'）';
+}
+function region(row){
+ if(en()&&row[12])return row[12];
+ if(row[11])return row[11];
+ const venue=(row[3]||'').split('。')[0];
+ const area=venue.match(/^(東京都|東京|大阪府|大阪|京都府|京都|北海道|神奈川|愛知|埼玉|千葉|福岡|兵庫|奈良|静岡|長野|沖縄|岐阜|三重|広島|宮城|新潟|岡山|滋賀|茨城|栃木|群馬|山梨|和歌山|石川|福井|富山|山形|福島|青森|岩手|秋田|鳥取|島根|山口|香川|徳島|高知|愛媛|佐賀|大分|長崎|熊本|宮崎|鹿児島)(?:県|市|[・、\s]|$)/);
+ return area?area[1]:t('場所未確認','Venue TBA');
+}
 function board(){
- const box=$('.gig');box.replaceChildren();
- const now=new Date(),today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo'}).format(now);
- const row=events.find(e=>e[0]>=today&&!/公演中止|開催中止|出演キャンセル|ラジオ放送|配信のみ/.test(e[2])&&
- (e[0]!==today||!(e[1].match(/\d{1,2}:\d{2}/g)||[]).length||e[1].match(/\d{1,2}:\d{2}/g).some(s=>Date.parse(today+'T'+s.padStart(5,'0')+':00+09:00')>=now)));
+ const box=$('.gig'),list=$('.upcoming-gigs');box.replaceChildren();list.replaceChildren();
+ const today=tokyoDay(new Date()),upcoming=eligible(events,today),row=upcoming[0];
+ list.hidden=upcoming.length<2;
+ list.setAttribute('aria-label',t('次回以降の公演','Following events'));
+ for(const item of upcoming.slice(1)){
+ const li=make('li','upcoming-gig',list);
+ const date=make('time','upcoming-date',li,compactDate(item[0]));date.dateTime=item[0];
+ make('span','upcoming-name',li,(en()&&item[6]?item[6]:item[2])+'・'+region(item));
+ }
  if(row){
  const [date,time,title,detail,url]=row,days=Math.round((Date.parse(date)-Date.parse(today))/86400000);
  const venue=detail.split('。')[0],label=en()&&row[7]?row[7].split('. ')[0]:venue;
- make('strong','when',box,date.replaceAll('-','.')+'　'+(days?t('あと'+days+'日',days+'d to go'):t('本日','Today')));
+ make('strong','when',box,date.replaceAll('-','.')+'　'+(days?t('あと'+days+'日',days+'d to go'):t('本日開催','Today')));
  make('div','gig-title',box,en()&&row[6]?row[6]:title);
  make('div','',box,label);make('div','',box,t('開演 ','Start ')+(time||t('未定','TBA')));
  if(/予約は各出演者/.test(detail))make('small','',box,t('予約は各出演者へ','Reserve through the artists'));
@@ -259,6 +277,7 @@ function language(){
 }
 document.addEventListener('umeno-events',e=>{events=e.detail.slice().sort((a,b)=>(a[0]+a[1]).localeCompare(b[0]+b[1]));board()});
 setInterval(board,60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)board()});
 new MutationObserver(language).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 language();if(!songs.hidden)dock();header.classList.add('venue-ready');
 })();

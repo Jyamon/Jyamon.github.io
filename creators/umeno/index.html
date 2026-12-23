@@ -154,7 +154,7 @@ main{max-width:1080px;padding:20px 18px 60px}section{border-radius:20px;border:1
 #ume-motion.active+#ume-play span::before{content:"■ "}
 @media(prefers-reduced-motion:reduce){#ume-motion{transition:none}}
 </style>
-<link rel="stylesheet" href="live.css?v=1212f">
+<link rel="stylesheet" href="live.css?v=20261224-live-list">
 <style>#artist-refresh{position:absolute;top:12px;right:12px;z-index:20;background:#fff8f4;color:#79334c;border:1px solid #b98a99;border-radius:999px;padding:6px 13px;box-shadow:0 2px 8px #0002;cursor:pointer}.stage-hero{position:relative}</style><script>
 window.loadUmenoSpotify=function(){
  if(window.umenoSpotifyAPI)return Promise.resolve(window.umenoSpotifyAPI);
@@ -259,7 +259,7 @@ function calendar(){const y=view.getFullYear(),m=view.getMonth(),g=q('#calendarG
 function setLanguage(l){lang=l;document.documentElement.lang=l;document.querySelectorAll('[data-ja][data-en]').forEach(el=>el.textContent=el.dataset[l]);q('#ja').setAttribute('aria-pressed',String(l==='ja'));q('#en').setAttribute('aria-pressed',String(l==='en'));q('#songSearch').placeholder=tr('曲名・アーティスト名・かなで検索','Search by song, artist, or reading');q('#songSearch').setAttribute('aria-label',q('#songSearch').placeholder);q('#artistFilter').setAttribute('aria-label',tr('アーティストで絞り込み','Filter by artist'));refreshArtistFilter();let u=new URL(location.href);u.searchParams.set('lang',l);history.replaceState(null,'',u);renderSongs();calendar();renderEvents(selectedEventDate)}
 q('#ja').onclick=()=>setLanguage('ja');q('#en').onclick=()=>setLanguage('en');q('#prev').onclick=()=>{view.setMonth(view.getMonth()-1);calendar()};q('#next').onclick=()=>{view.setMonth(view.getMonth()+1);calendar()};function resetSongResults(){visibleSongs=10;renderSongs()}q('#songSearch').addEventListener('input',resetSongResults);q('#artistFilter').addEventListener('change',resetSongResults);q('#songMore').addEventListener('click',()=>{visibleSongs+=10;renderSongs()});
 document.querySelectorAll('details[data-embed]').forEach(d=>d.addEventListener('toggle',()=>{const box=d.querySelector('.player');if(!d.open){box.replaceChildren();return}if(!box.firstChild){const f=document.createElement('iframe');f.src='https://linkco.re/embed/'+d.dataset.embed;f.title='Official TuneCore music player';f.loading='lazy';f.referrerPolicy='strict-origin-when-cross-origin';box.append(f)}}));
-setLanguage(lang);restoreEventRoute(Boolean(location.hash));fetch('repertoire.json?v=20261203-1',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(data=>{if(!Array.isArray(data.songs))throw Error('Invalid repertoire');songs=data.songs.filter(s=>s&&typeof s.artist==='string'&&typeof s.title==='string').map(s=>({...s,searchText:searchKey([s.title,s.artist,...(Array.isArray(s.keywords)?s.keywords:[])].join(' '))}));repertoireStatus=data.status==='confirmed'?'confirmed':'draft';refreshArtistFilter();renderSongs()}).catch(()=>{repertoireStatus='error';renderSongs()});fetch('events.txt',{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{events=t.split(/\r?\n/).map(l=>l.trim()).filter(l=>/^\d{4}-\d{2}-\d{2}\|/.test(l)).map(l=>l.split('|'));window.umenoSchedule=events;document.dispatchEvent(new CustomEvent('umeno-events',{detail:events}));restoreEventRoute(/^#event-/.test(location.hash))}).catch(()=>{});
+setLanguage(lang);restoreEventRoute(Boolean(location.hash));fetch('repertoire.json?v=20261203-1',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(data=>{if(!Array.isArray(data.songs))throw Error('Invalid repertoire');songs=data.songs.filter(s=>s&&typeof s.artist==='string'&&typeof s.title==='string').map(s=>({...s,searchText:searchKey([s.title,s.artist,...(Array.isArray(s.keywords)?s.keywords:[])].join(' '))}));repertoireStatus=data.status==='confirmed'?'confirmed':'draft';refreshArtistFilter();renderSongs()}).catch(()=>{repertoireStatus='error';renderSongs()});fetch('events.txt',{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{events=t.split(/\r?\n/).map(l=>l.trim()).filter(l=>/^\d{4}-\d{2}-\d{2}\|/.test(l)).map(l=>{const v=l.split('|').map(s=>s.trim());return v.length===3?[v[0],'',v[1],v[2],'','','','','','','',v[2]]:v});window.umenoSchedule=events;document.dispatchEvent(new CustomEvent('umeno-events',{detail:events}));restoreEventRoute(/^#event-/.test(location.hash))}).catch(()=>{});
 })();
 </script><script>
 (function(){
@@ -341,7 +341,7 @@ if(list){decorate();new MutationObserver(decorate).observe(list,{childList:true}
  window.addEventListener('pagehide',reset);
 })();
 </script>
-<script src="live.js?v=20261213-isolated1"></script>
+<script src="live.js?v=20261224-live-list"></script>
 <script>
 (function(){
  const selector="a[href=\"../../#creators\"]";

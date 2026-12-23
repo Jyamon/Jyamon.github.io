@@ -119,3 +119,6 @@
 @media(max-width:960px){.expo-hint{order:1}.showtime .slate{order:4}}
 @media(max-width:700px){.housebar{gap:6px;padding:9px 4px}.housebar button,.housebar .stage-mode{font-size:11px;padding:9px 8px}.housebar .start-show{font-size:12px;letter-spacing:.06em;padding:8px 10px}.expo-on .scene{min-height:226px}.expo-screen iframe{width:96%;min-height:200px}.expo-hint,.stage-spotify{font-size:11px}}
 .expo-hint button{margin:3px 9px;font-size:12px}.expo-hint span{display:block}
+
+/* Upcoming live dates, one compact row per event. Keep existing NEXT LIVE styling. */
+.slate .next-gig{min-width:0;flex:1}.slate .upcoming-gigs{list-style:none;padding:0;margin:12px 0 0;min-width:0;text-align:left;font-size:11px;line-height:1.5;border-top:1px dashed #eddfbf63}.slate .upcoming-gigs[hidden]{display:none}.slate .upcoming-gig{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:7px;padding:6px 0;border-bottom:1px solid #eddfbf26}.slate .upcoming-date{color:#ffcdba;white-space:nowrap}.slate .upcoming-name{min-width:0;overflow-wrap:anywhere;color:inherit}.slate .gig-title{overflow-wrap:anywhere}.slate .upcoming-gig:last-child{border-bottom:0}@media(min-width:701px) and (max-width:960px){.slate{display:block}.slate .upcoming-gigs{max-width:640px;margin-inline:auto}}@media(max-width:700px){.slate .upcoming-gigs{font-size:12px}.slate .upcoming-gig{gap:8px}}
