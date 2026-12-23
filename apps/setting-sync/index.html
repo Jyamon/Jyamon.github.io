@@ -439,6 +439,7 @@
   #swSection svg{width:100%;display:block}
   #roomPlacement button[aria-pressed="true"]{border-color:var(--green);color:var(--green)}
   .room-editor .controls button{flex:1 1 140px}
+ .tool-title{font-size:17px;font-weight:800;line-height:1.35;display:block}.tool-purpose{display:block;color:var(--sub);font-size:13px;line-height:1.45;font-weight:500;margin-top:5px}details.optional-tool summary{gap:12px}details.optional-tool summary>div{min-width:0;flex:1}details.optional-tool summary::after{white-space:nowrap;flex-shrink:0}.flow-state{font-size:14px;line-height:1.5;color:var(--sub);margin:8px 0}.flow-state.ready{color:var(--green)}.ab-compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}.ab-compare>div{border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:10px;text-align:center}.ab-compare strong{display:block;font-size:22px;margin-top:4px}#abDiff{grid-column:1/-1;font-weight:700}#recordCompare,#autoCard,#beforeCard{scroll-margin-top:120px}#recListLink{color:var(--green);font-size:14px;font-weight:700}#recListLink[hidden]{display:none}.tool-section-heading{font-size:16px;margin:18px 2px 8px}.take[data-rec-role="A"]{border-left:3px solid var(--a-color)}.take[data-rec-role="B"]{border-left:3px solid var(--b-color)}
 </style>
 </head>
 <body>
@@ -462,10 +463,15 @@
     <div id="errText"></div>
   </div>
 
-  <div class="steps">
-    手順はこれだけ：① iPhone を <b>LINE（有線）か Bluetooth</b> でオーディオにつなぎ、左右のスピーカーから同じ距離の中央に置く → ② 下の<b>「自動チェック開始」</b>を押す。マイク開始から左・右・同相・逆位相の測定、判定、直し方の案内まで自動で進みます。
+  <div class="steps">① 調整前の音を録音（任意） → ② 左右・位相チェックと定在波測定 → ③ 調整後の音を録音して聴き比べる。iPhone とオーディオは LINE（有線）または Bluetooth で接続してください。</div>
+  <div class="card" id="beforeCard">
+    <h2>セッティング前の音を録音する</h2>
+    <div class="hint">普段の試聴位置にiPhoneを置き、オーディオ機器や別の再生機器でいつも聴く曲を鳴らして録音します。録音中はこのページを開いたままにしてください。後で調整後の音と聴き比べるための基準です。マイクの位置・向き・高さと再生音量を覚えておいてください。</div>
+    <div class="controls"><button type="button" class="btn-red" id="btnBeforeRec">● 調整前 A を録音</button></div>
+    <div id="beforeRecState" class="flow-state" aria-live="polite">まだ調整前の録音はありません。</div><div id="beforeRecTimer" class="hint" hidden></div>
+    <a id="recListLink" href="#recordCompare" hidden>録音した音を確認する</a>
+    <div class="hint">録音を停止したら、iPhoneを左右スピーカーから等距離の中央に移し、下の自動チェックに進んでください。録音は省略しても測定できます。</div>
   </div>
-
   <!-- 自動測定と判定 -->
   <div class="card" id="autoCard">
     <h2>左右バランス・位相チェック（自動）</h2>
@@ -689,7 +695,7 @@
 
   <!-- 手動操作（折りたたみ） -->
   <details class="card manual-card">
-    <summary>手動操作（必要なときだけ）</summary>
+    <summary>テスト信号の手動操作（必要なときだけ）</summary>
     <div class="manual-body">
     <div class="controls" style="margin-top:0">
       <button type="button" class="btn-teal" id="btnStart">🎙 測定開始</button>
@@ -720,29 +726,40 @@
     </div>
   </details>
 
-  <!-- 録音 -->
-  <div class="card">
-    <h2>録音（測定の音を残す）</h2>
+  <h2 class="tool-section-heading">セッティング後の比較・追加ツール</h2>
+  <details class="card manual-card optional-tool" id="recordCompare" open>
+    <summary><div><span class="tool-title">調整後の音を録音・聴き比べる</span><span class="tool-purpose">調整前後の音の変化を耳で確認したいとき</span></div></summary>
+    <div class="manual-body">
+    <div class="hint">iPhoneを調整前Aと同じ試聴位置に戻し、同じ曲の部分、同じ再生音量・マイクの向き・高さで調整後Bを録音してください。録音を終えたらAとBを一つずつ再生して聴き比べます。</div>
     <div class="rec-row">
-      <button type="button" class="btn-red" id="btnRec">● 録音開始</button>
+      <button type="button" class="btn-red" id="btnRec">● 調整後 B を録音</button>
       <span class="rec-indicator" id="recIndicator">
         <span class="rec-dot"></span><span id="recTime">0:00</span>
       </span>
     </div>
-    <div class="hint" style="margin-top:8px">
-      マイクの音をそのまま WAV で録音します。ピンクノイズ再生中でも録音できます。録音はこのページの中だけにあり、ページを閉じると消えるので、残したいものは「保存／共有」か「ダウンロード」でファイルに保存してください（最大10分で自動停止）。
-    </div>
+    <div id="afterRecState" class="flow-state" aria-live="polite">まだ調整後の録音はありません。</div>
+    <div class="hint" id="compareRecState">AとBの録音がそろうと聴き比べできます。</div>
     <div id="takeList"></div>
     <div class="no-takes" id="noTakes">まだ録音はありません。</div>
-  </div>
-
-  <div class="controls">
-    <button type="button" id="btnMemA">今の音量を A として覚える</button>
-    <button type="button" id="btnMemB">今の音量を B として覚える</button>
-  </div>
-
-  <!-- パネル ×3 -->
-  <div class="panels">
+    <div class="hint">録音はWAV（モノラル・最大10分）です。音量の自動補正や時間合わせは行いません。録音はページを閉じると消えるため、残したい音は保存／共有またはダウンロードしてください。</div>
+    </div>
+  </details>
+  <details class="card manual-card optional-tool" id="abTool">
+    <summary><div><span class="tool-title">調整前後の音量を比較する</span><span class="tool-purpose">位置や機材を変えたとき、音の大きさの差を数値で知りたいとき</span></div></summary>
+    <div class="manual-body">
+      <div class="hint">同じ測定音・再生音量・マイク位置で測り、調整前の音量をA、調整後をBとして記録します。録音とは別の機能です。</div>
+      <div class="controls"><button type="button" class="btn-teal" id="btnAbMic">🎙 測定開始</button><button type="button" class="btn-orange" id="btnAbPink">▶ ピンクノイズ再生</button></div>
+      <div class="controls"><button type="button" id="btnMemA">調整前 A の音量を記録</button><button type="button" id="btnMemB">調整後 B の音量を記録</button></div>
+      <div class="ab-compare"><div>調整前 A<strong id="abValueA">―</strong><span class="hint">dBFS</span></div><div>調整後 B<strong id="abValueB">―</strong><span class="hint">dBFS</span></div><div id="abDiff">音量差 B − A：―</div></div>
+      <div class="hint">2つの音量の差を確認するための相対値です。音質の優劣を表す数値ではありません。</div>
+    </div>
+  </details>
+  <details class="card manual-card optional-tool" id="analysisTool">
+    <summary><div><span class="tool-title">音をリアルタイムで解析する</span><span class="tool-purpose">低音・高音の強さ、周波数分布、時間変化を詳しく見たいとき</span></div></summary>
+    <div class="manual-body">
+    <div class="hint">音を鳴らして測定を開始し、3つのパネルで見たいグラフを選べます。録音・自動チェックをしなくても使えます。</div>
+    <div class="controls"><button type="button" class="btn-teal" id="btnAnalysisMic">🎙 測定開始</button></div>
+    <div class="panels">
   <section class="panel" data-panel="0">
     <div class="panel-head">
       <span class="pname">パネル1</span>
@@ -827,6 +844,8 @@
     </div>
   </section>
   </div>
+    </div>
+  </details>
 
   <div class="notes">
     <b>注意：</b>このページのレベルは <b>dBFS（相対値）</b>で、絶対的な音圧（dB SPL）ではありません。左右や機材どうしの「差」を見るための目安として使ってください。<br />
@@ -889,7 +908,7 @@ var recSamples = 0;
 var recStartAt = 0;
 var recTimer = null;
 var recProc = null, recZeroGain = null;
-var recModeLabel = '';
+var recModeLabel = '', recRole='B';
 var takeNo = 0;
 var REC_MAX_SEC = 600;
 
@@ -1329,6 +1348,9 @@ function currentRefValue(){
 function updateMatch(){
   stA.textContent = refA===null ? '―' : fmtDbPlain(refA);
   stB.textContent = refB===null ? '―' : fmtDbPlain(refB);
+  $('abValueA').textContent=refA===null?'―':fmtDbPlain(refA);
+  $('abValueB').textContent=refB===null?'―':fmtDbPlain(refB);
+  $('abDiff').textContent='音量差 B − A：'+(refA===null||refB===null?'―':fmtDb(refB-refA)+' dB');
   syncTargetInputs();
 }
 
@@ -1402,6 +1424,9 @@ function hideError(){ errBox.classList.remove('show'); }
 function updateManualButtons(){
   if (btnStart) btnStart.textContent = measuring ? '■ 測定停止' : '🎙 測定開始';
   if (btnPink) btnPink.textContent = pinkPlaying ? '■ ピンクノイズ停止' : '▶ ピンクノイズ再生';
+  ['btnAbMic','btnAnalysisMic'].forEach(function(id){$(id).textContent=measuring||micPending?'■ 測定停止':'🎙 測定開始';$(id).disabled=!!(autoRunning||capturing||swSweepRunning||swCapturing);});
+  $('btnAbPink').textContent=btnPink.textContent;$('btnAbPink').disabled=!!(autoRunning||capturing||swSweepRunning||swCapturing);
+  updateRecWorkflow();
   var on=measuring||!!micPending, busy=on||pinkPlaying||autoRunning||swSweepRunning;
   $('micState').textContent=measuring?'● マイク使用中':micPending?'● マイク準備中':'● マイク停止中';
   $('micState').classList.toggle('on',on);
@@ -1663,6 +1688,7 @@ function setCaptureUI(busy){
   document.querySelectorAll('.mode-btn').forEach(function(b){ b.disabled = busy; });
   if (btnStart) btnStart.disabled = busy;
   if (btnPink) btnPink.disabled = busy;
+  ['btnAbMic','btnAbPink','btnAnalysisMic'].forEach(function(id){$(id).disabled=busy;});
 }
 
 function updateResults(){
@@ -1725,6 +1751,7 @@ function updateResults(){
 
 /* 1項目を手動記録 */
 function recordOne(key){
+  if(recording||recStarting){showError('録音を停止してから測定してください。');return Promise.resolve(false);}
   if(capturing||autoRunning||swLive||swCapturing||swSweepRunning)return Promise.resolve(false);
   var ownPink=!pinkPlaying, epoch=micEpoch;
   hideError();
@@ -1764,6 +1791,7 @@ document.querySelectorAll('[data-res]').forEach(function(b){
 
 /* ワンタップ自動測定 */
 btnAuto.addEventListener('click', function(){
+  if(recording||recStarting){showError('調整前後の録音を停止してから自動チェックを始めてください。');return;}
   if (capturing) return;
   if ((typeof swSweepRunning !== 'undefined' && swSweepRunning) ||
       (typeof swCapturing !== 'undefined' && swCapturing)){
@@ -2527,20 +2555,33 @@ $('btnGuideSpeak').addEventListener('click', function(){
 });
 
 /* ============ 録音 ============ */
-function startRecording(){
+function updateRecWorkflow(){
+  var a=takeList.querySelectorAll('[data-rec-role="A"]').length,b=takeList.querySelectorAll('[data-rec-role="B"]').length,pending=recording||recStarting;
+  $('btnBeforeRec').textContent=pending&&recRole==='A'?(recording?'■ 調整前 A の録音を停止':'■ 録音準備を中止'):'● 調整前 A を録音';
+  btnRec.textContent=pending&&recRole==='B'?(recording?'■ 調整後 B の録音を停止':'■ 録音準備を中止'):'● 調整後 B を録音';
+  $('btnBeforeRec').disabled=!!(pending&&recRole!=='A');btnRec.disabled=!!(pending&&recRole!=='B');
+  $('beforeRecState').textContent=pending&&recRole==='A'?'調整前 A を録音'+(recording?'中':'準備中')+'…':a?'調整前 A：'+a+'件録音済み':'まだ調整前の録音はありません。';
+  $('afterRecState').textContent=pending&&recRole==='B'?'調整後 B を録音'+(recording?'中':'準備中')+'…':b?'調整後 B：'+b+'件録音済み':'まだ調整後の録音はありません。';
+  $('beforeRecTimer').hidden=!(recording&&recRole==='A');
+  $('beforeRecState').classList.toggle('ready',a>0);$('afterRecState').classList.toggle('ready',b>0);$('recListLink').hidden=!a;
+  $('compareRecState').textContent=a&&b?'AとBがそろいました。下の録音を再生して聴き比べてください。':a?'調整後 B を録音すると聴き比べできます。':b?'調整前 A がありません。次回はセッティング前から録音してください。':'AとBの録音がそろうと聴き比べできます。';
+}
+function startRecording(role){
   if(recording||recStarting)return;
-  recStarting=true;
+  if(autoRunning||capturing||swSweepRunning||swLive||swCapturing){showError('測定を停止してから録音を開始してください。');return;}
+  recRole=role==='A'?'A':'B';
+  recStarting=true;updateRecWorkflow();
   hideError();
   var begin = function(){
     recStarting=false;
     if (!measuring || !micSource){
-      showError('マイクが開始できませんでした。マイクの許可を確認して、もう一度お試しください。');
+      updateRecWorkflow();showError('マイクが開始できませんでした。マイクの許可を確認して、もう一度お試しください。');
       return;
     }
     ensureCtx();
     recChunks = [];
     recSamples = 0;
-    recModeLabel = pinkPlaying ? MODE_LABEL[signalMode] : '信号なし';
+    recModeLabel = pinkPlaying ? MODE_LABEL[signalMode] : '外部音源・室内音';
     recProc = audioCtx.createScriptProcessor(4096, 1, 1);
     recProc.onaudioprocess = function(e){
       var input = e.inputBuffer.getChannelData(0);
@@ -2560,15 +2601,16 @@ function startRecording(){
     recZeroGain.connect(audioCtx.destination);
     recording = true;
     recStartAt = Date.now();
-    btnRec.textContent = '■ 録音停止';
+    updateRecWorkflow();
     recIndicator.classList.add('on');
-    recTime.textContent = '0:00';
+    recTime.textContent = '0:00';$('beforeRecTimer').textContent='録音時間 0:00';
     recTimer = setInterval(function(){
       recTime.textContent = fmtClock((Date.now()-recStartAt)/1000);
+      $('beforeRecTimer').textContent='録音時間 '+recTime.textContent;
     }, 250);
   };
   if (!measuring){
-    startMeasure().then(function(ok){if(ok&&recStarting)begin();else recStarting=false;});
+    startMeasure().then(function(ok){if(ok&&recStarting)begin();else{recStarting=false;updateRecWorkflow();}});
   } else {
     begin();
   }
@@ -2615,7 +2657,7 @@ function stopRecording(fromStop){
     recProc = null;
   }
   if (recZeroGain){ try{ recZeroGain.disconnect(); }catch(e){} recZeroGain = null; }
-  btnRec.textContent = '● 録音開始';
+  updateRecWorkflow();
   recIndicator.classList.remove('on');
 
   if (recSamples < audioCtx.sampleRate * 0.3){
@@ -2640,16 +2682,16 @@ function addTake(blob, duration, sampleRate){
   var stamp = now.getFullYear() + pad(now.getMonth()+1) + pad(now.getDate()) +
               '-' + pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds());
   var modeCode = { '両方・同相':'both', '左だけ':'left', '右だけ':'right',
-                   '左右・逆位相':'anti', '左右・交互':'alt', '信号なし':'none' }[recModeLabel] || 'rec';
-  var fileName = 'levelsync-' + stamp + '-' + modeCode + '.wav';
+                   '左右・逆位相':'anti', '左右・交互':'alt', '外部音源・室内音':'none' }[recModeLabel] || 'rec';
+  var fileName = 'setting-sync-' + recRole + '-' + stamp + '-' + modeCode + '.wav';
   var sizeMB = (blob.size/1024/1024).toFixed(1);
 
   var div = document.createElement('div');
-  div.className = 'take';
+  div.className = 'take';div.dataset.recRole=recRole;
 
   var name = document.createElement('div');
   name.className = 'take-name';
-  name.textContent = 'テイク' + takeNo + '（' + recModeLabel + '）';
+  name.textContent = (recRole==='A'?'調整前 A':'調整後 B')+' ｜ テイク'+takeNo+'（'+recModeLabel+'）';
   div.appendChild(name);
 
   var meta = document.createElement('div');
@@ -2667,6 +2709,7 @@ function addTake(blob, duration, sampleRate){
   audio.addEventListener('play', function(){
     /* 再生音がマイクに回り込まないよう、ピンクノイズは止める */
     if (pinkPlaying) stopPink();
+    takeList.querySelectorAll('audio').forEach(function(other){if(other!==audio)other.pause();});
   });
   div.appendChild(audio);
 
@@ -2698,17 +2741,25 @@ function addTake(blob, duration, sampleRate){
     URL.revokeObjectURL(url);
     div.remove();
     if (!takeList.children.length) noTakes.style.display = '';
+    updateRecWorkflow();
   });
   actions.appendChild(del);
 
   div.appendChild(actions);
-  takeList.insertBefore(div, takeList.firstChild);
+  takeList.insertBefore(div, recRole==='A'?takeList.firstChild:takeList.querySelector('[data-rec-role="B"]'));
+  updateRecWorkflow();
 }
 
-btnRec.addEventListener('click', function(){
-  if (recording) stopRecording();
-  else startRecording();
-});
+function toggleRoleRecording(role){
+ if(recording){if(recRole===role)stopRecording();return;}
+ if(recStarting){if(recRole===role)stopMeasure();return;}
+ startRecording(role);
+}
+$('btnBeforeRec').addEventListener('click',function(){toggleRoleRecording('A');});
+$('recListLink').addEventListener('click',function(){$('recordCompare').open=true;});
+btnRec.addEventListener('click',function(){toggleRoleRecording('B');});
+['btnAbMic','btnAnalysisMic'].forEach(function(id){$(id).addEventListener('click',function(){btnStart.click();});});
+$('btnAbPink').addEventListener('click',function(){btnPink.click();});
 
 /* ============ A/B 記録 ============ */
 function memorize(which){
@@ -2954,6 +3005,7 @@ function renderSwChart(){
 }
 
 $('btnSwSweep').addEventListener('click', function(){
+  if(recording||recStarting){showError('録音を停止してから定在波を測定してください。');return;}
   if (swSweepRunning){stopMeasure();$('swSweepStatus').textContent='中止します…';return;}
   if (autoRunning || capturing || swCapturing){
     showError('別の測定が動いています。終わってから押してください。');
@@ -3036,6 +3088,7 @@ function renderSwWalkButton(){
 }
 
 function swStartWalk(){
+  if(recording||recStarting){showError('録音を停止してから測定してください。');return Promise.resolve(false);}
   if (autoRunning || capturing || swSweepRunning){
     showError('別の測定が動いています。終わってから押してください。');
     return Promise.resolve(false);
