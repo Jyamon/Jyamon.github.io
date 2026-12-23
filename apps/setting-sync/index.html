@@ -424,6 +424,21 @@
   .sw-advice li{ margin-bottom:8px; }
   .sw-advice li:last-child{ margin-bottom:0; }
   .sw-advice b{ color:var(--orange-t); }
+ .mic-control{flex:1 0 100%;display:flex;align-items:center;justify-content:space-between;gap:8px}.mic-control button{min-height:36px;padding:5px 12px;font-size:14px}#micState{font-size:14px;font-weight:700;color:var(--sub)}#micState.on{color:var(--green)}
+  .room-editor{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}
+  .room-editor[hidden],#swSection[hidden],#roomPlacement[hidden],.room-field[hidden]{display:none!important}
+  .room-editor h3{margin:0 0 10px;font-size:16px}
+  .room-editor .sw-room label{flex:1 1 42%;min-width:110px}
+  .room-editor select{width:100%;min-height:44px}
+  .room-editor .room-field{display:flex;flex-direction:column}
+  .sw-map.generated{margin-left:auto;margin-right:auto;max-height:none;background:#0b0e11;box-sizing:border-box}
+  #swGenerated{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none}
+  .sw-map.generated #swGenerated{display:block}
+  .sw-map.generated .sw-map-front,.sw-map.generated .sw-map-back{display:none}
+  #swSection{margin:12px 0 6px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);padding:8px}
+  #swSection svg{width:100%;display:block}
+  #roomPlacement button[aria-pressed="true"]{border-color:var(--green);color:var(--green)}
+  .room-editor .controls button{flex:1 1 140px}
 </style>
 </head>
 <body>
@@ -434,7 +449,7 @@
   </header>
 
   <!-- 上部ステータス -->
-  <div class="statusbar" aria-live="polite">
+  <div class="statusbar" aria-live="polite"><div class="mic-control"><span id="micState">● マイク停止中</span><button type="button" id="btnMicTop" class="btn-teal">▶ 測定開始</button></div>
     <span><span class="lab">PEAK</span><span id="stPeak">―</span></span>
     <span><span class="lab">主なピーク</span><span id="stFreq">―</span></span>
     <span class="a"><span class="lab" style="color:var(--a-color)">A:</span><span id="stA">―</span></span>
@@ -457,7 +472,7 @@
     <button type="button" class="btn-teal main-check-btn" id="btnAuto">▶ 自動チェック開始（左右・位相）</button>
     <div class="progress" id="autoProgress"><div class="progress-bar" id="autoProgressBar"></div></div>
     <div class="auto-status" id="autoStatus" aria-live="polite"></div>
-    <div class="hint">押すとマイクとピンクノイズが自動で始まり、「左だけ → 右だけ → 両方・同相 → 左右・逆位相」を各3秒ずつ測ります（合計 約15秒）。終わると音は自動で止まり、下に判定と「次にやること」が出ます。測定中はスピーカーも iPhone も触らないでください。iPhone の「設定 → アクセシビリティ → オーディオ/ビジュアル」で<b>モノラルオーディオが OFF</b>、<b>バランスが中央</b>になっているかも確認してください。</div>
+    <div class="hint">押すとマイクとピンクノイズが自動で始まり、「左だけ → 右だけ → 両方・同相 → 左右・逆位相」を各3秒ずつ測ります（合計 約15秒）。終わると音とマイクは自動で止まり（録音中を除く）、下に判定と「次にやること」が出ます。測定中はスピーカーも iPhone も触らないでください。iPhone の「設定 → アクセシビリティ → オーディオ/ビジュアル」で<b>モノラルオーディオが OFF</b>、<b>バランスが中央</b>になっているかも確認してください。</div>
     <div class="rowline" style="margin-top:12px">
       <span style="font-weight:700">ピンクノイズの音量</span>
       <span class="val orange" id="pinkVal">−12.0 dB</span>
@@ -604,21 +619,47 @@
     <div class="sw-status" id="swMapStatus" aria-live="polite"></div>
 
     <div class="sw-map-tools">
-      <label class="sw-file-label" for="swPlanFile">🗺 部屋の見取り図（画像）を選ぶ</label>
+      <button type="button" class="btn-teal" id="btnRoomEditor" aria-expanded="false">＋ 簡単に見取り図を作る</button>
+      <label class="sw-file-label" for="swPlanFile">画像・間取り図を取り込む</label>
+      <label class="sw-file-label" for="swPlanCamera">手書きの図を撮影する</label>
+      <input type="file" class="sw-file-input" id="swPlanCamera" accept="image/*" capture="environment" aria-label="手書きの図を撮影する" />
       <input type="file" class="sw-file-input" id="swPlanFile" accept="image/*" aria-label="部屋の見取り図の画像を選ぶ" />
       <button type="button" id="btnSwClearPlan">見取り図を外す</button>
       <button type="button" id="btnSwClearPoints">測定点を全部消す</button>
     </div>
     <div class="hint" style="margin-top:6px">
-      見取り図は手書きの写真や間取り図のスクリーンショットで大丈夫です。画像はこのページの中だけにあり、どこにも送信されません。
-      画像が無ければ、四角い部屋の図の上に点を置けます（上がスピーカー側）。
+      間取り図の画像、スクリーンショット、紙に描いた図の写真を使えます。部屋そのものの写真から間取りを自動認識する機能ではありません。画像は端末内だけで扱います。iPhoneの画像選択画面には撮影の選択肢が出ることもあります。
     </div>
 
+    <div id="roomEditor" class="room-editor" hidden>
+      <h3>部屋の形と寸法</h3>
+      <div class="sw-room">
+        <label>床の形<select id="swShape"><option value="rect">四角形</option><option value="l">L字型（後方右が欠ける）</option><option value="lleft">L字型（後方左が欠ける）</option></select></label>
+        <label>天井の形<select id="swCeiling"><option value="flat">平らな天井</option><option value="split">一部が吹き抜け（前が高い）</option><option value="slope">傾斜天井（前後）</option><option value="gable">山型天井（前後方向の断面）</option></select></label>
+        <label>横幅（m）<input type="number" id="swRoomW" min="1" max="30" step="0.1" inputmode="decimal" placeholder="例 4.0"></label>
+        <label>奥行き（m）<input type="number" id="swRoomD" min="1" max="30" step="0.1" inputmode="decimal" placeholder="例 6.0"></label>
+        <label><span id="roomHeightLabel">天井高（m）</span><input type="number" id="swRoomH" min="1" max="30" step="0.1" inputmode="decimal" placeholder="例 2.5"></label>
+        <label class="room-field" id="roomLowField" hidden><span id="roomLowLabel">後方の高さ（m）</span><input type="number" id="swRoomLow" min="1" max="30" step="0.1" inputmode="decimal" placeholder="例 2.5"></label>
+        <label class="room-field" id="roomFrontField" hidden>吹き抜けの奥行き（m）<input type="number" id="swRoomFront" min="0.1" max="30" step="0.1" inputmode="decimal" placeholder="例 3"></label>
+        <label class="room-field" id="roomRoofField" hidden>吹き抜けの屋根<select id="swRoof"><option value="flat">平ら／高さ一定</option><option value="gable">山型（棟が中央）</option><option value="slope">傾斜（前から後へ）</option></select></label>
+        <label class="room-field" id="roomEaveField" hidden>吹き抜けの低い側の高さ（m）<input type="number" id="swRoomEave" min="1" max="30" step="0.1" inputmode="decimal" placeholder="例 5"></label>
+        <label class="room-field" id="roomCutWField" hidden>欠けた部分の横幅（m）<input type="number" id="swCutW" min="0.1" max="30" step="0.1" inputmode="decimal"></label>
+        <label class="room-field" id="roomCutDField" hidden>欠けた部分の奥行き（m）<input type="number" id="swCutD" min="0.1" max="30" step="0.1" inputmode="decimal"></label>
+      </div>
+      <div class="hint">寸法は概算でも構いません。前＝スピーカー側。複雑な形状では実測を優先し、定在波の理論値は表示しません。</div>
+      <div class="controls"><button type="button" class="btn-teal" id="btnRoomApply">見取り図を作成・更新</button><button type="button" id="btnRoomDims">寸法のみ登録（現在の図を維持）</button></div>
+      <div id="roomError" class="hint" role="alert"></div>
+    </div>
+    <div id="roomPlacement" hidden>
+      <div class="hint">位置を変更する対象を選び、見取り図の新しい位置をタップしてください。</div>
+      <div class="sw-map-tools"><button type="button" data-place="L" aria-pressed="false">左スピーカー</button><button type="button" data-place="R" aria-pressed="false">右スピーカー</button><button type="button" data-place="seat" aria-pressed="false">試聴位置</button><button type="button" data-place="" aria-pressed="true">測定点を置く</button></div>
+    </div>
     <div class="sw-map" id="swMap" role="application" aria-label="部屋の見取り図。タップした場所に測定点を置きます">
-      <img id="swPlanImg" alt="部屋の見取り図" />
+      <img id="swPlanImg" alt="部屋の見取り図" /><svg id="swGenerated" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
       <span class="sw-map-front">前（スピーカー側）</span>
       <span class="sw-map-back">後ろ</span>
     </div>
+    <div id="swSection" hidden><div class="hint">横から見た断面図（高さと奥行きの比率で表示）</div><svg id="swSectionSvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 240" role="img" aria-label="天井の断面図"></svg></div>
     <div class="sw-legend">
       <span><span class="dot" style="background:#991b1b;border-color:#f87171"></span>山（低音が大きい）</span>
       <span><span class="dot" style="background:#14532d;border-color:#4ade80"></span>中くらい</span>
@@ -636,15 +677,7 @@
     <div class="sw-point-list" id="swPointList"></div>
     <div class="sw-verdict" id="swMapVerdict">点を2か所以上測ると、山と谷の差（何 dB あるか）を判定します。</div>
 
-    <div class="sw-subttl">③ 部屋の大きさ（分かれば。定在波の予測に使います）</div>
-    <div class="sw-room">
-      <label>横幅（m）<input type="number" id="swRoomW" min="1" max="30" step="0.1" inputmode="decimal" placeholder="例 3.6" /></label>
-      <label>奥行き（m）<input type="number" id="swRoomD" min="1" max="30" step="0.1" inputmode="decimal" placeholder="例 4.5" /></label>
-      <label>天井高（m）<input type="number" id="swRoomH" min="1" max="10" step="0.1" inputmode="decimal" placeholder="例 2.4" /></label>
-    </div>
-    <div class="hint" id="swRoomModes" style="margin-top:6px">
-      部屋の大きさを入れると、「この部屋では何Hzあたりに定在波が出やすいか」を予測して、測定結果と比べます。
-    </div>
+    <div class="hint" id="swRoomModes" style="margin-top:6px">寸法を登録すると、直方体の部屋の定在波の目安を表示します。</div>
 
     <div class="sw-advice" id="swAdvice">
       <h3>アドバイス（次にやること）</h3>
@@ -714,7 +747,7 @@
     <div class="panel-head">
       <span class="pname">パネル1</span>
       <select class="panel-select" aria-label="パネル1の表示">
-        <option value="spl" selected>SPLメーター（音の大きさ）</option>
+        <option value="spl" selected>相対音量メーター（dBFS）</option>
         <option value="rta">RTA（音の高さ別の強さ）</option>
         <option value="spec">スペクトログラム（時間×周波数）</option>
         <option value="fft">FFTスペクトラム</option>
@@ -726,7 +759,7 @@
           <canvas class="spl-gauge"></canvas>
           <div class="target-input-row">
             <span class="target-input-label">目標</span>
-            <input type="number" class="target-num" min="-60" max="0" step="0.5" value="-18" inputmode="decimal" aria-label="目標レベルを数値で入力（dBFS）" />
+            <input type="number" class="target-num" min="-60" max="-3" step="0.5" value="-18" inputmode="decimal" aria-label="目標レベルを数値で入力（dBFS）" />
             <span class="target-input-unit">dBFS</span>
           </div>
         </div>
@@ -742,7 +775,7 @@
     <div class="panel-head">
       <span class="pname">パネル2</span>
       <select class="panel-select" aria-label="パネル2の表示">
-        <option value="spl">SPLメーター（音の大きさ）</option>
+        <option value="spl">相対音量メーター（dBFS）</option>
         <option value="rta">RTA（音の高さ別の強さ）</option>
         <option value="spec" selected>スペクトログラム（時間×周波数）</option>
         <option value="fft">FFTスペクトラム</option>
@@ -754,7 +787,7 @@
           <canvas class="spl-gauge"></canvas>
           <div class="target-input-row">
             <span class="target-input-label">目標</span>
-            <input type="number" class="target-num" min="-60" max="0" step="0.5" value="-18" inputmode="decimal" aria-label="目標レベルを数値で入力（dBFS）" />
+            <input type="number" class="target-num" min="-60" max="-3" step="0.5" value="-18" inputmode="decimal" aria-label="目標レベルを数値で入力（dBFS）" />
             <span class="target-input-unit">dBFS</span>
           </div>
         </div>
@@ -770,7 +803,7 @@
     <div class="panel-head">
       <span class="pname">パネル3</span>
       <select class="panel-select" aria-label="パネル3の表示">
-        <option value="spl">SPLメーター（音の大きさ）</option>
+        <option value="spl">相対音量メーター（dBFS）</option>
         <option value="rta" selected>RTA（音の高さ別の強さ）</option>
         <option value="spec">スペクトログラム（時間×周波数）</option>
         <option value="fft">FFTスペクトラム</option>
@@ -782,7 +815,7 @@
           <canvas class="spl-gauge"></canvas>
           <div class="target-input-row">
             <span class="target-input-label">目標</span>
-            <input type="number" class="target-num" min="-60" max="0" step="0.5" value="-18" inputmode="decimal" aria-label="目標レベルを数値で入力（dBFS）" />
+            <input type="number" class="target-num" min="-60" max="-3" step="0.5" value="-18" inputmode="decimal" aria-label="目標レベルを数値で入力（dBFS）" />
             <span class="target-input-unit">dBFS</span>
           </div>
         </div>
@@ -814,6 +847,7 @@ var analyser = null;
 var micStream = null;
 var micSource = null;
 var measuring = false;
+var micPending=null, micEpoch=0, manualMic=false, activeTone=null, recStarting=false;
 
 var FFT_SIZE = 8192;   /* 低音（定在波）の周波数を細かく見るため大きめ */
 var freqFloat = new Float32Array(FFT_SIZE/2);
@@ -1299,8 +1333,11 @@ function updateMatch(){
 }
 
 /* ============ メインループ ============ */
+var idleDrawAt=0;
 function loop(now){
   requestAnimationFrame(loop);
+  if(!measuring && now-idleDrawAt<220)return;
+  idleDrawAt=now;
   if (measuring && analyser){
     analyser.getFloatFrequencyData(freqFloat);
     analyser.getByteFrequencyData(freqByte);
@@ -1365,20 +1402,28 @@ function hideError(){ errBox.classList.remove('show'); }
 function updateManualButtons(){
   if (btnStart) btnStart.textContent = measuring ? '■ 測定停止' : '🎙 測定開始';
   if (btnPink) btnPink.textContent = pinkPlaying ? '■ ピンクノイズ停止' : '▶ ピンクノイズ再生';
+  var on=measuring||!!micPending, busy=on||pinkPlaying||autoRunning||swSweepRunning;
+  $('micState').textContent=measuring?'● マイク使用中':micPending?'● マイク準備中':'● マイク停止中';
+  $('micState').classList.toggle('on',on);
+  $('btnMicTop').textContent=busy?'■ 測定停止':'▶ 測定開始';
+  $('btnMicTop').classList.toggle('btn-teal',!busy); $('btnMicTop').classList.toggle('btn-red',!!busy);
 }
 
 /* ============ 測定開始／停止 ============ */
 function startMeasure(){
   hideError();
   if (measuring) return Promise.resolve(true);
+  if(micPending) return micPending;
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
     showError('このブラウザではマイク機能（getUserMedia）が使えません。最新の Safari / Chrome で、HTTPS のページから開いてください。');
     return Promise.resolve(false);
   }
   ensureCtx();
-  return navigator.mediaDevices.getUserMedia({
+  var epoch=micEpoch;
+  micPending=navigator.mediaDevices.getUserMedia({
     audio: { echoCancellation:false, noiseSuppression:false, autoGainControl:false }
   }).then(function(stream){
+    if(epoch!==micEpoch || document.hidden){stream.getTracks().forEach(function(t){t.stop();});return false;}
     micStream = stream;
     if (!analyser){
       analyser = audioCtx.createAnalyser();
@@ -1406,23 +1451,38 @@ function startMeasure(){
     } else {
       msg = 'マイクの開始に失敗しました（' + (e && e.name ? e.name : '不明なエラー') + '）。ページを再読み込みして、もう一度お試しください。';
     }
-    showError(msg);
+    if(epoch===micEpoch) showError(msg);
     return false;
-  });
+  }).then(function(ok){if(epoch===micEpoch){micPending=null;updateManualButtons();}return ok;});
+  updateManualButtons();return micPending;
 }
-btnStart.addEventListener('click', function(){
-  if (measuring) stopMeasure();
-  else startMeasure();
-});
+function manualToggle(){
+ if(measuring||micPending||pinkPlaying||autoRunning||swSweepRunning){stopMeasure();return;}
+ if(capturing||swCapturing)return;
+ manualMic=true;startMeasure().then(function(ok){if(!ok)manualMic=false;});
+}
+btnStart.addEventListener('click',function(){if(measuring||micPending){stopMeasure();return;}if(autoRunning||swSweepRunning||swCapturing||capturing)return;manualMic=true;startMeasure().then(function(ok){if(!ok)manualMic=false;});});
+$('btnMicTop').addEventListener('click',manualToggle);
+function releaseIdleMic(){if(!recording&&!recStarting&&!manualMic&&!autoRunning&&!capturing&&!swSweepRunning&&!swLive&&!swCapturing){releaseMic();}updateManualButtons();}
+window.addEventListener('pagehide',stopMeasure);
+document.addEventListener('visibilitychange',function(){if(document.hidden)stopMeasure();});
 
 function stopMeasure(){
-  if (recording) stopRecording();
+  micEpoch++;micPending=null;manualMic=false;recStarting=false;
+  if(activeTone){try{activeTone.stop();}catch(e){}activeTone=null;}
+  if(recording)stopRecording(true);
+  stopPink();
   if (autoRunning) autoCancel = true;
   if (typeof swSweepRunning !== 'undefined' && swSweepRunning) swSweepCancel = true;
   if (typeof swLive !== 'undefined' && swLive){
     swLive = false;
     if (typeof renderSwWalkButton === 'function') renderSwWalkButton();
+    $('swMapStatus').textContent='測定を停止しました。記録済みの点は残っています。';
   }
+  releaseMic();
+}
+function releaseMic(){
+  micEpoch++;micPending=null;
   measuring = false;
   hasSound = false;
   curRmsSq = 0;
@@ -1432,7 +1492,8 @@ function stopMeasure(){
     micStream = null;
   }
   updateManualButtons();
-  stPeak.textContent = peakHoldDb===null ? '―' : fmtDbPlain(peakHoldDb)+' dBFS';
+  peakHoldDb=null;peakFreqHz=null;levelFast=null;levelSlow=null;freqFloat.fill(-Infinity);freqByte.fill(0);timeByte.fill(128);
+  stPeak.textContent='―';stFreq.textContent='―';$('swMicInfo').textContent='マイク停止中';
 }
 
 
@@ -1550,10 +1611,7 @@ function startPink(){
 btnPink.addEventListener('click', function(){
   if (pinkPlaying){
     if (autoRunning) autoCancel = true;
-    if (typeof swLive !== 'undefined' && swLive){
-      swLive = false;
-      if (typeof renderSwWalkButton === 'function') renderSwWalkButton();
-    }
+    if (typeof swLive !== 'undefined' && swLive){stopMeasure();return;}
     stopPink();
   } else {
     startPink();
@@ -1584,6 +1642,7 @@ function captureAverage(ms, onProgress){
       if (measuring && hasSound && curRmsSq > 0){
         sum += curRmsSq; cnt++;
       }
+      if(!measuring||(autoRunning&&autoCancel)){clearInterval(iv);resolve(null);return;}
       var elapsed = Date.now() - started;
       if (onProgress) onProgress(clamp(elapsed/ms, 0, 1));
       if (elapsed >= ms){
@@ -1666,28 +1725,28 @@ function updateResults(){
 
 /* 1項目を手動記録 */
 function recordOne(key){
-  if (capturing || autoRunning) return Promise.resolve(false);
-  if (!measuring || !pinkPlaying){
-    showError('先に「自動チェック開始」を押してください。マイクもピンクノイズも自動で始めます。');
-    return Promise.resolve(false);
-  }
+  if(capturing||autoRunning||swLive||swCapturing||swSweepRunning)return Promise.resolve(false);
+  var ownPink=!pinkPlaying, epoch=micEpoch;
   hideError();
   capturing = true;
   setCaptureUI(true);
-  setSignalMode(RES_MODE[key]);
   $(RES_BOX[key]).classList.add('measuring');
   autoStatus.textContent = '「' + RES_LABEL[key] + '」を3秒平均で測定中…';
   autoProgress.classList.add('on');
   autoProgressBar.style.width = '0%';
-  return wait(700).then(function(){
+  return (measuring?Promise.resolve(true):startMeasure()).then(function(ok){
+    if(!ok||epoch!==micEpoch)return null;setSignalMode(RES_MODE[key]);if(!pinkPlaying)startPink();return wait(700).then(function(){
     return captureAverage(3000, function(f){
       autoProgressBar.style.width = Math.round(f*100) + '%';
-    });
+    });});
   }).then(function(v){
     $(RES_BOX[key]).classList.remove('measuring');
     autoProgress.classList.remove('on');
     capturing = false;
     setCaptureUI(false);
+    var cancelled=epoch!==micEpoch;
+    if(ownPink)stopPink();releaseIdleMic();
+    if(cancelled)return false;
     if (v === null){
       autoStatus.textContent = '';
       showError('音が拾えませんでした。スピーカーからピンクノイズが出ているか、音量が小さすぎないか確認して、もう一度お試しください。');
@@ -1716,7 +1775,7 @@ btnAuto.addEventListener('click', function(){
     if (typeof renderSwWalkButton === 'function') renderSwWalkButton();
   }
   if (autoRunning){
-    autoCancel = true;
+    stopMeasure();
     autoStatus.textContent = '中止します…';
     return;
   }
@@ -1732,7 +1791,7 @@ btnAuto.addEventListener('click', function(){
 
   var steps = ['L','R','both','anti'];
   var chain = Promise.resolve(true);
-  if (!measuring) chain = chain.then(function(){ return startMeasure(); });
+  if(!measuring)chain=chain.then(function(){return autoCancel?false:startMeasure();});
 
   chain.then(function(ok){
     if (!ok || autoCancel) throw 'cancel';
@@ -1752,6 +1811,7 @@ btnAuto.addEventListener('click', function(){
           });
         }).then(function(v){
           $(RES_BOX[key]).classList.remove('measuring');
+          if(autoCancel)throw 'cancel';
           if (v === null) throw 'nosound';
           results[key] = v;
           updateResults();
@@ -1777,6 +1837,7 @@ btnAuto.addEventListener('click', function(){
     if (typeof onGuideAutoDone === 'function') onGuideAutoDone(false);
   }).then(function(){
     autoRunning = false;
+    manualMic=false;releaseIdleMic();
     setCaptureUI(false);
     btnAuto.textContent = '▶ 自動チェック開始（左右・位相）';
     btnAuto.classList.remove('running');
@@ -2467,9 +2528,11 @@ $('btnGuideSpeak').addEventListener('click', function(){
 
 /* ============ 録音 ============ */
 function startRecording(){
-  if (recording) return;
+  if(recording||recStarting)return;
+  recStarting=true;
   hideError();
   var begin = function(){
+    recStarting=false;
     if (!measuring || !micSource){
       showError('マイクが開始できませんでした。マイクの許可を確認して、もう一度お試しください。');
       return;
@@ -2505,7 +2568,7 @@ function startRecording(){
     }, 250);
   };
   if (!measuring){
-    startMeasure().then(function(ok){ if (ok) begin(); });
+    startMeasure().then(function(ok){if(ok&&recStarting)begin();else recStarting=false;});
   } else {
     begin();
   }
@@ -2542,7 +2605,7 @@ function encodeWav(chunks, totalSamples, sampleRate){
   return new Blob([buffer], { type:'audio/wav' });
 }
 
-function stopRecording(){
+function stopRecording(fromStop){
   if (!recording) return;
   recording = false;
   if (recTimer){ clearInterval(recTimer); recTimer = null; }
@@ -2558,7 +2621,7 @@ function stopRecording(){
   if (recSamples < audioCtx.sampleRate * 0.3){
     recChunks = []; recSamples = 0;
     showError('録音が短すぎました。もう少し長く録音してください。');
-    return;
+    if(!fromStop)releaseIdleMic();return;
   }
   var sampleRate = audioCtx.sampleRate;
   var duration = recSamples / sampleRate;
@@ -2566,6 +2629,7 @@ function stopRecording(){
   recChunks = []; recSamples = 0;
   takeNo++;
   addTake(blob, duration, sampleRate);
+  if(!fromStop)releaseIdleMic();
 }
 
 function addTake(blob, duration, sampleRate){
@@ -2663,7 +2727,7 @@ $('btnMemB').addEventListener('click', function(){ memorize('B'); });
 /* ============ 目標レベル調整 ============ */
 function setTarget(v){
   if (!isFinite(v)) return;
-  targetDb = clamp(Math.round(v*2)/2, -60, 0);
+  targetDb = clamp(Math.round(v*2)/2, -60, -3);
   updateMatch();
 }
 function syncTargetInputs(){
@@ -2673,6 +2737,7 @@ function syncTargetInputs(){
     var p = panels[i];
     if (!p.targetNum) continue;
     if (p.targetLabel) p.targetLabel.textContent = label;
+    p.targetNum.max = activeRef ? '0' : '-3';
     if (document.activeElement !== p.targetNum){
       var cur = parseFloat(p.targetNum.value);
       if (!isFinite(cur) || cur !== ref.value) p.targetNum.value = ref.value;
@@ -2695,6 +2760,7 @@ var swPoints = [];             // [{id,x,y,bass,peak,overall}]
 var swPointSeq = 0;
 var swSelectedId = null;
 var swPlanUrl = null;
+var roomModel=null, generatedRoom=false, placement='', roomPositions={L:[20,13],R:[80,13],seat:[50,66]};
 var swLiveLast = 0;
 var swLiveBassSmooth = null;
 
@@ -2762,6 +2828,7 @@ function swCaptureTone(freq, ms){
     var lo = Math.max(1, Math.floor((freq-half)/binHz));
     var hi = Math.min(freqFloat.length-1, Math.ceil((freq+half)/binHz));
     var iv = setInterval(function(){
+      if(!measuring||swSweepCancel){clearInterval(iv);resolve(null);return;}
       if (measuring){
         var p = 0;
         for (var b=lo;b<=hi;b++) p += swBinPower(freqFloat[b]);
@@ -2780,7 +2847,7 @@ function swCaptureTone(freq, ms){
 function swPlayTone(freq, ms){
   return new Promise(function(resolve){
     ensureCtx();
-    var osc = audioCtx.createOscillator();
+    var osc = audioCtx.createOscillator();activeTone=osc;
     var g = audioCtx.createGain();
     osc.type = 'sine';
     osc.frequency.value = freq;
@@ -2796,6 +2863,7 @@ function swPlayTone(freq, ms){
     osc.start(t);
     osc.stop(t + ms/1000 + 0.05);
     setTimeout(function(){
+      if(activeTone===osc)activeTone=null;
       try{ osc.disconnect(); g.disconnect(); }catch(e){}
       resolve();
     }, ms + 60);
@@ -2886,7 +2954,7 @@ function renderSwChart(){
 }
 
 $('btnSwSweep').addEventListener('click', function(){
-  if (swSweepRunning){ swSweepCancel = true; $('swSweepStatus').textContent = '中止します…'; return; }
+  if (swSweepRunning){stopMeasure();$('swSweepStatus').textContent='中止します…';return;}
   if (autoRunning || capturing || swCapturing){
     showError('別の測定が動いています。終わってから押してください。');
     return;
@@ -2904,7 +2972,7 @@ $('btnSwSweep').addEventListener('click', function(){
   if (swLive){ swLive = false; renderSwWalkButton(); }
 
   var chain = Promise.resolve(true);
-  if (!measuring) chain = chain.then(function(){ return startMeasure(); });
+  if(!measuring)chain=chain.then(function(){return swSweepCancel?false:startMeasure();});
   chain.then(function(ok){
     if (!ok || swSweepCancel) throw 'cancel';
     if (pinkPlaying) stopPink();
@@ -2923,6 +2991,7 @@ $('btnSwSweep').addEventListener('click', function(){
           return swCaptureTone(f, 800);
         }).then(function(res){
           return tone.then(function(){
+            if(swSweepCancel)throw 'cancel';
             if (res === null) throw 'nosound';
             data.push({ f:f, db:res.db });
             return wait(120);
@@ -2946,6 +3015,7 @@ $('btnSwSweep').addEventListener('click', function(){
     }
   }).then(function(){
     swSweepRunning = false;
+    manualMic=false;releaseIdleMic();
     btn.textContent = '▶ 定在波を測る（席の位置）';
     btn.classList.remove('running');
     setTimeout(function(){ prog.classList.remove('on'); }, 600);
@@ -2971,10 +3041,10 @@ function swStartWalk(){
     return Promise.resolve(false);
   }
   hideError();
-  var chain = Promise.resolve(true);
-  if (!measuring) chain = chain.then(function(){ return startMeasure(); });
+  var walkEpoch=micEpoch;
+  var chain=measuring?Promise.resolve(true):startMeasure();
   return chain.then(function(ok){
-    if (!ok) return false;
+    if(!ok||!measuring||document.hidden||walkEpoch!==micEpoch)return false;
     setSignalMode('both');
     if (!pinkPlaying) startPink();
     swLive = true;
@@ -2987,8 +3057,7 @@ function swStartWalk(){
 
 $('btnSwWalk').addEventListener('click', function(){
   if (swLive){
-    swLive = false;
-    stopPink();
+    stopMeasure();
     renderSwWalkButton();
     $('swMapStatus').textContent = '歩きながらの測定を止めました。記録した点はそのまま残っています。';
     return;
@@ -3006,6 +3075,7 @@ function swCapturePoint(ms){
     var bassSum = 0, rmsSum = 0, cnt = 0;
     var started = Date.now();
     var iv = setInterval(function(){
+      if(!measuring||!swLive){clearInterval(iv);resolve(null);return;}
       if (measuring && hasSound){
         var p = 0;
         for (var b=lo;b<=hi;b++){
@@ -3039,6 +3109,7 @@ function swCapturePoint(ms){
 
 function swMeasurePoint(point){
   if (swCapturing || swSweepRunning || autoRunning || capturing) return;
+  var keepWalking=swLive, pointEpoch=micEpoch;
   swCapturing = true;
   renderSwPoints();
   swStartWalk().then(function(ok){
@@ -3046,20 +3117,23 @@ function swMeasurePoint(point){
     return wait(700).then(function(){ return swCapturePoint(3000); });
   }).then(function(res){
     swCapturing = false;
+    var cancelled=pointEpoch!==micEpoch || !swLive;
+    if(!keepWalking){swLive=false;stopPink();renderSwWalkButton();releaseIdleMic();}
     if (res === null || res === undefined){
-      if (res === null){
+      if (res === null && !cancelled){
         $('swMapStatus').textContent = '';
         showError('音が拾えませんでした。スピーカーからピンクノイズが出ているか、音量が小さすぎないか確認して、もう一度お試しください。Bluetooth の場合は、マイクがスピーカー側に切り替わっていないかも確認してください。');
       }
       renderSwPoints();
       return;
     }
+    if(cancelled){renderSwPoints();return;}
     point.bass = res.bass;
     point.peak = res.peak;
     point.overall = res.overall;
     $('swMapStatus').textContent = '点' + point.id + ' を記録しました（低音 ' +
       fmtDbPlain(res.bass) + ' dB、一番強い低音 約' +
-      (res.peak ? Math.round(res.peak) : '―') + ' Hz）。次の場所へ歩いて、見取り図をタップしてください。';
+      (res.peak ? Math.round(res.peak) : '―') + ' Hz）。' + (keepWalking?'次の場所へ歩いて、見取り図をタップしてください。':'測定を停止しました。次の点を選べます。');
     renderSwPoints();
     renderSwAdvice();
   });
@@ -3189,6 +3263,12 @@ $('swMap').addEventListener('click', function(e){
   var rect = $('swMap').getBoundingClientRect();
   var x = clamp((e.clientX - rect.left)/rect.width*100, 2, 98);
   var y = clamp((e.clientY - rect.top)/rect.height*100, 2, 98);
+  if(generatedRoom && !roomContains(x,y)){$('swMapStatus').textContent='部屋の内側をタップしてください。';return;}
+  if(generatedRoom && placement){
+    if(swLive||swCapturing)return;
+    roomPositions[placement]=[x,y]; renderRoomMap();
+    $('swMapStatus').textContent='位置を更新しました。'; setRoomPlacement('');return;
+  }
   swPointSeq++;
   var point = { id:swPointSeq, x:x, y:y, bass:null, peak:null, overall:null };
   swPoints.push(point);
@@ -3223,41 +3303,147 @@ $('btnSwClearPoints').addEventListener('click', function(){
   renderSwAdvice();
 });
 
-/* 見取り図の画像 */
-$('swPlanFile').addEventListener('change', function(){
-  var file = this.files && this.files[0];
-  if (!file) return;
-  if (swPlanUrl) URL.revokeObjectURL(swPlanUrl);
-  swPlanUrl = URL.createObjectURL(file);
-  var img = $('swPlanImg');
-  img.onload = function(){
-    var map = $('swMap');
-    map.classList.add('has-image');
-    if (img.naturalWidth && img.naturalHeight){
-      map.style.aspectRatio = img.naturalWidth + ' / ' + img.naturalHeight;
-    }
-    $('swMapStatus').textContent =
-      '見取り図を表示しました。スピーカーの位置が分かる向きで、測定したい場所をタップしてください。';
-  };
-  img.src = swPlanUrl;
-  this.value = '';
+/* 見取り図の画像と簡易作図 */
+function setRoomPlacement(value){
+ placement=value;document.querySelectorAll('[data-place]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.place===value));});
+}
+function allowRoomChange(){
+ if(swLive||swCapturing||swSweepRunning||autoRunning){$('swMapStatus').textContent='測定を停止してから見取り図を変更してください。';return false;}
+ return !swPoints.length||window.confirm('見取り図を変更すると測定点を消去します。よろしいですか？');
+}
+function clearRoomPoints(){swPoints=[];swSelectedId=null;swPointSeq=0;renderSwPoints();renderSwAdvice();}
+function clearRoomImage(){
+ var img=$('swPlanImg');img.onload=null;img.onerror=null;img.removeAttribute('src');
+ if(swPlanUrl){URL.revokeObjectURL(swPlanUrl);swPlanUrl=null;}
+ $('swMap').classList.remove('has-image','generated');$('swMap').style.aspectRatio='';$('swMap').style.maxWidth='';
+ generatedRoom=false;$('roomPlacement').hidden=true;setRoomPlacement('');
+}
+function loadRoomImage(file){
+ if(!file||!allowRoomChange())return;
+ var url=URL.createObjectURL(file), test=new Image();
+ test.onload=function(){
+   if(swLive||swCapturing||swSweepRunning||autoRunning){URL.revokeObjectURL(url);return;}
+   clearRoomImage();clearRoomPoints();swPlanUrl=url;
+   $('swPlanImg').src=url;
+   $('swMap').classList.add('has-image');
+   $('swMap').style.aspectRatio=test.naturalWidth+' / '+test.naturalHeight;
+   $('swMapStatus').textContent='見取り図を表示しました。前（スピーカー側）が上になる画像を使用してください。';
+ };
+ test.onerror=function(){URL.revokeObjectURL(url);$('swMapStatus').textContent='画像を読み込めませんでした。JPEGまたはPNGをお試しください。';};
+ test.src=url;
+}
+['swPlanFile','swPlanCamera'].forEach(function(id){$(id).addEventListener('change',function(){loadRoomImage(this.files&&this.files[0]);this.value='';});});
+$('btnSwClearPlan').addEventListener('click',function(){
+ if(!allowRoomChange())return;clearRoomImage();clearRoomPoints();$('swMapStatus').textContent='見取り図を外しました。'; 
 });
-$('btnSwClearPlan').addEventListener('click', function(){
-  var map = $('swMap');
-  map.classList.remove('has-image');
-  map.style.aspectRatio = '';
-  $('swPlanImg').removeAttribute('src');
-  if (swPlanUrl){ URL.revokeObjectURL(swPlanUrl); swPlanUrl = null; }
-  $('swMapStatus').textContent = '見取り図を外しました。四角い部屋の図で測定できます（測定点は残っています）。';
+$('btnRoomEditor').addEventListener('click',function(){
+ var el=$('roomEditor');el.hidden=!el.hidden;this.setAttribute('aria-expanded',String(!el.hidden));
 });
+function roomFields(){
+ var t=$('swCeiling').value,l=$('swShape').value!=='rect',roof=$('swRoof').value;
+ $('roomLowField').hidden=t==='flat';$('roomFrontField').hidden=t!=='split';$('roomRoofField').hidden=t!=='split';$('roomEaveField').hidden=t!=='split'||roof==='flat';
+ $('roomCutWField').hidden=!l;$('roomCutDField').hidden=!l;
+ $('roomHeightLabel').textContent=t==='flat'?'天井高（m）':t==='slope'?'前側の高さ（m）':'最高天井高（m）';
+ $('roomLowLabel').textContent=t==='gable'?'両端の高さ（m）':'後方の高さ（m）';
+}
+['swShape','swCeiling','swRoof'].forEach(function(id){$(id).addEventListener('change',roomFields);});
+function readRoom(){
+ function num(id){return Number($(id).value);}
+ var m={shape:$('swShape').value,ceiling:$('swCeiling').value,roof:$('swRoof').value,w:num('swRoomW'),d:num('swRoomD'),h:num('swRoomH'),low:num('swRoomLow'),front:num('swRoomFront'),eave:num('swRoomEave'),cw:num('swCutW'),cd:num('swCutD')};
+ function valid(v){return Number.isFinite(v)&&v>=1&&v<=30;}
+ if(!valid(m.w)||!valid(m.d)||!valid(m.h))throw Error('横幅・奥行き・天井高を1〜30mで入力してください。');
+ if(m.ceiling!=='flat'&&!valid(m.low))throw Error('後方または両端の天井高を1〜30mで入力してください。');
+ if(m.ceiling==='gable'&&m.low>m.h)throw Error('両端の高さは最高天井高以下にしてください。');
+ if(m.ceiling==='split'&&(!(m.front>0&&m.front<m.d)||m.low>=m.h))throw Error('吹き抜けの奥行きは部屋全体より短く、高さは後方より高くしてください。');
+ if(m.ceiling==='split'&&m.roof!=='flat'&&(!valid(m.eave)||m.eave>m.h))throw Error('吹き抜けの低い側の高さを最高天井高以下で入力してください。');
+ if(m.shape!=='rect'&&(!(m.cw>0&&m.cw<m.w)||!(m.cd>0&&m.cd<m.d)))throw Error('欠けた部分は部屋全体より小さく入力してください。');
+ return m;
+}
+function roomContains(x,y){
+ var m=roomModel;if(!m||m.shape==='rect')return true;
+ if(y<=100*(1-m.cd/m.d))return true;
+ return m.shape==='l'?x<=100*(1-m.cw/m.w):x>=100*m.cw/m.w;
+}
+function svgEl(tag,attrs,txt){
+ var e=document.createElementNS('http://www.w3.org/2000/svg',tag);
+ Object.keys(attrs).forEach(function(k){e.setAttribute(k,attrs[k]);});
+ if(txt!==undefined)e.textContent=txt;return e;
+}
+function renderRoomMap(){
+ if(!generatedRoom||!roomModel)return;
+ var m=roomModel, svg=$('swGenerated'), w=m.w,d=m.d;
+ svg.setAttribute('viewBox','0 0 '+w+' '+d);svg.replaceChildren();
+ var outline=m.shape==='rect'?'0,0 '+w+',0 '+w+','+d+' 0,'+d:m.shape==='l'?'0,0 '+w+',0 '+w+','+(d-m.cd)+' '+(w-m.cw)+','+(d-m.cd)+' '+(w-m.cw)+','+d+' 0,'+d:'0,0 '+w+',0 '+w+','+d+' '+m.cw+','+d+' '+m.cw+','+(d-m.cd)+' 0,'+(d-m.cd);
+ var clip=svgEl('clipPath',{id:'roomClip'});clip.appendChild(svgEl('polygon',{points:outline}));svg.appendChild(clip);
+ svg.appendChild(svgEl('polygon',{points:outline,fill:'#18282e',stroke:'#8da3a8','stroke-width':0.04}));
+ var g=svgEl('g',{'clip-path':'url(#roomClip)'});
+ if(m.ceiling==='split'){
+   g.appendChild(svgEl('rect',{x:0,y:0,width:w,height:m.front,fill:'#0d9488','fill-opacity':0.25}));
+   g.appendChild(svgEl('line',{x1:0,y1:m.front,x2:w,y2:m.front,stroke:'#fbbf24','stroke-width':0.035,'stroke-dasharray':'.12 .08'}));
+ }
+ for(var i=1;i<10;i++){g.appendChild(svgEl('line',{x1:w*i/10,y1:0,x2:w*i/10,y2:d,stroke:'#ffffff','stroke-opacity':.08,'stroke-width':.025}));g.appendChild(svgEl('line',{x1:0,y1:d*i/10,x2:w,y2:d*i/10,stroke:'#ffffff','stroke-opacity':.08,'stroke-width':.025}));}
+ svg.appendChild(g);
+ var fs=Math.min(w,d)*.053;
+ function label(x,y,t,fill){svg.appendChild(svgEl('text',{x:x,y:y,fill:fill||'#e8ecee','font-size':fs,'text-anchor':'middle','font-weight':700},t));}
+ label(w/2,fs*1.25,'前・'+w+'m');
+ if(m.ceiling==='split'){label(w/2,Math.min(m.front*.8,fs*4),'吹き抜け');}
+ ['L','R','seat'].forEach(function(k){
+   var p=roomPositions[k],x=p[0]*w/100,y=p[1]*d/100,s=fs*.92;
+   svg.appendChild(svgEl('rect',{x:x-s,y:y-s,width:s*2,height:s*2,rx:s*.25,fill:k==='seat'?'#64748b':'#0f766e',stroke:'#d0f4ef','stroke-width':.035}));
+   label(x,y+fs*.34,k==='seat'?'席':k);
+ });
+ var map=$('swMap');map.style.aspectRatio=w+' / '+d;map.style.maxWidth=Math.min(10000,520*w/d)+'px';
+}
+function renderRoomSection(){
+ var m=roomModel,svg=$('swSectionSvg');$('swSection').hidden=!m;if(!m)return;
+ svg.replaceChildren();var maxH=Math.max(m.h,m.low||0,m.eave||0),s=Math.min(284/m.d,174/maxH),x=(340-m.d*s)/2,y=208;
+ function X(d){return x+d*s;}function Y(h){return y-h*s;}
+ var roof;
+ if(m.ceiling==='split'){
+   if(m.roof==='gable')roof=[[0,m.eave],[m.front/2,m.h],[m.front,m.eave]];
+   else if(m.roof==='slope')roof=[[0,m.h],[m.front,m.eave]];
+   else roof=[[0,m.h],[m.front,m.h]];
+   roof.push([m.front,m.low],[m.d,m.low]);
+ }else if(m.ceiling==='slope')roof=[[0,m.h],[m.d,m.low]];
+ else if(m.ceiling==='gable')roof=[[0,m.low],[m.d/2,m.h],[m.d,m.low]];
+ else roof=[[0,m.h],[m.d,m.h]];
+ var points=[[0,0]].concat(roof,[[m.d,0]]).map(function(p){return X(p[0])+','+Y(p[1]);}).join(' ');
+ svg.appendChild(svgEl('polygon',{points:points,fill:'#0d948833',stroke:'#9ab5bb','stroke-width':2}));
+ function tx(xx,yy,t){svg.appendChild(svgEl('text',{x:xx,y:yy,fill:'#e8ecee','font-size':11,'text-anchor':'middle'},t));}
+ tx(X(m.d/2),229,'全奥行き '+m.d+' m');
+ tx(Math.max(40,X(0)),13,'前（SP）');tx(Math.min(300,X(m.d)),13,'後方');
+ tx(170,26,m.ceiling==='flat'?'高さ '+m.h+' m':'高い側 '+m.h+' m ／ '+(m.ceiling==='split'?'後方':m.ceiling==='gable'?'両端':'後方')+' '+m.low+' m');
+ if(m.ceiling==='split'){
+   svg.appendChild(svgEl('line',{x1:X(m.front),y1:Y(0),x2:X(m.front),y2:Y(m.low),stroke:'#fbbf24','stroke-dasharray':'4 3'}));
+   tx(X(m.front/2),197,'吹き抜け');tx(X((m.front+m.d)/2),197,'リビング側');
+ }
+}
+function applyRoom(draw){
+ if(swLive||swCapturing||swSweepRunning||autoRunning){$('roomError').textContent='測定を停止してください。';return;}
+ var m;try{m=readRoom();}catch(e){$('roomError').textContent=e.message;return;}
+ if(draw&&!allowRoomChange())return;
+ if(!draw&&generatedRoom){$('roomError').textContent='作成済みの図は「見取り図を作成・更新」で変更してください。';return;}
+ if(draw){clearRoomImage();clearRoomPoints();}
+ roomModel=m;
+ if(draw){
+   generatedRoom=true;$('swMap').classList.add('generated');$('roomPlacement').hidden=false;setRoomPlacement('');
+   roomPositions={L:[20,13],R:[80,13],seat:[50,66]};
+   ['L','R','seat'].forEach(function(k){var p=roomPositions[k];if(!roomContains(p[0],p[1]))p[1]=Math.max(1,100*(1-m.cd/m.d)/2);});
+   renderRoomMap();
+ }
+ renderRoomSection();renderSwRoomModes();renderSwAdvice();
+ $('roomError').textContent='登録しました。';$('roomEditor').hidden=true;$('btnRoomEditor').setAttribute('aria-expanded','false');
+ $('swMapStatus').textContent=draw?'見取り図を作成しました。スピーカー・試聴位置を調整してから測定できます。':'寸法を登録しました。';
+}
+$('btnRoomApply').addEventListener('click',function(){applyRoom(true);});
+$('btnRoomDims').addEventListener('click',function(){applyRoom(false);});
+document.querySelectorAll('[data-place]').forEach(function(b){b.addEventListener('click',function(){if(swLive||swCapturing)return;setRoomPlacement(b.dataset.place);});});
+roomFields();
 
 /* ---- ③ 部屋の大きさから定在波を予測 ---- */
 function swRoomModes(){
-  var dims = [
-    { name:'横幅', v:parseFloat($('swRoomW').value) },
-    { name:'奥行き', v:parseFloat($('swRoomD').value) },
-    { name:'天井高', v:parseFloat($('swRoomH').value) }
-  ];
+  if(!roomModel||roomModel.shape!=='rect'||roomModel.ceiling!=='flat')return [];
+  var dims=[{name:'横幅',v:roomModel.w},{name:'奥行き',v:roomModel.d},{name:'天井高',v:roomModel.h}];
   var modes = [];
   dims.forEach(function(d){
     if (!isFinite(d.v) || d.v < 1) return;
@@ -3271,6 +3457,7 @@ function swRoomModes(){
 function renderSwRoomModes(){
   var modes = swRoomModes();
   var el = $('swRoomModes');
+  if(roomModel&&(roomModel.shape!=='rect'||roomModel.ceiling!=='flat')){el.textContent='複雑な形状のため、単純な直方体モデルによる定在波の予測は行いません。実測の山・谷を確認してください。';return;}
   if (!modes.length){
     el.textContent = '部屋の大きさを入れると、「この部屋では何Hzあたりに定在波が出やすいか」を予測して、測定結果と比べます。';
     return;
@@ -3279,7 +3466,7 @@ function renderSwRoomModes(){
     modes.map(function(m){
       return Math.round(m.f) + 'Hz（' + m.name + ' ' + m.len + 'm' +
         (m.n > 1 ? '・' + m.n + '倍' : '') + '）';
-    }).join('、') + '</b>。測定で山になった周波数と近いものがあれば、その壁どうしの定在波です。';
+    }).join('、') + '</b>。測定で山になった周波数と近いものがあれば、その方向の定在波の候補です（実測と理論値の近さだけでは断定できません）。';
 }
 ['swRoomW','swRoomD','swRoomH'].forEach(function(id){
   $(id).addEventListener('input', function(){
@@ -3385,11 +3572,11 @@ function renderSwAdvice(){
   }
   if (matchedMode){
     items.push({
-      title:'予測と一致しました：' + matchedMode.name + '方向の定在波のようです',
+      title:'予測に近い周波数：' + matchedMode.name + '方向の定在波の候補',
       detail:'部屋の' + matchedMode.name + ' ' + matchedMode.len + 'm から予測される ' +
         Math.round(matchedMode.f) + 'Hz と、測定の山（約' + Math.round(commonPeak) +
-        'Hz）が近いので、<b>' + matchedMode.name + 'の壁どうし</b>の定在波と考えられます。' +
-        'その方向にスピーカーや席を 20〜30cm 動かすのが一番効きます。' +
+        'Hz）が近いので、<b>' + matchedMode.name + 'の壁どうし</b>の定在波が候補になります。' +
+        'その方向にスピーカーや席を 20〜30cm 動かし、実測して比較してください。' +
         '本格的に対策するなら、その壁際の角に厚い吸音材（ベーストラップ）を置く方法もあります。' +
         'カーテンやラグは高い音には効きますが、この低い音にはほとんど効きません。'
     });
