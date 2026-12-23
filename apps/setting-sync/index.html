@@ -455,10 +455,10 @@
     <div class="manual-body" style="line-height:1.75">
       <p style="margin:0 0 8px">スピーカーの設置を見直し、調整前後の音の違いを自分の耳で確かめましょう。</p>
       <ol style="padding-left:1.5em;margin:8px 0">
-        <li><b>調整前の録音（A）</b><br><span class="hint">普段の試聴位置でお気に入りの曲を録音します。</span></li>
+        <li><b>調整前の録音（A）</b><br><span class="hint">普段の試聴位置で、ピンクノイズの自動再生と録音を同時に開始します。いつもの曲を使うこともできます。</span></li>
         <li><b>左右バランス・位相チェック</b><br><span class="hint">左右の音量差や逆接続を確認し、案内に沿って調整します。</span></li>
         <li><b>定在波の測定・調整</b><br><span class="hint">低音の山・谷を測り、スピーカーや試聴位置を見直します。</span></li>
-        <li><b>調整後の録音（B）</b><br><span class="hint">同じ曲・音量・マイク位置・向き・高さで録音します。</span></li>
+        <li><b>調整後の録音（B）</b><br><span class="hint">Aと同じテスト音・音量・マイク位置・向き・高さで録音します。</span></li>
         <li><b>調整前後の音を比較</b><br><span class="hint">AとBを聴き比べ、調整の効果を確認します。</span></li>
       </ol>
       <p class="hint">録音は省略して測定だけ行うこともできます。</p>
@@ -482,7 +482,10 @@
   <div class="steps">① 調整前の音を録音（任意） → ② 左右・位相チェックと定在波測定 → ③ 調整後の音を録音して聴き比べる。iPhone とオーディオは LINE（有線）または Bluetooth で接続してください。</div>
   <div class="card" id="beforeCard">
     <h2>セッティング前の音を録音する</h2>
-    <div class="hint">普段の試聴位置にiPhoneを置き、オーディオ機器や別の再生機器でいつも聴く曲を鳴らして録音します。録音中はこのページを開いたままにしてください。後で調整後の音と聴き比べるための基準です。マイクの位置・向き・高さと再生音量を覚えておいてください。</div>
+    <div class="hint">普段の試聴位置にiPhoneを置き、オーディオにつないでください。<b>録音ボタンを押すと、左右のスピーカーからピンクノイズが流れ、同時に録音が始まります。</b> もう一度押すと音と録音が止まります。音楽で比較する場合は外部音源を選んでください。録音中はページを開いたままにしてください。</div>
+    <div class="rowline" style="margin-top:12px;flex-wrap:wrap"><label for="recSourceA">録音に使う音</label><select id="recSourceA" class="panel-select" aria-label="録音に使う音"><option value="pink">ピンクノイズ（自動）</option><option value="external">外部音源（自分で再生）</option></select></div>
+    <div class="rowline" id="recGainRowA" style="margin-top:8px;flex-wrap:wrap"><label for="recGainA">テスト音の出力設定</label><select id="recGainA" class="panel-select" aria-label="テスト音の出力設定"><option value="-24">小（−24 dB）</option><option value="-18" selected>標準（−18 dB）</option><option value="-12">大（−12 dB）</option></select></div>
+    <div class="hint" id="recHintA"></div>
     <div class="controls"><button type="button" class="btn-red" id="btnBeforeRec">● 調整前 A を録音</button></div>
     <div id="beforeRecState" class="flow-state" aria-live="polite">まだ調整前の録音はありません。</div><div id="beforeRecTimer" class="hint" hidden></div>
     <a id="recListLink" href="#recordCompare" hidden>録音した音を確認する</a>
@@ -746,7 +749,10 @@
   <details class="card manual-card optional-tool" id="recordCompare" open>
     <summary><div><span class="tool-title">調整後の音を録音・聴き比べる</span><span class="tool-purpose">調整前後の音の変化を耳で確認したいとき</span></div></summary>
     <div class="manual-body">
-    <div class="hint">iPhoneを調整前Aと同じ試聴位置に戻し、同じ曲の部分、同じ再生音量・マイクの向き・高さで調整後Bを録音してください。録音を終えたらAとBを一つずつ再生して聴き比べます。</div>
+    <div class="hint">iPhoneを調整前Aと同じ試聴位置に戻してください。Aと同じピンクノイズ・出力設定を自動で使用します。外部音源の場合は同じ曲の同じ部分を自分で再生してください。アンプの音量、マイクの向き・高さをそろえ、録音後にAとBを聴き比べます。</div>
+    <div class="rowline" style="margin-top:12px;flex-wrap:wrap"><label for="recSourceB">録音に使う音</label><select id="recSourceB" class="panel-select" aria-label="録音に使う音"><option value="pink">ピンクノイズ（自動）</option><option value="external">外部音源（自分で再生）</option></select></div>
+    <div class="rowline" id="recGainRowB" style="margin-top:8px;flex-wrap:wrap"><label for="recGainB">テスト音の出力設定</label><select id="recGainB" class="panel-select" aria-label="テスト音の出力設定"><option value="-24">小（−24 dB）</option><option value="-18" selected>標準（−18 dB）</option><option value="-12">大（−12 dB）</option></select></div>
+    <div class="hint" id="recHintB" aria-live="polite"></div>
     <div class="rec-row">
       <button type="button" class="btn-red" id="btnRec">● 調整後 B を録音</button>
       <span class="rec-indicator" id="recIndicator">
@@ -757,7 +763,7 @@
     <div class="hint" id="compareRecState">AとBの録音がそろうと聴き比べできます。</div>
     <div id="takeList"></div>
     <div class="no-takes" id="noTakes">まだ録音はありません。</div>
-    <div class="hint">録音はWAV（モノラル・最大10分）です。音量の自動補正や時間合わせは行いません。録音はページを閉じると消えるため、残したい音は保存／共有またはダウンロードしてください。</div>
+    <div class="hint">録音はWAV（モノラル・最大10分）です。10分経過すると録音と自動テスト音が停止します。音量の自動補正や時間合わせは行いません。録音はページを閉じると消えるため、残したい音は保存／共有またはダウンロードしてください。</div>
     </div>
   </details>
   <details class="card manual-card optional-tool" id="abTool">
@@ -925,6 +931,8 @@ var recStartAt = 0;
 var recTimer = null;
 var recProc = null, recZeroGain = null;
 var recModeLabel = '', recRole='B';
+var recSignalSource=null, recSignalGain=null, recPinkBuffer=null;
+var recConfig=null, recRequest=0;
 var takeNo = 0;
 var REC_MAX_SEC = 600;
 
@@ -1441,7 +1449,8 @@ function updateManualButtons(){
   if (btnStart) btnStart.textContent = measuring ? '■ 測定停止' : '🎙 測定開始';
   if (btnPink) btnPink.textContent = pinkPlaying ? '■ ピンクノイズ停止' : '▶ ピンクノイズ再生';
   ['btnAbMic','btnAnalysisMic'].forEach(function(id){$(id).textContent=measuring||micPending?'■ 測定停止':'🎙 測定開始';$(id).disabled=!!(autoRunning||capturing||swSweepRunning||swCapturing);});
-  $('btnAbPink').textContent=btnPink.textContent;$('btnAbPink').disabled=!!(autoRunning||capturing||swSweepRunning||swCapturing);
+  $('btnAbPink').textContent=btnPink.textContent;$('btnAbPink').disabled=!!(autoRunning||capturing||swSweepRunning||swCapturing||recording||recStarting);
+  btnPink.disabled=!!(recording||recStarting);
   updateRecWorkflow();
   var on=measuring||!!micPending, busy=on||pinkPlaying||autoRunning||swSweepRunning;
   $('micState').textContent=measuring?'● マイク使用中':micPending?'● マイク準備中':'● マイク停止中';
@@ -1509,7 +1518,8 @@ window.addEventListener('pagehide',stopMeasure);
 document.addEventListener('visibilitychange',function(){if(document.hidden)stopMeasure();});
 
 function stopMeasure(){
-  micEpoch++;micPending=null;manualMic=false;recStarting=false;
+  micEpoch++;micPending=null;manualMic=false;recStarting=false;recRequest++;
+  stopRecSignal();
   if(activeTone){try{activeTone.stop();}catch(e){}activeTone=null;}
   if(recording)stopRecording(true);
   stopPink();
@@ -1622,6 +1632,7 @@ document.querySelectorAll('.mode-btn').forEach(function(b){
 });
 
 function startPink(){
+  if(recording||recStarting){showError('録音を停止してから測定音を再生してください。');return;}
   ensureCtx();
   if (pinkPlaying) return;
   if (!pinkGain){
@@ -2571,33 +2582,79 @@ $('btnGuideSpeak').addEventListener('click', function(){
 });
 
 /* ============ 録音 ============ */
+function selectedRecConfig(){
+  return {source:$('recSourceA').value,db:Number($('recGainA').value)};
+}
+function priorAConfig(){
+  var take=takeList.querySelector('[data-rec-role="A"]');
+  return take ? {source:take.dataset.recSource,db:Number(take.dataset.recDb)} : null;
+}
+function recConfigFor(role){return role==='B'?(priorAConfig()||selectedRecConfig()):selectedRecConfig();}
+function syncRecOptions(){
+  var pending=recording||recStarting, a=selectedRecConfig(), saved=priorAConfig(), b=saved||a;
+  $('recSourceB').value=b.source;$('recGainB').value=String(b.db);
+  ['recSourceA','recGainA'].forEach(function(id){$(id).disabled=pending;});
+  ['recSourceB','recGainB'].forEach(function(id){$(id).disabled=pending||!!saved;});
+  $('recGainRowA').style.display=a.source==='pink'?'':'none';
+  $('recGainRowB').style.display=b.source==='pink'?'':'none';
+  $('recHintA').textContent=a.source==='pink'?'アンプの音量を小さくして開始してください。AとBでアンプの音量・マイクの位置・高さ・向きをそろえてください。':'別の再生機器で曲を鳴らして録音します。アプリは外部音源を開始・停止しません。AとBで同じ曲・同じ部分・同じ音量にしてください。';
+  $('recHintB').textContent=(saved?'最新の調整前Aの録音条件を引き継ぎます。':'Aの録音がない場合は条件を選択できます。')+(b.source==='pink'?' ピンクノイズは録音と同時に開始・停止します。':' 外部音源の再生・停止はご自身で行ってください。');
+}
+function stopRecSignal(){
+  if(recSignalSource){try{recSignalSource.stop();}catch(e){}try{recSignalSource.disconnect();}catch(e){}recSignalSource=null;}
+  if(recSignalGain){try{recSignalGain.disconnect();}catch(e){}recSignalGain=null;}
+}
+function startRecSignal(config){
+  if(config.source!=='pink')return;
+  if(!recPinkBuffer)recPinkBuffer=makePinkBuffer(audioCtx);
+  recSignalSource=audioCtx.createBufferSource();
+  recSignalSource.buffer=recPinkBuffer;recSignalSource.loop=true;
+  recSignalGain=audioCtx.createGain();
+  var t=audioCtx.currentTime;
+  recSignalGain.gain.setValueAtTime(0,t);
+  recSignalGain.gain.linearRampToValueAtTime(Math.pow(10,config.db/20),t+0.05);
+  recSignalSource.connect(recSignalGain);
+  recSignalGain.connect(audioCtx.destination);
+  recSignalSource.start(t,0);
+}
 function updateRecWorkflow(){
+  syncRecOptions();
   var a=takeList.querySelectorAll('[data-rec-role="A"]').length,b=takeList.querySelectorAll('[data-rec-role="B"]').length,pending=recording||recStarting;
-  $('btnBeforeRec').textContent=pending&&recRole==='A'?(recording?'■ 調整前 A の録音を停止':'■ 録音準備を中止'):'● 調整前 A を録音';
-  btnRec.textContent=pending&&recRole==='B'?(recording?'■ 調整後 B の録音を停止':'■ 録音準備を中止'):'● 調整後 B を録音';
+  var stopLabel=recConfig&&recConfig.source==='pink'?'音と録音を停止':'録音を停止';
+  $('btnBeforeRec').textContent=pending&&recRole==='A'?(recording?'■ A：'+stopLabel:'■ 録音準備を中止'):(recConfigFor('A').source==='pink'?'● A：テスト音再生・録音開始':'● 調整前 A を録音');
+  btnRec.textContent=pending&&recRole==='B'?(recording?'■ B：'+stopLabel:'■ 録音準備を中止'):(recConfigFor('B').source==='pink'?'● B：テスト音再生・録音開始':'● 調整後 B を録音');
   $('btnBeforeRec').disabled=!!(pending&&recRole!=='A');btnRec.disabled=!!(pending&&recRole!=='B');
   $('beforeRecState').textContent=pending&&recRole==='A'?'調整前 A を録音'+(recording?'中':'準備中')+'…':a?'調整前 A：'+a+'件録音済み':'まだ調整前の録音はありません。';
   $('afterRecState').textContent=pending&&recRole==='B'?'調整後 B を録音'+(recording?'中':'準備中')+'…':b?'調整後 B：'+b+'件録音済み':'まだ調整後の録音はありません。';
   $('beforeRecTimer').hidden=!(recording&&recRole==='A');
   $('beforeRecState').classList.toggle('ready',a>0);$('afterRecState').classList.toggle('ready',b>0);$('recListLink').hidden=!a;
-  $('compareRecState').textContent=a&&b?'AとBがそろいました。下の録音を再生して聴き比べてください。':a?'調整後 B を録音すると聴き比べできます。':b?'調整前 A がありません。次回はセッティング前から録音してください。':'AとBの録音がそろうと聴き比べできます。';
+  var latestA=takeList.querySelector('[data-rec-role="A"]'),latestB=takeList.querySelector('[data-rec-role="B"]');
+  var match=latestA&&latestB&&latestA.dataset.recSource===latestB.dataset.recSource&&(latestA.dataset.recSource!=='pink'||latestA.dataset.recDb===latestB.dataset.recDb);
+  $('compareRecState').textContent=a&&b?(match?'AとBがそろいました。下の録音を再生して聴き比べてください。':'最新のAとBの録音条件が異なります。Bを録り直すと最新のAの条件にそろいます。'):a?'調整後 B を録音すると聴き比べできます。':b?'調整前 A がありません。次回はセッティング前から録音してください。':'AとBの録音がそろうと聴き比べできます。';
 }
 function startRecording(role){
   if(recording||recStarting)return;
   if(autoRunning||capturing||swSweepRunning||swLive||swCapturing){showError('測定を停止してから録音を開始してください。');return;}
   recRole=role==='A'?'A':'B';
-  recStarting=true;updateRecWorkflow();
+  recConfig=recConfigFor(recRole);
+  var request=++recRequest;
+  recStarting=true;updateManualButtons();
   hideError();
+  if(pinkPlaying)stopPink();
+  takeList.querySelectorAll('audio').forEach(function(audio){audio.pause();});
   var begin = function(){
+    if(request!==recRequest||!recStarting)return;
     recStarting=false;
     if (!measuring || !micSource){
-      updateRecWorkflow();showError('マイクが開始できませんでした。マイクの許可を確認して、もう一度お試しください。');
+      releaseIdleMic();showError('マイクが開始できませんでした。マイクの許可を確認して、もう一度お試しください。');
       return;
     }
+    try{
     ensureCtx();
     recChunks = [];
     recSamples = 0;
-    recModeLabel = pinkPlaying ? MODE_LABEL[signalMode] : '外部音源・室内音';
+    manualMic=false;
+    recModeLabel = recConfig.source==='pink'?'ピンクノイズ（自動・'+recConfig.db+' dB設定）':'外部音源・室内音';
     recProc = audioCtx.createScriptProcessor(4096, 1, 1);
     recProc.onaudioprocess = function(e){
       var input = e.inputBuffer.getChannelData(0);
@@ -2617,19 +2674,33 @@ function startRecording(role){
     recZeroGain.connect(audioCtx.destination);
     recording = true;
     recStartAt = Date.now();
-    updateRecWorkflow();
+    startRecSignal(recConfig);
+    updateManualButtons();
     recIndicator.classList.add('on');
     recTime.textContent = '0:00';$('beforeRecTimer').textContent='録音時間 0:00';
     recTimer = setInterval(function(){
       recTime.textContent = fmtClock((Date.now()-recStartAt)/1000);
       $('beforeRecTimer').textContent='録音時間 '+recTime.textContent;
+      if(Date.now()-recStartAt>=REC_MAX_SEC*1000)stopRecording();
+      else if(micStream&&micStream.getAudioTracks().every(function(track){return track.readyState==='ended';})){stopRecording();showError('マイク接続が切れたため、音と録音を停止しました。');}
     }, 250);
+    }catch(e){
+      if(recording)stopRecording();
+      else {stopRecSignal();if(recProc){try{micSource.disconnect(recProc);recProc.disconnect();}catch(e){}recProc=null;}if(recZeroGain){try{recZeroGain.disconnect();}catch(e){}recZeroGain=null;}releaseIdleMic();}
+      showError('録音またはテスト音を開始できませんでした。接続やマイクの許可を確認してください。');
+    }
   };
-  if (!measuring){
-    startMeasure().then(function(ok){if(ok&&recStarting)begin();else{recStarting=false;updateRecWorkflow();}});
-  } else {
-    begin();
-  }
+  function fail(){if(request!==recRequest)return;recStarting=false;stopRecSignal();releaseIdleMic();}
+  try{
+    ensureCtx();
+    startMeasure().then(function(ok){
+      if(request!==recRequest||!recStarting)return;
+      if(!ok){fail();return;}
+      if(audioCtx.state!=='running'){
+        audioCtx.resume().then(begin,function(){fail();showError('音声を開始できませんでした。もう一度録音ボタンを押してください。');});
+      }else begin();
+    }).catch(function(){fail();showError('録音を開始できませんでした。');});
+  }catch(e){fail();showError('録音を開始できませんでした。');}
 }
 
 function encodeWav(chunks, totalSamples, sampleRate){
@@ -2666,9 +2737,11 @@ function encodeWav(chunks, totalSamples, sampleRate){
 function stopRecording(fromStop){
   if (!recording) return;
   recording = false;
+  stopRecSignal();
   if (recTimer){ clearInterval(recTimer); recTimer = null; }
   if (recProc){
     recProc.onaudioprocess = null;
+    if(micSource){try{micSource.disconnect(recProc);}catch(e){}}
     try{ recProc.disconnect(); }catch(e){}
     recProc = null;
   }
@@ -2697,13 +2770,12 @@ function addTake(blob, duration, sampleRate){
   function pad(n){ return (n<10?'0':'') + n; }
   var stamp = now.getFullYear() + pad(now.getMonth()+1) + pad(now.getDate()) +
               '-' + pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds());
-  var modeCode = { '両方・同相':'both', '左だけ':'left', '右だけ':'right',
-                   '左右・逆位相':'anti', '左右・交互':'alt', '外部音源・室内音':'none' }[recModeLabel] || 'rec';
+  var modeCode = recConfig.source==='pink'?'pink':'external';
   var fileName = 'setting-sync-' + recRole + '-' + stamp + '-' + modeCode + '.wav';
   var sizeMB = (blob.size/1024/1024).toFixed(1);
 
   var div = document.createElement('div');
-  div.className = 'take';div.dataset.recRole=recRole;
+  div.className = 'take';div.dataset.recRole=recRole;div.dataset.recSource=recConfig.source;div.dataset.recDb=String(recConfig.db);
 
   var name = document.createElement('div');
   name.className = 'take-name';
@@ -2723,6 +2795,7 @@ function addTake(blob, duration, sampleRate){
   audio.src = url;
   audio.setAttribute('playsinline', '');
   audio.addEventListener('play', function(){
+    if(recording||recStarting){audio.pause();showError('録音を停止してから再生してください。');return;}
     /* 再生音がマイクに回り込まないよう、ピンクノイズは止める */
     if (pinkPlaying) stopPink();
     takeList.querySelectorAll('audio').forEach(function(other){if(other!==audio)other.pause();});
@@ -2771,6 +2844,13 @@ function toggleRoleRecording(role){
  if(recStarting){if(recRole===role)stopMeasure();return;}
  startRecording(role);
 }
+['recSourceA','recGainA','recSourceB','recGainB'].forEach(function(id){
+  $(id).addEventListener('change',function(){
+    if(id==='recSourceB')$('recSourceA').value=this.value;
+    if(id==='recGainB')$('recGainA').value=this.value;
+    updateRecWorkflow();
+  });
+});
 $('btnBeforeRec').addEventListener('click',function(){toggleRoleRecording('A');});
 $('recListLink').addEventListener('click',function(){$('recordCompare').open=true;});
 btnRec.addEventListener('click',function(){toggleRoleRecording('B');});
