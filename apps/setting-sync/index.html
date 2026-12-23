@@ -455,7 +455,7 @@
   <details class="card manual-card" style="border-color:var(--teal);margin-top:8px">
     <summary>はじめに｜セッティングの流れ</summary>
     <div class="manual-body" style="line-height:1.75">
-      <p style="margin:0 0 8px">スピーカーの設置を見直し、調整前後の音の違いを自分の耳で確かめましょう。</p>
+      <p style="margin:0 0 8px">まずは簡易スイープで現在の低音をチェック。気になる山・谷がある場合や、吸音材など一つの変更の効果を知りたい場合はA・Bを測るだけで比較できます。詳しく調整したいときは以下へ進んでください。</p>
       <ol style="padding-left:1.5em;margin:8px 0">
         <li><b>調整前の録音（A）</b><br><span class="hint">普段の試聴位置でピンクノイズを録音し、終了後に低音スイープを自動測定します。いつもの曲を録音することもできます。</span></li>
         <li><b>左右バランス・位相チェック</b><br><span class="hint">左右の音量差や逆接続を確認し、案内に沿って調整します。</span></li>
@@ -481,7 +481,26 @@
     <div id="errText"></div>
   </div>
 
-  <div class="steps">① 調整前の音を録音（任意） → ② 左右・位相チェックと定在波測定 → ③ 調整後の音を録音して聴き比べる。iPhone とオーディオは LINE（有線）または Bluetooth で接続してください。</div>
+  <section class="card" id="quickSweepCard" style="border-color:var(--teal);scroll-margin-top:120px">
+    <h2>簡単チェック｜低音スイープ</h2>
+    <div class="hint">まず現状を確認。吸音材を1個置く、スピーカーを少し動かすなど、一つの変更ならここだけで比較できます。いつもの試聴位置・耳の高さにスマホを置き、オーディオにつないでください（有線推奨）。</div>
+    <div class="rowline" style="margin-top:10px;flex-wrap:wrap"><label for="quickSweepLevel">測定音の出力</label><select id="quickSweepLevel" class="panel-select"><option value="-24">小（−24 dB）</option><option value="-18" selected>標準（−18 dB）</option><option value="-12">大（−12 dB）</option></select></div>
+    <div class="hint">アンプを小さめの音量にして開始し、A・Bの音量やマイク位置は変えないでください。BはAの出力設定を自動で使います。</div>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0">
+      <button type="button" id="btnQuickA" class="btn-orange" style="font-size:15px;min-height:54px">▶ 変更前 A を測る</button>
+      <button type="button" id="btnQuickB" class="btn-teal" style="font-size:15px;min-height:54px" disabled>▶ 変更後 B を測る</button>
+    </div>
+    <div class="hint" id="quickSweepStatus" aria-live="polite">各測定は約18秒。録音は不要です。</div>
+    <div class="progress" id="quickSweepProgress"><div class="progress-bar" id="quickSweepBar"></div></div>
+    <div class="rec-plot" id="quickSweepPlot"></div>
+    <div id="quickSweepSummary" class="hint">Aを測ると、現在の低音の山・谷が表示されます。</div>
+    <div id="quickSweepAdvice" class="sw-verdict" aria-live="polite">今の音に満足していて、大きな山・谷がなければ無理に調整する必要はありません。</div>
+    <div style="margin-top:10px" class="rec-gear"><label for="quickSweepNote">変更内容（任意）</label><input type="text" id="quickSweepNote" maxlength="200" placeholder="例：右の壁に吸音材を1枚追加"></div>
+    <div id="quickSweepSave" class="hint">最新のA・Bと変更内容は、このブラウザに保存されます。</div>
+    <a href="#beforeCard" style="display:inline-block;color:var(--teal);font-weight:700;margin-top:10px">詳しいセッティング・録音へ ↓</a>
+  </section>
+  <h2 class="tool-section-heading">詳しいセッティング（必要なときだけ）</h2>
+  <div class="steps">① 調整前の音を録音（任意） → ② 左右・位相チェックと定在波測定 → ③ 調整後の音を録音して聴き比べる。</div>
   <div class="card" id="beforeCard">
     <h2>セッティング前の音を録音する</h2>
     <div class="hint">普段の試聴位置にiPhoneを置き、オーディオにつないでください。<b>録音ボタンを押すと、左右のスピーカーからピンクノイズが流れ、同時に録音が始まります。</b> もう一度押すとピンクノイズと録音が止まり、続いて低音のスイープ測定（約18秒）が自動で始まります。音楽で比較する場合は外部音源を選んでください。録音中はページを開いたままにしてください。</div>
@@ -948,6 +967,7 @@ var recSignalSource=null, recSignalGain=null, recPinkBuffer=null;
 var recConfig=null, recRequest=0;
 var recSetup={amp:'',speaker:'',notes:'',ampRef:null,speakerRef:null},recTakeSetup=null,recStock={amp:[],speaker:[]},recSessionIds=new Set();
 var recHistory=[],recPick={A:null,B:null},recDb=null,recLoading=true,recStorageFailed=false,recPendingWrites=0,recSweepId=null,recSweepRole=null,recSweepMessage="";
+var quickSweep={A:null,B:null,note:""},quickRunning=null;
 var takeNo = 0;
 var REC_MAX_SEC = 600;
 
@@ -2714,8 +2734,8 @@ function updateRecWorkflow(){
   top.textContent=sweeping&&recSweepRole==='A'?'■ A：スイープ中止':pending&&recRole==='A'?(recording?'■ A：'+stopLabel:'■ 録音準備を中止'):(recConfigFor('A').source==='pink'?'● A：テスト音再生・録音開始':'● 調整前 A を録音');
   mirror.textContent=sweeping&&recSweepRole==='A'?'■ A：測定中止':pending&&recRole==='A'?'■ A：停止':'● A：録音';
   btnRec.textContent=sweeping&&recSweepRole==='B'?'■ B：測定中止':pending&&recRole==='B'?'■ B：停止':'● B：録音';
-  top.disabled=mirror.disabled=!!(recLoading||(pending&&recRole!=='A')||(sweeping&&recSweepRole!=='A'));
-  btnRec.disabled=!!(recLoading||(pending&&recRole!=='B')||(sweeping&&recSweepRole!=='B'));
+  top.disabled=mirror.disabled=!!(recLoading||quickRunning||(pending&&recRole!=='A')||(sweeping&&recSweepRole!=='A'));
+  btnRec.disabled=!!(recLoading||quickRunning||(pending&&recRole!=='B')||(sweeping&&recSweepRole!=='B'));
   $('beforeRecState').textContent=pending&&recRole==='A'?'調整前 A を録音'+(recording?'中':'準備中')+'…':a?'比較基準 A：'+recDescribe(a):'まだ調整前の録音はありません。';
   $('afterRecState').textContent=pending&&recRole==='B'?'調整後 B を録音'+(recording?'中':'準備中')+'…':b?'比較対象 B：'+recDescribe(b):'まだ調整後の録音はありません。';
   $('beforeRecTimer').hidden=!(recording&&recRole==='A');
@@ -2730,6 +2750,7 @@ function updateRecWorkflow(){
   $('btnSweepPickA').hidden=!(a&&!a.sweep&&recSessionIds.has(a.id));$('btnSweepPickA').disabled=!!blocked;
   $('btnSweepB').hidden=!(b&&!b.sweep&&recSessionIds.has(b.id));$('btnSweepB').disabled=!!blocked;
   recPlaybackButtons();
+  updateQuickButtons();
 }
 function startRecording(role){
   if(recording||recStarting||recLoading)return;
@@ -2908,7 +2929,9 @@ function runRecSweep(t,role){
   runSwSweep({db:db,record:t});
 }
 function renderRecSweep(){
-  var a=recChosen('A'),b=recChosen('B'),as=a&&a.sweep,bs=b&&b.sweep,box=$('recSweepPlot'),msg=$('recSweepSummary');
+  var a=recChosen('A'),b=recChosen('B');renderSweepPair(a&&a.sweep,b&&b.sweep,$('recSweepPlot'),$('recSweepSummary'));
+}
+function renderSweepPair(as,bs,box,msg){
   if(!as&&!bs){box.innerHTML='';msg.textContent='A・Bのスイープ結果があると比較できます。';return;}
   var curves=[as,bs].map(function(t){if(!t)return null;var med=swMedian(t.data.map(function(x){return x.db;}));return t.data.map(function(x){return {f:x.f,rel:x.db-med};});});
   var values=curves.filter(Boolean).flat().map(function(x){return Math.abs(x.rel);});var scale=Math.max(10,Math.ceil(Math.max.apply(null,values)/5)*5);
@@ -2923,6 +2946,49 @@ function renderRecSweep(){
   if(as&&bs){var ra=range(curves[0]),rb=range(curves[1]),delta=ra-rb;
     msg.textContent='山と谷の最大差：A '+ra.toFixed(1)+' dB → B '+rb.toFixed(1)+' dB（'+(delta>=0?delta.toFixed(1)+' dB縮小':(-delta).toFixed(1)+' dB拡大')+'）。'+(as.db!==bs.db?' 測定出力設定が異なります。':'')+' 低音のばらつきの変化であり、定在波だけの減少量ではありません。測定日時 A '+recDate(as.ts)+' ／ B '+recDate(bs.ts);
   }else msg.textContent=(as?'A':'B')+'のスイープを表示中。もう一方も測ると比較できます。';
+}
+function quickRange(result){var db=result.data.map(function(d){return d.db;});return Math.max.apply(null,db)-Math.min.apply(null,db);}
+function quickSave(){
+  try{localStorage.setItem('setting-sync-quick-sweep-v1',JSON.stringify(quickSweep));$('quickSweepSave').textContent='最新のA・Bと変更内容を、このブラウザに保存しました。';}
+  catch(e){$('quickSweepSave').textContent='端末に保存できませんでした。このページを閉じると結果が消えます。';}
+}
+function updateQuickButtons(){
+  var busy=recording||recStarting||autoRunning||capturing||swLive||swCapturing||(swSweepRunning&&!quickRunning);
+  $('btnQuickA').disabled=!!(busy||(quickRunning&&quickRunning!=='A'));
+  $('btnQuickB').disabled=!!(busy||!quickSweep.A||(quickRunning&&quickRunning!=='B'));
+  $('btnQuickA').textContent=quickRunning==='A'?'■ A 測定中止':'▶ 変更前 A を測る';
+  $('btnQuickB').textContent=quickRunning==='B'?'■ B 測定中止':'▶ 変更後 B を測る';
+  $('quickSweepLevel').disabled=!!(quickRunning||busy);
+}
+function renderQuickSweep(){
+  var a=quickSweep.A,b=quickSweep.B,msg=$('quickSweepSummary'),verdict=$('quickSweepAdvice');
+  renderSweepPair(a,b,$('quickSweepPlot'),msg);
+  if(!a){msg.textContent='Aを測ると、現在の低音の山・谷が表示されます。';verdict.className='sw-verdict';verdict.textContent='今の音に満足していて、大きな山・谷がなければ無理に調整する必要はありません。';return;}
+  var range=quickRange(a),latest=b||a,latestRange=quickRange(latest);
+  if(!b)msg.textContent='A：山と谷の最大差 '+range.toFixed(1)+' dB ／ '+recDate(a.ts)+' ／ 出力設定 '+a.db+' dB。変更する場合は、このままBを測ってください。';
+  var state=latestRange<=8?'ok':latestRange<=14?'warn':'bad';verdict.className='sw-verdict '+state;
+  var assessment=latestRange<=8?'測った低音帯域のばらつきは比較的小さめです。音に満足していれば、無理に調整する必要はありません。':latestRange<=14?'低音に山・谷が見られます。気になる場合は一つずつ変更して測り直してください。':'低音のばらつきが大きめです。気になる周波数を見ながら、設置や吸音材を一つずつ試してください。';
+  verdict.textContent=(b?'変更後 B：':'現状 A：')+assessment+(b?' 小さな差は同じ条件で再測定して確かめてください。':'')+' 左右バランスや位相は別のチェックで確認できます。';
+}
+function startQuickSweep(role){
+  if(quickRunning){if(quickRunning===role)stopMeasure();return;}
+  if(role==='B'&&!quickSweep.A)return;
+  if(recording||recStarting||autoRunning||capturing||swSweepRunning||swLive||swCapturing){showError('先に他の測定や録音を停止してください。');return;}
+  try{ensureCtx();}catch(e){showError('音声を開始できませんでした。');return;}
+  var db=role==='B'?quickSweep.A.db:Number($('quickSweepLevel').value);
+  quickRunning=role;$('quickSweepStatus').textContent=role+'：準備中…';$('quickSweepBar').style.width='0%';$('quickSweepProgress').classList.add('on');updateQuickButtons();
+  runSwSweep({db:db,quickRole:role});
+}
+function initQuickSweep(){
+  try{var saved=JSON.parse(localStorage.getItem('setting-sync-quick-sweep-v1')||'null');
+  function valid(t){return t&&Number.isFinite(t.ts)&&[-24,-18,-12].includes(t.db)&&Array.isArray(t.data)&&t.data.length===SW_FREQS.length&&t.data.every(function(x,i){return x.f===SW_FREQS[i]&&Number.isFinite(x.db);});}
+  if(saved&&valid(saved.A)){quickSweep.A=saved.A;quickSweep.B=valid(saved.B)&&saved.B.db===saved.A.db?saved.B:null;$('quickSweepLevel').value=String(saved.A.db);$('quickSweepStatus').textContent='前回の測定結果を表示しています。現在の状態はAで測り直せます。';}
+  if(saved&&typeof saved.note==='string')quickSweep.note=saved.note;}catch(e){}
+  $('quickSweepNote').value=quickSweep.note;
+  $('quickSweepNote').addEventListener('input',function(){quickSweep.note=this.value;quickSave();});
+  $('btnQuickA').addEventListener('click',function(){startQuickSweep('A');});
+  $('btnQuickB').addEventListener('click',function(){startQuickSweep('B');});
+  renderQuickSweep();updateQuickButtons();
 }
 function toggleRoleRecording(role){
  if(recSweepId&&swSweepRunning){if(recSweepRole===role)stopMeasure();return;}
@@ -3140,7 +3206,7 @@ function renderSwChart(){
   var slot = (W - padL - padR) / n;
   var barW = slot * 0.62;
   var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="周波数ごとの低音の強さのグラフ">';
-  svg += '<text x="' + (W/2) + '" y="16" fill="#9aa7ae" font-size="12.5" font-weight="700" text-anchor="middle">席の位置での低音の強さ（真ん中が平均）</text>';
+  svg += '<text x="' + (W/2) + '" y="16" fill="#9aa7ae" font-size="12.5" font-weight="700" text-anchor="middle">席の位置での低音の強さ（真ん中が中央値）</text>';
   [scale, 0, -scale].forEach(function(v){
     var y = zeroY - (v/scale)*(plotH/2);
     svg += '<line x1="' + padL + '" y1="' + y + '" x2="' + (W-padR) + '" y2="' + y +
@@ -3199,7 +3265,7 @@ function runSwSweep(options){
   }
   hideError();
   takeList.querySelectorAll('audio').forEach(function(a){a.pause();});
-  var sweepDb=options?options.db:pinkDb;
+  var sweepDb=options?options.db:pinkDb, quickCompleted=false;
   swSweepRunning = true;
   swSweepCancel = false;
   updateManualButtons();
@@ -3227,7 +3293,8 @@ function runSwSweep(options){
         $('swSweepStatus').textContent = (idx+1) + ' / ' + SW_FREQS.length +
           '：' + f + ' Hz を出しています… iPhone は席の位置に置いたままにしてください。';
         bar.style.width = Math.round((idx/SW_FREQS.length)*100) + '%';
-        if(options){recSweepMessage='低音スイープ '+(idx+1)+' / '+SW_FREQS.length+'：'+f+' Hz';updateRecWorkflow();}
+        if(options&&options.record){recSweepMessage='低音スイープ '+(idx+1)+' / '+SW_FREQS.length+'：'+f+' Hz';updateRecWorkflow();}
+        if(options&&options.quickRole){$('quickSweepStatus').textContent=options.quickRole+'：'+(idx+1)+' / '+SW_FREQS.length+'　'+f+' Hz';$('quickSweepBar').style.width=Math.round(idx/SW_FREQS.length*100)+'%';}
         var tone = swPlayTone(f, 1500,sweepDb);
         return wait(550).then(function(){
           return swCaptureTone(f, 800);
@@ -3244,7 +3311,8 @@ function runSwSweep(options){
     return seq.then(function(){ return data; });
   }).then(function(data){
     swSweepData = data;
-    if(options){options.record.sweep={ts:Date.now(),db:sweepDb,data:data};recWrite('put',options.record);recSweepMessage='低音スイープ測定完了：'+recDate(options.record.sweep.ts);renderRecSweep();}
+    if(options&&options.record){options.record.sweep={ts:Date.now(),db:sweepDb,data:data};recWrite('put',options.record);recSweepMessage='低音スイープ測定完了：'+recDate(options.record.sweep.ts);renderRecSweep();}
+    if(options&&options.quickRole){var role=options.quickRole;quickSweep[role]={ts:Date.now(),db:sweepDb,data:data};if(role==='A')quickSweep.B=null;quickCompleted=true;$('quickSweepBar').style.width='100%';$('quickSweepStatus').textContent=role+' の測定完了。'+(role==='A'?'必要なら変更を加えてBを測ってください。':'A・Bのグラフを比較できます。');quickSave();renderQuickSweep();}
     bar.style.width = '100%';
     $('swSweepStatus').textContent = '測定が終わりました。グラフと、下のアドバイスを見てください。';
     renderSwChart();
@@ -3258,7 +3326,8 @@ function runSwSweep(options){
     }
   }).then(function(){
     swSweepRunning = false;
-    if(options){if(!options.record.sweep)recSweepMessage='スイープ未完了。録音は保存されています。';recSweepId=null;recSweepRole=null;}
+    if(options&&options.record){if(!options.record.sweep)recSweepMessage='スイープ未完了。録音は保存されています。';recSweepId=null;recSweepRole=null;}
+    if(options&&options.quickRole){quickRunning=null;if(!quickCompleted)$('quickSweepStatus').textContent='測定を完了できませんでした。以前の結果はそのままです。';$('quickSweepProgress').classList.remove('on');}
     manualMic=false;releaseIdleMic();
     btn.textContent = '▶ 定在波を測る（席の位置）';
     btn.classList.remove('running');
@@ -3863,6 +3932,7 @@ updateMatch();
 updateManualButtons();
 recInitGear();
 recLoad();
+initQuickSweep();
 })();
 </script>
 </body>
