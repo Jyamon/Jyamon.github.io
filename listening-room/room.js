@@ -744,7 +744,8 @@ externalCss.textContent=`
  main:not([data-theme=original]) #room #externalLaunch{right:4%;bottom:6%}
  main:not([data-theme=original]) #room.spinning #externalLaunch{right:19%}
  main{position:relative}
- #externalPanel{position:absolute;z-index:12;right:3%;width:min(340px,94%);max-height:min(620px,80vh);max-height:min(620px,80dvh);overflow:auto;overscroll-behavior:contain;background:#1a1511f7;color:#f8e5c4;border:1px solid #a98454;border-radius:12px;box-shadow:0 8px 28px #000b;text-align:left;line-height:1.4;font:14px system-ui}
+ #externalPanel{position:absolute;z-index:12;right:3%;width:min(280px,82%);max-height:min(500px,65vh);max-height:min(500px,65dvh);overflow:auto;overscroll-behavior:contain;background:#1a1511f7;color:#f8e5c4;border:1px solid #a98454;border-radius:12px;box-shadow:0 8px 28px #000b;text-align:left;line-height:1.4;font:14px system-ui}
+ #externalPanel:has(#externalForm[hidden]){width:min(340px,94%);max-height:80dvh}
  #externalPanel[hidden],#externalPanel [hidden]{display:none!important}
  #externalPanel header{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 8px;background:#292118;border-bottom:1px solid #745638}
  #externalPanel header strong{font:600 14px system-ui;color:#f6dba6;margin:0 auto 0 0}
@@ -752,7 +753,16 @@ externalCss.textContent=`
  #externalPanel button{border:1px solid #8e7048;border-radius:6px;background:#302319;color:#f8e5c4;padding:6px 9px;min-height:36px;font:13px system-ui}
  #externalPanel #externalClose{font:24px/1 system-ui;width:42px;height:42px;flex:none}
  #externalPanel #externalBody{padding:9px;display:grid;gap:8px}
- #externalPanel form{display:grid;gap:8px;margin:0}
+ #externalPanel form{display:grid;gap:6px;margin:0}
+ #externalPanel #externalMenu{display:grid;gap:5px}
+ #externalPanel details{border:1px solid #8e7048;border-radius:6px;background:#261e16}
+ #externalPanel summary{cursor:pointer;min-height:38px;padding:8px;box-sizing:border-box;color:#f8e5c4;font:600 12px/1.6 system-ui;overflow-wrap:anywhere}
+ #externalPanel .externalLinks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:0 5px 5px}
+ #externalPanel .externalLinks a{display:flex;align-items:center;justify-content:center;min-width:0;min-height:36px;box-sizing:border-box;padding:5px 3px;text-align:center;text-decoration:none;border:1px solid #745638;background:#302319;color:#f8e5c4;border-radius:5px;font:12px/1.3 system-ui;overflow-wrap:anywhere}
+ #externalPanel #externalPlayFields{padding:6px;display:grid;gap:6px}
+ #externalPanel #externalLocal{width:100%;font-weight:600}
+ #externalPanel #externalMenuNote{display:block;padding:0 2px}
+ #externalPanel #externalMessage:empty,#externalPanel #externalMedia:empty{display:none}
  #externalPanel label{display:grid;gap:4px;font-size:12px;color:#e9d1ae}
  #externalPanel input,#externalPanel select{width:100%;min-width:0;box-sizing:border-box;border:1px solid #8e7048;border-radius:6px;background:#120e0b;color:#fff1db;padding:8px;font:16px system-ui}
  #externalPanel small{letter-spacing:0;line-height:1.5;font-size:11px;overflow-wrap:anywhere}
@@ -760,7 +770,7 @@ externalCss.textContent=`
  #externalPanel audio{display:block;width:100%;height:44px}
  #externalPanel #externalMessage{margin:0;color:#fae4bd;overflow-wrap:anywhere;font-size:12px}
  :host([data-immersive][data-controls-hidden]) #room #externalLaunch{opacity:0;pointer-events:none;visibility:hidden}
- @media(max-width:640px){#room #externalLaunch{right:4%;bottom:3%;min-height:36px;font-size:11px;padding:6px 9px}#room.spinning #externalLaunch,main:not([data-theme=original]) #room.spinning #externalLaunch{right:28%}#externalPanel{right:3%;width:min(340px,94%)}}
+ @media(max-width:640px){#room #externalLaunch{right:4%;bottom:3%;min-height:36px;font-size:11px;padding:6px 9px}#room.spinning #externalLaunch,main:not([data-theme=original]) #room.spinning #externalLaunch{right:28%}#externalPanel{right:3%;width:min(270px,80%)}}
  @media(max-height:500px) and (orientation:landscape){#externalPanel{max-height:90dvh}}
 `
 root.append(externalCss)
@@ -769,7 +779,7 @@ externalLaunch.id='externalLaunch';externalLaunch.type='button';externalLaunch.s
 room.append(externalLaunch)
 const externalPanel=document.createElement('aside')
 externalPanel.id='externalPanel';externalPanel.hidden=true;externalPanel.setAttribute('aria-labelledby','externalTitle')
-externalPanel.innerHTML='<header><strong id="externalTitle"></strong><button type="button" id="externalChange" hidden></button><button type="button" id="externalClose" aria-label="停止して閉じる">×</button></header><div id="externalBody"><form id="externalForm"><label><span id="externalSourceLabel"></span><select id="externalSource"><option value="youtube">YouTube</option><option value="spotify">Spotify</option><option value="apple">Apple Music</option><option value="file">自分の音源</option></select></label><div id="externalURLBox"><a id="externalDirect" target="_blank" rel="noopener noreferrer"></a><label><span id="externalURLLabel"></span><input type="url" id="externalURL" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://…"></label><button type="submit" id="externalLoad" style="width:100%;margin-top:6px"></button></div><label id="externalFileBox" hidden><span id="externalFileLabel"></span><input type="file" id="externalFile" accept="audio/*,.wav,.mp3,.m4a,.aac,.flac,.ogg,.aiff,.aif"></label><small id="externalHint"></small></form><div id="externalMedia"></div><p id="externalMessage" role="status" aria-live="polite"></p></div>'
+externalPanel.innerHTML='<header><strong id="externalTitle"></strong><button type="button" id="externalChange" hidden></button><button type="button" id="externalClose" aria-label="停止して閉じる">×</button></header><div id="externalBody"><form id="externalForm"><div id="externalMenu"><details class="externalGroup"><summary id="externalStreaming">主要音楽サービス</summary><div class="externalLinks"><a href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer">YouTube ↗</a><a href="https://music.youtube.com/" target="_blank" rel="noopener noreferrer">YouTube Music ↗</a><a href="https://open.spotify.com/" target="_blank" rel="noopener noreferrer">Spotify ↗</a><a href="https://music.apple.com/jp/" target="_blank" rel="noopener noreferrer">Apple Music ↗</a><a href="https://music.amazon.co.jp/" target="_blank" rel="noopener noreferrer">Amazon Music ↗</a><a href="https://music.line.me/top" target="_blank" rel="noopener noreferrer">LINE MUSIC ↗</a><a href="https://awa.fm/" target="_blank" rel="noopener noreferrer">AWA ↗</a><a href="https://music.rakuten.co.jp/" target="_blank" rel="noopener noreferrer">楽天Music ↗</a><a href="https://www.kkbox.com/jp/ja/" target="_blank" rel="noopener noreferrer">KKBOX ↗</a><a href="https://www.docomo.ne.jp/service/hits/" target="_blank" rel="noopener noreferrer">dヒッツ ↗</a><a href="https://au.utapass.auone.jp/" target="_blank" rel="noopener noreferrer">auミュージックパス ↗</a><a href="https://www.qobuz.com/jp-ja/" target="_blank" rel="noopener noreferrer">Qobuz ↗</a></div></details><details class="externalGroup"><summary id="externalCreators">音楽制作・アーティスト</summary><div class="externalLinks"><a href="https://suno.com/" target="_blank" rel="noopener noreferrer">Suno ↗</a><a href="https://soundcloud.com/" target="_blank" rel="noopener noreferrer">SoundCloud ↗</a><a href="https://bandcamp.com/" target="_blank" rel="noopener noreferrer">Bandcamp ↗</a></div></details><details class="externalGroup"><summary id="externalStores">音源購入・ハイレゾ</summary><div class="externalLinks"><a href="https://mora.jp/" target="_blank" rel="noopener noreferrer">mora ↗</a><a href="https://recochoku.jp/" target="_blank" rel="noopener noreferrer">レコチョク ↗</a></div></details></div><small id="externalMenuNote"></small><button type="button" id="externalLocal"></button><details id="externalPlayOptions"><summary id="externalPlaySummary"></summary><div id="externalPlayFields"><label><span id="externalSourceLabel"></span><select id="externalSource"><option value="youtube">YouTube</option><option value="spotify">Spotify</option><option value="apple">Apple Music</option><option value="file">自分の音源</option></select></label><div id="externalURLBox"><a id="externalDirect" target="_blank" rel="noopener noreferrer"></a><label><span id="externalURLLabel"></span><input type="url" id="externalURL" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://…"></label><button type="submit" id="externalLoad" style="width:100%;margin-top:6px"></button></div><label id="externalFileBox" hidden><span id="externalFileLabel"></span><input type="file" id="externalFile" accept="audio/*,.wav,.mp3,.m4a,.aac,.flac,.ogg,.aiff,.aif"></label><small id="externalHint"></small></div></details></form><div id="externalMedia"></div><p id="externalMessage" role="status" aria-live="polite"></p></div>'
 main.append(externalPanel)
 const ext=id=>externalPanel.querySelector('#'+id)
 const extForm=ext('externalForm'),extURL=ext('externalURL'),extFile=ext('externalFile'),extSource=ext('externalSource'),extMedia=ext('externalMedia'),extMsg=ext('externalMessage')
@@ -791,10 +801,16 @@ function updateExternalSource(){
  positionExternal()
 }
 function externalLang(){
- externalLaunch.textContent=extText('♪ 本格派プレイヤー','♪ Audio player')
- externalLaunch.title=extText('本格派オーディオプレイヤー','Audio player')
- ext('externalTitle').textContent=extText('本格派オーディオプレイヤー','Audio player')
+ externalLaunch.textContent=extText('♪ WEB MUSIC LIBRARY','♪ WEB MUSIC LIBRARY')
+ externalLaunch.title=extText('WEB MUSIC LIBRARY','WEB MUSIC LIBRARY')
+ ext('externalTitle').textContent=extText('WEB MUSIC LIBRARY','WEB MUSIC LIBRARY')
  ext('externalChange').textContent=extText('変更','Change')
+ ext('externalStreaming').textContent=extText('主要音楽サービス','Music streaming')
+ ext('externalCreators').textContent=extText('音楽制作・アーティスト','Music creation & artists')
+ ext('externalStores').textContent=extText('音源購入・ハイレゾ','Music stores & hi-res')
+ ext('externalMenuNote').textContent=extText('各サービスを別画面で開きます。','Opens each service separately.')
+ ext('externalLocal').textContent=extText('自分の音源を選択','Choose local audio')
+ ext('externalPlaySummary').textContent=extText('共有リンク・ファイル再生','Play share links / files')
  ext('externalClose').setAttribute('aria-label',extText('停止して閉じる','Stop and close'))
  ext('externalSourceLabel').textContent=extText('再生元','Source')
  extSource.querySelector('[value=file]').textContent=extText('自分の音源','Local audio')
@@ -814,12 +830,13 @@ function clearExternalMedia(){
 function closeExternal(focus=false){
  clearExternalMedia();externalPanel.hidden=true;externalLaunch.setAttribute('aria-expanded','false')
  extForm.hidden=false;ext('externalChange').hidden=true;extFile.value='';extMsg.textContent=''
+ for(const d of externalPanel.querySelectorAll('details'))d.open=false
  if(focus)externalLaunch.focus({preventScroll:true})
 }
 function openExternal(){
  if(!externalPanel.hidden){closeExternal(true);return}
  externalPanel.hidden=false;externalLaunch.setAttribute('aria-expanded','true');updateExternalSource()
- positionExternal();extSource.focus({preventScroll:true})
+ positionExternal();ext('externalStreaming').focus({preventScroll:true})
 }
 function displayExternal(){
  if(on)pauseRoom()
@@ -849,9 +866,13 @@ function externalEmbed(raw,kind){
  }
  return null
 }
+ext('externalMenu').addEventListener('click',e=>{if(e.target.closest('a'))pauseRoom()})
+for(const d of ext('externalMenu').querySelectorAll('details'))d.addEventListener('toggle',()=>{if(d.open){for(const other of ext('externalMenu').querySelectorAll('details'))if(other!==d)other.open=false;ext('externalPlayOptions').open=false}positionExternal()})
+ext('externalLocal').onclick=()=>{clearExternalMedia();extMsg.textContent='';extSource.value='file';ext('externalPlayOptions').open=true;updateExternalSource();extFile.click()}
+ext('externalPlayOptions').addEventListener('toggle',()=>{if(ext('externalPlayOptions').open)for(const d of ext('externalMenu').querySelectorAll('details'))d.open=false;positionExternal()})
 externalLaunch.onclick=openExternal
 ext('externalClose').onclick=()=>closeExternal(true)
-ext('externalChange').onclick=()=>{clearExternalMedia();extForm.hidden=false;ext('externalChange').hidden=true;extFile.value='';extMsg.textContent='';updateExternalSource();extSource.focus({preventScroll:true})}
+ext('externalChange').onclick=()=>{clearExternalMedia();extForm.hidden=false;ext('externalChange').hidden=true;extFile.value='';extMsg.textContent='';updateExternalSource();ext('externalPlaySummary').focus({preventScroll:true})}
 extSource.onchange=()=>{clearExternalMedia();extURL.value='';extFile.value='';extMsg.textContent='';updateExternalSource()}
 extForm.onsubmit=e=>{
  e.preventDefault()
