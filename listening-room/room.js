@@ -788,8 +788,9 @@ function updateExternalSource(){
  positionExternal()
 }
 function externalLang(){
- externalLaunch.textContent=extText('♪ 外部・自分の音源','♪ External / files')
- ext('externalTitle').textContent=extText('外部・自分の音源','External / local audio')
+ externalLaunch.textContent=extText('♪ 本格派プレイヤー','♪ Audio player')
+ externalLaunch.title=extText('本格派オーディオプレイヤー','Audio player')
+ ext('externalTitle').textContent=extText('本格派オーディオプレイヤー','Audio player')
  ext('externalChange').textContent=extText('変更','Change')
  ext('externalClose').setAttribute('aria-label',extText('停止して閉じる','Stop and close'))
  ext('externalSourceLabel').textContent=extText('再生元','Source')
