@@ -738,6 +738,7 @@ if(heroNav){
 /* Optional personal/external listening player, independent from the record player. */
 const externalCss=document.createElement('style')
 externalCss.textContent=`
+ @supports(overflow:clip){#room,:host([data-immersive]) #room{overflow:clip!important}}
  #room #externalLaunch{position:absolute;right:3%;bottom:4%;z-index:5;min-height:36px;padding:7px 12px;border:1px solid #d4ae76;border-radius:20px;color:#fff0ce;background:#18120eea;font:600 12px system-ui;box-shadow:0 2px 10px #0007;white-space:nowrap}
  #room.spinning #externalLaunch{right:19%}
  main:not([data-theme=original]) #room #externalLaunch{right:4%;bottom:6%}
