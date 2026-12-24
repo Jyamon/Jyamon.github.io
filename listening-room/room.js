@@ -152,6 +152,7 @@ plain.onpause=()=>{bgLabel();if(on&&direct&&plain.paused&&!plain.ended)$('#statu
 plain.onended=()=>{if(on&&direct)toggle()}
 plain.onerror=()=>{if(on&&direct)$('#status').textContent='音源を読み込めません。曲切替または再読み込みをお試しください'}
 function cue(start){
+ if(start)closeExternal()
  const t=performance.now(),token=++serial,a=tracks[which]
  clearTimeout(watch);received=false;clearTimeout(timer)
  if(delayNode){delayNode.disconnect();delayNode=null}
@@ -732,6 +733,149 @@ if(heroNav){
  syncCompact()
  host.setAttribute('data-compact-toolbar','')
 }
+
+
+/* Optional personal/external listening player, independent from the record player. */
+const externalCss=document.createElement('style')
+externalCss.textContent=`
+ #room #externalLaunch{position:absolute;right:3%;bottom:4%;z-index:5;min-height:36px;padding:7px 12px;border:1px solid #d4ae76;border-radius:20px;color:#fff0ce;background:#18120eea;font:600 12px system-ui;box-shadow:0 2px 10px #0007;white-space:nowrap}
+ #room.spinning #externalLaunch{right:19%}
+ main:not([data-theme=original]) #room #externalLaunch{right:4%;bottom:6%}
+ main:not([data-theme=original]) #room.spinning #externalLaunch{right:19%}
+ main{position:relative}
+ #externalPanel{position:absolute;z-index:12;right:3%;width:min(340px,94%);max-height:min(620px,80vh);max-height:min(620px,80dvh);overflow:auto;overscroll-behavior:contain;background:#1a1511f7;color:#f8e5c4;border:1px solid #a98454;border-radius:12px;box-shadow:0 8px 28px #000b;text-align:left;line-height:1.4;font:14px system-ui}
+ #externalPanel[hidden],#externalPanel [hidden]{display:none!important}
+ #externalPanel header{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 8px;background:#292118;border-bottom:1px solid #745638}
+ #externalPanel header strong{font:600 14px system-ui;color:#f6dba6;margin:0 auto 0 0}
+ #externalPanel button{border:1px solid #8e7048;border-radius:6px;background:#302319;color:#f8e5c4;padding:6px 9px;min-height:36px;font:13px system-ui}
+ #externalPanel #externalClose{font:24px/1 system-ui;width:42px;height:42px;flex:none}
+ #externalPanel #externalBody{padding:9px;display:grid;gap:8px}
+ #externalPanel form{display:grid;gap:8px;margin:0}
+ #externalPanel label{display:grid;gap:4px;font-size:12px;color:#e9d1ae}
+ #externalPanel input,#externalPanel select{width:100%;min-width:0;box-sizing:border-box;border:1px solid #8e7048;border-radius:6px;background:#120e0b;color:#fff1db;padding:8px;font:16px system-ui}
+ #externalPanel small{letter-spacing:0;line-height:1.5;font-size:11px;overflow-wrap:anywhere}
+ #externalPanel iframe{display:block;width:100%;min-width:200px;border:0;border-radius:7px;background:#171411}
+ #externalPanel audio{display:block;width:100%;height:44px}
+ #externalPanel #externalMessage{margin:0;color:#fae4bd;overflow-wrap:anywhere;font-size:12px}
+ :host([data-immersive][data-controls-hidden]) #room #externalLaunch{opacity:0;pointer-events:none;visibility:hidden}
+ @media(max-width:640px){#room #externalLaunch{right:4%;bottom:3%;min-height:36px;font-size:11px;padding:6px 9px}#room.spinning #externalLaunch,main:not([data-theme=original]) #room.spinning #externalLaunch{right:28%}#externalPanel{right:3%;width:min(340px,94%)}}
+ @media(max-height:500px) and (orientation:landscape){#externalPanel{max-height:90dvh}}
+`
+root.append(externalCss)
+const externalLaunch=document.createElement('button')
+externalLaunch.id='externalLaunch';externalLaunch.type='button';externalLaunch.setAttribute('aria-expanded','false');externalLaunch.setAttribute('aria-controls','externalPanel')
+room.append(externalLaunch)
+const externalPanel=document.createElement('aside')
+externalPanel.id='externalPanel';externalPanel.hidden=true;externalPanel.setAttribute('aria-labelledby','externalTitle')
+externalPanel.innerHTML='<header><strong id="externalTitle"></strong><button type="button" id="externalChange" hidden></button><button type="button" id="externalClose" aria-label="停止して閉じる">×</button></header><div id="externalBody"><form id="externalForm"><label><span id="externalSourceLabel"></span><select id="externalSource"><option value="youtube">YouTube</option><option value="spotify">Spotify</option><option value="apple">Apple Music</option><option value="file">自分の音源</option></select></label><div id="externalURLBox"><label><span id="externalURLLabel"></span><input type="url" id="externalURL" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://…"></label><button type="submit" id="externalLoad" style="width:100%;margin-top:6px"></button></div><label id="externalFileBox" hidden><span id="externalFileLabel"></span><input type="file" id="externalFile" accept="audio/*,.wav,.mp3,.m4a,.aac,.flac,.ogg,.aiff,.aif"></label><small id="externalHint"></small></form><div id="externalMedia"></div><p id="externalMessage" role="status" aria-live="polite"></p></div>'
+main.append(externalPanel)
+const ext=id=>externalPanel.querySelector('#'+id)
+const extForm=ext('externalForm'),extURL=ext('externalURL'),extFile=ext('externalFile'),extSource=ext('externalSource'),extMedia=ext('externalMedia'),extMsg=ext('externalMessage')
+let extObjectURL=null
+const extText=(ja,en)=>document.documentElement.lang==='en'?en:ja
+function positionExternal(){
+ if(externalPanel.hidden)return
+ const mr=main.getBoundingClientRect(),rr=room.getBoundingClientRect()
+ const target=rr.bottom-mr.top-8-externalPanel.offsetHeight
+ const minimum=host.hasAttribute('data-immersive')?8:Math.max(8,-mr.top+8)
+ externalPanel.style.top=Math.max(minimum,target)+'px'
+}
+function updateExternalSource(){
+ const file=extSource.value==='file'
+ ext('externalURLBox').hidden=file;ext('externalFileBox').hidden=!file
+ ext('externalHint').textContent=file?extText('端末内で再生します。ファイルは送信しません。','Played on your device; never uploaded.'):extText('曲・動画の共有リンクを貼り付けてください。再生可否・試聴時間は各サービスの条件によります。','Paste a track or video share link. Playback and preview limits depend on the service.')
+ positionExternal()
+}
+function externalLang(){
+ externalLaunch.textContent=extText('♪ 外部・自分の音源','♪ External / files')
+ ext('externalTitle').textContent=extText('外部・自分の音源','External / local audio')
+ ext('externalChange').textContent=extText('変更','Change')
+ ext('externalClose').setAttribute('aria-label',extText('停止して閉じる','Stop and close'))
+ ext('externalSourceLabel').textContent=extText('再生元','Source')
+ extSource.querySelector('[value=file]').textContent=extText('自分の音源','Local audio')
+ ext('externalURLLabel').textContent=extText('共有リンク','Share link')
+ ext('externalLoad').textContent=extText('プレイヤーを開く','Open player')
+ ext('externalFileLabel').textContent=extText('音源ファイルを選択','Choose audio file')
+ updateExternalSource()
+}
+function clearExternalMedia(){
+ const a=extMedia.querySelector('audio')
+ if(a){a.pause();a.removeAttribute('src');a.load()}
+ const frame=extMedia.querySelector('iframe')
+ if(frame){frame.removeAttribute('src');frame.remove()}
+ extMedia.replaceChildren()
+ if(extObjectURL){URL.revokeObjectURL(extObjectURL);extObjectURL=null}
+}
+function closeExternal(focus=false){
+ clearExternalMedia();externalPanel.hidden=true;externalLaunch.setAttribute('aria-expanded','false')
+ extForm.hidden=false;ext('externalChange').hidden=true;extFile.value='';extMsg.textContent=''
+ if(focus)externalLaunch.focus({preventScroll:true})
+}
+function openExternal(){
+ if(!externalPanel.hidden){closeExternal(true);return}
+ externalPanel.hidden=false;externalLaunch.setAttribute('aria-expanded','true');updateExternalSource()
+ positionExternal();extSource.focus({preventScroll:true})
+}
+function displayExternal(){
+ if(on)pauseRoom()
+ extForm.hidden=true;ext('externalChange').hidden=false;extMsg.textContent=''
+ positionExternal()
+}
+function externalEmbed(raw,kind){
+ let url
+ try{url=new URL(raw.trim())}catch(e){return null}
+ if(url.protocol!=='https:'||url.username||url.password||url.port)return null
+ const h=url.hostname.toLowerCase(),p=url.pathname.split('/').filter(Boolean)
+ if(kind==='youtube'&&['youtube.com','www.youtube.com','m.youtube.com','music.youtube.com','youtu.be','www.youtube-nocookie.com'].includes(h)){
+  const id=h==='youtu.be'?p[0]:p[0]==='watch'?url.searchParams.get('v'):['shorts','live','embed'].includes(p[0])?p[1]:null
+  if(id&&/^[A-Za-z0-9_-]{11}$/.test(id))return {src:'https://www.youtube.com/embed/'+id+'?playsinline=1',height:200,title:'YouTube'}
+  const list=url.searchParams.get('list')
+  if(list&&/^[A-Za-z0-9_-]{10,100}$/.test(list)&&['playlist','watch','embed'].includes(p[0]))return {src:'https://www.youtube.com/embed/videoseries?list='+list+'&playsinline=1',height:200,title:'YouTube'}
+ }
+ if(kind==='spotify'&&h==='open.spotify.com'){
+  const a=p.filter(x=>!/^intl-[a-z-]+$/.test(x)&&x!=='embed')
+  if(['track','album','playlist','episode','show','artist'].includes(a[0])&&/^[A-Za-z0-9]{22}$/.test(a[1]||'')&&a.length===2)return {src:'https://open.spotify.com/embed/'+a[0]+'/'+a[1],height:a[0]==='track'||a[0]==='episode'?152:352,title:'Spotify'}
+ }
+ if(kind==='apple'&&['music.apple.com','embed.music.apple.com'].includes(h)&&/^[a-z]{2}$/i.test(p[0]||'')&&['album','song','playlist','music-video'].includes(p[1])&&p.length>=3&&/^(?:[0-9]+|pl\.[A-Za-z0-9.]+)$/.test(p[p.length-1])){
+  const target=new URL('https://embed.music.apple.com'+url.pathname)
+  const i=url.searchParams.get('i')
+  if(i&&/^\d+$/.test(i))target.searchParams.set('i',i)
+  return {src:target.href,height:i||p[1]==='song'?175:450,title:'Apple Music'}
+ }
+ return null
+}
+externalLaunch.onclick=openExternal
+ext('externalClose').onclick=()=>closeExternal(true)
+ext('externalChange').onclick=()=>{clearExternalMedia();extForm.hidden=false;ext('externalChange').hidden=true;extFile.value='';extMsg.textContent='';updateExternalSource();extSource.focus({preventScroll:true})}
+extSource.onchange=()=>{clearExternalMedia();extURL.value='';extFile.value='';extMsg.textContent='';updateExternalSource()}
+extForm.onsubmit=e=>{
+ e.preventDefault()
+ if(extSource.value==='file'){extFile.click();return}
+ const info=externalEmbed(extURL.value,extSource.value)
+ if(!info){extMsg.textContent=extText('選択したサービスの正しい共有リンクを入力してください。','Enter a valid share link for the selected service.');return}
+ clearExternalMedia();displayExternal()
+ const f=document.createElement('iframe')
+ f.title=info.title;f.height=String(info.height);f.allow='autoplay; encrypted-media; fullscreen; picture-in-picture';f.allowFullscreen=true;f.referrerPolicy='strict-origin-when-cross-origin';f.src=info.src
+ extMedia.append(f);positionExternal()
+}
+extFile.onchange=()=>{
+ const file=extFile.files?.[0];if(!file)return
+ clearExternalMedia()
+ if(!file.type.startsWith('audio/')&&!/\.(wav|mp3|m4a|aac|flac|ogg|aiff?|opus|wma)$/i.test(file.name)){extMsg.textContent=extText('音源ファイルを選択してください。','Choose an audio file.');return}
+ displayExternal();extObjectURL=URL.createObjectURL(file)
+ const name=document.createElement('small');name.textContent=file.name
+ const a=document.createElement('audio');a.controls=true;a.preload='metadata';a.setAttribute('playsinline','');a.src=extObjectURL
+ a.onerror=()=>{extMsg.textContent=extText('この形式はお使いのブラウザで再生できません。別の音源をお試しください。','This format is not supported by your browser. Try another audio file.');positionExternal()}
+ extMedia.append(name,a);positionExternal()
+}
+externalPanel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeExternal(true)}})
+window.addEventListener('pagehide',()=>closeExternal())
+window.addEventListener('resize',positionExternal)
+new ResizeObserver(positionExternal).observe(externalPanel)
+new ResizeObserver(positionExternal).observe(room)
+new MutationObserver(externalLang).observe(document.documentElement,{attributes:true,attributeFilter:['lang']})
+new MutationObserver(positionExternal).observe(host,{attributes:true,attributeFilter:['data-immersive']})
+externalLang()
 
 function reveal(){if($('#room img').naturalWidth){host.hidden=false;host.closest('header').classList.add('has-room')}}
 $('#room img').addEventListener('load',reveal);reveal()
