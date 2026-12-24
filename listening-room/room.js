@@ -779,7 +779,7 @@ externalLaunch.id='externalLaunch';externalLaunch.type='button';externalLaunch.s
 room.append(externalLaunch)
 const externalPanel=document.createElement('aside')
 externalPanel.id='externalPanel';externalPanel.hidden=true;externalPanel.setAttribute('aria-labelledby','externalTitle')
-externalPanel.innerHTML='<header><strong id="externalTitle"></strong><button type="button" id="externalChange" hidden></button><button type="button" id="externalClose" aria-label="停止して閉じる">×</button></header><div id="externalBody"><form id="externalForm"><div id="externalMenu"><details class="externalGroup"><summary id="externalStreaming">主要音楽サービス</summary><div class="externalLinks"><a href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer">YouTube ↗</a><a href="https://music.youtube.com/" target="_blank" rel="noopener noreferrer">YouTube Music ↗</a><a href="https://open.spotify.com/" target="_blank" rel="noopener noreferrer">Spotify ↗</a><a href="https://music.apple.com/jp/" target="_blank" rel="noopener noreferrer">Apple Music ↗</a><a href="https://music.amazon.co.jp/" target="_blank" rel="noopener noreferrer">Amazon Music ↗</a><a href="https://music.line.me/top" target="_blank" rel="noopener noreferrer">LINE MUSIC ↗</a><a href="https://awa.fm/" target="_blank" rel="noopener noreferrer">AWA ↗</a><a href="https://music.rakuten.co.jp/" target="_blank" rel="noopener noreferrer">楽天Music ↗</a><a href="https://www.kkbox.com/jp/ja/" target="_blank" rel="noopener noreferrer">KKBOX ↗</a><a href="https://www.docomo.ne.jp/service/hits/" target="_blank" rel="noopener noreferrer">dヒッツ ↗</a><a href="https://au.utapass.auone.jp/" target="_blank" rel="noopener noreferrer">auミュージックパス ↗</a><a href="https://www.qobuz.com/jp-ja/" target="_blank" rel="noopener noreferrer">Qobuz ↗</a></div></details><details class="externalGroup"><summary id="externalCreators">音楽制作・アーティスト</summary><div class="externalLinks"><a href="https://suno.com/" target="_blank" rel="noopener noreferrer">Suno ↗</a><a href="https://soundcloud.com/" target="_blank" rel="noopener noreferrer">SoundCloud ↗</a><a href="https://bandcamp.com/" target="_blank" rel="noopener noreferrer">Bandcamp ↗</a></div></details><details class="externalGroup"><summary id="externalStores">音源購入・ハイレゾ</summary><div class="externalLinks"><a href="https://mora.jp/" target="_blank" rel="noopener noreferrer">mora ↗</a><a href="https://recochoku.jp/" target="_blank" rel="noopener noreferrer">レコチョク ↗</a></div></details></div><small id="externalMenuNote"></small><button type="button" id="externalLocal"></button><details id="externalPlayOptions"><summary id="externalPlaySummary"></summary><div id="externalPlayFields"><label><span id="externalSourceLabel"></span><select id="externalSource"><option value="youtube">YouTube</option><option value="spotify">Spotify</option><option value="apple">Apple Music</option><option value="file">自分の音源</option></select></label><div id="externalURLBox"><a id="externalDirect" target="_blank" rel="noopener noreferrer"></a><label><span id="externalURLLabel"></span><input type="url" id="externalURL" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://…"></label><button type="submit" id="externalLoad" style="width:100%;margin-top:6px"></button></div><label id="externalFileBox" hidden><span id="externalFileLabel"></span><input type="file" id="externalFile" accept="audio/*,.wav,.mp3,.m4a,.aac,.flac,.ogg,.aiff,.aif"></label><small id="externalHint"></small></div></details></form><div id="externalMedia"></div><p id="externalMessage" role="status" aria-live="polite"></p></div>'
+externalPanel.innerHTML='<header><strong id="externalTitle"></strong><button type="button" id="externalChange" hidden></button><button type="button" id="externalClose" aria-label="停止して閉じる">×</button></header><div id="externalBody"><form id="externalForm"><div id="externalMenu"><details class="externalGroup"><summary id="externalStreaming">主要音楽サービス</summary><div class="externalLinks"><a href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer">YouTube ↗</a><a href="https://music.youtube.com/" target="_blank" rel="noopener noreferrer">YouTube Music ↗</a><a href="https://open.spotify.com/" target="_blank" rel="noopener noreferrer">Spotify ↗</a><a href="https://music.apple.com/jp/" target="_blank" rel="noopener noreferrer">Apple Music ↗</a><a href="https://music.amazon.co.jp/" target="_blank" rel="noopener noreferrer">Amazon Music ↗</a><a href="https://music.line.me/top" target="_blank" rel="noopener noreferrer">LINE MUSIC ↗</a><a href="https://awa.fm/" target="_blank" rel="noopener noreferrer">AWA ↗</a><a href="https://music.rakuten.co.jp/" target="_blank" rel="noopener noreferrer">楽天Music ↗</a><a href="https://www.kkbox.com/jp/ja/" target="_blank" rel="noopener noreferrer">KKBOX ↗</a><a href="https://www.docomo.ne.jp/service/hits/" target="_blank" rel="noopener noreferrer">dヒッツ ↗</a><a href="https://au.utapass.auone.jp/" target="_blank" rel="noopener noreferrer">auミュージックパス ↗</a><a href="https://www.qobuz.com/jp-ja/" target="_blank" rel="noopener noreferrer">Qobuz ↗</a></div></details><details class="externalGroup"><summary id="externalCreators">音楽制作・アーティスト</summary><div class="externalLinks"><a href="https://suno.com/" target="_blank" rel="noopener noreferrer">Suno ↗</a><a href="https://soundcloud.com/" target="_blank" rel="noopener noreferrer">SoundCloud ↗</a><a href="https://bandcamp.com/" target="_blank" rel="noopener noreferrer">Bandcamp ↗</a></div></details><details class="externalGroup"><summary id="externalStores">音源購入・ハイレゾ</summary><div class="externalLinks"><a href="https://mora.jp/" target="_blank" rel="noopener noreferrer">mora ↗</a><a href="https://recochoku.jp/" target="_blank" rel="noopener noreferrer">レコチョク ↗</a></div></details></div><small id="externalMenuNote"></small><button type="button" id="externalLocal"></button><label id="externalFileBox" hidden><span id="externalFileLabel"></span><input type="file" id="externalFile" accept="audio/*,.wav,.mp3,.m4a,.aac,.flac,.ogg,.aiff,.aif"></label><small id="externalLocalHint" hidden></small><details id="externalPlayOptions"><summary id="externalPlaySummary"></summary><div id="externalPlayFields"><label><span id="externalSourceLabel"></span><select id="externalSource"><option value="youtube">YouTube</option><option value="spotify">Spotify</option><option value="apple">Apple Music</option></select></label><div id="externalURLBox"><a id="externalDirect" target="_blank" rel="noopener noreferrer"></a><label><span id="externalURLLabel"></span><input type="url" id="externalURL" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://…"></label><button type="submit" id="externalLoad" style="width:100%;margin-top:6px"></button></div><small id="externalHint"></small></div></details></form><div id="externalMedia"></div><p id="externalMessage" role="status" aria-live="polite"></p></div>'
 main.append(externalPanel)
 const ext=id=>externalPanel.querySelector('#'+id)
 const extForm=ext('externalForm'),extURL=ext('externalURL'),extFile=ext('externalFile'),extSource=ext('externalSource'),extMedia=ext('externalMedia'),extMsg=ext('externalMessage')
@@ -793,11 +793,9 @@ function positionExternal(){
  externalPanel.style.top=Math.max(minimum,target)+'px'
 }
 function updateExternalSource(){
- const file=extSource.value==='file'
  const services={youtube:['YouTube','https://www.youtube.com/'],spotify:['Spotify','https://open.spotify.com/'],apple:['Apple Music','https://music.apple.com/jp/']}
- if(!file){const [name,href]=services[extSource.value];const a=ext('externalDirect');a.href=href;a.textContent=extText(name+' を開く ↗','Open '+name+' ↗');a.title=extText('外部サービスを別画面で開きます','Opens external service in a separate view')}
- ext('externalURLBox').hidden=file;ext('externalFileBox').hidden=!file
- ext('externalHint').textContent=file?extText('端末内で再生します。ファイルは送信しません。','Played on your device; never uploaded.'):extText('試聴室内での再生を試す場合は共有リンクを入力してください。外部サービスの再生はここから停止できません。','For in-room playback, paste a share link. External service playback cannot be stopped from here.')
+ {const [name,href]=services[extSource.value];const a=ext('externalDirect');a.href=href;a.textContent=extText(name+' を開く ↗','Open '+name+' ↗');a.title=extText('外部サービスを別画面で開きます','Opens external service in a separate view')}
+ ext('externalHint').textContent=extText('試聴室内での再生を試す場合は共有リンクを入力してください。外部サービスの再生はここから停止できません。','For in-room playback, paste a share link. External service playback cannot be stopped from here.')
  positionExternal()
 }
 function externalLang(){
@@ -810,10 +808,10 @@ function externalLang(){
  ext('externalStores').textContent=extText('音源購入・ハイレゾ','Music stores & hi-res')
  ext('externalMenuNote').textContent=extText('各サービスを別画面で開きます。','Opens each service separately.')
  ext('externalLocal').textContent=extText('自分の音源を選択','Choose local audio')
- ext('externalPlaySummary').textContent=extText('共有リンク・ファイル再生','Play share links / files')
+ ext('externalPlaySummary').textContent=extText('共有リンクで試聴','Play share links')
  ext('externalClose').setAttribute('aria-label',extText('停止して閉じる','Stop and close'))
  ext('externalSourceLabel').textContent=extText('再生元','Source')
- extSource.querySelector('[value=file]').textContent=extText('自分の音源','Local audio')
+ ext('externalLocalHint').textContent=extText('端末内のファイルを再生します。ファイルは送信しません。','Play your device files; never uploaded.')
  ext('externalURLLabel').textContent=extText('共有リンク','Share link')
  ext('externalLoad').textContent=extText('試聴室内で開く','Open in room')
  ext('externalFileLabel').textContent=extText('音源ファイルを選択','Choose audio file')
@@ -830,6 +828,7 @@ function clearExternalMedia(){
 function closeExternal(focus=false){
  clearExternalMedia();externalPanel.hidden=true;externalLaunch.setAttribute('aria-expanded','false')
  extForm.hidden=false;ext('externalChange').hidden=true;extFile.value='';extMsg.textContent=''
+ ext('externalFileBox').hidden=true;ext('externalLocalHint').hidden=true
  for(const d of externalPanel.querySelectorAll('details'))d.open=false
  if(focus)externalLaunch.focus({preventScroll:true})
 }
@@ -867,16 +866,15 @@ function externalEmbed(raw,kind){
  return null
 }
 ext('externalMenu').addEventListener('click',e=>{if(e.target.closest('a'))pauseRoom()})
-for(const d of ext('externalMenu').querySelectorAll('details'))d.addEventListener('toggle',()=>{if(d.open){for(const other of ext('externalMenu').querySelectorAll('details'))if(other!==d)other.open=false;ext('externalPlayOptions').open=false}positionExternal()})
-ext('externalLocal').onclick=()=>{clearExternalMedia();extMsg.textContent='';extSource.value='file';ext('externalPlayOptions').open=true;updateExternalSource();extFile.click()}
-ext('externalPlayOptions').addEventListener('toggle',()=>{if(ext('externalPlayOptions').open)for(const d of ext('externalMenu').querySelectorAll('details'))d.open=false;positionExternal()})
+for(const d of ext('externalMenu').querySelectorAll('details'))d.addEventListener('toggle',()=>{if(d.open){ext('externalFileBox').hidden=true;ext('externalLocalHint').hidden=true;for(const other of ext('externalMenu').querySelectorAll('details'))if(other!==d)other.open=false;ext('externalPlayOptions').open=false}positionExternal()})
+ext('externalLocal').onclick=()=>{clearExternalMedia();extMsg.textContent='';ext('externalPlayOptions').open=false;for(const d of ext('externalMenu').querySelectorAll('details'))d.open=false;ext('externalFileBox').hidden=false;ext('externalLocalHint').hidden=false;positionExternal();extFile.click()}
+ext('externalPlayOptions').addEventListener('toggle',()=>{if(ext('externalPlayOptions').open){ext('externalFileBox').hidden=true;ext('externalLocalHint').hidden=true;for(const d of ext('externalMenu').querySelectorAll('details'))d.open=false}positionExternal()})
 externalLaunch.onclick=openExternal
 ext('externalClose').onclick=()=>closeExternal(true)
 ext('externalChange').onclick=()=>{clearExternalMedia();extForm.hidden=false;ext('externalChange').hidden=true;extFile.value='';extMsg.textContent='';updateExternalSource();ext('externalPlaySummary').focus({preventScroll:true})}
 extSource.onchange=()=>{clearExternalMedia();extURL.value='';extFile.value='';extMsg.textContent='';updateExternalSource()}
 extForm.onsubmit=e=>{
  e.preventDefault()
- if(extSource.value==='file'){extFile.click();return}
  const info=externalEmbed(extURL.value,extSource.value)
  if(!info){extMsg.textContent=extText('選択したサービスの正しい共有リンクを入力してください。','Enter a valid share link for the selected service.');return}
  clearExternalMedia();displayExternal()
