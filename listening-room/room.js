@@ -775,7 +775,7 @@ let extObjectURL=null
 const extText=(ja,en)=>document.documentElement.lang==='en'?en:ja
 function positionExternal(){
  if(externalPanel.hidden)return
- const mr=main.getBoundingClientRect(),rr=room.getBoundingClientRect()
+ const mr=main.getBoundingClientRect(),rr=externalLaunch.getBoundingClientRect()
  const target=rr.bottom-mr.top-8-externalPanel.offsetHeight
  const minimum=host.hasAttribute('data-immersive')?8:Math.max(8,-mr.top+8)
  externalPanel.style.top=Math.max(minimum,target)+'px'
