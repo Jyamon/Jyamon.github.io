@@ -836,7 +836,7 @@ function externalEmbed(raw,kind){
   const a=p.filter(x=>!/^intl-[a-z-]+$/.test(x)&&x!=='embed')
   if(['track','album','playlist','episode','show','artist'].includes(a[0])&&/^[A-Za-z0-9]{22}$/.test(a[1]||'')&&a.length===2)return {src:'https://open.spotify.com/embed/'+a[0]+'/'+a[1],height:a[0]==='track'||a[0]==='episode'?152:352,title:'Spotify'}
  }
- if(kind==='apple'&&['music.apple.com','embed.music.apple.com'].includes(h)&&/^[a-z]{2}$/i.test(p[0]||'')&&['album','song','playlist','music-video'].includes(p[1])&&p.length>=3&&/^(?:[0-9]+|pl\.[A-Za-z0-9.]+)$/.test(p[p.length-1])){
+ if(kind==='apple'&&['music.apple.com','embed.music.apple.com'].includes(h)&&/^[a-z]{2}$/i.test(p[0]||'')&&['album','song','playlist','music-video'].includes(p[1])&&p.length>=3&&/^(?:[0-9]+|pl\.[A-Za-z0-9._-]+)$/.test(p[p.length-1])){
   const target=new URL('https://embed.music.apple.com'+url.pathname)
   const i=url.searchParams.get('i')
   if(i&&/^\d+$/.test(i))target.searchParams.set('i',i)
