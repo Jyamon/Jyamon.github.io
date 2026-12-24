@@ -748,6 +748,7 @@ externalCss.textContent=`
  #externalPanel[hidden],#externalPanel [hidden]{display:none!important}
  #externalPanel header{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 8px;background:#292118;border-bottom:1px solid #745638}
  #externalPanel header strong{font:600 14px system-ui;color:#f6dba6;margin:0 auto 0 0}
+ #externalPanel #externalDirect{display:flex;align-items:center;justify-content:center;min-height:36px;border:1px solid #8e7048;border-radius:6px;background:#302319;color:#f8e5c4;text-decoration:none;font:13px system-ui;padding:6px 9px;box-sizing:border-box;margin-bottom:5px}
  #externalPanel button{border:1px solid #8e7048;border-radius:6px;background:#302319;color:#f8e5c4;padding:6px 9px;min-height:36px;font:13px system-ui}
  #externalPanel #externalClose{font:24px/1 system-ui;width:42px;height:42px;flex:none}
  #externalPanel #externalBody{padding:9px;display:grid;gap:8px}
@@ -768,7 +769,7 @@ externalLaunch.id='externalLaunch';externalLaunch.type='button';externalLaunch.s
 room.append(externalLaunch)
 const externalPanel=document.createElement('aside')
 externalPanel.id='externalPanel';externalPanel.hidden=true;externalPanel.setAttribute('aria-labelledby','externalTitle')
-externalPanel.innerHTML='<header><strong id="externalTitle"></strong><button type="button" id="externalChange" hidden></button><button type="button" id="externalClose" aria-label="停止して閉じる">×</button></header><div id="externalBody"><form id="externalForm"><label><span id="externalSourceLabel"></span><select id="externalSource"><option value="youtube">YouTube</option><option value="spotify">Spotify</option><option value="apple">Apple Music</option><option value="file">自分の音源</option></select></label><div id="externalURLBox"><label><span id="externalURLLabel"></span><input type="url" id="externalURL" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://…"></label><button type="submit" id="externalLoad" style="width:100%;margin-top:6px"></button></div><label id="externalFileBox" hidden><span id="externalFileLabel"></span><input type="file" id="externalFile" accept="audio/*,.wav,.mp3,.m4a,.aac,.flac,.ogg,.aiff,.aif"></label><small id="externalHint"></small></form><div id="externalMedia"></div><p id="externalMessage" role="status" aria-live="polite"></p></div>'
+externalPanel.innerHTML='<header><strong id="externalTitle"></strong><button type="button" id="externalChange" hidden></button><button type="button" id="externalClose" aria-label="停止して閉じる">×</button></header><div id="externalBody"><form id="externalForm"><label><span id="externalSourceLabel"></span><select id="externalSource"><option value="youtube">YouTube</option><option value="spotify">Spotify</option><option value="apple">Apple Music</option><option value="file">自分の音源</option></select></label><div id="externalURLBox"><a id="externalDirect" target="_blank" rel="noopener noreferrer"></a><label><span id="externalURLLabel"></span><input type="url" id="externalURL" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://…"></label><button type="submit" id="externalLoad" style="width:100%;margin-top:6px"></button></div><label id="externalFileBox" hidden><span id="externalFileLabel"></span><input type="file" id="externalFile" accept="audio/*,.wav,.mp3,.m4a,.aac,.flac,.ogg,.aiff,.aif"></label><small id="externalHint"></small></form><div id="externalMedia"></div><p id="externalMessage" role="status" aria-live="polite"></p></div>'
 main.append(externalPanel)
 const ext=id=>externalPanel.querySelector('#'+id)
 const extForm=ext('externalForm'),extURL=ext('externalURL'),extFile=ext('externalFile'),extSource=ext('externalSource'),extMedia=ext('externalMedia'),extMsg=ext('externalMessage')
@@ -783,8 +784,10 @@ function positionExternal(){
 }
 function updateExternalSource(){
  const file=extSource.value==='file'
+ const services={youtube:['YouTube','https://www.youtube.com/'],spotify:['Spotify','https://open.spotify.com/'],apple:['Apple Music','https://music.apple.com/jp/']}
+ if(!file){const [name,href]=services[extSource.value];const a=ext('externalDirect');a.href=href;a.textContent=extText(name+' を開く ↗','Open '+name+' ↗');a.title=extText('外部サービスを別画面で開きます','Opens external service in a separate view')}
  ext('externalURLBox').hidden=file;ext('externalFileBox').hidden=!file
- ext('externalHint').textContent=file?extText('端末内で再生します。ファイルは送信しません。','Played on your device; never uploaded.'):extText('曲・動画の共有リンクを貼り付けてください。再生可否・試聴時間は各サービスの条件によります。','Paste a track or video share link. Playback and preview limits depend on the service.')
+ ext('externalHint').textContent=file?extText('端末内で再生します。ファイルは送信しません。','Played on your device; never uploaded.'):extText('試聴室内での再生を試す場合は共有リンクを入力してください。外部サービスの再生はここから停止できません。','For in-room playback, paste a share link. External service playback cannot be stopped from here.')
  positionExternal()
 }
 function externalLang(){
@@ -796,7 +799,7 @@ function externalLang(){
  ext('externalSourceLabel').textContent=extText('再生元','Source')
  extSource.querySelector('[value=file]').textContent=extText('自分の音源','Local audio')
  ext('externalURLLabel').textContent=extText('共有リンク','Share link')
- ext('externalLoad').textContent=extText('プレイヤーを開く','Open player')
+ ext('externalLoad').textContent=extText('試聴室内で開く','Open in room')
  ext('externalFileLabel').textContent=extText('音源ファイルを選択','Choose audio file')
  updateExternalSource()
 }
