@@ -3044,7 +3044,7 @@ if (myView && !shopView) {
     tr,categories,fieldsFor,referenceFields,standardBrand,modelKey,safeReference,
     conditions:equipmentPurchase.conditions,stages:equipmentPurchase.stages
   });
-  if(window.CvalGearWorkbook?.mountNoteImport)CvalGearWorkbook.mountNoteImport({
+  const readNoteFile=window.CvalGearWorkbook?.mountNoteImport?.({
     canImport:()=>!form.dataset.saving,
     onCommit:(next,entries)=>{
       saved=next;
@@ -3053,7 +3053,7 @@ if (myView && !shopView) {
     }
   });
   equipmentTransfer.mount({
-    $,tr,codec,
+    $,tr,codec,readNoteFile,
     getSaved:() => JSON.parse(localStorage.getItem(storageKey) || '{}') || {},
     canImport:() => !form.dataset.saving,
     save:(next,entries=[]) => {

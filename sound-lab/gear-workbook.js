@@ -216,8 +216,10 @@ function mountNoteImport({canImport=()=>true,onCommit=()=>{}}={}){
  const anchor=document.getElementById('gear-transfer');
  if(!anchor||document.getElementById('gear-note-import'))return;
  const box=document.createElement('details');box.id='gear-note-import';
- const summary=document.createElement('summary');summary.textContent='メモから写真付き一括登録';
- const help=document.createElement('p');help.textContent='整理済みのメモ登録用JSONを選び、まとめてMY GEARに追加します。写真も端末内に保存します。既存の機材・WANT LISTは上書きしません。';
+ const summary=document.createElement('summary');summary.textContent='メモから写真付き一括登録（JSON）';
+ box.style.cssText='border:2px solid #82b1d3;background:#243949;border-radius:8px;padding:12px;color:var(--text,#f4eee4)';
+ summary.style.cssText='font-weight:700;font-size:1.1rem;color:#e0f1ff;cursor:pointer';
+ const help=document.createElement('p');help.textContent='メモから作った登録用JSONファイルを選んでください。機材情報と写真をまとめて登録します。既存データは上書きしません。';
  const input=document.createElement('input');input.type='file';input.accept='.json,application/json';input.setAttribute('aria-label','メモ登録用JSONファイル');
  const status=document.createElement('p');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
  const review=document.createElement('div');review.hidden=true;
@@ -229,7 +231,9 @@ function mountNoteImport({canImport=()=>true,onCommit=()=>{}}={}){
  const selectReviews=document.createElement('button');selectReviews.type='button';selectReviews.textContent='要確認以外を選択';
  const reviewInfo=document.createElement('p');reviewInfo.textContent='所有・型番・重複・売却について確認が必要なメモは最初は選択していません。必要な機材だけチェックしてください。';
  review.append(countLabel,reviewInfo,selectReviews,relevant,standard,confirmButton);
- box.append(summary,help,input,status,review);anchor.after(box);
+ const inputLabel=document.createElement('label');inputLabel.textContent='写真付きメモ登録ファイル（.json）';inputLabel.style.cssText='display:block;font-weight:700';input.style.cssText='display:block;width:100%;box-sizing:border-box;margin-top:8px';inputLabel.append(input);
+ box.append(summary,help,inputLabel,status,review);anchor.before(box);
+ if(new URLSearchParams(location.search).get('import')==='notes')box.open=true;
  let pending=null,rows=[],token=0,busy=false;
  const ownedRaw=()=>localStorage.getItem(ownedKey);
  function readOwned(raw=ownedRaw()){
@@ -279,18 +283,20 @@ function mountNoteImport({canImport=()=>true,onCommit=()=>{}}={}){
   review.hidden=false;updateCount();
  }
  selectReviews.onclick=()=>{for(const r of rows)r.check.checked=!r.flagged&&!r.check.disabled;updateCount();};
- input.onchange=async()=>{
-  if(busy)return;
+ async function readNoteFile(file,{redirected=false}={}){
+  if(busy){box.open=true;box.scrollIntoView({block:'start'});return;}
+  box.open=true;if(redirected){anchor.open=false;box.scrollIntoView({block:'start'});}
   const currentToken=++token;pending=null;review.hidden=true;confirmButton.disabled=true;
   try{
-   const file=input.files[0];if(!file){status.textContent='';return;}
+   if(!file){status.textContent='';return;}
    if(file.size>72*1024*1024)throw Error('ファイルが大きすぎます（72MBまで）');
    status.textContent='登録候補を読み込んでいます…';
    const data=JSON.parse(await file.text());const count=validateNoteImport(data);
    if(currentToken!==token)return;
    pending=data;draw(data);status.textContent=count+'件の登録候補と'+data.images.length+'枚の写真を読み込みました。';
   }catch(e){if(currentToken===token){pending=null;review.hidden=true;status.textContent='読み込み失敗：'+e.message;}}
- };
+ }
+ input.onchange=()=>readNoteFile(input.files[0]);
  confirmButton.onclick=async()=>{
   if(!pending||busy||!canImport())return;
   const chosen=rows.filter(r=>r.check.checked&&!r.check.disabled);if(!chosen.length)return;
@@ -325,6 +331,7 @@ function mountNoteImport({canImport=()=>true,onCommit=()=>{}}={}){
    if(pending){try{draw(pending);}catch{review.hidden=true;pending=null;}}
   }
  };
+ return readNoteFile;
 }
 
 globalThis.CvalGearWorkbook=Object.freeze({tables,validate,fromTables,readWorkbook,mountNoteImport,validateNoteImport});
