@@ -34,7 +34,7 @@ if(myView && !shopView){
   const register=document.createElement('section');register.id='my-gear-register';register.style.cssText='border:1px solid #82b1d3;border-radius:10px;background:#243949;padding:12px;margin:12px 0;display:grid;gap:8px';
   const manual=document.createElement('a');manual.id='my-gear-register-manual';manual.textContent=tr('＋ 新しい機材を登録','＋ Register equipment');manual.href='equipment.html?view=my&lang='+tr('ja','en')+'&register=1#add-panel';
   manual.style.cssText='display:block;text-align:center;box-sizing:border-box;padding:15px 8px;min-height:48px;border-radius:8px;background:#365b80;color:white;font-size:1.12rem;font-weight:700;text-decoration:none';
-  register.append(manual);gearIntro.after(register);
+  register.append(manual,$('gear-transfer'));gearIntro.after(register);
 }
 if(shopView){
   document.body.classList.add('shop-view','shop-start');
@@ -648,7 +648,7 @@ async function saveStoreCheck(goToEquipment=false) {
 $('keep-candidate').onclick=()=>saveStoreCheck();
 if($('shop-to-equipment'))$('shop-to-equipment').onclick=()=>saveStoreCheck(true);
 if (myView) {
-  $('my-options').hidden = false;
+  $('my-options').hidden = true;
   $('my-exports').hidden = shopView;
   $('model-list').before($('my-options'));
   $('heading').textContent = shopView ? tr('店頭チェック','In-store price check') : tr('マイ機材登録','My Equipment registration');
