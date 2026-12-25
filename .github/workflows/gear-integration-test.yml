@@ -1,7 +1,7 @@
 name: Gear integration checks
 on:
   push:
-    branches: [feature/gear-integration, feature/gear-ledger-layout, feature/gear-ledger-ja]
+    branches: [feature/gear-integration, feature/gear-ledger-layout, feature/gear-ledger-ja, qa/shop-check-search-now-20261225]
   workflow_dispatch:
 permissions:
   contents: read
