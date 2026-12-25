@@ -356,7 +356,9 @@ const wantSourceKey = 'sound-lab-want-sources-v1';
 const wantExtraSources = [
   ['hifido','ハイファイ堂','HiFi-Do','https://www.hifido.co.jp/'],
   ['afro','アフロオーディオ','Afro Audio','https://www.afroaudio.jp/'],
-  ['uaudio','U-AUDIO','U-AUDIO','https://www.u-audio.com/']
+  ['uaudio','U-AUDIO','U-AUDIO','https://www.u-audio.com/'],
+  ['yahooauctions','Yahoo!オークション','Yahoo! Auctions','https://auctions.yahoo.co.jp/'],
+  ['mercari','メルカリ','Mercari','https://jp.mercari.com/']
 ];
 function renderWantSources(list,candidate) {
   const details=document.createElement('details');details.style.width='100%';details.dataset.extraSources='true';
