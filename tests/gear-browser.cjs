@@ -447,12 +447,20 @@ try{
  await actual.locator('#online-purchase-import').waitFor();
  await actual.waitForFunction(()=>document.querySelector('#online-screenshot-count').textContent.includes('1 / 6'));
  assert.equal(await actual.locator('.photo-actions').isVisible(),false);
+ assert.equal(await actual.locator('details:has(#equipment-photos-title)').isVisible(),false);
+ assert.equal(await actual.locator('#online-screenshot-previews img').count(),1);
  assert.equal(await actual.locator('#purchase-price').inputValue(),'14850');
  assert.equal(await actual.locator('#purchase-shop').inputValue(),'Yahoo!オークション');
  await actual.evaluate(()=>{window.Tesseract={createWorker:async()=>({setParameters:async()=>{},recognize:async()=>({data:{text:'DENON POA-1001 パワーアンプ\\n購入日 2024/12/02\\n送料 1,200円\\n商品状態は「傷や汚れあり」です。'}}),terminate:async()=>{}})};});
  const [extraPhoto]=await Promise.all([actual.waitForEvent('filechooser'),actual.locator('#online-screenshot-pick').click()]);
  await extraPhoto.setFiles({name:'details.png',mimeType:'image/png',buffer:bytes});
  await actual.waitForFunction(()=>document.querySelector('#online-screenshot-count').textContent.includes('2 / 6')&&!document.querySelector('#online-screenshot-pick').disabled);
+ // A photograph with no recognized text is still retained as a photo, without wiping earlier OCR.
+ await actual.evaluate(()=>{window.Tesseract={createWorker:async()=>({setParameters:async()=>{},recognize:async()=>({data:{text:''}}),terminate:async()=>{}})};});
+ const [thirdPhoto]=await Promise.all([actual.waitForEvent('filechooser'),actual.locator('#online-screenshot-pick').click()]);
+ await thirdPhoto.setFiles({name:'front.png',mimeType:'image/png',buffer:bytes});
+ await actual.waitForFunction(()=>document.querySelector('#online-screenshot-count').textContent.includes('3 / 6')&&!document.querySelector('#online-screenshot-pick').disabled);
+ assert.equal(await actual.locator('#online-screenshot-previews img').count(),3);
  assert.equal(await actual.locator('#brand-choice').inputValue(),'DENON');
  assert.equal(await actual.locator('input[name=model]').inputValue(),'POA-1001');
  assert.equal(await actual.locator('#category').inputValue(),'power');
@@ -463,6 +471,9 @@ try{
  await actual.waitForFunction(()=>Object.values(JSON.parse(localStorage.getItem('sound-lab-my-equipment-v1'))).flat().some(x=>x.model==='POA-1001'));
  const direct=await actual.evaluate(()=>Object.values(JSON.parse(localStorage.getItem('sound-lab-my-equipment-v1'))).flat().find(x=>x.model==='POA-1001'));
  assert.equal(direct.brand,'DENON');assert.equal(direct.purchase.price,16050);
+ assert.deepEqual(Object.keys(direct.photos).sort(),['purchase1','purchase2','purchase3']);
+ for(const id of Object.values(direct.photos))assert.deepEqual(Buffer.from(await actual.evaluate(async id=>Array.from(new Uint8Array(await (await equipmentPurchase.readTag(id)).arrayBuffer())),id)),bytes);
+ console.log('Three purchase screenshots saved as photos automatically, including a text-free photo; no second photo-entry panel');
  assert.equal(direct.discoveryRecord,undefined);
  assert.deepEqual(await actual.evaluate(()=>JSON.parse(localStorage.getItem('sound-lab-want-list-v1'))),[]);
  assert(!(await actual.url()).includes('online=1'));
@@ -480,8 +491,9 @@ try{
  const photoDownload=actual.waitForEvent('download');
  await actual.getByRole('button',{name:'写真付きバックアップを保存'}).click();
  const photoBackup=JSON.parse(fs.readFileSync(await (await photoDownload).path(),'utf8'));
- assert.equal(photoBackup.images.length,1);
- assert.equal(photoBackup.images[0].id,photoId);
+ assert.equal(photoBackup.images.length,4);
+ const originalPhoto=photoBackup.images.find(image=>image.id===photoId);assert(originalPhoto);
+ for(const id of Object.values(direct.photos))assert(photoBackup.images.some(image=>image.id===id));
  await actual.evaluate(()=>{localStorage.removeItem('sound-lab-my-equipment-v1');localStorage.removeItem('sound-lab-want-list-v1');});
  await actual.locator('input[accept^=".json,.xlsx"]').setInputFiles({name:'photos.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(photoBackup))});
  await actual.getByRole('button',{name:'確認して復元'}).waitFor();
@@ -494,7 +506,13 @@ try{
  return {id:item.photos.front,bytes:Array.from(new Uint8Array(await blob.arrayBuffer()))};
  });
  assert.notEqual(restoredPhoto.id,photoId);
- assert.deepEqual(Buffer.from(restoredPhoto.bytes),Buffer.from(photoBackup.images[0].base64,'base64'));
+ assert.deepEqual(Buffer.from(restoredPhoto.bytes),Buffer.from(originalPhoto.base64,'base64'));
+ const restoredReceipts=await actual.evaluate(async()=>{
+   const item=Object.values(JSON.parse(localStorage.getItem('sound-lab-my-equipment-v1'))).flat().find(x=>x.model==='POA-1001');
+   return Promise.all(Object.values(item.photos).map(async id=>Array.from(new Uint8Array(await (await equipmentPurchase.readTag(id)).arrayBuffer()))));
+ });
+ assert.equal(restoredReceipts.length,3);
+ for(const photo of restoredReceipts)assert.deepEqual(Buffer.from(photo),bytes);
  console.log('Photo-inclusive backup and restore byte equality passed');
  await actual.close();
 }finally{await new Promise(r=>server.close(r));}

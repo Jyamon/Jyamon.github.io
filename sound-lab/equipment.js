@@ -1567,7 +1567,7 @@ form.onsubmit = async event => {
         }
         activeWanted = undefined;
         document.body.classList.remove('purchase-handoff');
-        if(onlinePurchaseReview){$('online-purchase-import')?.remove();$('online-purchase-confirm-row')?.remove();document.body.classList.remove('online-import-active');onlinePurchaseReview=undefined;}
+        if(onlinePurchaseReview){onlinePurchaseCleanup?.();onlinePurchaseCleanup=undefined;$('online-purchase-import')?.remove();$('online-purchase-confirm-row')?.remove();document.body.classList.remove('online-import-active');onlinePurchaseReview=undefined;}
         if(params.has('candidate')||params.has('online')){
           params.delete('candidate');params.delete('online');
           const url=new URL(location.href);
@@ -2381,7 +2381,7 @@ async function scanPhoto(event, role = 'label', autoPurchase = false) {
       try{await ocrWorker?.terminate();}catch{}ocrWorker=undefined;
       try{await englishWorker?.terminate();}catch{}englishWorker=undefined;
       resetPhotoPreview();$('photo-status').textContent='';
-      document.body.classList.add('purchase-handoff');purchaseFlow.selectMode(true);mountOnlinePurchase(activeWanted||null,scan.text);return;
+      document.body.classList.add('purchase-handoff');purchaseFlow.selectMode(true);mountOnlinePurchase(activeWanted||null,scan.text,file);return;
     }
     keepLabelPhoto();
     // Retry alternate cardinal orientations only if the initial read is weak.
@@ -2719,7 +2719,7 @@ if(shopView&&shopMapPanel){
 }
 renderWanted();
 
-let onlinePurchaseReview;
+let onlinePurchaseReview,onlinePurchaseCleanup;
 function onlineProductURL(value){
   try{
     const raw=String(value||'').trim();
@@ -2770,12 +2770,12 @@ function looksLikePurchaseScreenshot(raw){
   const t=String(raw||'').normalize('NFKC').replace(/\s/g,'');
   return /落札|オークション結果|取引ナビ|Yahoo!?オークション|メルカリ|mercari|売り切れ|SOLDOUT|取引完了/i.test(t)||(/商品説明|商品状態/.test(t)&&/送料|商品価格|出品|取引|購入/.test(t));
 }
-function mountOnlinePurchase(candidate=null,initialText=''){
+function mountOnlinePurchase(candidate=null,initialText='',initialFile=null){
   if($('online-purchase-import')){$('online-purchase-import').scrollIntoView({block:'start'});return $('online-screenshot-pick');}
   document.body.classList.add('online-import-active');
   const box=document.createElement('section');box.id='online-purchase-import';box.className='extra-specs';box.style.cssText='border:1px solid #82b1d3;background:#243949;padding:12px;border-radius:8px;display:grid;gap:10px';
   const heading=document.createElement('strong');heading.textContent=tr('購入した商品の写真を読み取る','Read purchased item screenshots');
-  const intro=document.createElement('small');intro.textContent=tr('落札結果や商品説明の画面を、1枚ずつ選んでください。最大6枚分をまとめて読み取ります。','Choose the sale result and description screenshots one at a time. Up to six readings are combined.');
+  const intro=document.createElement('small');intro.textContent=tr('落札結果や商品説明の画面を、1枚ずつ選んでください。最大6枚まで。読み取りに使った写真も機材と一緒に保存します。','Choose up to six sale result or description screenshots one at a time. The photos are saved with the equipment.');
   const label=(ja,en,field)=>{const l=document.createElement('label');l.textContent=tr(ja,en);l.append(field);return l;};
   const source=document.createElement('select');source.id='online-source';source.append(new Option('Yahoo!オークション','Yahoo!オークション'),new Option(tr('メルカリ','Mercari'),'メルカリ'),new Option(tr('その他（購入先を手入力）','Other (enter store below)'),''));
   const url=document.createElement('input');url.id='online-product-url';url.type='text';url.inputMode='url';url.placeholder=tr('商品URLまたは共有した文字（任意）','Optional listing URL or shared text');
@@ -2783,6 +2783,9 @@ function mountOnlinePurchase(candidate=null,initialText=''){
   const image=document.createElement('input');image.id='online-screenshot';image.type='file';image.accept='image/*';image.multiple=false;image.hidden=true;
   const pick=button('online-screenshot-pick','写真を選ぶ','Choose photo');pick.style.cssText='width:100%;background:#315b78;color:#fff;border-color:#82b1d3;font-weight:700;min-height:52px;font-size:1.1em';pick.onclick=()=>{if(!image.disabled)image.click();};
   const count=document.createElement('p');count.id='online-screenshot-count';count.style.cssText='margin:0;font-weight:700;color:#d2edff';count.setAttribute('aria-live','polite');
+  const thumbs=document.createElement('div');thumbs.id='online-screenshot-previews';thumbs.style.cssText='display:flex;flex-wrap:wrap;gap:8px';
+  const previewURLs=[];
+  onlinePurchaseCleanup=()=>{for(const u of previewURLs.splice(0))URL.revokeObjectURL(u);thumbs.replaceChildren();};
   const clear=button('online-screenshot-clear','読み取りをやり直す','Clear and restart reading');clear.disabled=true;
   const copied=document.createElement('textarea');copied.id='online-copied-text';copied.rows=3;copied.placeholder=tr('落札価格・送料・購入日時など','Purchase amount, shipping, date…');
   const paste=button('online-text-read','貼り付けた文字を読み取る','Read copied text');
@@ -2792,7 +2795,7 @@ function mountOnlinePurchase(candidate=null,initialText=''){
   checked.id='online-purchase-confirm-row';checked.style.cssText='display:flex;align-items:center;gap:8px';confirm.style.cssText='width:22px;min-height:22px;flex:none';checked.prepend(confirm);
   const optional=document.createElement('details');optional.id='online-optional-input';const optionalTitle=document.createElement('summary');optionalTitle.textContent=tr('URL・文字の入力（任意）','Optional URL or copied text');
   optional.append(optionalTitle,label('商品URL（記録用・自動取得なし）','Listing URL (reference only)',url),label('取引情報の文字を貼り付け','Paste transaction text',copied),paste);
-  box.append(heading,intro,image,pick,count,status,clear,label('購入先','Marketplace',source),optional);
+  box.append(heading,intro,image,pick,count,thumbs,status,clear,label('購入先','Marketplace',source),optional);
   form.querySelector('.photo-actions').after(box);
   $('remember').parentElement.before(checked);
   purchaseFlow.beginOnlinePurchase(source.value);
@@ -2800,17 +2803,22 @@ function mountOnlinePurchase(candidate=null,initialText=''){
   const dimensionFields=['purchase-width','purchase-height','purchase-depth'].map(id=>$(id));
   const initialDimensions=dimensionFields.map(input=>input.value);
   let recognizedDimensions=[];
+  function addScreenshot(file,text=''){
+    const index=screenshotTexts.length;
+    if(file){photoAlbum.setReceipt(index,file);const u=URL.createObjectURL(file);previewURLs.push(u);const img=document.createElement('img');img.src=u;img.alt=tr('登録予定の購入画面 '+(index+1),'Purchase screenshot '+(index+1));img.style.cssText='width:64px;height:76px;object-fit:contain;background:#17252e;border:1px solid #82b1d3;border-radius:4px';thumbs.append(img);}
+    screenshotTexts.push(text);return index;
+  }
   function updateCount(){
     const n=screenshotTexts.length;
-    count.textContent=tr('読み取り済み：'+n+' / 6枚'+(n===6?'（上限）':' ・ 続けて追加できます'),'Screenshots read: '+n+' / 6'+(n===6?' (limit reached)':' · Add more anytime'));
+    count.textContent=tr('取り込み済み：'+n+' / 6枚'+(n===6?'（上限）':'')+' ・ 登録時に写真も保存します','Imported: '+n+' / 6'+(n===6?' (limit reached)':'')+' · Photos will be saved with the record');
     image.disabled=pick.disabled=busy||n>=6;
-    pick.textContent=busy?tr('読み取り中…','Reading…'):n===6?tr('6枚読み取り済み','Six photos read'):n?tr('＋ 次の写真を追加','Add next photo'):tr('写真を選ぶ','Choose photo');
+    pick.textContent=busy?tr('読み取り中…','Reading…'):n===6?tr('6枚取り込み済み','Six photos imported'):n?tr('＋ 次の写真を追加','Add next photo'):tr('写真を選ぶ','Choose photo');
     clear.hidden=!n;clear.disabled=busy||!n;
   }
   function setBusy(value){busy=value;paste.disabled=source.disabled=url.disabled=value;updateCount();}
   clear.onclick=()=>{
     if(busy)return;
-    screenshotTexts=[];image.value='';copied.value='';
+    screenshotTexts=[];photoAlbum.clearReceipts();onlinePurchaseCleanup?.();image.value='';copied.value='';
     dimensionFields.forEach((input,i)=>{if(recognizedDimensions[i]!=null&&input.value===String(recognizedDimensions[i]))input.value=initialDimensions[i];});
     recognizedDimensions=[];
     purchaseFlow.beginOnlinePurchase(currentSource());confirm.checked=false;
@@ -2863,7 +2871,7 @@ function mountOnlinePurchase(candidate=null,initialText=''){
   image.onchange=async()=>{
     const selected=Array.from(image.files);image.value='';if(busy||!selected.length)return;
     const files=selected.slice(0,6-screenshotTexts.length);if(!files.length)return;
-    syncSource();const id=++token;setBusy(true);status.textContent=tr('画像から文字を読み取っています…','Reading screenshot…');let worker;
+    syncSource();const id=++token;const indexes=files.map(file=>addScreenshot(file));setBusy(true);status.textContent=tr('画像から文字を読み取っています…','Reading screenshot…');let worker;
     try{
       if(!window.Tesseract){ocrScript ||= new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js';script.onload=resolve;script.onerror=()=>{ocrScript=undefined;script.remove();reject(Error('OCR'));};document.head.append(script);});await ocrScript;}
       worker=await window.Tesseract.createWorker(['jpn','eng']);
@@ -2873,10 +2881,10 @@ function mountOnlinePurchase(candidate=null,initialText=''){
         if(id!==token)return;
         status.textContent=tr('画像を読み取っています ('+(index+1)+'/'+files.length+')…','Reading screenshot ('+(index+1)+'/'+files.length+')…');
         const {data}=await worker.recognize(file);
-        if(data.text?.trim())recognized.push(data.text);
+        if(data.text?.trim()){recognized.push(data.text);screenshotTexts[indexes[index]]=data.text;}
       }
-      if(id===token){if(!recognized.length)throw Error('empty OCR');screenshotTexts.push(...recognized);apply([url.value,...screenshotTexts].join('\n'));if(selected.length>files.length)status.textContent+=' '+tr('最大6枚まで読み取ります。','Only the first six screenshots are read.');updateCount();}
-    }catch{if(id===token)status.textContent=tr('追加した画像を読み取れませんでした。以前の読み取り内容は保持しています。もう一度追加するか、取引情報の文字を貼り付けてください。','Could not read the added screenshot. Previous readings are retained. Retry or paste transaction text instead.');}
+      if(id===token){if(!recognized.length)throw Error('empty OCR');apply([url.value,...screenshotTexts].join('\n'));if(selected.length>files.length)status.textContent+=' '+tr('最大6枚まで読み取ります。','Only the first six screenshots are read.');updateCount();}
+    }catch{if(id===token)status.textContent=tr('写真は取り込みましたが、文字を読み取れませんでした。写真は登録時に保存し、以前の読み取り内容も保持します。','Photo imported, but text could not be recognized. The photo will be saved and earlier readings are retained.');}
     finally{try{await worker?.terminate();}catch{}if(id===token)setBusy(false);}
   };
   onlinePurchaseReview=()=>{
@@ -2893,7 +2901,7 @@ function mountOnlinePurchase(candidate=null,initialText=''){
   if(initialText.trim()){
     const t=initialText.normalize('NFKC').replace(/\s/g,'');
     if(/メルカリ|mercari|売り切れ|SOLDOUT/i.test(t)&&! /落札|オークション/.test(t))source.value='メルカリ';
-    purchaseFlow.setOnlineSource(currentSource());screenshotTexts.push(initialText);apply(initialText);updateCount();
+    purchaseFlow.setOnlineSource(currentSource());addScreenshot(initialFile,initialText);apply(initialText);updateCount();
   }
   box.scrollIntoView({block:'start'});
   return pick;
