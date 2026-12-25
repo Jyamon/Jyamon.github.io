@@ -951,7 +951,16 @@ function render() {
       });
       if(!ownedGearSale(personal)){const sell=document.createElement('button');sell.type='button';sell.textContent=tr('売却を登録','Record sale');sell.onclick=()=>{card.open=true;const kind=card.querySelector('form select');if(kind){kind.value='sale';kind.dispatchEvent(new Event('change'));}card.querySelector('form')?.scrollIntoView({block:'start'});};entry.append(sell);}
       entry.append(card);}
-      const album = equipmentPhotos.render(personal.photos || {},tr);
+      const cover=equipmentPhotos.representative(personal.photos||{},personal.photoPresentation,tr);
+      if(cover)title.after(cover);
+      const album=equipmentPhotos.renderClassified(personal.photos||{},personal.photoPresentation,tr,presentation=>{
+        const current=readOwnedForRegistration(),list=current[category]||[];
+        const same=item=>item.key===personal.key&&item.gearId===personal.gearId;
+        const matches=list.filter(same);
+        if(matches.length!==1||JSON.stringify(matches[0].photos)!==JSON.stringify(personal.photos)||JSON.stringify(matches[0].photoPresentation)!==JSON.stringify(personal.photoPresentation))throw Error(tr('写真情報が変更されました。ページを再読み込みしてください。','Photos changed. Reload the page.'));
+        const next={...current,[category]:list.map(item=>same(item)?{...item,photoPresentation:presentation}:item)};
+        saveRepairStatusData(next);
+      });
       if (album) entry.append(album);
       if(!personal.purchase && (personal.listPrice || personal.releaseYear)){
         const details=document.createElement('p');
@@ -3095,6 +3104,9 @@ if (myView && !shopView) {
     }
   });
   CvalGearRepairStatus.mount({anchor:$('my-gear-register'),readOwned:readOwnedForRegistration,save:saveRepairStatusData,tr});
+  CvalGearNotePhotos.mount({anchor:$('my-gear-register'),readOwned:readOwnedForRegistration,canImport:()=>!form.dataset.saving,
+    save:next=>{localStorage.setItem(storageKey,JSON.stringify(next));saved=next;personalModels=new Map((Array.isArray(saved[type])?saved[type]:[]).map(model=>[model.key,model]));},
+    refresh:render,tr});
   equipmentTransfer.mount({
     $,tr,codec,readNoteFile,
     getSaved:() => JSON.parse(localStorage.getItem(storageKey) || '{}') || {},

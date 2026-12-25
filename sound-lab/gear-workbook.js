@@ -168,45 +168,70 @@ async function restorePhotos(data){
  }return created;
  }catch(e){for(const id of created)await equipmentPurchase.deleteTag(id).catch(()=>{});throw e;}
 }
+async function restoreArchivePhotos(data,archive){
+ const refs=photoRefs(data),index=archive.meta.images;
+ if(index.length!==refs.size||index.some(i=>!refs.has(i.id)))throw Error('写真の対応情報が不正です');
+ const map=new Map(),created=[];
+ try{
+  for(const image of index){const blob=await archive.photo(image.id);const id=await equipmentPurchase.savePhoto(blob);created.push(id);map.set(image.id,id);}
+  for(const item of [...Object.values(data.owned).flat(),...data.wanted]){
+   for(const key of Object.keys(item.photos||{}))if(map.has(item.photos[key]))item.photos[key]=map.get(item.photos[key]);
+   for(const record of [item.record,item.purchase,item.discoveryRecord])if(map.has(record?.tag))record.tag=map.get(record.tag);
+  }
+  return created;
+ }catch(e){for(const id of created)await equipmentPurchase.deleteTag(id).catch(()=>{});throw e;}
+}
 function mountBackup(){
  if(new URLSearchParams(location.search).get('view')!=='my')return;
  const anchor=document.getElementById('export-excel');if(!anchor)return;
  const box=document.createElement('details'),summary=document.createElement('summary');summary.textContent='機材データのバックアップ・復元';box.append(summary);
- const note=document.createElement('p');note.textContent='この端末の記録をJSONで保存します。統合Excelも復元できます（登録情報列を使用）。写真付き保存も選べます（写真合計48MBまで、音源は対象外）。復元は空の機材データに限り、既存記録を上書きしません。';box.append(note);
+ const note=document.createElement('p');note.textContent='この端末の記録をJSONで保存します。統合Excelも復元できます（登録情報列を使用）。写真付き保存も選べます（元画像を含む場合は専用 .cvalbackup ファイル、音源は対象外）。復元は空の機材データに限り、既存記録を上書きしません。';box.append(note);
  const save=document.createElement('button');save.type='button';save.textContent='記録バックアップを保存';
- const input=document.createElement('input');input.type='file';input.accept='.json,.xlsx,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+ const input=document.createElement('input');input.type='file';input.accept='.json,.xlsx,.cvalbackup,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/octet-stream';
  const restore=document.createElement('button');restore.type='button';restore.textContent='確認して復元';restore.disabled=true;
- const status=document.createElement('p');status.setAttribute('role','status');const withPhotos=document.createElement('button');withPhotos.type='button';withPhotos.textContent='写真付きバックアップを保存';box.append(save,withPhotos,input,restore,status);anchor.parentElement.after(box);
- let pending=null,readToken=0;
+ const status=document.createElement('p');status.setAttribute('role','status');const withPhotos=document.createElement('button');withPhotos.type='button';withPhotos.textContent='写真付きバックアップを保存';box.append(save,withPhotos,input,restore,status);const register=document.getElementById('my-gear-register');if(register)register.append(box);else anchor.parentElement.after(box);
+ let pending=null,pendingArchive=null,readToken=0;
  const read=()=>({owned:JSON.parse(localStorage.getItem(ownedKey)||'{}'),wanted:JSON.parse(localStorage.getItem(wantKey)||'[]')});
 
- const downloadBackup=async(includePhotos)=>{save.disabled=withPhotos.disabled=true;try{const data={format:'CVAL-GEAR',version:1,createdAt:new Date().toISOString(),...read()};validate(data);if(includePhotos)data.images=await packPhotos(data);const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='CVAL-GEAR-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);status.textContent='バックアップを作成しました。';}catch(e){status.textContent=e.message;}finally{save.disabled=withPhotos.disabled=false;}};
+ const downloadBackup=async(includePhotos)=>{save.disabled=withPhotos.disabled=true;try{const data={format:'CVAL-GEAR',version:1,createdAt:new Date().toISOString(),...read()};validate(data);let archive=null;
+ if(includePhotos){
+  const originals=[...Object.values(data.owned).flat(),...data.wanted].some(item=>Object.keys(item.photos||{}).some(k=>/^original[1-9][0-9]{0,3}$/.test(k)));
+  if(!originals){try{data.images=await packPhotos(data);}catch(e){if(!e.message.includes('48MB')||!window.CvalPhotoArchive)throw e;archive=true;}}
+  else archive=true;
+ }
+ let blob,extension;
+ if(archive){blob=await CvalPhotoArchive.build({kind:'gear-backup',data},[...photoRefs(data)],equipmentPurchase.readTag,(n,total)=>status.textContent='元画像をバックアップ中 '+n+' / '+total);extension='.cvalbackup';}
+ else{blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});extension='.json';}
+ const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='CVAL-GEAR-backup-'+new Date().toISOString().slice(0,10)+extension;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);status.textContent='バックアップを作成しました。';}catch(e){status.textContent=e.message;}finally{save.disabled=withPhotos.disabled=false;}};
  save.onclick=()=>downloadBackup(false);withPhotos.onclick=()=>downloadBackup(true);
- input.onchange=async()=>{const token=++readToken;pending=null;restore.disabled=true;try{const file=input.files[0];if(!file)return;if(file.size>72*1024*1024)throw Error('ファイルが大きすぎます');const data=/\.xlsx$/i.test(file.name)?fromTables(await readWorkbook(file)):JSON.parse(await file.text());const count=validate(data);if(token!==readToken)return;pending=data;status.textContent=count+' 件の機材記録を確認しました。';restore.disabled=false;}catch(e){if(token===readToken)status.textContent='読み込み失敗：'+e.message;}};
+ input.onchange=async()=>{const token=++readToken;pending=null;pendingArchive=null;restore.disabled=true;try{const file=input.files[0];if(!file)return;let data,archive=null;
+ if(/\.cvalbackup$/i.test(file.name)){archive=await CvalPhotoArchive.open(file,'gear-backup');data=archive.meta.data;const refs=photoRefs(data);if(archive.meta.images.length!==refs.size||archive.meta.images.some(i=>!refs.has(i.id)))throw Error('写真の対応情報が不正です');}
+ else{if(file.size>72*1024*1024)throw Error('ファイルが大きすぎます');data=/\.xlsx$/i.test(file.name)?fromTables(await readWorkbook(file)):JSON.parse(await file.text());}
+ const count=validate(data);if(token!==readToken)return;pending=data;pendingArchive=archive;status.textContent=count+' 件の機材記録を確認しました。';restore.disabled=false;}catch(e){if(token===readToken)status.textContent='読み込み失敗：'+e.message;}};
  restore.onclick=async()=>{if(!pending)return;restore.disabled=true;let created=[];try{const current=read();if(Object.values(current.owned).some(v=>!Array.isArray(v)||v.length)||current.wanted.length)throw Error('既存データがあるため復元を中止しました');if(!confirm('空の機材一覧に復元しますか？'))return;
- const snapshot=JSON.parse(JSON.stringify(pending));created=await restorePhotos(snapshot);const latest=read();if(Object.values(latest.owned).some(v=>!Array.isArray(v)||v.length)||latest.wanted.length)throw Error('復元中に既存データが変更されました');
+ const snapshot=JSON.parse(JSON.stringify(pending));created=pendingArchive?await restoreArchivePhotos(snapshot,pendingArchive):await restorePhotos(snapshot);const latest=read();if(Object.values(latest.owned).some(v=>!Array.isArray(v)||v.length)||latest.wanted.length)throw Error('復元中に既存データが変更されました');
  const oldOwned=localStorage.getItem(ownedKey),oldWanted=localStorage.getItem(wantKey);
  try{localStorage.setItem(ownedKey,JSON.stringify(snapshot.owned));localStorage.setItem(wantKey,JSON.stringify(snapshot.wanted));}catch(e){for(const [k,v] of [[ownedKey,oldOwned],[wantKey,oldWanted]]){if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}throw e;}
  pending=null;restore.disabled=true;status.textContent='復元しました。画面を再読み込みします。';location.reload();
  }catch(e){for(const id of created)await equipmentPurchase.deleteTag(id).catch(()=>{});status.textContent='復元中止：'+e.message;}finally{if(pending)restore.disabled=false;}};
 }
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mountBackup,{once:true});else mountBackup();
+if(document.readyState!=='complete'&&!document.getElementById('my-gear-register'))document.addEventListener('DOMContentLoaded',mountBackup,{once:true});else mountBackup();
 // Add a prepared Apple Notes file without replacing any existing gear or WANT LIST.
 const noteImportCategories=new Set(['cd','lp','dac','preamp','power','integrated','speaker','compo','opamp','other']);
-function validateNoteImport(data){
+function validateNoteImport(data,archive=null){
  const count=validate(data);
- if(data.importKind!=='apple-notes'||data.wanted.length||count<1||count>1000||!Array.isArray(data.images))throw Error('メモ一括登録用ファイルではありません');
+ if(data.importKind!=='apple-notes'||data.wanted.length||count<1||count>1000||!Array.isArray(archive?archive.meta.images:data.images))throw Error('メモ一括登録用ファイルではありません');
  const refs=photoRefs(data),images=new Set();
  for(const [category,items] of Object.entries(data.owned)){
   if(!noteImportCategories.has(category))throw Error('機器の種類が不正です');
   for(const item of items){
    if(!item.brand.trim()||!item.model.trim()||!/^apple-note-[0-9a-f]{32}$/.test(item.gearId)||item.noteImport?.source!=='apple-notes')throw Error('元メモの識別情報が不正です');
-   if(!item.photos||typeof item.photos!=='object'||Array.isArray(item.photos)||Object.keys(item.photos).some(k=>!/^note[1-9][0-9]{0,3}$/.test(k)))throw Error('写真の情報が不正です');
+   if(!item.photos||typeof item.photos!=='object'||Array.isArray(item.photos)||Object.keys(item.photos).some(k=>!/^note[1-9][0-9]{0,3}$/.test(k)&&!(archive&&/^original[1-9][0-9]{0,3}$/.test(k)&&item.photos['note'+k.slice(8)])))throw Error('写真の情報が不正です');
    if(!item.purchase||!Array.isArray(item.purchase.events)||!item.purchase.events.length)throw Error('購入情報が不正です');
   }
  }
- for(const image of data.images){
-  if(!image||typeof image.id!=='string'||!refs.has(image.id)||images.has(image.id)||image.type!=='image/jpeg'||typeof image.base64!=='string'||!image.base64.length)throw Error('写真の情報が不正です');
+ for(const image of (archive?archive.meta.images:data.images)){
+  if(!image||typeof image.id!=='string'||!refs.has(image.id)||images.has(image.id)||(!archive&&(image.type!=='image/jpeg'||typeof image.base64!=='string'||!image.base64.length)))throw Error('写真の情報が不正です');
   images.add(image.id);
  }
  if(images.size!==refs.size)throw Error('写真が不足しています');
@@ -216,11 +241,11 @@ function mountNoteImport({canImport=()=>true,onCommit=()=>{}}={}){
  const anchor=document.getElementById('gear-transfer');
  if(!anchor||document.getElementById('gear-note-import'))return;
  const box=document.createElement('details');box.id='gear-note-import';
- const summary=document.createElement('summary');summary.textContent='メモから写真付き一括登録（JSON）';
+ const summary=document.createElement('summary');summary.textContent='メモから写真付き一括登録';
  box.style.cssText='border:2px solid #82b1d3;background:#243949;border-radius:8px;padding:12px;color:var(--text,#f4eee4)';
  summary.style.cssText='font-weight:700;font-size:1.1rem;color:#e0f1ff;cursor:pointer';
  const help=document.createElement('p');help.textContent='メモから作った登録用JSONファイルを選んでください。機材情報と写真をまとめて登録します。既存データは上書きしません。';
- const input=document.createElement('input');input.type='file';input.accept='.json,application/json';input.setAttribute('aria-label','メモ登録用JSONファイル');
+ const input=document.createElement('input');input.type='file';input.accept='.json,.cvalgear,application/json,application/octet-stream';input.setAttribute('aria-label','メモ登録用JSONファイル');
  const status=document.createElement('p');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
  const review=document.createElement('div');review.hidden=true;
  const countLabel=document.createElement('p');countLabel.style.fontWeight='bold';
@@ -231,10 +256,10 @@ function mountNoteImport({canImport=()=>true,onCommit=()=>{}}={}){
  const selectReviews=document.createElement('button');selectReviews.type='button';selectReviews.textContent='要確認以外を選択';
  const reviewInfo=document.createElement('p');reviewInfo.textContent='所有・型番・重複・売却について確認が必要なメモは最初は選択していません。必要な機材だけチェックしてください。';
  review.append(countLabel,reviewInfo,selectReviews,relevant,standard,confirmButton);
- const inputLabel=document.createElement('label');inputLabel.textContent='写真付きメモ登録ファイル（.json）';inputLabel.style.cssText='display:block;font-weight:700';input.style.cssText='display:block;width:100%;box-sizing:border-box;margin-top:8px';inputLabel.append(input);
+ const inputLabel=document.createElement('label');inputLabel.textContent='写真付きメモ登録ファイル（.json / .cvalgear）';inputLabel.style.cssText='display:block;font-weight:700';input.style.cssText='display:block;width:100%;box-sizing:border-box;margin-top:8px';inputLabel.append(input);
  box.append(summary,help,inputLabel,status,review);anchor.before(box);
  if(new URLSearchParams(location.search).get('import')==='notes')box.open=true;
- let pending=null,rows=[],token=0,busy=false;
+ let pending=null,noteArchive=null,rows=[],token=0,busy=false;
  const ownedRaw=()=>localStorage.getItem(ownedKey);
  function readOwned(raw=ownedRaw()){
   const current=raw===null?{}:JSON.parse(raw);
@@ -253,7 +278,7 @@ function mountNoteImport({canImport=()=>true,onCommit=()=>{}}={}){
  }
  function updateCount(){
   const selection=rows.filter(r=>r.check.checked&&!r.check.disabled);
-  const photos=selection.reduce((total,r)=>total+Object.keys(r.item.photos).length,0);
+  const photos=selection.reduce((total,r)=>total+Object.keys(r.item.photos).filter(k=>!k.startsWith("original")).length,0);
   countLabel.textContent=selection.length+'件を追加・写真'+photos+'枚';
   confirmButton.disabled=busy||!selection.length;
   confirmButton.textContent=selection.length+'件をMY GEARに一括登録';
@@ -271,7 +296,7 @@ function mountNoteImport({canImport=()=>true,onCommit=()=>{}}={}){
    const check=document.createElement('input');check.type='checkbox';check.checked=!flaggedRow;check.disabled=duplicate;
    const name=document.createElement('strong');name.textContent=item.brand+' '+item.model+'　'+currency(item.purchase.basePrice)+(item.purchase.listPrice==null?'':'（定価'+currency(item.purchase.listPrice)+'）');
    const desc=document.createElement('small');desc.style.display='block';
-   desc.textContent=[item.noteImport.sourceTitle,'写真'+Object.keys(item.photos).length+'枚',duplicate?'登録済みのため追加しません':same?'同じ機種が登録済み。別個体の場合のみチェック':item.noteImport.reason||''].filter(Boolean).join(' · ');
+   desc.textContent=[item.noteImport.sourceTitle,'写真'+Object.keys(item.photos).filter(k=>!k.startsWith('original')).length+'枚',duplicate?'登録済みのため追加しません':same?'同じ機種が登録済み。別個体の場合のみチェック':item.noteImport.reason||''].filter(Boolean).join(' · ');
    line.append(check,' ',name,desc);check.addEventListener('change',updateCount);
    (flaggedRow?relevant:itemsList).append(line);
    rows.push({category,item,check,flagged:flaggedRow});
@@ -286,14 +311,16 @@ function mountNoteImport({canImport=()=>true,onCommit=()=>{}}={}){
  async function readNoteFile(file,{redirected=false}={}){
   if(busy){box.open=true;box.scrollIntoView({block:'start'});return;}
   box.open=true;if(redirected){anchor.open=false;box.scrollIntoView({block:'start'});}
-  const currentToken=++token;pending=null;review.hidden=true;confirmButton.disabled=true;
+  const currentToken=++token;pending=null;noteArchive=null;review.hidden=true;confirmButton.disabled=true;
   try{
    if(!file){status.textContent='';return;}
-   if(file.size>72*1024*1024)throw Error('ファイルが大きすぎます（72MBまで）');
    status.textContent='登録候補を読み込んでいます…';
-   const data=JSON.parse(await file.text());const count=validateNoteImport(data);
+   let data,archive=null;
+   if(/\.cvalgear$/i.test(file.name)){archive=await CvalPhotoArchive.open(file,'note-registration');data=archive.meta.data;}
+   else{if(file.size>72*1024*1024)throw Error('ファイルが大きすぎます（72MBまで）');data=JSON.parse(await file.text());}
+   const count=validateNoteImport(data,archive);
    if(currentToken!==token)return;
-   pending=data;draw(data);status.textContent=count+'件の登録候補と'+data.images.length+'枚の写真を読み込みました。';
+   pending=data;noteArchive=archive;draw(data);status.textContent=count+'件の登録候補と'+(archive?archive.meta.images.length:data.images.length)+'枚の写真を読み込みました。';
   }catch(e){if(currentToken===token){pending=null;review.hidden=true;status.textContent='読み込み失敗：'+e.message;}}
  }
  input.onchange=()=>readNoteFile(input.files[0]);
@@ -311,9 +338,12 @@ function mountNoteImport({canImport=()=>true,onCommit=()=>{}}={}){
     const clone=JSON.parse(JSON.stringify(item));clone.registeredAt=stamp;
     (selected.owned[category]||=[]).push(clone);
    }
-   const refs=photoRefs(selected);selected.images=pending.images.filter(image=>refs.has(image.id));
+   const refs=photoRefs(selected);
    status.textContent='写真と機材を保存しています…画面を閉じずにお待ちください。';
-   created=await restorePhotos(selected);
+   if(noteArchive){
+    const filtered={meta:{images:noteArchive.meta.images.filter(i=>refs.has(i.id))},photo:id=>noteArchive.photo(id)};
+    created=await restoreArchivePhotos(selected,filtered);
+   }else{selected.images=pending.images.filter(image=>refs.has(image.id));created=await restorePhotos(selected);}
    if(ownedRaw()!==raw||!canImport()||chosen.some(r=>already(r.item,r.category,current,readWants())))throw Error('登録中に既存データが変更されました。再度お試しください');
    const next={...current};for(const [category,list] of Object.entries(selected.owned))next[category]=[...(current[category]||[]),...list];
    const encoded=JSON.stringify(next);

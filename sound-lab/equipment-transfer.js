@@ -502,15 +502,15 @@ const equipmentTransfer = (() => {
 
     const words = {
       'gear-transfer-title':['Excel・CSVで一括登録','Import equipment from Excel or CSV'],
-      'gear-transfer-help':['Excelは機器の種類に合うシートに記入し、外寸は幅 × 高さ × 奥行（mm）で入力してください。CSVでは「登録する機器の種類」列も入力してください。資料リンクや修理履歴を含めた書き出しにはCSVを使えます。Excel・CSVは写真を含みません。写真付きメモのJSONもこの欄から選択できます。','In Excel, use the worksheet for the equipment type. Enter dimensions as width × height × depth in mm. In CSV, also fill in the Equipment type column. Export CSV to include reference links and repair history. Excel and CSV do not include photos. A prepared photo-note JSON file can also be selected here.'],
+      'gear-transfer-help':['Excelは機器の種類に合うシートに記入し、外寸は幅 × 高さ × 奥行（mm）で入力してください。CSVでは「登録する機器の種類」列も入力してください。資料リンクや修理履歴を含めた書き出しにはCSVを使えます。Excel・CSVは写真を含みません。写真付きメモの登録ファイル（.json / .cvalgear）もこの欄から選択できます。','In Excel, use the worksheet for the equipment type. Enter dimensions as width × height × depth in mm. In CSV, also fill in the Equipment type column. Export CSV to include reference links and repair history. Excel and CSV do not include photos. A prepared photo-note file (.json or .cvalgear) can also be selected here.'],
       'gear-template-xlsx':['Excelテンプレート','Excel template'],
       'gear-template-csv':['CSVテンプレート','CSV template'],
-      'gear-import-label':readNoteFile?['読み込むファイル（.xlsx / .csv / .json）','File to import (.xlsx / .csv / .json)']:['読み込むファイル（.xlsx / .csv）','File to import (.xlsx / .csv)'],
+      'gear-import-label':readNoteFile?['読み込むファイル（.xlsx / .csv / .json / .cvalgear）','File to import (.xlsx / .csv / .json / .cvalgear)']:['読み込むファイル（.xlsx / .csv）','File to import (.xlsx / .csv)'],
       'gear-import-review-title':['登録前の確認','Review before importing'],
       'export-csv':['CSVで書き出す','Export CSV']
     };
     for (const [id,labels] of Object.entries(words)) $(id).textContent = tr(...labels);
-    if(readNoteFile) fileInput.accept='.xlsx,.csv,.json,application/json';
+    if(readNoteFile) fileInput.accept='.xlsx,.csv,.json,.cvalgear,application/json,application/octet-stream';
     $('gear-transfer').hidden = false;
     $('export-csv').hidden = false;
 
@@ -558,7 +558,7 @@ const equipmentTransfer = (() => {
       batch = undefined;
       display([],file ? tr('ファイルを読み込んでいます…','Reading file…') : '');
       if (!file) return;
-      if (readNoteFile && /\.json$/i.test(file.name)) {
+      if (readNoteFile && /\.(json|cvalgear)$/i.test(file.name)) {
         fileInput.value = '';
         display([],tr('写真付きメモ登録欄で確認してください。','Review in the photo-note import section.'));
         await readNoteFile(file,{redirected:true});
