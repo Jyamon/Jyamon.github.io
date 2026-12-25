@@ -379,12 +379,19 @@ try{
  assert.equal(interpreted.kind,'used');
  assert.match(interpreted.notes,/パイロットランプの点灯のみ確認/);
  assert.match(interpreted.notes,/メンテナンス前提/);
- // Exercise multiple screenshots with the saved candidate's title.
+ // Restart explicitly, then exercise one-at-a-time screenshot additions with the saved candidate's title.
+ await actual.locator('#online-screenshot-clear').click();
+ assert.equal(await actual.locator('#purchase-price').inputValue(),'');
+ assert.match(await actual.locator('#online-screenshot-count').textContent(),/0 \/ 6/);
  await actual.locator('#online-product-url').fill('Test Other amp'+failed);
  await actual.evaluate(({a,b})=>{window.Tesseract={createWorker:async()=>({setParameters:async()=>{},recognize:async(file)=>({data:{text:(file.name==='result.png'?a:b).replaceAll('DENON POA-1001 パワーアンプ','Test Other amp')}}),terminate:async()=>{}})};},{a:screenshotResult,b:screenshotDescription});
  const bytes=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII=','base64');
- await actual.locator('#online-screenshot').setInputFiles([{name:'result.png',mimeType:'image/png',buffer:bytes},{name:'description.png',mimeType:'image/png',buffer:bytes}]);
- await actual.waitForFunction(()=>document.querySelector('#purchase-price').value==='14850');
+ await actual.locator('#online-screenshot').setInputFiles({name:'result.png',mimeType:'image/png',buffer:bytes});
+ await actual.waitForFunction(()=>document.querySelector('#online-screenshot-count').textContent.includes('1 / 6')&&!document.querySelector('#online-screenshot').disabled);
+ assert.equal(await actual.locator('#purchase-price').inputValue(),'14850');
+ await actual.locator('#online-screenshot').setInputFiles({name:'description.png',mimeType:'image/png',buffer:bytes});
+ await actual.waitForFunction(()=>document.querySelector('#online-screenshot-count').textContent.includes('2 / 6')&&!document.querySelector('#online-screenshot').disabled);
+ assert.equal(await actual.locator('#purchase-price').inputValue(),'14850');
  assert.equal(await actual.locator('#purchase-shipping').inputValue(),'');
  assert.equal(await actual.locator('#purchase-date').inputValue(),'');
  assert.equal(await actual.locator('#purchase-width').inputValue(),'410');
@@ -392,9 +399,13 @@ try{
  assert.equal(await actual.locator('#purchase-depth').inputValue(),'270');
  assert.match(await actual.locator('#purchase-notes').inputValue(),/点灯のみ確認/);
  assert.equal(await actual.locator('#online-purchase-confirm').isChecked(),false);
- console.log('Supplied Yahoo! Auctions screenshot text: 14850 final price, no invented shipping/date, dimensions and condition notes passed; multi-image OCR fixture passed');
+ console.log('Supplied Yahoo! Auctions screenshot text: 14850 final price, no invented shipping/date, dimensions and condition notes passed; Sequential screenshot additions passed');
  await actual.locator('#remember').click();
  assert.equal(await actual.evaluate(()=>JSON.parse(localStorage.getItem('sound-lab-want-list-v1')).length),1);
+ // Explicitly reset before an unrelated purchase.
+ await actual.locator('#online-screenshot-clear').click();
+ assert.equal(await actual.locator('#purchase-price').inputValue(),'');
+ assert.match(await actual.locator('#online-screenshot-count').textContent(),/0 \/ 6/);
  // Test Mercari copy-text extraction and source validation without an external server.
  await actual.locator('#online-product-url').fill('https://jp.mercari.com/item/m12345678901');
  await actual.locator('#online-copied-text').fill('Test Other amp\n売り切れ\n商品価格 ¥19,000\n送料込み\n購入日 2024/12/02\n中古品');
