@@ -5,6 +5,8 @@ const equipmentPhotos = (() => {
     ['front','前面','Front'], ['rear','背面','Rear'],
     ['label','型番ラベル','Model label'], ['tag','販売タグ（価格・商品説明）','Sale tag (price and description)']
   ];
+  const purchaseSlots=Array.from({length:6},(_,i)=>['purchase'+(i+1),'購入画面 '+(i+1),'Purchase screenshot '+(i+1)]);
+  const allSlots=[...slots,...purchaseSlots];
   function mount(root,tr,onTag,onLabel,onClear) {
     let inherited = {};
     const pending = new Map();
@@ -75,6 +77,8 @@ const equipmentPhotos = (() => {
     }
     return {
       reset, set, removed:key => pending.get(key) === null,
+      setReceipt(index,file){const slot=purchaseSlots[index];if(!slot||!file)throw Error('Invalid purchase screenshot');pending.set(slot[0],file);},
+      clearReceipts(){for(const [key] of purchaseSlots)pending.delete(key);},
       inherit(refs = {}) {
         reset();
         inherited = {...refs};
@@ -109,7 +113,7 @@ const equipmentPhotos = (() => {
     for (const id of ids) equipmentPurchase.deleteTag(id).catch(() => {});
   }
   function render(refs,tr) {
-    if (!slots.some(([key]) => refs[key])) return null;
+    if (!allSlots.some(([key]) => refs[key])) return null;
     const details = document.createElement('details');
     const summary = document.createElement('summary');
     summary.textContent = tr('機材の写真','Equipment photos');
@@ -124,7 +128,7 @@ const equipmentPhotos = (() => {
       grid.replaceChildren();
       if (!details.open) return;
       const version = generation;
-      for (const [key,ja,en] of slots) {
+      for (const [key,ja,en] of allSlots) {
         if (!refs[key]) continue;
         const item = document.createElement('figure');
         const caption = document.createElement('figcaption');
