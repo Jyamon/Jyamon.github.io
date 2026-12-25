@@ -38,6 +38,7 @@ if(shopView){
 }
 function revealRegistrationForm(){
   document.body.classList.remove('shop-start','my-gear-start');
+  if(shopView)clearWantConfirmation();
 }
 let type = Object.hasOwn(categories, params.get('type')) ? params.get('type') : myView ? '' : 'other';
 const modelKey = (brand, model) => JSON.stringify([brand.trim().toLowerCase(), model.trim().toLowerCase()]);
@@ -263,6 +264,37 @@ if (type === 'opamp' && !myView) {
 const wantStorageKey = 'sound-lab-want-list-v1';
 let wanted = [];
 let activeWanted;
+let recentWantId, recentWantTimer;
+function clearWantConfirmation(){
+  clearTimeout(recentWantTimer);
+  recentWantId=undefined;
+  const banner=$('want-save-confirmation');
+  if(banner){banner.hidden=true;banner.textContent='';delete banner.dataset.wantId;}
+  $('candidates-list')?.querySelectorAll('.want-item--recent').forEach(card=>card.classList.remove('want-item--recent'));
+}
+function showWantConfirmation(candidate){
+  const banner=$('want-save-confirmation'),group=$('want-list-group');
+  if(!banner||!group)return;
+  clearWantConfirmation();
+  recentWantId=candidate.id;
+  banner.dataset.wantId=candidate.id;
+  const name=candidate.brand+' '+candidate.model;
+  banner.textContent=tr(name+' をWANT LISTに入れました',name+' added to WANT LIST');
+  banner.hidden=false;
+  group.open=true;
+  const bulk=$('candidates-list').querySelector('[data-bulk-sources]');
+  if(bulk)bulk.open=false;
+  const card=[...$('candidates-list').querySelectorAll('.want-item')].find(item=>item.dataset.wantId===candidate.id);
+  if(card){card.classList.add('want-item--recent');card.open=false;}
+  recentWantTimer=setTimeout(()=>{
+    recentWantId=undefined;
+    $('candidates-list').querySelectorAll('.want-item--recent').forEach(item=>item.classList.remove('want-item--recent'));
+  },12000);
+  // Release an active form field (including the mobile keyboard) before moving to the result.
+  if(form.contains(document.activeElement))document.activeElement.blur();
+  window.scrollTo({top:0,left:0,behavior:'auto'});
+  requestAnimationFrame(()=>window.scrollTo({top:0,left:0,behavior:'auto'}));
+}
 try {
   const stored = JSON.parse(localStorage.getItem(wantStorageKey) || '[]');
   if (Array.isArray(stored)) wanted = stored;
@@ -385,7 +417,7 @@ function renderWanted() {
     const compare=document.createElement('a');
     compare.textContent=tr('比較に入れる','Add to comparison');
     const card=document.createElement('details'),summary=document.createElement('summary');
-    card.className='want-item';card.dataset.wantId=candidate.id;card.open=expanded.has(candidate.id);summary.append(name,detail);card.append(summary,entry);
+    card.className='want-item';card.classList.toggle('want-item--recent',candidate.id===recentWantId);card.dataset.wantId=candidate.id;card.open=expanded.has(candidate.id);summary.append(name,detail);card.append(summary,entry);
     purchased.style.cssText='display:block;width:100%;box-sizing:border-box;text-align:center;padding:14px 10px;background:#365b80;color:white;border-radius:8px;font-weight:bold;text-decoration:none';entry.append(purchased,open);open.textContent=tr('登録内容を開く・編集','Open / edit saved record');
     const alertLabel=document.createElement('label'), alertInput=document.createElement('input');
     alertInput.type='checkbox';alertInput.checked=candidate.monitoringEnabled===true;
@@ -414,6 +446,7 @@ function renderWanted() {
     }
     entry.append(compare,deleteButton(name.textContent,()=>{
       saveWanted(wanted.filter(item=>item.id!==candidate.id));
+      if($('want-save-confirmation')?.dataset.wantId===candidate.id)clearWantConfirmation();
       if(activeWanted?.id===candidate.id){
         activeWanted=undefined;
       }else{
@@ -503,8 +536,9 @@ async function saveStoreCheck(goToEquipment=false) {
     $('photo-candidates').hidden = true;
     $('photo-status').textContent = '';
     updateCatalogReference();
-    $('photo-session').textContent = model + tr(' を店頭チェックに保存しました。',' saved to store checks.');
+    $('photo-session').textContent = '';
     status.textContent = '';
+    showWantConfirmation(candidate);
   } catch {
     equipmentPhotos.discard(album?.created);
     if (record?.tag && record.tag !== previous?.record.tag && record.tag !== album?.refs.tag) equipmentPurchase.deleteTag(record.tag).catch(() => {});
@@ -1970,6 +2004,7 @@ if(clearShopScan && shopView){
   clearShopScan.onclick = () => {
     if(form.dataset.saving || clearShopScan.disabled)return;
     // Disconnect the current draft from any saved record without editing or deleting it.
+    clearWantConfirmation();
     activeWanted = undefined;
     form.reset();
     photoAlbum.reset();

@@ -153,6 +153,46 @@ try{
  await actual.locator('#brand-choice').waitFor({state:'attached'});
  assert.deepEqual(errors,[]);
  console.log('Actual MY GEAR and SHOP CHECK mobile viewport smoke test passed');
+ // Exercise the two shared SHOP CHECK save entry paths on a mobile viewport.
+ // External OCR output is deterministic here; the image input, recognition flow,
+ // form population, IndexedDB write, and WANT LIST UI are real.
+ const checkSavedWant=async(name,expectedCount)=>{
+   await actual.locator('#keep-candidate').click();
+   await actual.locator('#want-save-confirmation').filter({hasText:name+' をWANT LISTに入れました'}).waitFor();
+   await actual.waitForFunction(()=>window.scrollY===0);
+   assert.equal(await actual.locator('#want-list-group').evaluate(e=>e.open),true);
+   const top=actual.locator('#candidates-list .want-item').first();
+   assert.equal(await top.locator('summary strong').textContent(),name);
+   assert(await top.evaluate(e=>e.classList.contains('want-item--recent')&&e.getBoundingClientRect().top>=0&&e.getBoundingClientRect().bottom<=innerHeight));
+   const stored=await actual.evaluate(()=>JSON.parse(localStorage.getItem('sound-lab-want-list-v1')));
+   assert.equal(stored.length,expectedCount);
+   assert.equal(stored[0].brand+' '+stored[0].model,name);
+   assert.equal(await actual.locator('input[name=model]').inputValue(),'');
+   return stored[0];
+ };
+ await actual.locator('#enter-text').click();
+ await actual.locator('#brand-choice').selectOption('Yamaha');
+ await actual.locator('input[name=model]').fill('QA-MANUAL-123');
+ const manual=await checkSavedWant('Yamaha QA-MANUAL-123',1);
+ await actual.route('https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js',route=>route.fulfill({
+   contentType:'application/javascript',body:`window.Tesseract={createWorker:async()=>({setParameters:async()=>{},recognize:async()=>({data:{text:'YAMAHA\\nCA-2000\\nAMPLIFIER\\n19,800 yen',confidence:95,words:[],lines:[],blocks:[]}}),terminate:async()=>{}})};`
+ }));
+ const [chooser]=await Promise.all([actual.waitForEvent('filechooser'),actual.locator('#choose-photo').click()]);
+ await chooser.setFiles({name:'qa-tag.svg',mimeType:'image/svg+xml',buffer:Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="white"/><text x="30" y="95" font-size="45">YAMAHA CA-2000</text><text x="30" y="180" font-size="40">19,800 yen</text></svg>')});
+ await actual.waitForFunction(()=>document.querySelector('input[name=model]').value==='CA-2000'&&!document.getElementById('keep-candidate').disabled);
+ assert.equal(await actual.locator('#brand-choice').inputValue(),'Yamaha');
+ assert(await actual.locator('#photo-preview').isVisible());
+ const photographed=await checkSavedWant('Yamaha CA-2000',2);
+ assert(photographed.photos.tag||photographed.record.tag);
+ assert.equal(await actual.evaluate(async id=>!!(await equipmentPurchase.readTag(id)),photographed.photos.tag||photographed.record.tag),true);
+ assert.equal(await actual.evaluate(()=>JSON.parse(localStorage.getItem('sound-lab-want-list-v1'))[1].id),manual.id);
+ await actual.reload();
+ assert.equal(await actual.locator('#candidates-list .want-item').first().locator('summary strong').textContent(),'Yamaha CA-2000');
+ assert.equal(await actual.locator('#want-save-confirmation').isVisible(),false);
+ await actual.evaluate(()=>localStorage.removeItem('sound-lab-want-list-v1'));
+ await actual.reload();
+ console.log('SHOP CHECK manual and photo registration confirmation, top scroll, highlighting, and saved photo preservation passed');
+
  await actual.evaluate(()=>localStorage.setItem('sound-lab-want-list-v1',JSON.stringify([{id:'legacy',brand:'Test',model:'Legacy amp',category:'power',record:{price:1000,condition:'unknown',marketListings:[{price:800,date:'2026-12-19',url:'https://example.com/listing'}],observations:[{price:1200,date:'2026-12-18'},{price:1000,date:'2026-12-20'}]},references:{manual:'https://example.com/manual'}},{id:'other',brand:'Test',model:'Other amp',category:'power',record:{price:2000,condition:'unknown'}}])));
  await actual.goto(origin+'/sound-lab/shop-check.html?view=my&mode=shop&lang=ja#candidate-panel');
  const firstWant=actual.locator('.want-item').filter({hasText:'Legacy amp'});

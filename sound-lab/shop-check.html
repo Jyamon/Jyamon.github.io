@@ -111,6 +111,9 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 #want-list-group #candidate-title{display:none}
 #want-list-group[open] #shop-want-link span[aria-hidden=true]{transform:rotate(90deg)}
 .want-item{border-bottom:1px solid #916d49;padding:10px 0}.want-item>summary{cursor:pointer}.want-item>summary{display:block;list-style:none;padding:4px 12px}.want-item>summary::-webkit-details-marker{display:none}.want-item>summary::before{content:"▸";display:inline-block;margin-right:8px}.want-item[open]>summary::before{content:"▾"}.want-item>summary strong{display:inline}.want-item>summary small{display:block;padding-left:0}.want-item>summary small{margin-top:5px;color:#d7bfa4}.want-item>.model-entry{padding-top:12px}#keep-candidate{background:#263d53;color:white;border-color:#638db5;font-weight:700}
+#want-save-confirmation{color:#effff2;background:#20452f;border:2px solid #72cf92;border-radius:10px;padding:12px;margin:8px 0;font-size:clamp(1.08rem,4.6vw,1.4rem);font-weight:800;line-height:1.4;overflow-wrap:anywhere}
+.want-item.want-item--recent{background:#294d37;border:2px solid #79d89a;border-radius:8px;box-shadow:0 0 0 2px #79d89a36}
+.want-item.want-item--recent>summary small{color:#e0f5e5}
 </style>
 <a id="back" href="./#comparison-categories">← 機器の種類へ</a>
 <h1 id="heading"></h1>
@@ -153,6 +156,7 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
   <div id="model-list-status" role="status"></div>
   <div id="models"></div>
 </section>
+<p id="want-save-confirmation" role="status" aria-live="polite" hidden></p>
 <details id="want-list-group">
 <summary id="shop-want-link"><strong>WANT LIST</strong><span lang="ja">気になる機材・保存した店頭チェック</span><span lang="en">Saved store checks</span><span aria-hidden="true"> ›</span></summary>
 <section id="candidate-panel" tabindex="-1" style="scroll-margin-top:16px" hidden>
@@ -309,11 +313,11 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 <script src="equipment-purchase.js?v=touch-crop-20261220" defer></script>
 <script src="equipment-photos.js?v=1" defer></script>
 <script src="equipment-transfer.js?v=3" defer></script>
-<script src="equipment.js?v=uaudio-20261221" defer></script>
+<script src="equipment.js?v=want-confirm-20261225" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded',()=>{
  const group=document.getElementById('want-list-group'), heading=document.getElementById('heading');
- if(group&&heading){heading.after(group);if(location.hash==='#candidate-panel')group.open=true;}
+ if(group&&heading){heading.after(document.getElementById('want-save-confirmation'),group);if(location.hash==='#candidate-panel')group.open=true;}
  const save=document.getElementById('keep-candidate'),notice=document.getElementById('notice'),market=document.getElementById('market-check');
  if(save&&market){const options=market.closest('details');if(options){const actions=document.createElement('div');actions.className='row';actions.append(save,notice);options.before(actions);save.textContent='WANT LISTに登録';}}
 });
