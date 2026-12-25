@@ -1080,6 +1080,9 @@ const equipmentPurchase = (() => {
       purchaseDetails.push(tr('本体 '+formatNumber(purchase.basePrice)+' 円 ＋ 送料 '+formatNumber(purchase.shippingCost)+' 円',
         'Item ¥'+formatNumber(purchase.basePrice)+' + shipping ¥'+formatNumber(purchase.shippingCost)));
     }
+    if(purchase.price == null && purchase.basePrice != null){
+      purchaseDetails.push(tr('購入金額 '+formatNumber(purchase.basePrice)+' 円（送料未確認）','Item ¥'+formatNumber(purchase.basePrice)+' (shipping unknown)'));
+    }
     if(purchase.listPrice)purchaseDetails.push(tr('定価 '+formatNumber(purchase.listPrice)+' 円','Original list price ¥'+formatNumber(purchase.listPrice)));
     if(purchase.releaseYear)purchaseDetails.push(tr('発売年 '+purchase.releaseYear+' 年','Release year '+purchase.releaseYear));
     if(purchaseDetails.length){

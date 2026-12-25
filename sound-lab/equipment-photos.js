@@ -116,7 +116,9 @@ const equipmentPhotos = (() => {
     for (const id of ids) equipmentPurchase.deleteTag(id).catch(() => {});
   }
   function render(refs,tr) {
-    if (!allSlots.some(([key]) => refs[key])) return null;
+    const noteSlots=Object.keys(refs).filter(key=>/^note[1-9][0-9]{0,3}$/.test(key)).sort((a,b)=>Number(a.slice(4))-Number(b.slice(4))).map(key=>[key,'メモ添付写真 '+key.slice(4),'Note attachment '+key.slice(4)]);
+    const visibleSlots=[...allSlots,...noteSlots];
+    if (!visibleSlots.some(([key]) => refs[key])) return null;
     const details = document.createElement('details');
     const summary = document.createElement('summary');
     summary.textContent = tr('機材の写真','Equipment photos');
@@ -131,7 +133,7 @@ const equipmentPhotos = (() => {
       grid.replaceChildren();
       if (!details.open) return;
       const version = generation;
-      for (const [key,ja,en] of allSlots) {
+      for (const [key,ja,en] of visibleSlots) {
         if (!refs[key]) continue;
         const item = document.createElement('figure');
         const caption = document.createElement('figcaption');

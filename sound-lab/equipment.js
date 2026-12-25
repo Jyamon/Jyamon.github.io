@@ -3044,6 +3044,14 @@ if (myView && !shopView) {
     tr,categories,fieldsFor,referenceFields,standardBrand,modelKey,safeReference,
     conditions:equipmentPurchase.conditions,stages:equipmentPurchase.stages
   });
+  if(window.CvalGearWorkbook?.mountNoteImport)CvalGearWorkbook.mountNoteImport({
+    canImport:()=>!form.dataset.saving,
+    onCommit:(next,entries)=>{
+      saved=next;
+      personalModels=new Map((Array.isArray(saved[type])?saved[type]:[]).map(model=>[model.key,model]));
+      render();showGearSaveConfirmation(entries);
+    }
+  });
   equipmentTransfer.mount({
     $,tr,codec,
     getSaved:() => JSON.parse(localStorage.getItem(storageKey) || '{}') || {},
