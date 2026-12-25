@@ -352,9 +352,12 @@ const equipmentPurchase = (() => {
   function database() {
     databasePromise ||= new Promise((resolve,reject) => {
       const open = indexedDB.open('sound-lab-equipment-tags',1);
-      open.onupgradeneeded = () => open.result.createObjectStore('tags');
-      open.onsuccess = () => resolve(open.result);
-      open.onerror = () => reject(open.error);
+      const timeout=setTimeout(()=>reject(Error('Photo database open timed out')),10000);
+      const finish=(fn,value)=>{clearTimeout(timeout);fn(value);};
+      open.onupgradeneeded = () => {if(!open.result.objectStoreNames.contains('tags'))open.result.createObjectStore('tags');};
+      open.onsuccess = () => finish(resolve,open.result);
+      open.onerror = () => finish(reject,open.error);
+      open.onblocked = () => finish(reject,Error('Photo database blocked'));
     }).catch(error => { databasePromise = null; throw error; });
     return databasePromise;
   }
@@ -363,16 +366,22 @@ const equipmentPurchase = (() => {
     return new Promise((resolve,reject) => {
       const transaction = db.transaction('tags',mode);
       const request = operation(transaction.objectStore('tags'));
-      transaction.oncomplete = () => resolve(request.result);
-      transaction.onerror = transaction.onabort = () => reject(transaction.error);
+      const timeout=setTimeout(()=>{try{transaction.abort();}catch{}reject(Error('Photo storage timed out'));},10000);
+      transaction.oncomplete = () => {clearTimeout(timeout);resolve(request.result);};
+      transaction.onerror = transaction.onabort = () => {clearTimeout(timeout);reject(transaction.error||request.error||Error('Photo storage failed'));};
     });
   }
   async function savePhoto(blob) {
     const key = crypto.randomUUID();
-    await tagStore('readwrite',store => store.put(blob,key));
+    try{await tagStore('readwrite',store => store.put(blob,key));}
+    catch(error){
+      // WebKit can reject direct Blob writes. Store identical bytes instead, never drop the photo.
+      const bytes=await blob.arrayBuffer();
+      await tagStore('readwrite',store=>store.put({cvalPhotoBytes:bytes,type:blob.type},key));
+    }
     return key;
   }
-  const readTag = key => tagStore('readonly',store => store.get(key));
+  const readTag = async key => {const value=await tagStore('readonly',store=>store.get(key));return value?.cvalPhotoBytes instanceof ArrayBuffer?new Blob([value.cvalPhotoBytes],{type:value.type}):value;};
   const deleteTag = key => tagStore('readwrite',store => store.delete(key));
   function notesInput(label, name, value = '') {
     const wrapper = document.createElement('label');

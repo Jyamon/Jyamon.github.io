@@ -441,8 +441,10 @@ try{
  assert.equal(await actual.locator('#my-gear-register-manual + #gear-transfer').count(),1);
  assert(await actual.locator('#gear-transfer').isVisible());
  assert.equal(await actual.locator('#add-panel').isVisible(),false);
+ await actual.evaluate(()=>{window.registrationSameDocument=true;});
  await actual.getByRole('link',{name:'＋ 新しい機材を登録'}).click();
  await actual.waitForURL(/register=1/);
+ assert.equal(await actual.evaluate(()=>window.registrationSameDocument),true);
  assert(await actual.locator('input[name=model]').isVisible());
  assert(await actual.locator('#remember').isVisible());
  assert.equal(await actual.locator('#purchase-screen-read').count(),0);
@@ -489,7 +491,11 @@ try{
  assert.equal(direct.discoveryRecord,undefined);
  assert.deepEqual(await actual.evaluate(()=>JSON.parse(localStorage.getItem('sound-lab-want-list-v1'))),[]);
  assert(!(await actual.url()).includes('online=1'));
- console.log('MY GEAR direct registration: one photo entry, automatic screenshot detection, sequential additions and independent purchase saved without WANT LIST passed');
+ await actual.reload();
+ assert.match(await actual.locator('#recent-gear').textContent(),/DENON POA-1001/);
+ assert.equal(await actual.locator('#add-panel').isVisible(),false);
+ for(const id of Object.values(direct.photos))assert.deepEqual(Buffer.from(await actual.evaluate(async id=>Array.from(new Uint8Array(await (await equipmentPurchase.readTag(id)).arrayBuffer())),id)),bytes);
+ console.log('MY GEAR direct registration: same document, three photos, confirmed and retained after reload');
  await actual.goto(origin+'/sound-lab/equipment.html?view=my&lang=ja&register=1');
  await actual.evaluate(()=>{window.Tesseract={createWorker:async()=>({setParameters:async()=>{},recognize:async()=>({data:{text:'YAMAHA A-S501 INTEGRATED AMPLIFIER'}}),terminate:async()=>{}})};});
  const [labelPhoto]=await Promise.all([actual.waitForEvent('filechooser'),actual.locator('#choose-photo').click()]);

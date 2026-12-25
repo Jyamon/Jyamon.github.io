@@ -35,7 +35,14 @@ if(myView && !shopView){
   const register=document.createElement('section');register.id='my-gear-register';register.style.cssText='border:1px solid #82b1d3;border-radius:10px;background:#243949;padding:12px;margin:12px 0;display:grid;gap:8px';
   const manual=document.createElement('a');manual.id='my-gear-register-manual';manual.textContent=tr('＋ 新しい機材を登録','＋ Register equipment');manual.href='equipment.html?view=my&lang='+tr('ja','en')+'&register=1#add-panel';
   manual.style.cssText='display:block;text-align:center;box-sizing:border-box;padding:15px 8px;min-height:48px;border-radius:8px;background:#365b80;color:white;font-size:1.12rem;font-weight:700;text-decoration:none';
-  manual.addEventListener('click',event=>{if(params.get('register')==='1'||location.hash==='#add-panel'){event.preventDefault();$('my-gear-save-confirmation')?.remove();revealRegistrationForm();$('add-panel').open=true;$('add-panel').scrollIntoView({block:'start'});}});
+  manual.addEventListener('click',event=>{
+    event.preventDefault();
+    $('my-gear-save-confirmation')?.remove();
+    params.set('register','1');
+    const current=new URL(location.href);current.searchParams.set('register','1');current.hash='add-panel';
+    try{history.replaceState(history.state,'',current);}catch{}
+    revealRegistrationForm();$('add-panel').open=true;$('add-panel').scrollIntoView({block:'start'});
+  });
   register.append(manual,$('gear-transfer'));gearIntro.after(register);
 }
 if(shopView){
@@ -1501,6 +1508,12 @@ $('lookup').onclick = () => {
   window.open('https://www.google.com/search?q=' + encodeURIComponent(query), '_blank', 'noopener,noreferrer');
 };
 let savedThisSession = 0;
+function readOwnedForRegistration(){
+  const raw=localStorage.getItem(storageKey);
+  const value=raw===null?{}:JSON.parse(raw);
+  if(!value||typeof value!=='object'||Array.isArray(value)||Object.values(value).some(list=>!Array.isArray(list)))throw Error('Invalid saved gear data');
+  return value;
+}
 function showGearSaveConfirmation(entries){
   if(!myView||shopView||!entries.length)return;
   const old=$('my-gear-save-confirmation');old?.remove();
@@ -1510,7 +1523,9 @@ function showGearSaveConfirmation(entries){
   panel.append(title);
   $('my-gear-intro').after(panel);
   $('add-panel').open=false;document.body.classList.add('my-gear-start');
-  render();window.scrollTo(0,0);requestAnimationFrame(()=>window.scrollTo(0,0));
+  params.delete('register');
+  try{const current=new URL(location.href);current.searchParams.delete('register');if(current.hash==='#add-panel')current.hash='';history.replaceState(history.state,'',current);}catch{}
+  try{render();}finally{window.scrollTo(0,0);requestAnimationFrame(()=>window.scrollTo(0,0));}
 }
 function gearSaveError(message){
   const notice=$('notice');notice.textContent=message;notice.setAttribute('role','alert');notice.style.cssText='color:#ffd4bb;font-weight:700;font-size:1.1rem';notice.scrollIntoView({block:'nearest'});
@@ -1518,7 +1533,7 @@ function gearSaveError(message){
 if(myView&&!shopView){
   form.addEventListener('invalid',()=>{const notice=$('notice');notice.textContent=tr('登録できませんでした。入力欄の内容を確認してください。','Not registered. Check the highlighted input field.');notice.setAttribute('role','alert');},true);
 }
-form.onsubmit = async event => {
+async function submitGear(event) {
   event.preventDefault();
   if (shopView) return;
   if (form.dataset.saving) return;
@@ -1527,7 +1542,7 @@ form.onsubmit = async event => {
   if (!brand || !model || !type) {if(myView&&!shopView)gearSaveError(tr('登録できませんでした。メーカー・型番・機器の種類を入力してください。','Not registered. Enter manufacturer, model and equipment type.'));return;}
   const buying = myView && purchaseFlow.hasPurchaseInfo();
   const previousWant = activeWanted;
-  if(params.get('online')==='1' && !onlinePurchaseReview)return;
+  if(params.get('online')==='1' && !onlinePurchaseReview){gearSaveError(tr('購入情報の読み込みが完了していません。','Purchase information is not ready.'));return;}
   if(onlinePurchaseReview && !onlinePurchaseReview())return;
   if(myView && previousWant && !buying){$('notice').textContent=tr('購入情報を入力してから登録してください。','Enter purchase information before transferring this candidate.');return;}
   const normalizedKey = modelKey(brand, model);
@@ -1545,7 +1560,9 @@ form.onsubmit = async event => {
   if (myView || event.submitter?.value === 'save') {
     form.dataset.saving = 'true';
     photoButtons.forEach(button => { button.disabled = true; });
+    $('notice').textContent=tr('機材と写真を保存しています… この画面のままお待ちください。','Saving equipment and photos… Please keep this screen open.');
     try {
+      if(myView&&!shopView)readOwnedForRegistration();
       album = await photoAlbum.save(previousWant?.photos || existing?.photos);
       if (buying) purchase = await purchaseFlow.record(false,album.refs.tag || (!photoAlbum.removed('tag') && previousWant?.record.tag));
     } catch {
@@ -1570,10 +1587,13 @@ form.onsubmit = async event => {
   let message = tr('機種一覧に追加しました。','Added to the equipment list.');
   let committed=false;
   if (myView || event.submitter?.value === 'save') {
-    const nextSaved = {...saved, [type]:[...(saved[type] || []).filter(item => item.key !== key), entry]};
     try {
+      const current=readOwnedForRegistration();
+      const nextSaved = {...current, [type]:[...(current[type] || []).filter(item => item.key !== key), entry]};
       localStorage.setItem(storageKey, JSON.stringify(nextSaved));
-      saved = nextSaved;committed=true;
+      const verified=readOwnedForRegistration();
+      if(!verified[type]?.some(item=>item.key===key))throw Error('Saved record could not be read back');
+      saved = verified;committed=true;
       personalModels.set(key, entry);
       if(!myView)chooseSpec(specKey('my',type,key));
       message += tr(' このブラウザに保存しました。',' Saved in this browser.');
@@ -1628,8 +1648,17 @@ form.onsubmit = async event => {
     }
   }
   $('notice').textContent = message;
-  render();
   if(myView&&!shopView){if(committed)showGearSaveConfirmation([entry]);else gearSaveError(message);}
+  else render();
+}
+form.onsubmit=event=>{
+  event.preventDefault();
+  submitGear(event).catch(error=>{
+    console.error('Gear registration failed',error);
+    delete form.dataset.saving;
+    photoButtons.forEach(button=>{button.disabled=false;});
+    gearSaveError(tr('登録処理に失敗しました。画面を閉じずに入力内容を保持してください。','Registration failed. Keep this screen open to preserve your inputs.')+' ('+(error?.name||'Error')+')');
+  });
 };
 // Verified ONKYO component-system models (FR DVD series and FR-N9).
 // The model identity is stronger evidence than an incidental mention of speakers on a tag.
