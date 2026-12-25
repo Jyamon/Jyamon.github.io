@@ -483,7 +483,7 @@ try{
  assert.equal(direct.brand,'DENON');assert.equal(direct.purchase.price,16050);assert.equal(direct.purchase.date,'');
  await actual.locator('#my-gear-save-confirmation').filter({hasText:'DENON POA-1001 をMY GEARに登録しました'}).waitFor();
  await actual.waitForFunction(()=>window.scrollY===0);
- assert.match(await actual.locator('#recent-gear').textContent(),/DENON POA-1001/);
+ assert.match(await actual.locator('#recent-gear').textContent(),/DENON POA-1001\s+14,850円（定価178,000円）/);
  assert.equal(direct.purchase.listPrice,178000);assert.equal(direct.purchase.releaseYear,1976);
  assert.deepEqual(Object.keys(direct.photos).sort(),['purchase1','purchase2','purchase3']);
  for(const id of Object.values(direct.photos))assert.deepEqual(Buffer.from(await actual.evaluate(async id=>Array.from(new Uint8Array(await (await equipmentPurchase.readTag(id)).arrayBuffer())),id)),bytes);
