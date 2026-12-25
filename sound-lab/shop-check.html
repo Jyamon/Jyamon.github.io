@@ -111,6 +111,14 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 #want-list-group #candidate-title{display:none}
 #want-list-group[open] #shop-want-link span[aria-hidden=true]{transform:rotate(90deg)}
 .want-item{border-bottom:1px solid #916d49;padding:10px 0}.want-item>summary{cursor:pointer}.want-item>summary{display:block;list-style:none;padding:4px 12px}.want-item>summary::-webkit-details-marker{display:none}.want-item>summary::before{content:"▸";display:inline-block;margin-right:8px}.want-item[open]>summary::before{content:"▾"}.want-item>summary strong{display:inline}.want-item>summary small{display:block;padding-left:0}.want-item>summary small{margin-top:5px;color:#d7bfa4}.want-item>.model-entry{padding-top:12px}#keep-candidate{background:#263d53;color:white;border-color:#638db5;font-weight:700}
+#want-run-now,.want-run-button{background:#315b78;color:#fff;border-color:#82b1d3;font-weight:700;min-height:44px}
+#want-run-now{width:100%;margin:0 0 8px}
+#want-run-panel{border:1px solid #82b1d3;background:#243949;border-radius:8px;padding:12px;margin:0 0 12px;scroll-margin-top:12px;overflow-wrap:anywhere}
+#want-run-panel p{margin:8px 0 4px}
+#want-run-panel a{display:inline-block;color:#eff8ff;padding:5px 0}
+#want-run-panel .row{margin:8px 0}
+#want-run-panel details{background:#292018;margin:8px 0 0}
+#want-run-panel ol{padding-left:20px;margin-bottom:0}
 #want-save-confirmation{color:#effff2;background:#20452f;border:2px solid #72cf92;border-radius:10px;padding:12px;margin:8px 0;font-size:clamp(1.08rem,4.6vw,1.4rem);font-weight:800;line-height:1.4;overflow-wrap:anywhere}
 .want-item.want-item--recent{background:#294d37;border:2px solid #79d89a;border-radius:8px;box-shadow:0 0 0 2px #79d89a36}
 .want-item.want-item--recent>summary small{color:#e0f5e5}
@@ -162,6 +170,8 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 <section id="candidate-panel" tabindex="-1" style="scroll-margin-top:16px" hidden>
   <h2 id="candidate-title"></h2>
   <p id="candidate-status" role="status"></p>
+  <button id="want-run-now" type="button"></button>
+  <div id="want-run-panel" hidden></div>
   <div id="candidates-list"></div>
   <details id="shop-map-panel" hidden><summary id="shop-map-title"></summary><p id="shop-map-status" role="status"></p><div id="shop-map" hidden></div></details>
 </section>
@@ -313,7 +323,7 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 <script src="equipment-purchase.js?v=touch-crop-20261220" defer></script>
 <script src="equipment-photos.js?v=1" defer></script>
 <script src="equipment-transfer.js?v=3" defer></script>
-<script src="equipment.js?v=want-sources-20261225" defer></script>
+<script src="equipment.js?v=want-run-now-20261225" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded',()=>{
  const group=document.getElementById('want-list-group'), heading=document.getElementById('heading');

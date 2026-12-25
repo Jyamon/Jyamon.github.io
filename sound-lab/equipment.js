@@ -360,6 +360,65 @@ const wantExtraSources = [
   ['yahooauctions','Yahoo!オークション','Yahoo! Auctions','https://auctions.yahoo.co.jp/'],
   ['mercari','メルカリ','Mercari','https://jp.mercari.com/']
 ];
+function wantSearchTargets(items){
+  const direct={
+    offmall:q=>'https://netmall.hardoff.co.jp/search/?q='+encodeURIComponent(q)+'&s=7',
+    yahooauctions:q=>'https://auctions.yahoo.co.jp/search/search?p='+encodeURIComponent(q),
+    mercari:q=>'https://jp.mercari.com/search?keyword='+encodeURIComponent(q)
+  };
+  const sources=[['offmall','オフモール','OFF Mall','https://netmall.hardoff.co.jp/'],...wantExtraSources];
+  return items.flatMap(item=>{
+    const query=[item.brand,item.model].filter(Boolean).join(' ').trim();
+    if(!query)return [];
+    return sources.filter(([key])=>key==='offmall'||item.monitoringSources?.[key]===true).map(([key,ja,en,home])=>{
+      const viaGoogle=!direct[key];
+      const url=viaGoogle?'https://www.google.com/search?q='+encodeURIComponent('site:'+new URL(home).hostname+' '+query):direct[key](query);
+      return {query,label:tr(ja,en),url,viaGoogle};
+    });
+  });
+}
+function startWantRun(items){
+  const panel=$('want-run-panel');
+  if(!panel)return;
+  const targets=wantSearchTargets(items);
+  if(!targets.length)return;
+  panel.replaceChildren();panel.hidden=false;
+  const heading=document.createElement('strong');
+  heading.textContent=tr('今すぐ巡回：検索先 '+targets.length+' 件','Search now: '+targets.length+' destinations');
+  const status=document.createElement('p');
+  status.setAttribute('role','status');
+  const current=document.createElement('a');current.target='_blank';current.rel='noopener noreferrer';
+  const actions=document.createElement('div');actions.className='row';
+  const next=document.createElement('button');next.type='button';next.className='want-run-button';
+  const close=document.createElement('button');close.type='button';close.textContent=tr('閉じる','Close');
+  close.onclick=()=>{panel.hidden=true;panel.replaceChildren();};
+  actions.append(next,close);
+  const note=document.createElement('small');
+  note.textContent=tr('手動巡回です。各サイトの検索ページを1件ずつ別タブで開きます。価格・在庫は開いたページでご確認ください。Google経由の検索は販売済み情報を含むことがあります。','Manual search opens one result page at a time in a new tab. Check price and availability on the website. Google results may include sold items.');
+  const all=document.createElement('details');const summary=document.createElement('summary');
+  summary.textContent=tr('すべての検索リンク（'+targets.length+'件）','All search links ('+targets.length+')');all.append(summary);
+  const links=document.createElement('ol');
+  for(const destination of targets){
+    const row=document.createElement('li'),link=document.createElement('a');
+    link.href=destination.url;link.target='_blank';link.rel='noopener noreferrer';
+    link.textContent=destination.query+' — '+destination.label+(destination.viaGoogle?tr('（Google経由）',' (via Google)'):'')+' ↗';row.append(link);links.append(row);
+  }
+  all.append(links);panel.append(heading,status,current,actions,note,all);
+  let nextIndex=0;
+  function openNext(){
+    const destination=targets[nextIndex];if(!destination)return;
+    nextIndex++;
+    status.textContent=tr('検索先 '+nextIndex+' / '+targets.length,'Destination '+nextIndex+' / '+targets.length);
+    current.href=destination.url;current.textContent=destination.query+' — '+destination.label+(destination.viaGoogle?tr('（Google経由）',' (via Google)'):'')+' ↗';
+    next.textContent=nextIndex<targets.length?tr('次の巡回先を開く','Open next search'):tr('最後の検索先です','Last search destination');
+    next.disabled=nextIndex>=targets.length;
+    // One browser tab per deliberate click; the link remains available if popups are blocked.
+    window.open(destination.url,'_blank','noopener,noreferrer');
+  }
+  next.onclick=openNext;
+  panel.scrollIntoView({block:'start',behavior:'auto'});
+  openNext();
+}
 function renderWantSources(list,candidate) {
   const details=document.createElement('details');details.style.width='100%';details.dataset.extraSources='true';
   const summary=document.createElement('summary');
@@ -374,13 +433,20 @@ function renderWantSources(list,candidate) {
     label.style.display='flex';label.style.alignItems='center';label.style.gap='8px';input.style.width='20px';input.style.flex='none';label.append(input,document.createTextNode(tr(ja,en))); details.append(label);
   }
   const note=document.createElement('small');
-  note.textContent=tr('追加巡回先は任意です。通知OFFの機材は巡回しません。自動巡回・通知は準備中です。','Additional sources are optional. Items with alerts off are not monitored. Monitoring and alerts are not yet available.');
+  note.textContent=tr('追加巡回先は任意です。手動の「今すぐ巡回」は通知ON/OFFに関係なく使えます。自動巡回・通知は準備中です。','Additional sources are optional. Manual Search now works regardless of notification settings. Automatic monitoring and alerts are not yet available.');
   details.append(note);list.append(details);
 }
 function renderWanted() {
   const list = $('candidates-list');
   $('candidate-panel').hidden = !shopView;
   if (!shopView) return;
+  const runButton=$('want-run-now'),runPanel=$('want-run-panel');
+  if(runButton){
+    runButton.textContent=tr('今すぐ巡回','Search now');
+    runButton.disabled=!wanted.length;
+    runButton.onclick=()=>startWantRun(wanted);
+  }
+  if(runPanel){runPanel.hidden=true;runPanel.replaceChildren();}
   if ($('shop-map-panel')?.open) renderShopMap();
   const expanded=new Set([...list.querySelectorAll('.want-item[open]')].map(card=>card.dataset.wantId));const extraExpanded=new Set([...list.querySelectorAll('.want-item [data-extra-sources][open]')].map(el=>el.closest('.want-item').dataset.wantId));const bulkOpen=list.querySelector('[data-bulk-sources]')?.open;
   list.replaceChildren();
@@ -421,6 +487,9 @@ function renderWanted() {
     const card=document.createElement('details'),summary=document.createElement('summary');
     card.className='want-item';card.classList.toggle('want-item--recent',candidate.id===recentWantId);card.dataset.wantId=candidate.id;card.open=expanded.has(candidate.id);summary.append(name,detail);card.append(summary,entry);
     purchased.style.cssText='display:block;width:100%;box-sizing:border-box;text-align:center;padding:14px 10px;background:#365b80;color:white;border-radius:8px;font-weight:bold;text-decoration:none';entry.append(purchased,open);open.textContent=tr('登録内容を開く・編集','Open / edit saved record');
+    const runItem=document.createElement('button');runItem.type='button';runItem.className='want-run-button';
+    runItem.textContent=tr('この機材を今すぐ巡回','Search this item now');
+    runItem.onclick=()=>startWantRun([candidate]);entry.append(runItem);
     const alertLabel=document.createElement('label'), alertInput=document.createElement('input');
     alertInput.type='checkbox';alertInput.checked=candidate.monitoringEnabled===true;
     alertLabel.append(alertInput,document.createTextNode(tr('入荷・価格通知（準備中）','Listing and price alerts (not yet active)')));

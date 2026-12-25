@@ -237,6 +237,38 @@ try{
  assert.equal(settings[0].sources.hifido,true);
  assert.deepEqual(settings.map(x=>x.enabled),[true,false]);
  console.log('Yahoo! Auctions and Mercari per-item and bulk opt-in, links and alert settings passed');
+ // Manual on-demand searches respect each candidate's selected sources without changing storage.
+ await firstWant.getByLabel('メルカリ',{exact:true}).check();
+ const beforeSearch=await actual.evaluate(()=>localStorage.getItem('sound-lab-want-list-v1'));
+ await actual.evaluate(()=>{window.qaSearchOpens=[];window.open=(url,target,features)=>{window.qaSearchOpens.push({url,target,features});return null;};});
+ await actual.locator('#want-run-now').click();
+ assert(await actual.locator('#want-run-panel').isVisible());
+ assert.equal(await actual.locator('#want-run-panel details a').count(),6);
+ const planned=await actual.locator('#want-run-panel details a').evaluateAll(links=>links.map(a=>a.href));
+ assert.equal(new URL(planned[0]).searchParams.get('q'),'Test Legacy amp');
+ assert.equal(new URL(planned[1]).searchParams.get('q'),'site:www.hifido.co.jp Test Legacy amp');
+ assert.equal(new URL(planned[2]).searchParams.get('p'),'Test Legacy amp');
+ assert.equal(new URL(planned[3]).searchParams.get('keyword'),'Test Legacy amp');
+ assert.equal(new URL(planned[4]).searchParams.get('q'),'Test Other amp');
+ assert.equal(new URL(planned[5]).searchParams.get('p'),'Test Other amp');
+ assert.equal(await actual.evaluate(()=>window.qaSearchOpens.length),1);
+ assert.equal(await actual.evaluate(()=>window.qaSearchOpens[0].url),planned[0]);
+ await actual.locator('#want-run-panel').getByRole('button',{name:'次の巡回先を開く',exact:true}).click();
+ assert.equal(await actual.evaluate(()=>window.qaSearchOpens[1].url),planned[1]);
+ assert.equal(await actual.evaluate(()=>localStorage.getItem('sound-lab-want-list-v1')),beforeSearch);
+ await actual.locator('#want-run-panel').getByRole('button',{name:'閉じる',exact:true}).click();
+ const otherWant=actual.locator('.want-item').filter({hasText:'Other amp'});
+ await otherWant.locator(':scope > summary').click();
+ await otherWant.getByRole('button',{name:'この機材を今すぐ巡回'}).click();
+ assert.equal(await actual.locator('#want-run-panel details a').count(),2);
+ assert.equal(await actual.evaluate(()=>window.qaSearchOpens[2].url),planned[4]);
+ await actual.locator('#want-run-panel').getByRole('button',{name:'次の巡回先を開く',exact:true}).click();
+ assert.equal(await actual.evaluate(()=>window.qaSearchOpens[3].url),planned[5]);
+ assert(await actual.locator('#want-run-panel').getByRole('button',{name:'最後の検索先です',exact:true}).isDisabled());
+ assert.equal(await actual.evaluate(()=>localStorage.getItem('sound-lab-want-list-v1')),beforeSearch);
+ await actual.locator('#want-run-panel').getByRole('button',{name:'閉じる',exact:true}).click();
+ console.log('WANT LIST search now: all items and individual item, selected sources, next link and unchanged records passed');
+
  assert.equal(await firstWant.getByLabel('アフロオーディオ',{exact:true}).isChecked(),false);
  assert.equal(await actual.evaluate(()=>JSON.parse(localStorage.getItem('sound-lab-want-list-v1'))[0].record.price),1000);
  assert.deepEqual(errors,[]);
