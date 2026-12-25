@@ -442,6 +442,8 @@ try{
  await actual.goto(origin+'/sound-lab/equipment.html?view=my&lang=ja');
  assert(await actual.getByRole('link',{name:'＋ 新しい機材を登録'}).isVisible());
  assert.equal(await actual.locator('#my-gear-register a').count(),1);
+ assert.equal(await actual.locator('#my-gear-register-manual + #gear-transfer').count(),1);
+ assert(await actual.locator('#gear-transfer').isVisible());
  assert.equal(await actual.locator('#add-panel').isVisible(),false);
  await actual.getByRole('link',{name:'＋ 新しい機材を登録'}).click();
  await actual.waitForURL(/register=1/);
@@ -529,6 +531,17 @@ try{
  assert.equal(restoredReceipts.length,3);
  for(const photo of restoredReceipts)assert.deepEqual(Buffer.from(photo),bytes);
  console.log('Photo-inclusive backup and restore byte equality passed');
+ await actual.goto(origin+'/sound-lab/equipment.html?view=my&lang=ja');
+ assert(await actual.locator('#my-gear-register-manual + #gear-transfer').isVisible());
+ await actual.locator('#gear-transfer > summary').click();
+ const templateDownload=actual.waitForEvent('download');
+ await actual.locator('#gear-template-xlsx').click();
+ assert((await templateDownload).suggestedFilename().endsWith('.xlsx'));
+ await actual.locator('#gear-import-file').setInputFiles({name:'new-gear.csv',mimeType:'text/csv',buffer:Buffer.from('登録する機器の種類,メーカー,型番\nパワーアンプ,Test,QA-CSV-IMPORT\n')});
+ await actual.waitForFunction(()=>!document.querySelector('#gear-import-confirm').disabled);
+ await actual.locator('#gear-import-confirm').click();
+ await actual.waitForFunction(()=>Object.values(JSON.parse(localStorage.getItem('sound-lab-my-equipment-v1'))).flat().some(x=>x.model==='QA-CSV-IMPORT'));
+ console.log('Excel/CSV import directly below new gear registration: template download and CSV import passed');
  await actual.close();
 }finally{await new Promise(r=>server.close(r));}
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
