@@ -31,6 +31,12 @@ if(myView && !shopView){
   document.body.classList.add('my-gear-start');
   gearIntro.textContent=tr('あなたの機材を登録すると、SOUND LABのスペック比較で、コロ助の機材や購入候補とスペックを比べられます。登録したデータは、あなたの端末の中にだけ保存されます。','Register your equipment to compare its specifications with Corosuke’s equipment or purchase candidates in SOUND LAB’s specification comparison. Your records are saved only on this device.');
   gearIntro.hidden=false;
+  const register=document.createElement('section');register.id='my-gear-register';register.style.cssText='border:1px solid #82b1d3;border-radius:10px;background:#243949;padding:12px;margin:12px 0;display:grid;gap:8px';
+  const title=document.createElement('strong');title.textContent=tr('新しい機材を登録','Register equipment');title.style.fontSize='1.15rem';
+  const manual=document.createElement('a');manual.id='my-gear-register-manual';manual.textContent=tr('機材を登録（写真・手入力）','Register equipment (photo or manual)');manual.href='equipment.html?view=my&lang='+tr('ja','en')+'&register=1#add-panel';
+  const online=document.createElement('a');online.id='my-gear-register-online';online.textContent=tr('ヤフオク・メルカリから登録','Register from Yahoo! Auctions / Mercari');online.href='equipment.html?view=my&lang='+tr('ja','en')+'&online=1#add-panel';
+  for(const link of [manual,online])link.style.cssText='display:block;text-align:center;box-sizing:border-box;padding:13px 8px;min-height:44px;border-radius:8px;background:#365b80;color:white;font-weight:700;text-decoration:none';
+  register.append(title,manual,online);gearIntro.after(register);
 }
 if(shopView){
   document.body.classList.add('shop-view','shop-start');
@@ -1564,10 +1570,10 @@ form.onsubmit = async event => {
         activeWanted = undefined;
         document.body.classList.remove('purchase-handoff');
         if(onlinePurchaseReview){$('online-purchase-import')?.remove();onlinePurchaseReview=undefined;}
-        if(params.has('candidate')){
+        if(params.has('candidate')||params.has('online')){
           params.delete('candidate');params.delete('online');
           const url=new URL(location.href);
-          url.searchParams.delete('candidate');
+          url.searchParams.delete('candidate');url.searchParams.delete('online');
           history.replaceState(history.state,'',url);
         }
         savedThisSession++;
@@ -2752,7 +2758,7 @@ function onlinePurchaseFields(raw,source){
   const notes=[...new Set(text.split(/[\n。]+/).map(line=>line.replace(/^[・\s]+/,'').trim()).filter(line=>line.length>2&&line.length<200&&/傷や汚れあり|汚れ[、, ]*傷|通電.{0,50}(?:確認|点灯)|パイロットランプ.{0,30}確認|動作未確認|機能を試したわけでは|動作や精度.{0,30}保証|メンテナンス前提|現状品として|動作保証なし/.test(line)))].join('。\n').slice(0,850);
   return {price:amounts.length===1&&amounts[0]>0?amounts[0]:null,shipping:new Set(ship).size===1?ship[0]:null,date,kind,dimensions,notes};
 }
-function mountOnlinePurchase(candidate){
+function mountOnlinePurchase(candidate=null){
   const box=document.createElement('section');box.id='online-purchase-import';box.className='extra-specs';box.style.cssText='border:1px solid #82b1d3;background:#243949;padding:12px;border-radius:8px;display:grid;gap:10px';
   const heading=document.createElement('strong');heading.textContent=tr('ネット購入情報の取り込み','Import online purchase');
   const intro=document.createElement('small');intro.textContent=tr('落札・購入した商品ページのURLを貼り付けます。取得できない場合は取引画面のスクリーンショットまたはコピーした文字を読み取ります。購入先・価格・送料・日付を確認してから登録してください。','Paste the purchased listing URL. If access is blocked, read a screenshot or copied transaction text. Verify source, price, shipping and date before saving.');
@@ -2776,11 +2782,31 @@ function mountOnlinePurchase(candidate){
   function syncSource(){const parsed=onlineProductURL(url.value);if(parsed)source.value=parsed.source;purchaseFlow.setOnlineSource(source.value);confirm.checked=false;return parsed;}
   source.onchange=()=>{++token;screenshotTexts=[];syncSource();purchaseFlow.beginOnlinePurchase(source.value);status.textContent='';};
   url.oninput=()=>{++token;screenshotTexts=[];syncSource();purchaseFlow.beginOnlinePurchase(source.value);status.textContent='';};
-  for(const id of ['purchase-price','purchase-shipping','purchase-date','purchase-condition','purchase-shop'])$(id).addEventListener('input',()=>{confirm.checked=false;});
+  for(const id of ['purchase-price','purchase-shipping','purchase-date','purchase-condition','purchase-shop','brand-choice','category'])$(id).addEventListener('input',()=>{confirm.checked=false;});
+  form.elements.model.addEventListener('input',()=>{confirm.checked=false;});
+  brandInput.addEventListener('input',()=>{confirm.checked=false;});
+  const normIdentity=value=>String(value||'').normalize('NFKC').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  function readIdentity(raw){
+    const text=String(raw||'').replace(/https?:\/\/[^\s]+/gi,'');
+    const identity=photoCandidates(text);
+    if(!candidate&&identity.trusted&&identity.brand&&identity.model){
+      const enteredBrand=standardBrand(brandInput.value),enteredModel=form.elements.model.value.trim();
+      if((enteredModel&&normIdentity(enteredModel)!==normIdentity(identity.model))||(enteredBrand&&normIdentity(enteredBrand)!==normIdentity(identity.brand)))return {identity,conflict:true};
+      if(!enteredBrand)setBrandChoice(identity.brand);
+      if(!enteredModel)form.elements.model.value=identity.model;
+      if(!$('category').value&&Object.hasOwn(categories,identity.category)){$('category').value=identity.category;$('category').onchange();}
+      updateCatalogReference();
+    }
+    return {identity,conflict:false};
+  }
   function apply(raw){
-    const normalized=String(raw||'').normalize('NFKC').toUpperCase().replace(/[^A-Z0-9]/g,'');
-    const target=String(candidate.model||'').normalize('NFKC').toUpperCase().replace(/[^A-Z0-9]/g,'');
-    const identity=photoCandidates(String(raw||''));
+    const normalized=normIdentity(String(raw||'').replace(/https?:\/\/[^\s]+/gi,''));
+    const target=normIdentity(candidate?.model||'');
+    const detected=readIdentity(raw),identity=detected.identity;
+    if(detected.conflict){
+      purchaseFlow.beginOnlinePurchase(source.value);confirm.checked=false;
+      status.textContent=tr('登録欄と異なる機種が検出されました。メーカー・型番を確認してください。','The detected model differs from the entered model. Review manufacturer and model.');return;
+    }
     if(target&&!normalized.includes(target)&&identity.trusted&&identity.model&&identity.model.toUpperCase().replace(/[^A-Z0-9]/g,'')!==target){
       purchaseFlow.beginOnlinePurchase(source.value);confirm.checked=false;
       status.textContent=tr('異なる型番が読み取られました。対象機材のページを確認してください。','A different model was detected. Check the listing.');return;
@@ -2788,10 +2814,11 @@ function mountOnlinePurchase(candidate){
     const data=onlinePurchaseFields(raw,source.value);
     purchaseFlow.applyOnlinePurchase(data,source.value);
     confirm.checked=false;
-    const missing=[data.price===null?tr('購入価格','price'):'',data.shipping===null?tr('送料','shipping'):'',!data.date?tr('購入日','purchase date'):'',target&&!normalized.includes(target)?tr('型番（WANT LISTの機種を引き継ぎ）','model (retained from WANT LIST)'):''].filter(Boolean);
+    const missing=[data.price===null?tr('購入価格','price'):'',data.shipping===null?tr('送料','shipping'):'',!data.date?tr('購入日','purchase date'):'',target&&!normalized.includes(target)?tr('型番（WANT LISTの機種を引き継ぎ）','model (retained from WANT LIST)'):'',!candidate&&(!brandInput.value.trim()||!form.elements.model.value.trim())?tr('メーカー・型番','manufacturer/model'):'',!candidate&&!$('category').value?tr('機器の種類','equipment type'):''].filter(Boolean);
     status.textContent=tr('読み取った項目を購入情報に反映しました。','Recognized fields were entered.')+(missing.length?tr(' 未確認：'+missing.join('・')+'。下の欄で確認・入力してください。',' Not confirmed: '+missing.join(', ')+'. Review and enter below.'):' '+tr('登録前に内容を確認してください。','Review before saving.'));
   }
   read.onclick=async()=>{
+    if(!candidate&&readIdentity(url.value).conflict){status.textContent=tr('共有テキストの機種と登録欄が異なります。メーカー・型番を確認してください。','The shared listing differs from the entered model. Review manufacturer and model.');return;}
     const parsed=syncSource();
     if(!parsed){status.textContent=tr('ヤフオクまたはメルカリの商品詳細ページURLを貼り付けてください。','Paste a Yahoo! Auctions or Mercari listing URL.');return;}
     const id=++token;setBusy(true);status.textContent=tr('商品ページを読み取っています…','Reading listing…');
@@ -2848,6 +2875,16 @@ if(myView&&!shopView&&params.has('candidate')){
     revealRegistrationForm();
     $('notice').textContent=tr('引き継ぐ店頭記録が見つかりませんでした。','The saved store check was not found.');
   }
+}else if(myView&&!shopView&&params.get('online')==='1'){
+  revealRegistrationForm();
+  document.body.classList.add('purchase-handoff');
+  $('add-panel').open=true;
+  purchaseFlow.selectMode(true);
+  mountOnlinePurchase();
+}else if(myView&&!shopView&&params.get('register')==='1'){
+  revealRegistrationForm();
+  $('add-panel').open=true;
+  $('add-panel').scrollIntoView({block:'start'});
 }
 
 
