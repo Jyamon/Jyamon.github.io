@@ -710,6 +710,7 @@ function renderSpecFields() {
 }
 renderSpecFields();
 // Display recorded acquisition amount separately from shipping and original retail price.
+function ownedGearSale(model){return Array.isArray(model.gearCard?.events)?model.gearCard.events.find(event=>event.type==='sale'):undefined;}
 function appendOwnedGearPrice(element,model){
   const amount=value=>value!==null&&value!==undefined&&String(value).trim()!==''&&Number.isFinite(Number(value))&&Number(value)>=0?Number(value):null;
   const paid=amount(model.purchase?.basePrice??model.purchase?.price);
@@ -722,6 +723,14 @@ function appendOwnedGearPrice(element,model){
   prices.textContent='　'+(paid===null?tr('購入額未登録','Purchase price unknown'):yen(paid))+(list===null?tr('（定価未登録）',' (list price unknown)'):tr('（定価'+yen(list)+'）',' (list '+yen(list)+')'));
   element.append(prices);
 }
+function appendGearSaleStatus(element,sale){
+  if(!sale)return;
+  const amount=sale.price!==null&&sale.price!==undefined&&String(sale.price).trim()!==''&&Number.isFinite(Number(sale.price))&&Number(sale.price)>=0?Number(sale.price):null;
+  const status=document.createElement('span');status.className='gear-sale-status';
+  status.style.cssText='display:inline-block;font-size:.8em;color:#ffd8ab;border:1px solid #a7865b;border-radius:5px;padding:3px 7px;margin:4px 0 0 8px;font-weight:600';
+  status.textContent=tr('売却済み','Sold')+' · '+(amount===null?tr('売却額未登録','Sale price unknown'):tr('売却 '+amount.toLocaleString('ja-JP')+'円','Sale ¥'+amount.toLocaleString('en-US')));
+  element.append(status);
+}
 function render() {
   const models=myView&&!shopView
     ?Object.entries(saved).flatMap(([category,list])=>Object.hasOwn(categories,category)&&Array.isArray(list)?list.map(model=>({category,model})):[])
@@ -730,10 +739,13 @@ function render() {
     models.sort((a,b)=>String(b.model.registeredAt||b.model.purchase?.date||'').localeCompare(String(a.model.registeredAt||a.model.purchase?.date||'')));
     let recent=$('recent-gear');if(!recent){recent=document.createElement('section');recent.id='recent-gear';recent.style.cssText='border:1px solid #638db5;border-radius:12px;padding:14px;margin:14px 0';$('add-panel').before(recent);}
     recent.after($('model-list'));recent.replaceChildren();const title=document.createElement('h2');title.textContent=tr('MY GEAR・最近登録した機材','MY GEAR · Recent registrations');recent.append(title);
-    const owned=models.filter(({model})=>!model.gearCard?.events?.some(e=>e.type==='sale'));
+    const owned=models.filter(({model})=>!ownedGearSale(model));
+    const soldTotal=models.length-owned.length;
     const latest=[...owned.filter(({model})=>recentSavedGearIds.has(model.gearId||model.key)),...owned.filter(({model})=>!recentSavedGearIds.has(model.gearId||model.key))].slice(0,3);
     for(const {model} of latest){const row=document.createElement('div');row.style.cssText='padding:9px 0;border-bottom:1px solid #638db555';if(recentSavedGearIds.has(model.gearId||model.key)){row.style.cssText+=';background:#214b36;border:1px solid #86d6a2;border-radius:6px;padding:9px';}row.textContent=model.brand+' '+model.model;appendOwnedGearPrice(row,model);recent.append(row);}
-    const all=document.createElement('button');all.type='button';all.textContent=tr('登録済み機材をすべて表示','Show all registered equipment')+' ('+owned.length+')';all.style.cssText='width:100%;margin-top:10px';all.onclick=()=>{const nav=$('gear-search-nav');if(nav){nav.dataset.first='category';nav.dataset.stage='3';$('gear-category-filter').value='';$('maker').value='';$('search').value='';$('gear-fault-filter').value='';$('gear-sort-filter').value='new';render();}$('model-list').scrollIntoView({block:'start'});};recent.append(all);
+    const resetList=()=>{const nav=$('gear-search-nav');if(nav){nav.dataset.first='category';nav.dataset.stage='3';$('gear-category-filter').value='';$('maker').value='';$('search').value='';$('gear-fault-filter').value='';$('gear-sort-filter').value='new';render();}};
+    const all=document.createElement('button');all.type='button';all.textContent=tr('登録済み機材をすべて表示','Show all registered equipment')+' ('+owned.length+')';all.style.cssText='width:100%;margin-top:10px';all.onclick=()=>{resetList();$('model-list').scrollIntoView({block:'start'});};recent.append(all);
+    const soldButton=document.createElement('button');soldButton.type='button';soldButton.id='show-sold-gear';soldButton.textContent=tr('売却済み機材を表示','Show sold equipment')+' ('+soldTotal+')';soldButton.style.cssText='width:100%;margin-top:8px';soldButton.onclick=()=>{resetList();const group=$('sold-gear-list');if(group){group.open=true;group.scrollIntoView({block:'start'});}};recent.append(soldButton);
   }
   const selectable = new Set(myView?[]:specOptions().map(option=>option.key));
   const hasSavedModels = Object.values(saved).some(list => Array.isArray(list) && list.length);
@@ -804,9 +816,9 @@ function render() {
   if(sortFilter){const stamp=model=>String(model.registeredAt||model.purchase?.date||'');if(sortFilter.value==='old')visible.sort((a,b)=>stamp(a.model).localeCompare(stamp(b.model)));if(sortFilter.value.startsWith('year-')){const year=m=>Number(m.purchase?.releaseYear||m.releaseYear)||0;visible.sort((a,b)=>!year(a.model)?(!year(b.model)?0:1):!year(b.model)?-1:(sortFilter.value==='year-new'?year(b.model)-year(a.model):year(a.model)-year(b.model)));}if(sortFilter.value==='az')visible.sort((a,b)=>(a.model.brand+' '+a.model.model).localeCompare(b.model.brand+' '+b.model.model,'en',{numeric:true,sensitivity:'base'}));}
   $('models').replaceChildren();
   if(myView&&!shopView){const heading=document.createElement('h2');heading.textContent=tr('検索結果','Search results')+'：'+visible.length+tr('台',' items');$('models').append(heading);}
-  const soldGroup=document.createElement('details');
+  const soldGroup=document.createElement('details');soldGroup.id='sold-gear-list';
   const soldTitle=document.createElement('summary');
-  const isSold=model=>Array.isArray(model.gearCard?.events)&&model.gearCard.events.some(e=>e.type==='sale');
+  const isSold=model=>Boolean(ownedGearSale(model));
   const soldCount=myView&&!shopView?visible.filter(({model})=>isSold(model)).length:0;
   soldTitle.textContent=tr('売却済み機材','Sold equipment')+' ('+soldCount+')';soldGroup.append(soldTitle);
   if (!visible.length) $('models').textContent = models.length
@@ -819,7 +831,7 @@ function render() {
     const title = document.createElement('strong');
     title.textContent = model.brand+' '+model.model;
     if(myView&&!shopView){entry.style.cssText='border:1px solid #638db5;border-radius:12px;padding:14px;margin:10px 0';title.style.cssText='display:block;font-size:1.25rem;margin-bottom:10px';}
-    if(myView&&!shopView)appendOwnedGearPrice(title,model);
+    if(myView&&!shopView){appendOwnedGearPrice(title,model);appendGearSaleStatus(title,ownedGearSale(model));}
     entry.append(title);
     const key = myView || personalModels.has(model.key) ? specKey('my',category,model.key)
       : temporaryModels.has(model.key) ? specKey('candidate',category,model.key)
@@ -860,14 +872,16 @@ function render() {
         render();
         $('model-list-status').textContent=tr('マイ機材から削除しました。','Removed from My Equipment.');
       }));
-      if(window.CvalGearCard)entry.append(window.CvalGearCard.render(personal,tr,gearCard=>{
+      if(window.CvalGearCard){const card=window.CvalGearCard.render(personal,tr,gearCard=>{
         const updated={...personal,gearCard};
         const next={...saved,[category]:saved[category].map(item=>item.key===personal.key?updated:item)};
         try{localStorage.setItem(storageKey,JSON.stringify(next));}catch{return false;}
         saved=next;
         if(category===type){personalModels.set(personal.key,updated);temporaryModels.delete(personal.key);}
         render();return true;
-      }));
+      });
+      if(!ownedGearSale(personal)){const sell=document.createElement('button');sell.type='button';sell.textContent=tr('売却を登録','Record sale');sell.onclick=()=>{card.open=true;const kind=card.querySelector('form select');if(kind){kind.value='sale';kind.dispatchEvent(new Event('change'));}card.querySelector('form')?.scrollIntoView({block:'start'});};entry.append(sell);}
+      entry.append(card);}
       const album = equipmentPhotos.render(personal.photos || {},tr);
       if (album) entry.append(album);
       if(!personal.purchase && (personal.listPrice || personal.releaseYear)){
@@ -892,7 +906,7 @@ function render() {
     }
     if(myView&&!shopView&&isSold(model))soldGroup.append(entry);else $('models').append(entry);
   }
-  if(soldCount)$('models').append(soldGroup);
+  if(myView&&!shopView){if(!soldCount){const empty=document.createElement('p');empty.textContent=tr('売却済み機材はありません。','No sold equipment matches.');soldGroup.append(empty);}$('models').append(soldGroup);}
   $('selected').textContent = myView ? tr('比較画面で、登録した機材を「マイ機材」から選べます。','Choose your registered equipment under My Equipment on the comparison page.') : tr('STEP 3で2機種を比較できます。','Compare two models in STEP 3.');
   renderSpecComparison();
 }

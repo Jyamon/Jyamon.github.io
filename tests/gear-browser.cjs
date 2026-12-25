@@ -132,9 +132,9 @@ try{
  // Verify that a sale recorded on the actual MY GEAR page survives reload.
  await actual.reload();
  await actual.getByRole('button',{name:/登録済み機材をすべて表示/}).click();
+ await actual.getByRole('button',{name:'売却を登録',exact:true}).click();
  const card=actual.locator('#models details').filter({has:actual.locator('select option[value="sale"]')}).first();
- await card.locator(':scope > summary').click();
- await card.locator('select:has(option[value="listening"])').selectOption('sale');
+ assert.equal(await card.locator('select:has(option[value="listening"])').inputValue(),'sale');
  await card.locator('[name=price]').fill('25000');
  await card.locator('[name=fees]').fill('3000');
  await card.locator('[name=shipping]').fill('1000');
@@ -145,6 +145,9 @@ try{
  const sold=await actual.evaluate(()=>JSON.parse(localStorage.getItem('sound-lab-my-equipment-v1')).power[0]);
  assert.equal(sold.gearId,'actual-a');
  assert.equal(sold.gearCard.events.find(e=>e.type==='sale').price,25000);
+ await actual.getByRole('button',{name:'売却済み機材を表示 (1)'}).click();
+ assert.equal(await actual.locator('#sold-gear-list').evaluate(el=>el.open),true);
+ assert.match(await actual.locator('#sold-gear-list .model-entry > strong').textContent(),/売却済み · 売却 25,000円/);
  console.log('Actual MY GEAR sale persistence passed');
 
 
