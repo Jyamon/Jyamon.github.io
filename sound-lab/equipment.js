@@ -731,6 +731,41 @@ function appendGearSaleStatus(element,sale){
   status.textContent=tr('売却済み','Sold')+' · '+(amount===null?tr('売却額未登録','Sale price unknown'):tr('売却 '+amount.toLocaleString('ja-JP')+'円','Sale ¥'+amount.toLocaleString('en-US')));
   element.append(status);
 }
+function appendGearRepairStatus(element,model){
+  const status=document.createElement('span');status.className='gear-repair-status';
+  const value=CvalGearRepairStatus.value(model);
+  const colors={repaired:'#a5ebbd',unrepaired:'#ffd0ad',repairing:'#f2daa0',unnecessary:'#bad8f3',unknown:'#c9c0b4'};
+  status.style.cssText='display:inline-block;font-size:.78em;font-weight:600;border:1px solid '+colors[value]+';color:'+colors[value]+';border-radius:5px;padding:3px 7px;margin:4px 0 0 8px';
+  status.textContent=CvalGearRepairStatus.label(model,tr);
+  if(model.repairStatus?.evidence)status.title=model.repairStatus.evidence;
+  element.append(status);
+}
+function editGearRepairStatus(personal,category){
+  const details=document.createElement('details');details.className='gear-repair-editor';
+  const summary=document.createElement('summary');summary.textContent=tr('修理状況を変更','Edit repair status');
+  const label=document.createElement('label');label.textContent=tr('修理状況','Repair status');
+  const select=CvalGearRepairStatus.select(CvalGearRepairStatus.value(personal),tr);select.setAttribute('aria-label',tr('個体の修理状況','Individual repair status'));label.append(select);
+  const saveButton=document.createElement('button');saveButton.type='button';saveButton.textContent=tr('修理状況を保存','Save repair status');
+  const message=document.createElement('p');message.setAttribute('role','status');
+  details.append(summary,label,saveButton,message);
+  if(personal.repairStatus?.evidence){const source=document.createElement('p');source.textContent=tr('元メモ：','Source note: ')+personal.repairStatus.evidence;details.append(source);}
+  saveButton.onclick=()=>{
+    try{
+      const current=readOwnedForRegistration(),list=current[category]||[];
+      const same=item=>item.key===personal.key&&(!personal.gearId||item.gearId===personal.gearId);
+      if(list.filter(same).length!==1)throw Error(tr('対象機材が見つかりません','Equipment not found'));
+      const next={...current,[category]:list.map(item=>same(item)?{...item,repairStatus:{value:select.value,source:'manual'}}:item)};
+      saveRepairStatusData(next);
+    }catch(e){message.textContent=tr('保存できませんでした：','Could not save: ')+e.message;}
+  };
+  return details;
+}
+function saveRepairStatusData(next){
+  localStorage.setItem(storageKey,JSON.stringify(next));
+  saved=next;
+  personalModels=new Map((Array.isArray(saved[type])?saved[type]:[]).map(model=>[model.key,model]));
+  render();
+}
 function render() {
   const models=myView&&!shopView
     ?Object.entries(saved).flatMap(([category,list])=>Object.hasOwn(categories,category)&&Array.isArray(list)?list.map(model=>({category,model})):[])
@@ -742,8 +777,8 @@ function render() {
     const owned=models.filter(({model})=>!ownedGearSale(model));
     const soldTotal=models.length-owned.length;
     const latest=[...owned.filter(({model})=>recentSavedGearIds.has(model.gearId||model.key)),...owned.filter(({model})=>!recentSavedGearIds.has(model.gearId||model.key))].slice(0,3);
-    for(const {model} of latest){const row=document.createElement('div');row.style.cssText='padding:9px 0;border-bottom:1px solid #638db555';if(recentSavedGearIds.has(model.gearId||model.key)){row.style.cssText+=';background:#214b36;border:1px solid #86d6a2;border-radius:6px;padding:9px';}row.textContent=model.brand+' '+model.model;appendOwnedGearPrice(row,model);recent.append(row);}
-    const resetList=()=>{const nav=$('gear-search-nav');if(nav){nav.dataset.first='category';nav.dataset.stage='3';$('gear-category-filter').value='';$('maker').value='';$('search').value='';$('gear-fault-filter').value='';$('gear-sort-filter').value='new';render();}};
+    for(const {model} of latest){const row=document.createElement('div');row.style.cssText='padding:9px 0;border-bottom:1px solid #638db555';if(recentSavedGearIds.has(model.gearId||model.key)){row.style.cssText+=';background:#214b36;border:1px solid #86d6a2;border-radius:6px;padding:9px';}row.textContent=model.brand+' '+model.model;appendOwnedGearPrice(row,model);appendGearRepairStatus(row,model);recent.append(row);}
+    const resetList=()=>{const nav=$('gear-search-nav');if(nav){nav.dataset.first='category';nav.dataset.stage='3';$('gear-category-filter').value='';$('maker').value='';$('search').value='';$('gear-fault-filter').value='';if($('gear-repair-filter'))$('gear-repair-filter').value='';$('gear-sort-filter').value='new';render();}};
     const all=document.createElement('button');all.type='button';all.textContent=tr('登録済み機材をすべて表示','Show all registered equipment')+' ('+owned.length+')';all.style.cssText='width:100%;margin-top:10px';all.onclick=()=>{resetList();$('model-list').scrollIntoView({block:'start'});};recent.append(all);
     const soldButton=document.createElement('button');soldButton.type='button';soldButton.id='show-sold-gear';soldButton.textContent=tr('売却済み機材を表示','Show sold equipment')+' ('+soldTotal+')';soldButton.style.cssText='width:100%;margin-top:8px';soldButton.onclick=()=>{resetList();const group=$('sold-gear-list');if(group){group.open=true;group.scrollIntoView({block:'start'});}};recent.append(soldButton);
   }
@@ -778,6 +813,12 @@ function render() {
       categoryFilter.closest('label').hidden=true;maker.closest('label').hidden=true;sortFilter.closest('label').hidden=true;
       nav.dataset.first='';nav.dataset.stage='0';
       sortFilter.append(new Option(tr('発売年が新しい順','Newest release'),'year-new'),new Option(tr('発売年が古い順','Oldest release'),'year-old'));
+    }
+    let repairFilter=$('gear-repair-filter');
+    if(!repairFilter){
+      repairFilter=CvalGearRepairStatus.select('',tr,true);repairFilter.id='gear-repair-filter';repairFilter.setAttribute('aria-label',tr('修理状況で絞り込む','Filter by repair status'));
+      const field=document.createElement('label');field.style.cssText='display:block;margin:10px 0;font-weight:700';field.textContent=tr('修理状況で絞り込む','Filter by repair status');field.append(repairFilter);nav.before(field);
+      repairFilter.onchange=()=>{if(!nav.dataset.first)nav.dataset.first='category';nav.dataset.stage='3';render();};
     }
     nav.replaceChildren();
     const button=(label,fn,selected=false)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='padding:12px 8px;border:1px solid #638db5;border-radius:9px;'+(selected?'background:#365b80;color:white;':'');b.onclick=fn;return b;};
@@ -820,7 +861,7 @@ function render() {
       if(stage===1)options(first,2);else nav.append(tint(button('✓ '+selectedNames(first)+'  ▾',()=>{nav.dataset.stage='1';render();},true),first,true));
       if(stage>=2){const h=document.createElement('strong');h.textContent=title(second);nav.append(h);if(stage===2)options(second,3);else nav.append(tint(button('✓ '+selectedNames(second)+'  ▾',()=>{nav.dataset.stage='2';render();},true),second,true));}
       if(stage>=3){const h=document.createElement('strong');h.textContent=tr('表示順','Sort order');nav.append(h);if(nav.dataset.sortChosen==='yes'){nav.append(button('✓ '+sortFilter.selectedOptions[0].textContent+'  ▾',()=>{nav.dataset.sortChosen='';render();},true));}else{const g=grid();for(const opt of sortFilter.options)g.append(button(opt.textContent,()=>{sortFilter.value=opt.value;nav.dataset.sortChosen='yes';render();},sortFilter.value===opt.value));}}
-      nav.append(button(tr('絞り込みをリセット','Reset filters'),()=>{categoryFilter.value='';maker.value='';sortFilter.value='new';nav.dataset.first='';nav.dataset.stage='0';nav.dataset.sortChosen='';$('search').value='';if($('gear-fault-filter'))$('gear-fault-filter').value='';render();}));
+      nav.append(button(tr('絞り込みをリセット','Reset filters'),()=>{categoryFilter.value='';maker.value='';sortFilter.value='new';nav.dataset.first='';nav.dataset.stage='0';nav.dataset.sortChosen='';$('search').value='';if($('gear-fault-filter'))$('gear-fault-filter').value='';if($('gear-repair-filter'))$('gear-repair-filter').value='';render();}));
     }
   }
   const query = $('search').value.trim().toLowerCase();
@@ -839,7 +880,7 @@ function render() {
     $('model-list-intro').style.display='none';for(const id of ['selected','spec-step-link','model-list-status']){const el=$(id);if(el)el.style.display='none';}
     let print=$('gear-print');if(!print){print=document.createElement('button');print.id='gear-print';print.type='button';print.textContent=tr('検索結果を印刷・PDF保存','Print / save results as PDF');$('my-exports').querySelector('.row').append(print);print.onclick=()=>{const style=document.createElement('style');style.textContent='@media print{body *{visibility:hidden}#models,#models *{visibility:visible}#models{position:absolute;left:0;top:0;width:100%;color:#000;background:#fff}#models button{display:none}}';document.head.append(style);window.print();style.remove();};}
   }
-  const visible = models.filter(({model,category}) => (!previousCategories.size||previousCategories.has(category)) && (!faultFilter?.value || (model.purchase?.faultIds||model.discoveryRecord?.faultIds||[]).includes(faultFilter.value)) && (categoryFilter?(!previousMakers.length||previousMakers.some(name=>name.toLowerCase()===model.brand.toLowerCase())):(!maker.value||maker.value.toLowerCase()===model.brand.toLowerCase())) && (model.brand + ' ' + model.model).toLowerCase().includes(query));
+  const visible = models.filter(({model,category}) => (!previousCategories.size||previousCategories.has(category)) && (!myView||shopView||!$('gear-repair-filter')?.value||CvalGearRepairStatus.value(model)===$('gear-repair-filter').value) && (!faultFilter?.value || (model.purchase?.faultIds||model.discoveryRecord?.faultIds||[]).includes(faultFilter.value)) && (categoryFilter?(!previousMakers.length||previousMakers.some(name=>name.toLowerCase()===model.brand.toLowerCase())):(!maker.value||maker.value.toLowerCase()===model.brand.toLowerCase())) && (model.brand + ' ' + model.model).toLowerCase().includes(query));
   if(sortFilter){const stamp=model=>String(model.registeredAt||model.purchase?.date||'');if(sortFilter.value==='old')visible.sort((a,b)=>stamp(a.model).localeCompare(stamp(b.model)));if(sortFilter.value.startsWith('year-')){const year=m=>Number(m.purchase?.releaseYear||m.releaseYear)||0;visible.sort((a,b)=>!year(a.model)?(!year(b.model)?0:1):!year(b.model)?-1:(sortFilter.value==='year-new'?year(b.model)-year(a.model):year(a.model)-year(b.model)));}if(sortFilter.value==='az')visible.sort((a,b)=>(a.model.brand+' '+a.model.model).localeCompare(b.model.brand+' '+b.model.model,'en',{numeric:true,sensitivity:'base'}));}
   $('models').replaceChildren();
   if(myView&&!shopView){const heading=document.createElement('h2');heading.textContent=tr('検索結果','Search results')+'：'+visible.length+tr('台',' items');$('models').append(heading);}
@@ -858,7 +899,7 @@ function render() {
     const title = document.createElement('strong');
     title.textContent = model.brand+' '+model.model;
     if(myView&&!shopView){entry.style.cssText='border:1px solid #638db5;border-radius:12px;padding:14px;margin:10px 0';title.style.cssText='display:block;font-size:1.25rem;margin-bottom:10px';}
-    if(myView&&!shopView){appendOwnedGearPrice(title,model);appendGearSaleStatus(title,ownedGearSale(model));}
+    if(myView&&!shopView){appendOwnedGearPrice(title,model);appendGearRepairStatus(title,model);appendGearSaleStatus(title,ownedGearSale(model));}
     entry.append(title);
     const key = myView || personalModels.has(model.key) ? specKey('my',category,model.key)
       : temporaryModels.has(model.key) ? specKey('candidate',category,model.key)
@@ -887,6 +928,7 @@ function render() {
     }
     if (myView&&!shopView) {
       const personal = model;
+      entry.append(editGearRepairStatus(personal,category));
       entry.append(editReferences(personal,category),deleteButton(personal.brand+' '+personal.model,()=>{
         const next={...saved,[category]:saved[category].filter(item=>item.key!==personal.key)};
         localStorage.setItem(storageKey,JSON.stringify(next));
@@ -3052,6 +3094,7 @@ if (myView && !shopView) {
       render();showGearSaveConfirmation(entries);
     }
   });
+  CvalGearRepairStatus.mount({anchor:$('my-gear-register'),readOwned:readOwnedForRegistration,save:saveRepairStatusData,tr});
   equipmentTransfer.mount({
     $,tr,codec,readNoteFile,
     getSaved:() => JSON.parse(localStorage.getItem(storageKey) || '{}') || {},
