@@ -2902,7 +2902,7 @@ function mountOnlinePurchase(candidate=null,initialText=''){
 if(myView&&!shopView){
   $('choose-photo').textContent=tr('写真を選ぶ','Choose photo');
   $('enter-text').textContent=tr('手入力','Enter manually');
-  const help=document.createElement('small');help.id='photo-registration-help';help.textContent=tr('機材・ラベルの写真も、ヤフオクやメルカリの購入画面も「写真を選ぶ」から登録できます。','Choose photo for both equipment labels and online purchase screenshots.');
+  const help=document.createElement('small');help.id='photo-registration-help';help.textContent=tr('Yahoo!オークションの落札画面・メルカリの購入画面のスクショもOK。','Choose photo for both equipment labels and online purchase screenshots.');
   form.querySelector('.photo-actions').after(help);
 }
 if(myView&&!shopView&&params.has('candidate')){
