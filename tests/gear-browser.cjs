@@ -365,7 +365,6 @@ try{
  await actual.waitForFunction(()=>document.querySelector('#purchase-price').value==='12345');
  assert.equal(await actual.locator('#purchase-shipping').inputValue(),'500');
  assert.equal(await actual.locator('#purchase-date').inputValue(),'2024-11-17');
- assert.equal(await actual.locator('#online-purchase-confirm').isChecked(),false);
  const failed='https://auctions.yahoo.co.jp/jp/auction/a987654321';
  // Adding or editing the optional listing reference must not erase read data.
  await actual.locator('#online-product-url').fill(failed);
@@ -411,9 +410,7 @@ try{
  assert.equal(await actual.locator('#purchase-height').inputValue(),'180');
  assert.equal(await actual.locator('#purchase-depth').inputValue(),'270');
  assert.match(await actual.locator('#purchase-notes').inputValue(),/点灯のみ確認/);
- assert.equal(await actual.locator('#online-purchase-confirm').isChecked(),false);
  console.log('Supplied Yahoo! Auctions screenshot text: 14850 final price, no invented shipping/date, dimensions and condition notes passed; Sequential screenshot additions passed');
- await actual.locator('#remember').click();
  assert.equal(await actual.evaluate(()=>JSON.parse(localStorage.getItem('sound-lab-want-list-v1')).length),1);
  // Explicitly reset before an unrelated purchase.
  await actual.locator('#online-screenshot-clear').click();
@@ -427,7 +424,6 @@ try{
  assert.equal(await actual.locator('#purchase-shipping').inputValue(),'0');
  assert.equal(await actual.locator('#purchase-shop').inputValue(),'メルカリ');
  assert.equal(await actual.locator('#purchase-date').inputValue(),'2024-12-02');
- await actual.locator('#online-purchase-confirm').check();
  await actual.locator('#remember').click();
  await actual.waitForFunction(()=>Object.values(JSON.parse(localStorage.getItem('sound-lab-my-equipment-v1'))).flat().some(x=>x.gearId==='other'));
  const importedPurchase=await actual.evaluate(()=>Object.values(JSON.parse(localStorage.getItem('sound-lab-my-equipment-v1'))).flat().find(x=>x.gearId==='other'));
@@ -461,7 +457,7 @@ try{
  assert.equal(await actual.locator('#online-screenshot-previews img').count(),1);
  assert.equal(await actual.locator('#purchase-price').inputValue(),'14850');
  assert.equal(await actual.locator('#purchase-shop').inputValue(),'Yahoo!オークション');
- await actual.evaluate(()=>{window.Tesseract={createWorker:async()=>({setParameters:async()=>{},recognize:async()=>({data:{text:'DENON POA-1001 パワーアンプ\\n購入日 2024/12/02\\n送料 1,200円\\n商品状態は「傷や汚れあり」です。'}}),terminate:async()=>{}})};});
+ await actual.evaluate(()=>{window.Tesseract={createWorker:async()=>({setParameters:async()=>{},recognize:async()=>({data:{text:'DENON POA-1001 パワーアンプ\\n送料 1,200円\\n商品状態は「傷や汚れあり」です。'}}),terminate:async()=>{}})};});
  const [extraPhoto]=await Promise.all([actual.waitForEvent('filechooser'),actual.locator('#online-screenshot-pick').click()]);
  await extraPhoto.setFiles({name:'details.png',mimeType:'image/png',buffer:bytes});
  await actual.waitForFunction(()=>document.querySelector('#online-screenshot-count').textContent.includes('2 / 6')&&!document.querySelector('#online-screenshot-pick').disabled);
@@ -479,11 +475,13 @@ try{
  assert.equal(await actual.locator('#category').inputValue(),'power');
  assert.equal(await actual.locator('#purchase-price').inputValue(),'14850');
  assert.equal(await actual.locator('#purchase-shipping').inputValue(),'1200');
- await actual.locator('#online-purchase-confirm').check();
  await actual.locator('#remember').click();
  await actual.waitForFunction(()=>Object.values(JSON.parse(localStorage.getItem('sound-lab-my-equipment-v1'))).flat().some(x=>x.model==='POA-1001'));
  const direct=await actual.evaluate(()=>Object.values(JSON.parse(localStorage.getItem('sound-lab-my-equipment-v1'))).flat().find(x=>x.model==='POA-1001'));
- assert.equal(direct.brand,'DENON');assert.equal(direct.purchase.price,16050);
+ assert.equal(direct.brand,'DENON');assert.equal(direct.purchase.price,16050);assert.equal(direct.purchase.date,'');
+ await actual.locator('#my-gear-save-confirmation').filter({hasText:'DENON POA-1001 をMY GEARに登録しました'}).waitFor();
+ await actual.waitForFunction(()=>window.scrollY===0);
+ assert.match(await actual.locator('#recent-gear').textContent(),/DENON POA-1001/);
  assert.equal(direct.purchase.listPrice,178000);assert.equal(direct.purchase.releaseYear,1976);
  assert.deepEqual(Object.keys(direct.photos).sort(),['purchase1','purchase2','purchase3']);
  for(const id of Object.values(direct.photos))assert.deepEqual(Buffer.from(await actual.evaluate(async id=>Array.from(new Uint8Array(await (await equipmentPurchase.readTag(id)).arrayBuffer())),id)),bytes);
@@ -542,7 +540,9 @@ try{
  await actual.waitForFunction(()=>!document.querySelector('#gear-import-confirm').disabled);
  await actual.locator('#gear-import-confirm').click();
  await actual.waitForFunction(()=>Object.values(JSON.parse(localStorage.getItem('sound-lab-my-equipment-v1'))).flat().some(x=>x.model==='QA-CSV-IMPORT'));
- console.log('Excel/CSV import directly below new gear registration: Excel button visible; CSV template download and import passed');
+ await actual.locator('#my-gear-save-confirmation').filter({hasText:'QA-CSV-IMPORT'}).waitFor();
+ await actual.waitForFunction(()=>window.scrollY===0);
+ console.log('Excel/CSV import directly below new gear registration: Excel button visible; CSV template download, import and success message passed');
  await actual.close();
 }finally{await new Promise(r=>server.close(r));}
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

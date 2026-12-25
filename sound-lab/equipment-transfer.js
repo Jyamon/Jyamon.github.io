@@ -587,7 +587,7 @@ const equipmentTransfer = (() => {
         }
         const next = {...current};
         for (const {category,entry} of selected) next[category] = [...modelsFor(next,category),entry];
-        save(next);
+        save(next,selected.map(({entry})=>entry));
         batch = undefined;
         fileInput.value = '';
         display([],tr(`${selected.length}件を登録しました。`, `Imported ${selected.length} records.`));
