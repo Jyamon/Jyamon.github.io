@@ -351,7 +351,7 @@ try{
  assert.equal(await actual.locator('#purchase-shop').inputValue(),'Yahoo!オークション');
  const listing='https://auctions.yahoo.co.jp/jp/auction/a123456789';
  await actual.route(listing,route=>route.fulfill({contentType:'text/html',headers:{'access-control-allow-origin':'*'},body:'<html><head><title>Test Other amp</title></head><body><div>Test Other amp 落札価格 12,345円</div><div>送料 500円</div><div>落札日時 2024年11月17日</div></body></html>'}));
- await actual.locator('#online-product-url').fill(listing+'?tracking=1');
+ await actual.locator('#online-product-url').fill('Test Other amp'+listing+'?tracking=1');
  await actual.locator('#online-url-read').click();
  await actual.waitForFunction(()=>document.querySelector('#purchase-price').value==='12345');
  assert.equal(await actual.locator('#purchase-shipping').inputValue(),'500');
@@ -368,6 +368,31 @@ try{
  await actual.waitForFunction(()=>document.querySelector('#purchase-price').value==='18500');
  assert.equal(await actual.locator('#purchase-shipping').inputValue(),'800');
  assert.equal(await actual.locator('#purchase-date').inputValue(),'2024-12-01');
+ // Reproduce the supplied iPhone auction screenshot's wording and quantities.
+ const screenshotResult='DENON POA-1001 パワーアンプ\n現在 14,850円(税込)\nオークション結果\n1,100円（税込）の開始価格が、+13,750円競り上がり、\n14,850円（税込）で落札されました。\n約8日間で、36件のウォッチ、14件の入札がありました。\n商品状態は「傷や汚れあり」です。';
+ const screenshotDescription='DENON POA-1001 パワーアンプ\n経年品につき、汚れ、傷などあります。\n通電しパイロットランプの点灯のみ確認しました。\n全ての機能を試したわけではありません。\n動作や精度などの保証はできません。\nメンテナンス前提の現状品としてご理解ください。\n[ サイズ(約) ]\n幅:41cm 高さ:18cm 奥行:27cm\n送料は下部「送料欄」にてご確認頂けます。';
+ const interpreted=await actual.evaluate(({a,b})=>onlinePurchaseFields(a+'\n'+b,'Yahoo!オークション'),{a:screenshotResult,b:screenshotDescription});
+ assert.equal(interpreted.price,14850);
+ assert.equal(interpreted.shipping,null);
+ assert.equal(interpreted.date,'');
+ assert.deepEqual(interpreted.dimensions,[410,180,270]);
+ assert.equal(interpreted.kind,'used');
+ assert.match(interpreted.notes,/パイロットランプの点灯のみ確認/);
+ assert.match(interpreted.notes,/メンテナンス前提/);
+ // Exercise multiple screenshots with the saved candidate's title.
+ await actual.locator('#online-product-url').fill('Test Other amp'+failed);
+ await actual.evaluate(({a,b})=>{window.Tesseract={createWorker:async()=>({setParameters:async()=>{},recognize:async(file)=>({data:{text:(file.name==='result.png'?a:b).replaceAll('DENON POA-1001 パワーアンプ','Test Other amp')}}),terminate:async()=>{}})};},{a:screenshotResult,b:screenshotDescription});
+ const bytes=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII=','base64');
+ await actual.locator('#online-screenshot').setInputFiles([{name:'result.png',mimeType:'image/png',buffer:bytes},{name:'description.png',mimeType:'image/png',buffer:bytes}]);
+ await actual.waitForFunction(()=>document.querySelector('#purchase-price').value==='14850');
+ assert.equal(await actual.locator('#purchase-shipping').inputValue(),'');
+ assert.equal(await actual.locator('#purchase-date').inputValue(),'');
+ assert.equal(await actual.locator('#purchase-width').inputValue(),'410');
+ assert.equal(await actual.locator('#purchase-height').inputValue(),'180');
+ assert.equal(await actual.locator('#purchase-depth').inputValue(),'270');
+ assert.match(await actual.locator('#purchase-notes').inputValue(),/点灯のみ確認/);
+ assert.equal(await actual.locator('#online-purchase-confirm').isChecked(),false);
+ console.log('Supplied Yahoo! Auctions screenshot text: 14850 final price, no invented shipping/date, dimensions and condition notes passed; multi-image OCR fixture passed');
  await actual.locator('#remember').click();
  assert.equal(await actual.evaluate(()=>JSON.parse(localStorage.getItem('sound-lab-want-list-v1')).length),1);
  // Test Mercari copy-text extraction and source validation without an external server.

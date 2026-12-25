@@ -991,6 +991,8 @@ const equipmentPurchase = (() => {
         shipping.value=data.shipping??'';
         date.value=data.date||'';
         condition.value=data.kind||'unknown';
+        if(Array.isArray(data.dimensions))dimensions.forEach((input,i)=>{if(data.dimensions[i]!=null)input.value=data.dimensions[i];});
+        if(data.notes)notes.value=data.notes;
         evaluate();resizeNotes();
       },
       reset(keepMode) { cropPhoto(null);setFaults();resetMarket(); resetPhotoGPS();productKey='';autoPrice='';autoYear='';autoShop='';if(productMessage)productMessage.textContent='';if(productSource)productSource.hidden=true;if(shopMessage)shopMessage.textContent='';photoFile = null;text='';conditionText='';conditionPrimary='';autoNotes='';autoCondition='';if(conditionReview)conditionReview.hidden=true;if(confirmedComps)confirmedComps.checked=false;locationRequest++;setLocation(undefined);selectMode(keepMode);evaluate(); },
