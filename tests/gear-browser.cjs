@@ -346,6 +346,7 @@ try{
  await onlineCard.getByRole('link',{name:'ヤフオク・メルカリから購入情報を取り込む'}).click();
  await actual.waitForURL(/equipment\.html.*candidate=other.*online=1/);
  await actual.locator('#online-purchase-import').waitFor();
+ await actual.locator('#online-optional-input > summary').click();
  assert.equal(await actual.locator('#purchase-price').inputValue(),'');
  assert.equal(await actual.locator('#purchase-date').inputValue(),'');
  assert.equal(await actual.locator('#purchase-shop').inputValue(),'Yahoo!オークション');
@@ -386,10 +387,14 @@ try{
  await actual.locator('#online-product-url').fill('Test Other amp'+failed);
  await actual.evaluate(({a,b})=>{window.Tesseract={createWorker:async()=>({setParameters:async()=>{},recognize:async(file)=>({data:{text:(file.name==='result.png'?a:b).replaceAll('DENON POA-1001 パワーアンプ','Test Other amp')}}),terminate:async()=>{}})};},{a:screenshotResult,b:screenshotDescription});
  const bytes=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII=','base64');
- await actual.locator('#online-screenshot').setInputFiles({name:'result.png',mimeType:'image/png',buffer:bytes});
+ assert.equal(await actual.locator('#online-screenshot').getAttribute('multiple'),null);
+ const [firstPhoto]=await Promise.all([actual.waitForEvent('filechooser'),actual.locator('#online-screenshot-pick').click()]);
+ await firstPhoto.setFiles({name:'result.png',mimeType:'image/png',buffer:bytes});
  await actual.waitForFunction(()=>document.querySelector('#online-screenshot-count').textContent.includes('1 / 6')&&!document.querySelector('#online-screenshot').disabled);
  assert.equal(await actual.locator('#purchase-price').inputValue(),'14850');
- await actual.locator('#online-screenshot').setInputFiles({name:'description.png',mimeType:'image/png',buffer:bytes});
+ assert.equal(await actual.locator('#online-screenshot-pick').textContent(),'＋ 次の写真を追加');
+ const [nextPhoto]=await Promise.all([actual.waitForEvent('filechooser'),actual.locator('#online-screenshot-pick').click()]);
+ await nextPhoto.setFiles({name:'description.png',mimeType:'image/png',buffer:bytes});
  await actual.waitForFunction(()=>document.querySelector('#online-screenshot-count').textContent.includes('2 / 6')&&!document.querySelector('#online-screenshot').disabled);
  assert.equal(await actual.locator('#purchase-price').inputValue(),'14850');
  assert.equal(await actual.locator('#purchase-shipping').inputValue(),'');
@@ -434,8 +439,11 @@ try{
  await actual.waitForURL(/register=1/);
  assert(await actual.locator('input[name=model]').isVisible());
  assert(await actual.locator('#remember').isVisible());
- await actual.getByRole('button',{name:'購入画面のスクリーンショットを読み取る',exact:true}).click();
+ const [directPhoto]=await Promise.all([actual.waitForEvent('filechooser'),actual.getByRole('button',{name:'ネット購入した商品を写真から登録',exact:true}).click()]);
+ assert.equal(await directPhoto.isMultiple(),false);
  await actual.locator('#online-purchase-import').waitFor();
+ assert.equal(await actual.locator('.photo-actions').isVisible(),false);
+ await actual.locator('#online-optional-input > summary').click();
  assert.equal(await actual.locator('#purchase-price').inputValue(),'');
  assert.equal(await actual.locator('input[name=model]').inputValue(),'');
  assert.equal(await actual.locator('#purchase-shop').inputValue(),'Yahoo!オークション');

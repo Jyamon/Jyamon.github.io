@@ -1567,7 +1567,7 @@ form.onsubmit = async event => {
         }
         activeWanted = undefined;
         document.body.classList.remove('purchase-handoff');
-        if(onlinePurchaseReview){$('online-purchase-import')?.remove();onlinePurchaseReview=undefined;}
+        if(onlinePurchaseReview){$('online-purchase-import')?.remove();$('online-purchase-confirm-row')?.remove();document.body.classList.remove('online-import-active');onlinePurchaseReview=undefined;}
         if(params.has('candidate')||params.has('online')){
           params.delete('candidate');params.delete('online');
           const url=new URL(location.href);
@@ -2757,15 +2757,17 @@ function onlinePurchaseFields(raw,source){
   return {price:amounts.length===1&&amounts[0]>0?amounts[0]:null,shipping:new Set(ship).size===1?ship[0]:null,date,kind,dimensions,notes};
 }
 function mountOnlinePurchase(candidate=null){
-  if($('online-purchase-import')){$('online-purchase-import').scrollIntoView({block:'start'});return;}
+  if($('online-purchase-import')){$('online-purchase-import').scrollIntoView({block:'start'});return $('online-screenshot-pick');}
+  document.body.classList.add('online-import-active');
   const box=document.createElement('section');box.id='online-purchase-import';box.className='extra-specs';box.style.cssText='border:1px solid #82b1d3;background:#243949;padding:12px;border-radius:8px;display:grid;gap:10px';
-  const heading=document.createElement('strong');heading.textContent=tr('購入画面のスクリーンショットを読み取る','Read purchase screenshots');
-  const intro=document.createElement('small');intro.textContent=tr('同じ商品のスクリーンショットを1枚ずつ追加できます（最大6枚）。商品写真・落札結果・商品説明を順に読み取り、情報をまとめて確認してから登録してください。URLは購入記録用です（URLから商品情報は取得しません）。','Add screenshots of the same item one at a time (up to 6). Review the combined details before saving. A URL is only a purchase reference, not a way to fetch listing details.');
+  const heading=document.createElement('strong');heading.textContent=tr('購入した商品の写真を読み取る','Read purchased item screenshots');
+  const intro=document.createElement('small');intro.textContent=tr('落札結果や商品説明の画面を、1枚ずつ選んでください。最大6枚分をまとめて読み取ります。','Choose the sale result and description screenshots one at a time. Up to six readings are combined.');
   const label=(ja,en,field)=>{const l=document.createElement('label');l.textContent=tr(ja,en);l.append(field);return l;};
   const source=document.createElement('select');source.id='online-source';source.append(new Option('Yahoo!オークション','Yahoo!オークション'),new Option(tr('メルカリ','Mercari'),'メルカリ'),new Option(tr('その他（購入先を手入力）','Other (enter store below)'),''));
   const url=document.createElement('input');url.id='online-product-url';url.type='text';url.inputMode='url';url.placeholder=tr('商品URLまたは共有した文字（任意）','Optional listing URL or shared text');
   const button=(id,ja,en)=>{const b=document.createElement('button');b.type='button';b.id=id;b.textContent=tr(ja,en);return b;};
-  const image=document.createElement('input');image.id='online-screenshot';image.type='file';image.accept='image/*';image.multiple=true;
+  const image=document.createElement('input');image.id='online-screenshot';image.type='file';image.accept='image/*';image.multiple=false;image.hidden=true;
+  const pick=button('online-screenshot-pick','写真を選ぶ','Choose photo');pick.style.cssText='width:100%;background:#315b78;color:#fff;border-color:#82b1d3;font-weight:700;min-height:52px;font-size:1.1em';pick.onclick=()=>{if(!image.disabled)image.click();};
   const count=document.createElement('p');count.id='online-screenshot-count';count.style.cssText='margin:0;font-weight:700;color:#d2edff';count.setAttribute('aria-live','polite');
   const clear=button('online-screenshot-clear','読み取りをやり直す','Clear and restart reading');clear.disabled=true;
   const copied=document.createElement('textarea');copied.id='online-copied-text';copied.rows=3;copied.placeholder=tr('落札価格・送料・購入日時など','Purchase amount, shipping, date…');
@@ -2773,9 +2775,12 @@ function mountOnlinePurchase(candidate=null){
   const status=document.createElement('p');status.id='online-import-status';status.setAttribute('role','status');
   const confirm=document.createElement('input');confirm.type='checkbox';confirm.id='online-purchase-confirm';
   const checked=label('自分が購入した商品で、金額・送料・購入日を確認しました','I purchased this item and checked its price, shipping and date',confirm);
-  checked.style.cssText='display:flex;align-items:center;gap:8px';confirm.style.cssText='width:22px;min-height:22px;flex:none';checked.prepend(confirm);
-  box.append(heading,intro,label('写真を追加（1枚ずつでも複数枚でも可）','Add screenshots (one or several at a time)',image),count,clear,label('購入先','Marketplace',source),label('商品URL・共有テキスト（任意・記録用）','Listing URL or shared text (optional reference)',url),label('または商品・取引情報の文字をコピーして貼り付け','Or paste copied listing or transaction text',copied),paste,status,checked);
-  $('purchase-options').before(box);
+  checked.id='online-purchase-confirm-row';checked.style.cssText='display:flex;align-items:center;gap:8px';confirm.style.cssText='width:22px;min-height:22px;flex:none';checked.prepend(confirm);
+  const optional=document.createElement('details');optional.id='online-optional-input';const optionalTitle=document.createElement('summary');optionalTitle.textContent=tr('URL・文字の入力（任意）','Optional URL or copied text');
+  optional.append(optionalTitle,label('商品URL（記録用・自動取得なし）','Listing URL (reference only)',url),label('取引情報の文字を貼り付け','Paste transaction text',copied),paste);
+  box.append(heading,intro,image,pick,count,status,clear,label('購入先','Marketplace',source),optional);
+  form.querySelector('.photo-actions').after(box);
+  $('remember').parentElement.before(checked);
   purchaseFlow.beginOnlinePurchase(source.value);
   let token=0,busy=false,screenshotTexts=[];
   const dimensionFields=['purchase-width','purchase-height','purchase-depth'].map(id=>$(id));
@@ -2784,8 +2789,9 @@ function mountOnlinePurchase(candidate=null){
   function updateCount(){
     const n=screenshotTexts.length;
     count.textContent=tr('読み取り済み：'+n+' / 6枚'+(n===6?'（上限）':' ・ 続けて追加できます'),'Screenshots read: '+n+' / 6'+(n===6?' (limit reached)':' · Add more anytime'));
-    image.disabled=busy||n>=6;
-    clear.disabled=busy||!n;
+    image.disabled=pick.disabled=busy||n>=6;
+    pick.textContent=busy?tr('読み取り中…','Reading…'):n===6?tr('6枚読み取り済み','Six photos read'):n?tr('＋ 次の写真を追加','Add next photo'):tr('写真を選ぶ','Choose photo');
+    clear.hidden=!n;clear.disabled=busy||!n;
   }
   function setBusy(value){busy=value;paste.disabled=source.disabled=url.disabled=value;updateCount();}
   clear.onclick=()=>{
@@ -2871,16 +2877,18 @@ function mountOnlinePurchase(candidate=null){
     return true;
   };
   box.scrollIntoView({block:'start'});
+  return pick;
 }
 
 if(myView&&!shopView){
-  const scanPurchase=document.createElement('button');scanPurchase.id='purchase-screen-read';scanPurchase.type='button';scanPurchase.textContent=tr('購入画面のスクリーンショットを読み取る','Read purchase screenshots');
+  const scanPurchase=document.createElement('button');scanPurchase.id='purchase-screen-read';scanPurchase.type='button';scanPurchase.textContent=tr('ネット購入した商品を写真から登録','Register an online purchase from photos');
+  $('choose-photo').textContent=tr('機材・ラベルの写真','Equipment / label photo');
   scanPurchase.style.cssText='width:100%;background:#315b78;color:#fff;border-color:#82b1d3;font-weight:700;min-height:48px';
   form.querySelector('.photo-actions').after(scanPurchase);
   scanPurchase.onclick=()=>{
     if(form.dataset.saving)return;
     revealRegistrationForm();document.body.classList.add('purchase-handoff');
-    $('add-panel').open=true;if(!$('online-purchase-import'))purchaseFlow.selectMode(true);mountOnlinePurchase(activeWanted||null);
+    $('add-panel').open=true;if(!$('online-purchase-import'))purchaseFlow.selectMode(true);mountOnlinePurchase(activeWanted||null)?.click();
   };
 }
 if(myView&&!shopView&&params.has('candidate')){
