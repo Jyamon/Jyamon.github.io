@@ -1,0 +1,34 @@
+const {webkit}=require('playwright');
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
+(async()=>{const server=http.createServer((req,res)=>{try{const pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname),root=process.cwd(),target=path.resolve(root,'.'+pathname);if(!target.startsWith(root+path.sep)||!fs.statSync(target).isFile())throw Error();const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.css':'text/css','.json':'application/json'};res.setHeader('Content-Type',mime[path.extname(target)]||'application/octet-stream');fs.createReadStream(target).pipe(res);}catch{res.writeHead(404);res.end();}});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const browser=await webkit.launch();try{
+const p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+p.on('pageerror',e=>console.log('PAGE ERROR:',e.message));
+const url='http://127.0.0.1:'+server.address().port+'/sound-lab/equipment.html?view=my&lang=ja';
+await p.goto(url);
+await p.evaluate(()=>localStorage.setItem('sound-lab-my-equipment-v1',JSON.stringify({integrated:[{key:'old',gearId:'old',brand:'Yamaha',model:'A-S501'}]})));
+await p.reload();
+await p.getByRole('link',{name:'＋ 新しい機材を登録'}).click();
+await p.locator('#brand-choice').selectOption('DENON');
+await p.locator('input[name=model]').fill('MANUAL-QA');
+await p.locator('#category').selectOption('power');
+await p.locator('#remember').click();
+await p.locator('#my-gear-save-confirmation').filter({hasText:'MANUAL-QA'}).waitFor();
+await p.reload();assert.match(await p.locator('#recent-gear').textContent(),/MANUAL-QA/);
+await p.getByRole('link',{name:'＋ 新しい機材を登録'}).click();
+await p.evaluate(()=>{window.Tesseract={createWorker:async()=>({setParameters:async()=>{},recognize:async()=>({data:{text:'DENON POA-1001 パワーアンプ\n現在 14,850円(税込)\n14,850円（税込）で落札されました。'}}),terminate:async()=>{}})};});
+const bytes=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII=','base64');
+const [first]=await Promise.all([p.waitForEvent('filechooser'),p.locator('#choose-photo').click()]);await first.setFiles({name:'result.png',mimeType:'image/png',buffer:bytes});
+await p.locator('#online-purchase-import').waitFor();
+for(let i=2;i<=3;i++){const [fc]=await Promise.all([p.waitForEvent('filechooser'),p.locator('#online-screenshot-pick').click()]);await fc.setFiles({name:'photo'+i+'.png',mimeType:'image/png',buffer:bytes});await p.waitForFunction(i=>document.querySelector('#online-screenshot-count').textContent.includes(i+' / 6')&&!document.querySelector('#online-screenshot-pick').disabled,i);}
+await p.evaluate(()=>{const put=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(value,...args){if(value instanceof Blob)throw new DOMException('Simulated WebKit Blob write rejection','DataCloneError');return put.call(this,value,...args);};});
+await p.locator('#remember').click();
+await p.locator('#my-gear-save-confirmation').filter({hasText:'POA-1001'}).waitFor();
+await p.reload();
+const rows=await p.evaluate(()=>Object.values(JSON.parse(localStorage.getItem('sound-lab-my-equipment-v1'))).flat());
+assert(rows.some(x=>x.model==='A-S501'));assert(rows.some(x=>x.model==='MANUAL-QA'));const gear=rows.find(x=>x.model==='POA-1001');assert(gear);assert.equal(Object.keys(gear.photos).length,3);
+for(const id of Object.values(gear.photos))assert.deepEqual(Buffer.from(await p.evaluate(async id=>Array.from(new Uint8Array(await (await equipmentPurchase.readTag(id)).arrayBuffer())),id)),bytes);
+assert.match(await p.locator('#recent-gear').textContent(),/POA-1001/);
+console.log('Mobile WebKit: existing record retained, manual and three screenshot purchases saved, Blob fallback and reload verified.');
+}finally{await browser.close();await new Promise(r=>server.close(r));}})().catch(e=>{console.error(e);process.exitCode=1;});
