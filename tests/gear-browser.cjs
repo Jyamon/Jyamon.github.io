@@ -171,8 +171,14 @@ try{
    return stored[0];
  };
  await actual.locator('#enter-text').click();
+ await actual.locator('#brand-choice').selectOption('DENON');
+ await actual.locator('input[name=model]').fill('POA-1001');
+ assert.equal(await actual.locator('#purchase-list-price').inputValue(),'178000');
+ assert.equal(await actual.locator('#purchase-release-year').inputValue(),'1976');
  await actual.locator('#brand-choice').selectOption('Yamaha');
  await actual.locator('input[name=model]').fill('QA-MANUAL-123');
+ assert.equal(await actual.locator('#purchase-list-price').inputValue(),'');
+ assert.equal(await actual.locator('#purchase-release-year').inputValue(),'');
  const manual=await checkSavedWant('Yamaha QA-MANUAL-123',1);
  await actual.route('https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js',route=>route.fulfill({
    contentType:'application/javascript',body:`window.Tesseract={createWorker:async()=>({setParameters:async()=>{},recognize:async()=>({data:{text:'YAMAHA\\nCA-2000\\nAMPLIFIER\\n19,800 yen',confidence:95,words:[],lines:[],blocks:[]}}),terminate:async()=>{}})};`
@@ -374,6 +380,8 @@ try{
  const screenshotDescription='DENON POA-1001 パワーアンプ\n経年品につき、汚れ、傷などあります。\n通電しパイロットランプの点灯のみ確認しました。\n全ての機能を試したわけではありません。\n動作や精度などの保証はできません。\nメンテナンス前提の現状品としてご理解ください。\n[ サイズ(約) ]\n幅:41cm 高さ:18cm 奥行:27cm\n送料は下部「送料欄」にてご確認頂けます。';
  const interpreted=await actual.evaluate(({a,b})=>onlinePurchaseFields(a+'\n'+b,'Yahoo!オークション'),{a:screenshotResult,b:screenshotDescription});
  assert.equal(interpreted.price,14850);
+ assert.equal(await actual.evaluate(()=>onlinePurchaseFields('現在 14,850円\n14 850円（税込）で落札されました。','Yahoo!オークション').price),14850);
+ assert.equal(await actual.evaluate(()=>onlinePurchaseFields('現在 14,850円\n850円（税込）で落札されました。','Yahoo!オークション').price),null);
  assert.equal(interpreted.shipping,null);
  assert.equal(interpreted.date,'');
  assert.deepEqual(interpreted.dimensions,[410,180,270]);
@@ -463,6 +471,9 @@ try{
  assert.equal(await actual.locator('#online-screenshot-previews img').count(),3);
  assert.equal(await actual.locator('#brand-choice').inputValue(),'DENON');
  assert.equal(await actual.locator('input[name=model]').inputValue(),'POA-1001');
+ assert.equal(await actual.locator('#purchase-list-price').inputValue(),'178000');
+ assert.equal(await actual.locator('#purchase-release-year').inputValue(),'1976');
+ assert((await actual.locator('#purchase-product-source').getAttribute('href')).includes('poa-1001.html'));
  assert.equal(await actual.locator('#category').inputValue(),'power');
  assert.equal(await actual.locator('#purchase-price').inputValue(),'14850');
  assert.equal(await actual.locator('#purchase-shipping').inputValue(),'1200');
@@ -471,6 +482,7 @@ try{
  await actual.waitForFunction(()=>Object.values(JSON.parse(localStorage.getItem('sound-lab-my-equipment-v1'))).flat().some(x=>x.model==='POA-1001'));
  const direct=await actual.evaluate(()=>Object.values(JSON.parse(localStorage.getItem('sound-lab-my-equipment-v1'))).flat().find(x=>x.model==='POA-1001'));
  assert.equal(direct.brand,'DENON');assert.equal(direct.purchase.price,16050);
+ assert.equal(direct.purchase.listPrice,178000);assert.equal(direct.purchase.releaseYear,1976);
  assert.deepEqual(Object.keys(direct.photos).sort(),['purchase1','purchase2','purchase3']);
  for(const id of Object.values(direct.photos))assert.deepEqual(Buffer.from(await actual.evaluate(async id=>Array.from(new Uint8Array(await (await equipmentPurchase.readTag(id)).arrayBuffer())),id)),bytes);
  console.log('Three purchase screenshots saved as photos automatically, including a text-free photo; no second photo-entry panel');
@@ -484,7 +496,10 @@ try{
  await labelPhoto.setFiles({name:'label.png',mimeType:'image/png',buffer:bytes});
  await actual.waitForFunction(()=>document.querySelector('input[name=model]').value==='A-S501'&&!document.querySelector('#choose-photo').disabled);
  assert.equal(await actual.locator('#online-purchase-import').count(),0);
- console.log('Same chooser: ordinary equipment labels remain ordinary registration');
+ assert.equal(await actual.locator('#equipment-photo-upload').isVisible(),false);
+ assert.equal(await actual.locator('#purchase-list-price').inputValue(),'60000');
+ assert.equal(await actual.locator('#purchase-release-year').inputValue(),'2014');
+ console.log('Same chooser: ordinary equipment labels remain ordinary registration and auto-fill product catalogue');
  await actual.goto(origin+'/sound-lab/equipment.html?view=my&lang=ja');
  await actual.getByRole('button',{name:/登録済み機材をすべて表示/}).click();
  await actual.getByText('機材データのバックアップ・復元',{exact:true}).click();

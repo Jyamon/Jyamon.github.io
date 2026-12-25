@@ -498,6 +498,7 @@ const equipmentPurchase = (() => {
     const productCatalogue = {
       'ONKYO|FR-UN7': {year:2005, ja:'X-UN7セットは84,000円（税込）。本体FR-UN7単体の定価は未確認。', en:'The X-UN7 set cost ¥84,000 incl. tax; standalone FR-UN7 list price unverified.', url:'https://av.watch.impress.co.jp/docs/20050914/onkyo.htm'},
       'ONKYO|FR-UN9': {year:2005, ja:'X-UN9セットは94,500円（税込）。本体単体の定価は未確認。', en:'The X-UN9 set cost ¥94,500 incl. tax; standalone list price unverified.', url:'https://av.watch.impress.co.jp/docs/20050914/onkyo.htm'},
+      'DENON|POA-1001': {year:1976,price:178000,ja:'発売時資料：1976年頃・定価178,000円。',en:'Archive: circa 1976, original list price ¥178,000.',url:'https://audio-heritage.jp/DENON/amp/poa-1001.html'},
       'YAMAHA|A-S501': {year:2014,price:60000,ja:'メーカー発表の発売時本体価格（税抜）。',en:'Manufacturer launch price, before tax.',url:'https://archive.yamaha.com/ja/news_release/2014/14082601.html'},
       'YAMAHA|A-S301': {year:2014,price:40000,ja:'メーカー発表の発売時本体価格（税抜）。',en:'Manufacturer launch price, before tax.',url:'https://archive.yamaha.com/ja/news_release/2014/14082601.html'},
       'YAMAHA|A-S801': {year:2014,price:100000,ja:'メーカー発表の発売時本体価格（税抜）。',en:'Manufacturer launch price, before tax.',url:'https://archive.yamaha.com/ja/news_release/2014/14082601.html'},
@@ -507,7 +508,7 @@ const equipmentPurchase = (() => {
     let productKey='',autoPrice='',autoYear='',autoShop='';
     const productMessage=by('purchase-product-message'), productSource=by('purchase-product-source'),shopMessage=by('purchase-shop-message');
     function updateProductReference(){
-      if(!shopView)return;
+      if(!shopView&&!myGearView)return;
       const brand=form.elements.brand.value.trim().toUpperCase();
       const model=form.elements.model.value.normalize('NFKC').trim().toUpperCase().replace(/[‐‑–—−]/g,'-').replace(/\s+/g,'').replace(/Α/g,'A');
       const key=brand&&model?brand+'|'+model:'';
@@ -563,7 +564,7 @@ const equipmentPurchase = (() => {
       marketSearch.hidden = false;
       label('my-basic-hint','メーカー・型番・機器の種類で登録できます。','Choose the manufacturer and equipment type, and enter the model to register.');
       by('my-basic-hint').hidden = false;
-      label('my-product-info-title','製品情報を追加（任意）','Add product information (optional)');
+      label('my-product-info-title','製品情報（定価・発売年）','Product information (list price / release year)');
       productOptions.append(by('product-details'));
       productOptions.hidden = false;
       label('purchase-options-title','購入情報を追加（任意）','Add purchase information (optional)');
