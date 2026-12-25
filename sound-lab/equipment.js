@@ -2329,14 +2329,15 @@ async function canvasToOcrImage(canvas){
   try{image.src=url;await image.decode();return {blob,image};}
   finally{URL.revokeObjectURL(url);}
 }
-async function scanPhoto(event, role = 'label') {
+async function scanPhoto(event, role = 'label', autoPurchase = false) {
   const input = event.target;
   const file = input.files[0];
   if (!file) return;
   photoButtons.forEach(button => { button.disabled = true; });
   resetPhotoPreview();
-  photoAlbum.set(role,file);
-  if (role === 'tag') purchaseFlow.setPhoto(file);
+  let albumApplied=false;
+  const keepLabelPhoto=()=>{if(!albumApplied){photoAlbum.set(role,file);if(role==='tag')purchaseFlow.setPhoto(file);albumApplied=true;}};
+  if(!autoPurchase)keepLabelPhoto();
   const thumbnail = showPhotoPreview(file);
   $('photo-text').hidden = true;
   const hints = $('photo-candidates');
@@ -2344,14 +2345,14 @@ async function scanPhoto(event, role = 'label') {
   hints.replaceChildren();
   $('photo-status').textContent = tr('写真から文字を読み取っています…','Reading text from photo…');
   try {
-    ocrScript ||= new Promise((resolve,reject) => {
+    if(!window.Tesseract){ocrScript ||= new Promise((resolve,reject) => {
       const script = document.createElement('script');
       script.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js';
       script.onload = resolve;
       script.onerror = () => { ocrScript = undefined; script.remove(); reject(new Error('OCR load failed')); };
       document.head.append(script);
     });
-    await ocrScript;
+    await ocrScript;}
     let fullImage=file,scanImage=thumbnail,uprightScanImage=null,turn=0,decoded=false,orientationCorrected=false;
     try {
       if(!thumbnail.complete||!thumbnail.naturalWidth)await thumbnail.decode();
@@ -2375,6 +2376,14 @@ async function scanPhoto(event, role = 'label') {
       initialWorker=englishWorker;
       ({data:scan}=await englishWorker.recognize(fullImage));
     }
+    // Uploaded item labels and purchase screenshots share a single entry point.
+    if(autoPurchase&&looksLikePurchaseScreenshot(scan.text)){
+      try{await ocrWorker?.terminate();}catch{}ocrWorker=undefined;
+      try{await englishWorker?.terminate();}catch{}englishWorker=undefined;
+      resetPhotoPreview();$('photo-status').textContent='';
+      document.body.classList.add('purchase-handoff');purchaseFlow.selectMode(true);mountOnlinePurchase(activeWanted||null,scan.text);return;
+    }
+    keepLabelPhoto();
     // Retry alternate cardinal orientations only if the initial read is weak.
     if(role==='tag'&&decoded){
       const first=photoCandidates(scan.text||'');
@@ -2618,6 +2627,7 @@ async function scanPhoto(event, role = 'label') {
       : missing.length ? detected+tr('未認識：'+missing.join('・')+'。写真を見ながら入力してください。','Not recognized: '+missing.join(', ')+'. Check the photo and enter these fields.')
       : detected+tr('写真と照らし合わせて、メーカー・型番・価格・状態を確認してください。','Check the manufacturer, model, price and condition against the photo.');
   } catch {
+    keepLabelPhoto();
     try { await ocrWorker?.terminate(); } catch {}
     ocrWorker = undefined;
     try { await englishWorker?.terminate(); } catch {}
@@ -2629,7 +2639,7 @@ async function scanPhoto(event, role = 'label') {
   }
 }
 $('camera').onchange = event => scanPhoto(event,purchaseFlow.enabled() ? 'tag' : 'label');
-$('photo').onchange = event => scanPhoto(event,purchaseFlow.enabled() ? 'tag' : 'label');
+$('photo').onchange = event => scanPhoto(event,purchaseFlow.enabled() ? 'tag' : 'label',myView&&!shopView&&!purchaseFlow.enabled());
 render();
 const shopMapPanel=$('shop-map-panel');
 let leaflet, shopMap, shopMarkers, shopMapRun=0, shopMapPhotos=[];
@@ -2756,7 +2766,11 @@ function onlinePurchaseFields(raw,source){
   const notes=[...new Set(text.split(/[\n。]+/).map(line=>line.replace(/^[・\s]+/,'').trim()).filter(line=>line.length>2&&line.length<200&&/傷や汚れあり|汚れ[、, ]*傷|通電.{0,50}(?:確認|点灯)|パイロットランプ.{0,30}確認|動作未確認|機能を試したわけでは|動作や精度.{0,30}保証|メンテナンス前提|現状品として|動作保証なし/.test(line)))].join('。\n').slice(0,850);
   return {price:amounts.length===1&&amounts[0]>0?amounts[0]:null,shipping:new Set(ship).size===1?ship[0]:null,date,kind,dimensions,notes};
 }
-function mountOnlinePurchase(candidate=null){
+function looksLikePurchaseScreenshot(raw){
+  const t=String(raw||'').normalize('NFKC').replace(/\s/g,'');
+  return /落札|オークション結果|取引ナビ|Yahoo!?オークション|メルカリ|mercari|売り切れ|SOLDOUT|取引完了/i.test(t)||(/商品説明|商品状態/.test(t)&&/送料|商品価格|出品|取引|購入/.test(t));
+}
+function mountOnlinePurchase(candidate=null,initialText=''){
   if($('online-purchase-import')){$('online-purchase-import').scrollIntoView({block:'start'});return $('online-screenshot-pick');}
   document.body.classList.add('online-import-active');
   const box=document.createElement('section');box.id='online-purchase-import';box.className='extra-specs';box.style.cssText='border:1px solid #82b1d3;background:#243949;padding:12px;border-radius:8px;display:grid;gap:10px';
@@ -2876,20 +2890,20 @@ function mountOnlinePurchase(candidate=null){
     if(parsed){const notes=$('purchase-notes');const line=tr('購入商品URL：','Purchased listing URL: ')+parsed.url;if(!notes.value.includes(line)){notes.value=[notes.value,line].filter(Boolean).join('\n').slice(0,1200);}}
     return true;
   };
+  if(initialText.trim()){
+    const t=initialText.normalize('NFKC').replace(/\s/g,'');
+    if(/メルカリ|mercari|売り切れ|SOLDOUT/i.test(t)&&! /落札|オークション/.test(t))source.value='メルカリ';
+    purchaseFlow.setOnlineSource(currentSource());screenshotTexts.push(initialText);apply(initialText);updateCount();
+  }
   box.scrollIntoView({block:'start'});
   return pick;
 }
 
 if(myView&&!shopView){
-  const scanPurchase=document.createElement('button');scanPurchase.id='purchase-screen-read';scanPurchase.type='button';scanPurchase.textContent=tr('ネット購入した商品を写真から登録','Register an online purchase from photos');
-  $('choose-photo').textContent=tr('機材・ラベルの写真','Equipment / label photo');
-  scanPurchase.style.cssText='width:100%;background:#315b78;color:#fff;border-color:#82b1d3;font-weight:700;min-height:48px';
-  form.querySelector('.photo-actions').after(scanPurchase);
-  scanPurchase.onclick=()=>{
-    if(form.dataset.saving)return;
-    revealRegistrationForm();document.body.classList.add('purchase-handoff');
-    $('add-panel').open=true;if(!$('online-purchase-import'))purchaseFlow.selectMode(true);mountOnlinePurchase(activeWanted||null)?.click();
-  };
+  $('choose-photo').textContent=tr('写真を選ぶ','Choose photo');
+  $('enter-text').textContent=tr('手入力','Enter manually');
+  const help=document.createElement('small');help.id='photo-registration-help';help.textContent=tr('機材・ラベルの写真も、ヤフオクやメルカリの購入画面も「写真を選ぶ」から登録できます。','Choose photo for both equipment labels and online purchase screenshots.');
+  form.querySelector('.photo-actions').after(help);
 }
 if(myView&&!shopView&&params.has('candidate')){
   const candidate=wanted.find(item=>item.id===params.get('candidate'));
