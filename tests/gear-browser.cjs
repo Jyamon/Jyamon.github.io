@@ -157,7 +157,7 @@ try{
  for(const name of ['プリアンプ','パワーアンプ','プリメインアンプ'])await nav.getByRole('button',{name,exact:true}).click();
  assert.equal(await nav.locator('button[aria-pressed="true"]').count(),3);
  await nav.locator('#gear-category-next').click();
- await nav.getByRole('button',{name:'すべてのメーカー',exact:true}).click();
+ await nav.locator('#gear-maker-next').click();
  const names=await actual.locator('#models > .model-entry > strong').allTextContents();
  for(const expected of ['PRE-QA','POWER-QA','INT-QA'])assert(names.some(name=>name.includes(expected)));
  assert(!names.some(name=>name.includes('SPEAKER-QA')));
@@ -167,9 +167,30 @@ try{
  await nav.getByRole('button',{name:'すべての機材',exact:true}).click();
  assert.equal(await nav.locator('button[aria-pressed="true"]').count(),1);
  await nav.locator('#gear-category-next').click();
- await nav.getByRole('button',{name:'すべてのメーカー',exact:true}).click();
+ await nav.locator('#gear-maker-next').click();
  assert.match(await actual.locator('#models').textContent(),/SPEAKER-QA/);
  console.log('Multi-category selection, deselection, all categories reset and result union passed');
+ await actual.evaluate(()=>{const data=JSON.parse(localStorage.getItem('sound-lab-my-equipment-v1'));data.preamp.find(x=>x.model==='PRE-QA').brand='DENON';data.power.find(x=>x.model==='POWER-QA').brand='Yamaha';data.integrated.find(x=>x.model==='INT-QA').brand='Sony';data.speaker.find(x=>x.model==='SPEAKER-QA').brand='DENON';localStorage.setItem('sound-lab-my-equipment-v1',JSON.stringify(data));});
+ await actual.reload();
+ await actual.getByRole('button',{name:/メーカーから探す/}).click();
+ await nav.getByRole('button',{name:'DENON',exact:true}).click();
+ await nav.getByRole('button',{name:'Yamaha',exact:true}).click();
+ assert.equal(await nav.locator('[aria-pressed="true"]').count(),2);
+ await nav.locator('#gear-maker-next').click();
+ for(const name of ['プリアンプ','パワーアンプ','プリメインアンプ'])await nav.getByRole('button',{name,exact:true}).click();
+ await nav.locator('#gear-category-next').click();
+ const intersection=await actual.locator('#models > .model-entry > strong').allTextContents();
+ assert(intersection.some(name=>name.includes('PRE-QA')));
+ assert(intersection.some(name=>name.includes('POWER-QA')));
+ assert(!intersection.some(name=>name.includes('INT-QA')||name.includes('SPEAKER-QA')));
+ await nav.getByRole('button',{name:/✓ DENON・Yamaha/}).click();
+ await nav.getByRole('button',{name:'✓ Yamaha',exact:true}).click();
+ await nav.locator('#gear-maker-next').click();
+ assert.equal(await nav.locator('[aria-pressed="true"]').count(),3);
+ await nav.locator('#gear-category-next').click();
+ assert(!(await actual.locator('#models > .model-entry > strong').allTextContents()).some(name=>name.includes('POWER-QA')));
+ console.log('Multi-brand selection, combined category intersection and manufacturer deselection passed');
+
 
 
 
