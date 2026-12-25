@@ -977,6 +977,22 @@ const equipmentPurchase = (() => {
       },
       setText(value, priceHint = null, detail='',hardOffTag=false,primary='') { text = value;conditionText=detail;conditionPrimary=primary;fill(priceHint);if(shopView)suggestFaults([detail,primary,value].filter(Boolean).join('\n'));fillShop(hardOffTag);photoOCRReady=true;photoHardOff=hardOffTag||hardOffName.test(shop.value);maybeLookupPhoto(); },
       updateProductReference,
+      beginOnlinePurchase(source) {
+        // The original store observation stays on the WANT record. Do not
+        // carry its price, shop, date, coordinates or condition into this purchase.
+        resetPhotoGPS();locationRequest++;setLocation(undefined);autoShop='';autoNotes='';autoCondition='';
+        price.value='';shipping.value='';date.value='';condition.value='unknown';notes.value='';shop.value=source;
+        setFaults();if(confirmedComps)confirmedComps.checked=false;evaluate();
+      },
+      setOnlineSource(source) {shop.value=source;setLocation(undefined);evaluate();},
+      applyOnlinePurchase(data,source) {
+        shop.value=source;setLocation(undefined);
+        price.value=data.price??'';
+        shipping.value=data.shipping??'';
+        date.value=data.date||'';
+        condition.value=data.kind||'unknown';
+        evaluate();resizeNotes();
+      },
       reset(keepMode) { cropPhoto(null);setFaults();resetMarket(); resetPhotoGPS();productKey='';autoPrice='';autoYear='';autoShop='';if(productMessage)productMessage.textContent='';if(productSource)productSource.hidden=true;if(shopMessage)shopMessage.textContent='';photoFile = null;text='';conditionText='';conditionPrimary='';autoNotes='';autoCondition='';if(conditionReview)conditionReview.hidden=true;if(confirmedComps)confirmedComps.checked=false;locationRequest++;setLocation(undefined);selectMode(keepMode);evaluate(); },
       restore(record) {
         cropPhoto(null);if(Array.isArray(record.faultCrop?.region)&&record.faultCrop.region.length===4){cropRegion=record.faultCrop.region.slice();cropRotation=record.faultCrop.rotation||0;}setFaults(record.faultIds||[],record.faultOCR||'');resetMarket(); marketListings=Array.isArray(record.marketListings)?record.marketListings.slice():[]; observations=Array.isArray(record.observations)?record.observations.slice():[]; if(!observations.length&&record.date)observations.push({date:record.date,shop:record.shop,condition:record.condition,basePrice:record.basePrice??record.price,shippingCost:record.shippingCost,total:record.price,notes:record.notes}); renderMarket();

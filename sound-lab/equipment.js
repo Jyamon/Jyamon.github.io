@@ -500,7 +500,11 @@ function renderWanted() {
     compare.textContent=tr('比較に入れる','Add to comparison');
     const card=document.createElement('details'),summary=document.createElement('summary');
     card.className='want-item';card.classList.toggle('want-item--recent',candidate.id===recentWantId);card.dataset.wantId=candidate.id;card.open=expanded.has(candidate.id);summary.append(name,detail);card.append(summary,entry);
-    purchased.style.cssText='display:block;width:100%;box-sizing:border-box;text-align:center;padding:14px 10px;background:#365b80;color:white;border-radius:8px;font-weight:bold;text-decoration:none';entry.append(purchased,open);open.textContent=tr('登録内容を開く・編集','Open / edit saved record');
+    purchased.style.cssText='display:block;width:100%;box-sizing:border-box;text-align:center;padding:14px 10px;background:#365b80;color:white;border-radius:8px;font-weight:bold;text-decoration:none';entry.append(purchased);
+    const onlinePurchase=document.createElement('a');onlinePurchase.textContent=tr('ヤフオク・メルカリから購入情報を取り込む','Import Yahoo! Auctions / Mercari purchase');onlinePurchase.href=purchaseRegistrationURL(candidate.id);
+    const onlineURL=new URL(onlinePurchase.href,location.href);onlineURL.searchParams.set('online','1');onlinePurchase.href=onlineURL.href;
+    onlinePurchase.style.cssText='display:block;width:100%;box-sizing:border-box;text-align:center;padding:12px 8px;border:1px solid #82b1d3;border-radius:8px;color:#eff8ff;text-decoration:none;font-weight:700';
+    entry.append(onlinePurchase,open);open.textContent=tr('登録内容を開く・編集','Open / edit saved record');
     const runItem=document.createElement('button');runItem.type='button';runItem.className='want-run-button';
     runItem.textContent=tr('この機材を今すぐ巡回','Search this item now');
     runItem.style.cssText='width:100%;background:#315b78;color:white;border-color:#82b1d3;font-weight:700;min-height:44px';
@@ -1499,6 +1503,8 @@ form.onsubmit = async event => {
   if (!brand || !model || !type) return;
   const buying = myView && purchaseFlow.hasPurchaseInfo();
   const previousWant = activeWanted;
+  if(params.get('online')==='1' && !onlinePurchaseReview)return;
+  if(onlinePurchaseReview && !onlinePurchaseReview())return;
   if(myView && previousWant && !buying){$('notice').textContent=tr('購入情報を入力してから登録してください。','Enter purchase information before transferring this candidate.');return;}
   const normalizedKey = modelKey(brand, model);
   const matches = !buying && myView && !previousWant ? [...personalModels.values()].filter(item => modelKey(standardBrand(item.brand), item.model) === normalizedKey) : [];
@@ -1557,8 +1563,9 @@ form.onsubmit = async event => {
         }
         activeWanted = undefined;
         document.body.classList.remove('purchase-handoff');
+        if(onlinePurchaseReview){$('online-purchase-import')?.remove();onlinePurchaseReview=undefined;}
         if(params.has('candidate')){
-          params.delete('candidate');
+          params.delete('candidate');params.delete('online');
           const url=new URL(location.href);
           url.searchParams.delete('candidate');
           history.replaceState(history.state,'',url);
@@ -2697,9 +2704,127 @@ if(shopView&&shopMapPanel){
   shopMapPanel.addEventListener('toggle',()=>{if(shopMapPanel.open)renderShopMap();});
 }
 renderWanted();
+
+let onlinePurchaseReview;
+function onlineProductURL(value){
+  try{
+    const u=new URL(String(value||'').trim());
+    if(u.protocol!=='https:'||u.username||u.password||u.port)return null;
+    if(['auctions.yahoo.co.jp','page.auctions.yahoo.co.jp'].includes(u.hostname)&&/^\/(?:jp\/)?auction\/[a-z0-9]{6,}\/?$/i.test(u.pathname))
+      return {url:u.origin+u.pathname.replace(/\/$/,''),source:'Yahoo!オークション'};
+    if(u.hostname==='jp.mercari.com'&&/^\/item\/m\d+\/?$/i.test(u.pathname))
+      return {url:u.origin+u.pathname.replace(/\/$/,''),source:'メルカリ'};
+  }catch{}
+  return null;
+}
+function onlinePurchaseFields(raw,source){
+  const text=String(raw||'').normalize('NFKC').replace(/\r/g,'').slice(0,60000);
+  const amount='(?:¥\\s*)?([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,9})(?:\\s*円)?';
+  function collect(labels){
+    const pattern=new RegExp('(?:'+labels+')\\s*[:：]?\\s*'+amount,'g');
+    return [...new Set([...text.matchAll(pattern)].map(m=>Number(m[1].replaceAll(',',''))).filter(n=>Number.isSafeInteger(n)&&n>=0))];
+  }
+  const amounts=collect('落札価格|落札金額|商品代金|商品価格|購入価格|購入金額|販売価格|商品金額');
+  // A generic page price is not evidence that the listing was purchased.
+  // Mercari sold-out pages may show one unlabelled price.
+  if(!amounts.length&&source==='メルカリ'&&/売り切れ|SOLD\s*OUT|取引完了|購入済み/i.test(text)){
+    const prices=[...new Set([...text.matchAll(/(?:¥\s*([0-9,]+)|([0-9,]+)\s*円)/g)].map(m=>Number((m[1]||m[2]).replaceAll(',',''))).filter(n=>n>0))];
+    if(prices.length===1)amounts.push(prices[0]);
+  }
+  const ship=collect('送料(?:金額)?|配送料');
+  if(/送料無料|送料込み|送料出品者負担/.test(text))ship.push(0);
+  const dateMatch=text.match(/(?:購入日(?:時)?|落札日(?:時)?|取引成立日)\s*[:：]?\s*(20\d{2})[年/.-](\d{1,2})[月/.-](\d{1,2})日?/);
+  let date='';
+  if(dateMatch){const [,y,m,d]=dateMatch;const dt=new Date(Number(y),Number(m)-1,Number(d));if(dt.getFullYear()===Number(y)&&dt.getMonth()===Number(m)-1&&dt.getDate()===Number(d)&&dt<=new Date())date=[y,m.padStart(2,'0'),d.padStart(2,'0')].join('-');}
+  const kind=/ジャンク品|ジャンク(?:扱い)?|JUNK/i.test(text)?'junk':/中古品|中古|USED/i.test(text)?'used':/未使用|新品/.test(text)?'new':'unknown';
+  return {price:amounts.length===1&&amounts[0]>0?amounts[0]:null,shipping:new Set(ship).size===1?ship[0]:null,date,kind};
+}
+function mountOnlinePurchase(candidate){
+  const box=document.createElement('section');box.id='online-purchase-import';box.className='extra-specs';box.style.cssText='border:1px solid #82b1d3;background:#243949;padding:12px;border-radius:8px;display:grid;gap:10px';
+  const heading=document.createElement('strong');heading.textContent=tr('ネット購入情報の取り込み','Import online purchase');
+  const intro=document.createElement('small');intro.textContent=tr('落札・購入した商品ページのURLを貼り付けます。取得できない場合は取引画面のスクリーンショットまたはコピーした文字を読み取ります。購入先・価格・送料・日付を確認してから登録してください。','Paste the purchased listing URL. If access is blocked, read a screenshot or copied transaction text. Verify source, price, shipping and date before saving.');
+  const label=(ja,en,field)=>{const l=document.createElement('label');l.textContent=tr(ja,en);l.append(field);return l;};
+  const source=document.createElement('select');source.id='online-source';source.append(new Option('Yahoo!オークション','Yahoo!オークション'),new Option(tr('メルカリ','Mercari'),'メルカリ'));
+  const url=document.createElement('input');url.id='online-product-url';url.type='url';url.placeholder='https://…';
+  const button=(id,ja,en)=>{const b=document.createElement('button');b.type='button';b.id=id;b.textContent=tr(ja,en);return b;};
+  const read=button('online-url-read','URLから購入情報を取得','Read purchase URL');read.style.cssText='background:#315b78;color:#fff;font-weight:700';
+  const image=document.createElement('input');image.id='online-screenshot';image.type='file';image.accept='image/*';
+  const copied=document.createElement('textarea');copied.id='online-copied-text';copied.rows=3;copied.placeholder=tr('落札価格・送料・購入日時など','Purchase amount, shipping, date…');
+  const paste=button('online-text-read','貼り付けた文字を読み取る','Read copied text');
+  const status=document.createElement('p');status.id='online-import-status';status.setAttribute('role','status');
+  const confirm=document.createElement('input');confirm.type='checkbox';confirm.id='online-purchase-confirm';
+  const checked=label('自分が購入した商品で、金額・送料・購入日を確認しました','I purchased this item and checked its price, shipping and date',confirm);
+  checked.style.cssText='display:flex;align-items:center;gap:8px';confirm.style.cssText='width:22px;min-height:22px;flex:none';checked.prepend(confirm);
+  box.append(heading,intro,label('購入先','Marketplace',source),label('商品ページURL','Listing URL',url),read,label('取得できない場合：スクリーンショットを選ぶ（端末内で文字認識）','If blocked: choose a screenshot (on-device text recognition)',image),label('または商品・取引情報の文字をコピーして貼り付け','Or paste copied listing or transaction text',copied),paste,status,checked);
+  $('purchase-options').before(box);
+  purchaseFlow.beginOnlinePurchase(source.value);
+  let token=0,busy=false;
+  function setBusy(value){busy=value;read.disabled=paste.disabled=image.disabled=source.disabled=url.disabled=value;}
+  function syncSource(){const parsed=onlineProductURL(url.value);if(parsed)source.value=parsed.source;purchaseFlow.setOnlineSource(source.value);confirm.checked=false;return parsed;}
+  source.onchange=()=>{++token;syncSource();purchaseFlow.beginOnlinePurchase(source.value);status.textContent='';};
+  url.oninput=()=>{++token;syncSource();purchaseFlow.beginOnlinePurchase(source.value);status.textContent='';};
+  for(const id of ['purchase-price','purchase-shipping','purchase-date','purchase-condition','purchase-shop'])$(id).addEventListener('input',()=>{confirm.checked=false;});
+  function apply(raw){
+    const normalized=String(raw||'').normalize('NFKC').toUpperCase().replace(/[^A-Z0-9]/g,'');
+    const target=String(candidate.model||'').normalize('NFKC').toUpperCase().replace(/[^A-Z0-9]/g,'');
+    const identity=photoCandidates(String(raw||''));
+    if(target&&!normalized.includes(target)&&identity.trusted&&identity.model&&identity.model.toUpperCase().replace(/[^A-Z0-9]/g,'')!==target){
+      purchaseFlow.beginOnlinePurchase(source.value);confirm.checked=false;
+      status.textContent=tr('異なる型番が読み取られました。対象機材のページを確認してください。','A different model was detected. Check the listing.');return;
+    }
+    const data=onlinePurchaseFields(raw,source.value);
+    purchaseFlow.applyOnlinePurchase(data,source.value);
+    confirm.checked=false;
+    const missing=[data.price===null?tr('購入価格','price'):'',data.shipping===null?tr('送料','shipping'):'',!data.date?tr('購入日','purchase date'):'',target&&!normalized.includes(target)?tr('型番（WANT LISTの機種を引き継ぎ）','model (retained from WANT LIST)'):''].filter(Boolean);
+    status.textContent=tr('読み取った項目を購入情報に反映しました。','Recognized fields were entered.')+(missing.length?tr(' 未確認：'+missing.join('・')+'。下の欄で確認・入力してください。',' Not confirmed: '+missing.join(', ')+'. Review and enter below.'):' '+tr('登録前に内容を確認してください。','Review before saving.'));
+  }
+  read.onclick=async()=>{
+    const parsed=syncSource();
+    if(!parsed){status.textContent=tr('ヤフオクまたはメルカリの商品詳細ページURLを貼り付けてください。','Paste a Yahoo! Auctions or Mercari listing URL.');return;}
+    const id=++token;setBusy(true);status.textContent=tr('商品ページを読み取っています…','Reading listing…');
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+    try{
+      const result=await fetch(parsed.url,{mode:'cors',credentials:'omit',redirect:'error',signal:controller.signal});
+      if(!result.ok)throw Error('unavailable');
+      const html=await result.text();if(html.length>5000000)throw Error('too large');
+      const doc=new DOMParser().parseFromString(html,'text/html');
+      const title=doc.querySelector('meta[property="og:title"]')?.content||doc.title||'';
+      for(const node of doc.querySelectorAll('script,style,noscript,header,footer,nav'))node.remove();
+      const content=[title,doc.body?.textContent||''].join('\n');
+      if(id===token)apply(content);
+    }catch{if(id===token)status.textContent=tr('外部サイトが直接取得を許可していません。スクリーンショットかコピーした取引情報から自動入力できます。','The marketplace blocks direct access. Use a screenshot or copied transaction text to fill fields.');}
+    finally{clearTimeout(timer);if(id===token)setBusy(false);}
+  };
+  paste.onclick=()=>{syncSource();if(!copied.value.trim()){status.textContent=tr('取引情報を貼り付けてください。','Paste transaction information.');return;}apply(copied.value);};
+  image.onchange=async()=>{
+    const file=image.files[0];image.value='';if(!file)return;
+    syncSource();const id=++token;setBusy(true);status.textContent=tr('画像から文字を読み取っています…','Reading screenshot…');let worker;
+    try{
+      if(!window.Tesseract){ocrScript ||= new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js';script.onload=resolve;script.onerror=()=>{ocrScript=undefined;script.remove();reject(Error('OCR'));};document.head.append(script);});await ocrScript;}
+      worker=await window.Tesseract.createWorker(['jpn','eng']);
+      await worker.setParameters({tessedit_pageseg_mode:'6'});
+      const {data}=await worker.recognize(file);
+      if(id===token)apply(data.text);
+    }catch{if(id===token)status.textContent=tr('画像を読み取れませんでした。取引情報の文字を貼り付けてください。','Could not read image. Paste transaction text instead.');}
+    finally{try{await worker?.terminate();}catch{}if(id===token)setBusy(false);}
+  };
+  onlinePurchaseReview=()=>{
+    if(busy||!confirm.checked||!Number.isFinite(Number($('purchase-price').value))||Number($('purchase-price').value)<=0||!$('purchase-date').value){
+      status.textContent=tr('実際の購入価格・購入日と確認チェックを入力してください。','Enter actual purchase price, purchase date and confirmation.');
+      box.scrollIntoView({block:'nearest'});return false;
+    }
+    const parsed=onlineProductURL(url.value);
+    if(url.value.trim()&&!parsed){status.textContent=tr('商品詳細ページURLを確認してください。','Check listing URL.');return false;}
+    purchaseFlow.setOnlineSource(source.value);
+    if(parsed){const notes=$('purchase-notes');const line=tr('購入商品URL：','Purchased listing URL: ')+parsed.url;if(!notes.value.includes(line)){notes.value=[notes.value,line].filter(Boolean).join('\n').slice(0,1200);}}
+    return true;
+  };
+  box.scrollIntoView({block:'start'});
+}
+
 if(myView&&!shopView&&params.has('candidate')){
   const candidate=wanted.find(item=>item.id===params.get('candidate'));
-  if(candidate)openWanted(candidate);
+  if(candidate){if(params.get('online')==='1'){openWanted(candidate).then(()=>mountOnlinePurchase(candidate));}else openWanted(candidate);}
   else {
     revealRegistrationForm();
     $('notice').textContent=tr('引き継ぐ店頭記録が見つかりませんでした。','The saved store check was not found.');
