@@ -350,19 +350,19 @@ try{
  assert.equal(await actual.locator('#purchase-date').inputValue(),'');
  assert.equal(await actual.locator('#purchase-shop').inputValue(),'Yahoo!オークション');
  const listing='https://auctions.yahoo.co.jp/jp/auction/a123456789';
- await actual.route(listing,route=>route.fulfill({contentType:'text/html',headers:{'access-control-allow-origin':'*'},body:'<html><head><title>Test Other amp</title></head><body><div>Test Other amp 落札価格 12,345円</div><div>送料 500円</div><div>落札日時 2024年11月17日</div></body></html>'}));
  await actual.locator('#online-product-url').fill('Test Other amp'+listing+'?tracking=1');
- await actual.locator('#online-url-read').click();
+ assert.equal(await actual.locator('#online-url-read').count(),0);
+ assert.equal(await actual.locator('#purchase-price').inputValue(),'');
+ await actual.locator('#online-copied-text').fill('Test Other amp\n落札価格 12,345円\n送料 500円\n落札日時 2024年11月17日');
+ await actual.locator('#online-text-read').click();
  await actual.waitForFunction(()=>document.querySelector('#purchase-price').value==='12345');
  assert.equal(await actual.locator('#purchase-shipping').inputValue(),'500');
  assert.equal(await actual.locator('#purchase-date').inputValue(),'2024-11-17');
  assert.equal(await actual.locator('#online-purchase-confirm').isChecked(),false);
  const failed='https://auctions.yahoo.co.jp/jp/auction/a987654321';
- await actual.route(failed,route=>route.abort());
+ // Adding or editing the optional listing reference must not erase read data.
  await actual.locator('#online-product-url').fill(failed);
- assert.equal(await actual.locator('#purchase-price').inputValue(),'');
- await actual.locator('#online-url-read').click();
- await actual.waitForFunction(()=>document.querySelector('#online-import-status').textContent.includes('直接取得を許可していません'));
+ assert.equal(await actual.locator('#purchase-price').inputValue(),'12345');
  await actual.evaluate(()=>{window.Tesseract={createWorker:async()=>({setParameters:async()=>{},recognize:async()=>({data:{text:'Test Other amp\n落札価格 18,500円\n送料 800円\n購入日 2024/12/01\n中古品'}}),terminate:async()=>{}})};});
  await actual.locator('#online-screenshot').setInputFiles({name:'receipt.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII=','base64')});
  await actual.waitForFunction(()=>document.querySelector('#purchase-price').value==='18500');
@@ -413,17 +413,17 @@ try{
  assert.match(importedPurchase.purchase.events[0].symptoms,/jp\.mercari\.com\/item\/m12345678901/);
  assert.equal(importedPurchase.discoveryRecord.price,2000);
  assert.deepEqual(await actual.evaluate(()=>JSON.parse(localStorage.getItem('sound-lab-want-list-v1'))),[]);
- console.log('Online purchase handoff: direct URL fixture, blocked-access screenshot OCR fixture, Mercari pasted text, confirmation and discovery preservation passed');
+ console.log('Online purchase handoff: optional reference URL, screenshot OCR fixture, Mercari pasted text, confirmation and discovery preservation passed');
  // New ownership can be registered directly on MY GEAR, independently of WANT LIST.
  await actual.goto(origin+'/sound-lab/equipment.html?view=my&lang=ja');
- assert(await actual.getByRole('link',{name:'機材を登録（写真・手入力）'}).isVisible());
- assert(await actual.getByRole('link',{name:'ヤフオク・メルカリから登録'}).isVisible());
- await actual.getByRole('link',{name:'機材を登録（写真・手入力）'}).click();
+ assert(await actual.getByRole('link',{name:'＋ 新しい機材を登録'}).isVisible());
+ assert.equal(await actual.locator('#my-gear-register a').count(),1);
+ assert.equal(await actual.locator('#add-panel').isVisible(),false);
+ await actual.getByRole('link',{name:'＋ 新しい機材を登録'}).click();
  await actual.waitForURL(/register=1/);
  assert(await actual.locator('input[name=model]').isVisible());
  assert(await actual.locator('#remember').isVisible());
- await actual.getByRole('link',{name:'ヤフオク・メルカリから登録'}).click();
- await actual.waitForURL(/online=1/);
+ await actual.getByRole('button',{name:'購入画面のスクリーンショットを読み取る',exact:true}).click();
  await actual.locator('#online-purchase-import').waitFor();
  assert.equal(await actual.locator('#purchase-price').inputValue(),'');
  assert.equal(await actual.locator('input[name=model]').inputValue(),'');
@@ -443,7 +443,7 @@ try{
  assert.equal(direct.discoveryRecord,undefined);
  assert.deepEqual(await actual.evaluate(()=>JSON.parse(localStorage.getItem('sound-lab-want-list-v1'))),[]);
  assert(!(await actual.url()).includes('online=1'));
- console.log('MY GEAR direct registration: visible manual and marketplace entry, model/category extraction, independent purchase saved without WANT LIST passed');
+ console.log('MY GEAR direct registration: unified register entry and screenshot option, model/category extraction, independent purchase saved without WANT LIST passed');
  await actual.getByRole('button',{name:/登録済み機材をすべて表示/}).click();
  await actual.getByText('機材データのバックアップ・復元',{exact:true}).click();
  const photoDownload=actual.waitForEvent('download');
