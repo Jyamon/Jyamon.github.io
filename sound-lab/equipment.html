@@ -101,7 +101,7 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 #gear-import-preview dd{margin:0 0 4px;white-space:pre-wrap}
 #gear-import-preview .row-error{color:#ffd5c4}
 #shop-want-link{display:none}.my-equipment-view #shop-want-link{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:44px;box-sizing:border-box;padding:8px 12px;margin:8px 0 12px;border:1px solid #916d49;border-radius:8px;background:#34271c;color:inherit;text-decoration:none}.my-equipment-view #shop-want-link span{font-size:.85rem}html:lang(ja) #shop-want-link span[lang=en],html:lang(en) #shop-want-link span[lang=ja]{display:none}
-.online-import-active .photo-actions,.online-import-active #photo-registration-help,.online-import-active details:has(> #equipment-photos-title){display:none!important}
+.online-import-active .photo-actions,.online-import-active #photo-registration-help,#equipment-photo-upload{display:none!important}
 </style>
 <a id="back" href="./#comparison-categories">← 機器の種類へ</a>
 <h1 id="heading"></h1>
@@ -178,7 +178,7 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
       <p id="photo-hint"></p>
       <textarea id="read-text" aria-labelledby="photo-result-label" rows="3" readonly></textarea>
     </details>
-    <details class="extra-specs equipment-only">
+    <details id="equipment-photo-upload" class="extra-specs equipment-only" hidden>
       <summary id="equipment-photos-title"></summary>
       <div class="equipment-photo-grid" id="equipment-photos"></div>
     </details>
@@ -199,6 +199,7 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
       <div class="fields" id="product-details">
         <label><span id="purchase-list-price-label"></span><input id="purchase-list-price" type="number" min="1" step="1" inputmode="numeric"></label>
         <label><span id="purchase-release-year-label"></span><input id="purchase-release-year" type="number" min="1" max="9999" step="1" inputmode="numeric"></label>
+        <div style="grid-column:1/-1"><small id="purchase-product-message" role="status"></small> <a id="purchase-product-source" target="_blank" rel="noopener noreferrer" hidden>出典 ↗</a><div class="row"><button id="purchase-product-search" type="button">発売年・定価を調べる ↗</button></div></div>
       </div>
       <div class="fields">
         <label><span id="purchase-shop-label"></span><input id="purchase-shop" maxlength="120"></label>
@@ -286,10 +287,10 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
   <div id="compare"></div>
 </section>
 <script src="opamp-data.js?v=45" defer></script>
-<script src="equipment-purchase.js?v=auction-screenshot-20261225" defer></script>
-<script src="equipment-photos.js?v=2" defer></script>
+<script src="equipment-purchase.js?v=shared-product-20261225" defer></script>
+<script src="equipment-photos.js?v=3" defer></script>
 <script src="equipment-transfer.js?v=ledger-20261220" defer></script>
 <script src="gear-workbook.js?v=ledger-ja-20261220" defer></script>
 <script src="gear-card.js?v=ledger-20261220"></script>
-<script src="equipment.js?v=receipt-photos-20261225" defer></script>
+<script src="equipment.js?v=shared-product-20261225" defer></script>
 </html>

@@ -2333,10 +2333,11 @@ async function scanPhoto(event, role = 'label', autoPurchase = false) {
   const input = event.target;
   const file = input.files[0];
   if (!file) return;
+  if(myView&&!shopView&&role==='label'&&photoAlbum.selectedCount()>=6){$('photo-status').textContent=tr('機材写真は6枚までです。登録してから次の機材を追加してください。','Up to six equipment photos. Save before adding another item.');input.value='';return;}
   photoButtons.forEach(button => { button.disabled = true; });
   resetPhotoPreview();
   let albumApplied=false;
-  const keepLabelPhoto=()=>{if(!albumApplied){photoAlbum.set(role,file);if(role==='tag')purchaseFlow.setPhoto(file);albumApplied=true;}};
+  const keepLabelPhoto=()=>{if(!albumApplied){if(myView&&!shopView&&role==='label'){if(!photoAlbum.addSelected(file))throw Error('photo limit');}else photoAlbum.set(role,file);if(role==='tag')purchaseFlow.setPhoto(file);albumApplied=true;}};
   if(!autoPurchase)keepLabelPhoto();
   const thumbnail = showPhotoPreview(file);
   $('photo-text').hidden = true;
@@ -2635,6 +2636,7 @@ async function scanPhoto(event, role = 'label', autoPurchase = false) {
     $('photo-status').textContent = tr('読み取れませんでした。ラベルを撮り直すか、メーカーと型番を入力してください。','Could not read the label. Try another photo or enter the manufacturer and model.');
   } finally {
     photoButtons.forEach(button => { button.disabled = false; });
+    if(myView&&!shopView&&role==='label'&&!$('online-purchase-import')&&photoAlbum.selectedCount())$('photo-status').textContent+=' '+tr('登録予定の写真：'+photoAlbum.selectedCount()+' / 6枚。','Photos to save: '+photoAlbum.selectedCount()+' / 6.');
     input.value = '';
   }
 }
@@ -2735,7 +2737,7 @@ function onlineProductURL(value){
   return null;
 }
 function onlinePurchaseFields(raw,source){
-  const text=String(raw||'').normalize('NFKC').replace(/\r/g,'').replace(/(\d)\s*,\s*(?=\d)/g,'$1,').replace(/([\u3040-\u30ff\u3400-\u9fff])[ \t]+(?=[\u3040-\u30ff\u3400-\u9fff])/g,'$1').slice(0,60000);
+  const text=String(raw||'').normalize('NFKC').replace(/\r/g,'').replace(/(\d)\s*,\s*(?=\d)/g,'$1,').replace(/(\d{1,3})[\s.]+(\d{3})(?=\s*(?:円|\(税込\)))/g,'$1,$2').replace(/([\u3040-\u30ff\u3400-\u9fff])[ \t]+(?=[\u3040-\u30ff\u3400-\u9fff])/g,'$1').slice(0,60000);
   const amount='(?:¥\\s*)?([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,9})(?:\\s*円)?';
   function collect(labels){
     const pattern=new RegExp('(?:'+labels+')\\s*[:：]?\\s*'+amount,'g');
@@ -2743,8 +2745,13 @@ function onlinePurchaseFields(raw,source){
   }
   // Yahoo! Auctions' iPhone result summary lists the start price and
   // bid increment before the final amount. The "で落札" amount is decisive.
-  const soldAmounts=[...new Set([...text.matchAll(/([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,9})\s*円\s*(?:\(\s*税\s*込\s*\))?\s*で\s*落\s*札\s*(?:され|し)/g)].map(m=>Number(m[1].replaceAll(',',''))).filter(n=>n>0))];
+  const soldAmounts=[...new Set([...text.matchAll(/(?<![\d,.])([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,9})\s*円\s*(?:\(\s*税\s*込\s*\))?\s*で\s*落\s*札\s*(?:され|し)/g)].map(m=>Number(m[1].replaceAll(',',''))).filter(n=>n>0))];
   const amounts=soldAmounts.length?soldAmounts:collect('落札価格|落札金額|商品代金|商品価格|購入価格|購入金額|販売価格|商品金額');
+  // A completed auction's current price and final result should agree. Refuse a partial OCR value (e.g. 850 vs 14,850).
+  if(source==='Yahoo!オークション'&&/落札|オークション結果/.test(text)&&amounts.length===1){
+    const current=collect('現在(?:価格)?').filter(n=>n>0);
+    if(current.some(n=>n!==amounts[0]))amounts.push(...current.filter(n=>n!==amounts[0]));
+  }
   // A generic page price is not evidence that the listing was purchased.
   // Mercari sold-out pages may show one unlabelled price.
   if(!amounts.length&&source==='メルカリ'&&/売り切れ|SOLD\s*OUT|取引完了|購入済み/i.test(text)){

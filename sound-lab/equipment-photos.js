@@ -6,7 +6,8 @@ const equipmentPhotos = (() => {
     ['label','型番ラベル','Model label'], ['tag','販売タグ（価格・商品説明）','Sale tag (price and description)']
   ];
   const purchaseSlots=Array.from({length:6},(_,i)=>['purchase'+(i+1),'購入画面 '+(i+1),'Purchase screenshot '+(i+1)]);
-  const allSlots=[...slots,...purchaseSlots];
+  const selectedSlots=Array.from({length:6},(_,i)=>['selected'+(i+1),'機材写真 '+(i+1),'Equipment photo '+(i+1)]);
+  const allSlots=[...slots,...purchaseSlots,...selectedSlots];
   function mount(root,tr,onTag,onLabel,onClear) {
     let inherited = {};
     const pending = new Map();
@@ -77,6 +78,8 @@ const equipmentPhotos = (() => {
     }
     return {
       reset, set, removed:key => pending.get(key) === null,
+      selectedCount(){return selectedSlots.filter(([key])=>pending.get(key)||inherited[key]).length;},
+      addSelected(file){const slot=selectedSlots.find(([key])=>!pending.get(key)&&!inherited[key]);if(!slot)return false;pending.set(slot[0],file);return true;},
       setReceipt(index,file){const slot=purchaseSlots[index];if(!slot||!file)throw Error('Invalid purchase screenshot');pending.set(slot[0],file);},
       clearReceipts(){for(const [key] of purchaseSlots)pending.delete(key);},
       inherit(refs = {}) {
