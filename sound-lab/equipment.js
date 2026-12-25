@@ -364,18 +364,33 @@ function wantSearchTargets(items){
   const direct={
     offmall:q=>'https://netmall.hardoff.co.jp/search/?q='+encodeURIComponent(q)+'&s=7',
     yahooauctions:q=>'https://auctions.yahoo.co.jp/search/search?p='+encodeURIComponent(q),
-    mercari:q=>'https://jp.mercari.com/search?keyword='+encodeURIComponent(q)
+    mercari:q=>'https://jp.mercari.com/search?keyword='+encodeURIComponent(q)+'&status=on_sale'
   };
   const sources=[['offmall','オフモール','OFF Mall','https://netmall.hardoff.co.jp/'],...wantExtraSources];
   return items.flatMap(item=>{
     const query=[item.brand,item.model].filter(Boolean).join(' ').trim();
     if(!query)return [];
-    return sources.filter(([key])=>key==='offmall'||item.monitoringSources?.[key]===true).map(([key,ja,en,home])=>{
+    const targets=sources.filter(([key])=>key==='offmall'||item.monitoringSources?.[key]===true).map(([key,ja,en,home])=>{
       const viaGoogle=!direct[key];
       const url=viaGoogle?'https://www.google.com/search?q='+encodeURIComponent('site:'+new URL(home).hostname+' '+query):direct[key](query);
-      return {query,label:tr(ja,en),url,viaGoogle};
+      const label=key==='yahooauctions'?tr('Yahoo!オークション（開催中）','Yahoo! Auctions (active)'):
+        key==='mercari'?tr('メルカリ（販売中）','Mercari (on sale)'):tr(ja,en);
+      return {query,label,url,viaGoogle};
     });
+    // History is distinct from active offers. External search pages do not
+    // expose a verified exact sale-date filter; do not treat their full results
+    // or aggregate prices as the requested one-month window.
+    if(item.monitoringSources?.yahooauctions===true)targets.push({query,label:tr('Yahoo!オークション（落札済み）','Yahoo! Auctions (sold)'),url:'https://auctions.yahoo.co.jp/closedsearch/closedsearch?p='+encodeURIComponent(query),history:true});
+    if(item.monitoringSources?.mercari===true)targets.push({query,label:tr('メルカリ（売り切れ・新しい順）','Mercari (sold out, newest first)'),url:'https://jp.mercari.com/search?keyword='+encodeURIComponent(query)+'&status=sold_out&sort=created_time&order=desc',history:true});
+    return targets;
   });
+}
+function wantHistoryRange(){
+  const today=new Date(),from=new Date(today);
+  from.setDate(1);from.setMonth(from.getMonth()-1);
+  from.setDate(Math.min(today.getDate(),new Date(from.getFullYear(),from.getMonth()+1,0).getDate()));
+  const fmt=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('/');
+  return fmt(from)+' ～ '+fmt(today);
 }
 function startWantRun(item,panel){
   if(!panel)return;
@@ -394,6 +409,10 @@ function startWantRun(item,panel){
   actions.append(next,close);
   const note=document.createElement('small');
   note.textContent=tr('手動巡回です。各サイトの検索ページを1件ずつ別タブで開きます。価格・在庫は開いたページでご確認ください。Google経由の検索は販売済み情報を含むことがあります。','Manual search opens one result page at a time in a new tab. Check price and availability on the website. Google results may include sold items.');
+  const historyNote=document.createElement('p');historyNote.className='want-history-note';
+  if(targets.some(destination=>destination.history)){
+    historyNote.textContent=tr('終了・売却済み：確認対象 '+wantHistoryRange()+'（直近1か月）。Yahoo!オークションは落札日を確認してください（落札されなかった終了品は対象外）。メルカリの売却日は正確に取得できません。外部検索画面ではこの期間で自動絞り込みできないため、期間外の商品も表示されます。','Sold history: review '+wantHistoryRange()+' (last calendar month). Check closing dates on Yahoo! Auctions (unsold auctions are excluded). Exact Mercari sale dates are unavailable. External results are not automatically date-filtered and may include older items.');
+  }else historyNote.hidden=true;
   const all=document.createElement('details');all.open=true;const summary=document.createElement('summary');
   summary.textContent=tr('すべての検索リンク（'+targets.length+'件）','All search links ('+targets.length+')');all.append(summary);
   const links=document.createElement('ol');
@@ -402,7 +421,7 @@ function startWantRun(item,panel){
     link.href=destination.url;link.target='_blank';link.rel='noopener noreferrer';
     link.textContent=destination.query+' — '+destination.label+(destination.viaGoogle?tr('（Google経由）',' (via Google)'):'')+' ↗';row.append(link);links.append(row);
   }
-  all.append(links);panel.append(heading,status,current,actions,note,all);
+  all.append(links);panel.append(heading,status,current,actions,note,historyNote,all);
   let nextIndex=0;
   function openNext(){
     const destination=targets[nextIndex];if(!destination)return;
