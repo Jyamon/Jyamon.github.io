@@ -149,6 +149,28 @@ try{
  assert.equal(await actual.locator('#sold-gear-list').evaluate(el=>el.open),true);
  assert.match(await actual.locator('#sold-gear-list .model-entry > strong').textContent(),/売却済み · 売却 25,000円/);
  console.log('Actual MY GEAR sale persistence passed');
+ // Selecting multiple equipment categories must use OR within the category filter.
+ await actual.evaluate(()=>{const data=JSON.parse(localStorage.getItem('sound-lab-my-equipment-v1'));for(const [category,model] of [['preamp','PRE-QA'],['power','POWER-QA'],['integrated','INT-QA'],['speaker','SPEAKER-QA']]){(data[category]??=[]).push({key:model,gearId:model,brand:'Test',model});}localStorage.setItem('sound-lab-my-equipment-v1',JSON.stringify(data));});
+ await actual.reload();
+ await actual.getByRole('button',{name:/機種から探す/}).click();
+ const nav=actual.locator('#gear-search-nav');
+ for(const name of ['プリアンプ','パワーアンプ','プリメインアンプ'])await nav.getByRole('button',{name,exact:true}).click();
+ assert.equal(await nav.locator('button[aria-pressed="true"]').count(),3);
+ await nav.locator('#gear-category-next').click();
+ await nav.getByRole('button',{name:'すべてのメーカー',exact:true}).click();
+ const names=await actual.locator('#models > .model-entry > strong').allTextContents();
+ for(const expected of ['PRE-QA','POWER-QA','INT-QA'])assert(names.some(name=>name.includes(expected)));
+ assert(!names.some(name=>name.includes('SPEAKER-QA')));
+ await nav.getByRole('button',{name:/✓ プリアンプ・パワーアンプ・プリメインアンプ/}).click();
+ await nav.getByRole('button',{name:'✓ パワーアンプ',exact:true}).click();
+ assert.equal(await nav.locator('button[aria-pressed="true"]').count(),2);
+ await nav.getByRole('button',{name:'すべての機材',exact:true}).click();
+ assert.equal(await nav.locator('button[aria-pressed="true"]').count(),1);
+ await nav.locator('#gear-category-next').click();
+ await nav.getByRole('button',{name:'すべてのメーカー',exact:true}).click();
+ assert.match(await actual.locator('#models').textContent(),/SPEAKER-QA/);
+ console.log('Multi-category selection, deselection, all categories reset and result union passed');
+
 
 
  assert.deepEqual(errors,[]);

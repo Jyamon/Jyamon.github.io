@@ -755,19 +755,19 @@ function render() {
   const maker = $('maker');
   let categoryFilter=$('gear-category-filter'),sortFilter=$('gear-sort-filter');
   if(myView&&!shopView&&!categoryFilter){
-    categoryFilter=document.createElement('select');categoryFilter.id='gear-category-filter';
+    categoryFilter=document.createElement('select');categoryFilter.id='gear-category-filter';categoryFilter.multiple=true;
     const label=document.createElement('label');label.textContent=tr('機材の種類','Equipment type');label.append(categoryFilter);maker.closest('label').before(label);categoryFilter.onchange=render;
     sortFilter=document.createElement('select');sortFilter.id='gear-sort-filter';sortFilter.append(new Option(tr('登録が新しい順','Newest registration'), 'new'),new Option(tr('登録が古い順','Oldest registration'),'old'),new Option(tr('メーカー・型番のアルファベット順','Manufacturer / model A–Z'),'az'));
     const order=document.createElement('label');order.textContent=tr('表示順','Sort order');order.append(sortFilter);$('search').closest('label').after(order);sortFilter.onchange=render;
   }
-  const previous=maker.value,previousCategory=categoryFilter?.value||'';
-  const makers=[...new Set([...(categoryFilter?['Accuphase','AIWA','Audio-Technica','B&W','BOSE','DENON','DIATONE','ELAC','Fostex','JBL','JVC','KEF','KENWOOD','LUXMAN','Marantz','McIntosh','ONKYO','Pioneer','Sansui','Sharp','SOULNOTE','Sony','TASCAM','TEAC','Technics','Victor','Yamaha']:[]),...models.filter(({category})=>!previousCategory||category===previousCategory).map(({model})=>model.brand),...(categoryFilter&&previous?[previous]:[])])].sort((a,b)=>a.localeCompare(b,'en',{sensitivity:'base'}));
+  const previous=maker.value,previousCategories=new Set(Array.from(categoryFilter?.selectedOptions||[],option=>option.value).filter(key=>Object.hasOwn(categories,key)));
+  const makers=[...new Set([...(categoryFilter?['Accuphase','AIWA','Audio-Technica','B&W','BOSE','DENON','DIATONE','ELAC','Fostex','JBL','JVC','KEF','KENWOOD','LUXMAN','Marantz','McIntosh','ONKYO','Pioneer','Sansui','Sharp','SOULNOTE','Sony','TASCAM','TEAC','Technics','Victor','Yamaha']:[]),...models.filter(({category})=>!previousCategories.size||previousCategories.has(category)).map(({model})=>model.brand),...(categoryFilter&&previous?[previous]:[])])].sort((a,b)=>a.localeCompare(b,'en',{sensitivity:'base'}));
   maker.replaceChildren(new Option(tr('すべてのメーカー','All manufacturers'),''),...makers.map(name=>new Option(name,name)));
   maker.value=makers.includes(previous)?previous:'';
   if(categoryFilter){
     const available=[...new Set(models.filter(({model})=>!maker.value||model.brand===maker.value).map(({category})=>category))];
     categoryFilter.replaceChildren(new Option(tr('すべての機材','All equipment'),''),...Object.entries(categories).map(([key,words])=>new Option(tr(...words),key)));
-    categoryFilter.value=Object.hasOwn(categories,previousCategory)?previousCategory:'';
+    for(const option of categoryFilter.options)option.selected=previousCategories.size?previousCategories.has(option.value):option.value==='';
   }
   if(categoryFilter&&sortFilter){
     let nav=$('gear-search-nav');
@@ -789,9 +789,29 @@ function render() {
     else{
       const stage=Number(nav.dataset.stage);
       const head=document.createElement('strong');head.textContent=title(first);nav.append(head);
-      const options=(k,next)=>{const g=grid(),sel=control(k);for(const opt of sel.options)g.append(tint(button(opt.textContent,()=>{sel.value=opt.value;nav.dataset.stage=String(next);render();},sel.value===opt.value),k,sel.value===opt.value));if(k==='maker')g.append(button(tr('その他（メーカー名入力）','Other (enter brand)'),()=>{const field=document.createElement('input');field.type='text';field.placeholder=tr('メーカー名（英数字）','Brand name');field.autocapitalize='off';field.lang='en';const apply=button(tr('決定','Apply'),()=>{const name=field.value.trim();if(!name||!/^[\\x20-\\x7E]+$/.test(name)){field.setCustomValidity(tr('メーカー名を半角英数字で入力してください','Enter a Latin-script brand name'));field.reportValidity();return;}const match=[...sel.options].find(o=>o.value.toLowerCase()===name.toLowerCase());if(!match)sel.add(new Option(name,name));sel.value=match?match.value:name;nav.dataset.stage=String(next);render();});field.oninput=()=>field.setCustomValidity('');const row=document.createElement('div');row.style.cssText='display:grid;gap:8px;grid-column:1/-1';row.append(field,apply);g.append(row);field.focus();}));};
-      if(stage===1)options(first,2);else nav.append(tint(button('✓ '+(control(first).selectedOptions[0]?.textContent||title(first))+'  ▾',()=>{nav.dataset.stage='1';control(second).value='';render();},true),first,true));
-      if(stage>=2){const h=document.createElement('strong');h.textContent=title(second);nav.append(h);if(stage===2)options(second,3);else nav.append(tint(button('✓ '+(control(second).selectedOptions[0]?.textContent||title(second))+'  ▾',()=>{nav.dataset.stage='2';render();},true),second,true));}
+       const selectedNames=k=>Array.from(control(k).selectedOptions,option=>option.textContent).join('・')||title(k);
+       const options=(k,next)=>{
+         const g=grid(),sel=control(k);
+         if(k==='category'){
+           for(const opt of sel.options){
+             const b=tint(button((opt.selected?'✓ ':'')+opt.textContent,()=>{
+               if(!opt.value){sel.value='';}
+               else{
+                 sel.options[0].selected=false;
+                 opt.selected=!opt.selected;
+                 if(!Array.from(sel.selectedOptions).some(option=>option.value))sel.value='';
+               }
+               render();
+             },opt.selected),k,opt.selected);
+             b.setAttribute('aria-pressed',String(opt.selected));g.append(b);
+           }
+           const nextButton=button(tr('選択した機材の種類で次へ','Continue with selected equipment types'),()=>{nav.dataset.stage=String(next);render();},true);
+           nextButton.id='gear-category-next';nextButton.style.cssText+=';background:#365b80;color:white;font-weight:700;grid-column:1/-1';g.append(nextButton);return;
+         }
+         for(const opt of sel.options)g.append(tint(button(opt.textContent,()=>{sel.value=opt.value;nav.dataset.stage=String(next);render();},sel.value===opt.value),k,sel.value===opt.value));
+         if(k==='maker')g.append(button(tr('その他（メーカー名入力）','Other (enter brand)'),()=>{const field=document.createElement('input');field.type='text';field.placeholder=tr('メーカー名（英数字）','Brand name');field.autocapitalize='off';field.lang='en';const apply=button(tr('決定','Apply'),()=>{const name=field.value.trim();if(!name||!/^[\\x20-\\x7E]+$/.test(name)){field.setCustomValidity(tr('メーカー名を半角英数字で入力してください','Enter a Latin-script brand name'));field.reportValidity();return;}const match=[...sel.options].find(o=>o.value.toLowerCase()===name.toLowerCase());if(!match)sel.add(new Option(name,name));sel.value=match?match.value:name;nav.dataset.stage=String(next);render();});field.oninput=()=>field.setCustomValidity('');const row=document.createElement('div');row.style.cssText='display:grid;gap:8px;grid-column:1/-1';row.append(field,apply);g.append(row);field.focus();}));};
+      if(stage===1)options(first,2);else nav.append(tint(button('✓ '+selectedNames(first)+'  ▾',()=>{nav.dataset.stage='1';control(second).value='';render();},true),first,true));
+      if(stage>=2){const h=document.createElement('strong');h.textContent=title(second);nav.append(h);if(stage===2)options(second,3);else nav.append(tint(button('✓ '+selectedNames(second)+'  ▾',()=>{nav.dataset.stage='2';render();},true),second,true));}
       if(stage>=3){const h=document.createElement('strong');h.textContent=tr('表示順','Sort order');nav.append(h);if(nav.dataset.sortChosen==='yes'){nav.append(button('✓ '+sortFilter.selectedOptions[0].textContent+'  ▾',()=>{nav.dataset.sortChosen='';render();},true));}else{const g=grid();for(const opt of sortFilter.options)g.append(button(opt.textContent,()=>{sortFilter.value=opt.value;nav.dataset.sortChosen='yes';render();},sortFilter.value===opt.value));}}
       nav.append(button(tr('絞り込みをリセット','Reset filters'),()=>{categoryFilter.value='';maker.value='';sortFilter.value='new';nav.dataset.first='';nav.dataset.stage='0';nav.dataset.sortChosen='';$('search').value='';if($('gear-fault-filter'))$('gear-fault-filter').value='';render();}));
     }
@@ -812,7 +832,7 @@ function render() {
     $('model-list-intro').style.display='none';for(const id of ['selected','spec-step-link','model-list-status']){const el=$(id);if(el)el.style.display='none';}
     let print=$('gear-print');if(!print){print=document.createElement('button');print.id='gear-print';print.type='button';print.textContent=tr('検索結果を印刷・PDF保存','Print / save results as PDF');$('my-exports').querySelector('.row').append(print);print.onclick=()=>{const style=document.createElement('style');style.textContent='@media print{body *{visibility:hidden}#models,#models *{visibility:visible}#models{position:absolute;left:0;top:0;width:100%;color:#000;background:#fff}#models button{display:none}}';document.head.append(style);window.print();style.remove();};}
   }
-  const visible = models.filter(({model,category}) => (!categoryFilter?.value||category===categoryFilter.value) && (!faultFilter?.value || (model.purchase?.faultIds||model.discoveryRecord?.faultIds||[]).includes(faultFilter.value)) && (!maker.value || maker.value.toLowerCase() === model.brand.toLowerCase()) && (model.brand + ' ' + model.model).toLowerCase().includes(query));
+  const visible = models.filter(({model,category}) => (!previousCategories.size||previousCategories.has(category)) && (!faultFilter?.value || (model.purchase?.faultIds||model.discoveryRecord?.faultIds||[]).includes(faultFilter.value)) && (!maker.value || maker.value.toLowerCase() === model.brand.toLowerCase()) && (model.brand + ' ' + model.model).toLowerCase().includes(query));
   if(sortFilter){const stamp=model=>String(model.registeredAt||model.purchase?.date||'');if(sortFilter.value==='old')visible.sort((a,b)=>stamp(a.model).localeCompare(stamp(b.model)));if(sortFilter.value.startsWith('year-')){const year=m=>Number(m.purchase?.releaseYear||m.releaseYear)||0;visible.sort((a,b)=>!year(a.model)?(!year(b.model)?0:1):!year(b.model)?-1:(sortFilter.value==='year-new'?year(b.model)-year(a.model):year(a.model)-year(b.model)));}if(sortFilter.value==='az')visible.sort((a,b)=>(a.model.brand+' '+a.model.model).localeCompare(b.model.brand+' '+b.model.model,'en',{numeric:true,sensitivity:'base'}));}
   $('models').replaceChildren();
   if(myView&&!shopView){const heading=document.createElement('h2');heading.textContent=tr('検索結果','Search results')+'：'+visible.length+tr('台',' items');$('models').append(heading);}
