@@ -260,14 +260,18 @@ try{
  const otherWant=actual.locator('.want-item').filter({hasText:'Other amp'});
  await otherWant.locator(':scope > summary').click();
  await otherWant.getByRole('button',{name:'この機材を今すぐ巡回'}).click();
- assert.equal(await actual.locator('#want-run-panel details a').count(),2);
+ const ownPanel=otherWant.locator('.want-run-item-panel');
+ assert(await ownPanel.isVisible());
+ assert.equal(await actual.locator('#want-run-panel').isVisible(),false);
+ assert.equal(await ownPanel.locator('details a').count(),2);
+ assert(await ownPanel.locator('details').evaluate(el=>el.open));
  assert.equal(await actual.evaluate(()=>window.qaSearchOpens[2].url),planned[4]);
- await actual.locator('#want-run-panel').getByRole('button',{name:'次の巡回先を開く',exact:true}).click();
+ await ownPanel.getByRole('button',{name:'次の巡回先を開く',exact:true}).click();
  assert.equal(await actual.evaluate(()=>window.qaSearchOpens[3].url),planned[5]);
- assert(await actual.locator('#want-run-panel').getByRole('button',{name:'最後の検索先です',exact:true}).isDisabled());
+ assert(await ownPanel.getByRole('button',{name:'最後の検索先です',exact:true}).isDisabled());
  assert.equal(await actual.evaluate(()=>localStorage.getItem('sound-lab-want-list-v1')),beforeSearch);
- await actual.locator('#want-run-panel').getByRole('button',{name:'閉じる',exact:true}).click();
- console.log('WANT LIST search now: all items and individual item, selected sources, next link and unchanged records passed');
+ await ownPanel.getByRole('button',{name:'閉じる',exact:true}).click();
+ console.log('WANT LIST search now: global and item-local search panels, selected sources, next link and unchanged records passed');
 
  assert.equal(await firstWant.getByLabel('アフロオーディオ',{exact:true}).isChecked(),false);
  assert.equal(await actual.evaluate(()=>JSON.parse(localStorage.getItem('sound-lab-want-list-v1'))[0].record.price),1000);

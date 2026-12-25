@@ -377,8 +377,7 @@ function wantSearchTargets(items){
     });
   });
 }
-function startWantRun(items){
-  const panel=$('want-run-panel');
+function startWantRun(items,panel=$('want-run-panel')){
   if(!panel)return;
   const targets=wantSearchTargets(items);
   if(!targets.length)return;
@@ -395,7 +394,7 @@ function startWantRun(items){
   actions.append(next,close);
   const note=document.createElement('small');
   note.textContent=tr('手動巡回です。各サイトの検索ページを1件ずつ別タブで開きます。価格・在庫は開いたページでご確認ください。Google経由の検索は販売済み情報を含むことがあります。','Manual search opens one result page at a time in a new tab. Check price and availability on the website. Google results may include sold items.');
-  const all=document.createElement('details');const summary=document.createElement('summary');
+  const all=document.createElement('details');all.open=panel.classList.contains('want-run-item-panel');const summary=document.createElement('summary');
   summary.textContent=tr('すべての検索リンク（'+targets.length+'件）','All search links ('+targets.length+')');all.append(summary);
   const links=document.createElement('ol');
   for(const destination of targets){
@@ -416,7 +415,7 @@ function startWantRun(items){
     window.open(destination.url,'_blank','noopener,noreferrer');
   }
   next.onclick=openNext;
-  panel.scrollIntoView({block:'start',behavior:'auto'});
+  panel.scrollIntoView({block:panel.classList.contains('want-run-item-panel')?'nearest':'start',behavior:'auto'});
   openNext();
 }
 function renderWantSources(list,candidate) {
@@ -489,7 +488,10 @@ function renderWanted() {
     purchased.style.cssText='display:block;width:100%;box-sizing:border-box;text-align:center;padding:14px 10px;background:#365b80;color:white;border-radius:8px;font-weight:bold;text-decoration:none';entry.append(purchased,open);open.textContent=tr('登録内容を開く・編集','Open / edit saved record');
     const runItem=document.createElement('button');runItem.type='button';runItem.className='want-run-button';
     runItem.textContent=tr('この機材を今すぐ巡回','Search this item now');
-    runItem.onclick=()=>startWantRun([candidate]);entry.append(runItem);
+    runItem.style.cssText='width:100%;background:#315b78;color:white;border-color:#82b1d3;font-weight:700;min-height:44px';
+    const itemRunPanel=document.createElement('div');itemRunPanel.className='want-run-item-panel';itemRunPanel.hidden=true;
+    runItem.onclick=()=>startWantRun([candidate],itemRunPanel);
+    entry.append(runItem,itemRunPanel);
     const alertLabel=document.createElement('label'), alertInput=document.createElement('input');
     alertInput.type='checkbox';alertInput.checked=candidate.monitoringEnabled===true;
     alertLabel.append(alertInput,document.createTextNode(tr('入荷・価格通知（準備中）','Listing and price alerts (not yet active)')));
