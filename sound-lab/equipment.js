@@ -875,25 +875,81 @@ function editGearProductInfo(personal,category){
 }
 function mountProductBulkFill(){
   const anchor=$('model-list-status');if(!anchor)return;
-  const box=document.createElement('div');box.className='row';box.id='gear-product-bulk';
-  const button=document.createElement('button');button.type='button';button.textContent=tr('確認済み資料から一括補完','Fill from verified catalogue');
-  const feedback=document.createElement('span');feedback.setAttribute('role','status');box.append(button,feedback);anchor.before(box);
-  function run(automatic=false){
-    try{
-      const current=readOwnedForRegistration();let changed=0,unmatched=0;const touched=new Set();
-      const next=Object.fromEntries(Object.entries(current).map(([category,items])=>[category,items.map(item=>{
-        const ref=equipmentPurchase.findProduct(item.brand,item.model),values=equipmentPurchase.productValues(item);
-        const update=equipmentPurchase.fillProduct(item,ref),links=knownRepairLinks(item);
-        const missingLinks=Object.fromEntries(Object.entries(links).filter(([key,url])=>url&&!safeReference(item[key])));
-        if(!update&&!Object.keys(missingLinks).length){if(!ref&&(!values.listPrice||!values.releaseYear))unmatched++;return item;}
-        changed++;touched.add(item.key);return {...(update?equipmentPurchase.withProduct(item,update):item),...missingLinks};
-      })]));
-      if(changed){for(const key of touched)temporaryModels.delete(key);saveRepairStatusData(next);}
-      if(!automatic||changed)feedback.textContent=tr(changed+'件を確認済み資料から補完しました。未収録機種 '+unmatched+'件は個別に検索してください。',changed+' updated from verified sources. '+unmatched+' uncatalogued records need an individual search.');
-    }catch(e){feedback.textContent=tr('補完できませんでした：','Could not fill: ')+e.message;}
+  const box=document.createElement('div');box.id='gear-product-bulk';box.style.cssText='display:grid;gap:8px;margin:12px 0';
+  const button=document.createElement('button');button.type='button';button.textContent=tr('登録済み機材の製品情報を一括自動取得','Automatically retrieve all registered product information');
+  const stop=document.createElement('button');stop.type='button';stop.textContent=tr('停止（取得済みは保存）','Stop (keep retrieved data)');stop.hidden=true;
+  const feedback=document.createElement('p');feedback.setAttribute('role','status');feedback.setAttribute('aria-live','polite');box.append(button,stop,feedback);anchor.before(box);
+  let running=false, cancelled=false;
+  const completed=new Set();
+  const id=(brand,model)=>equipmentPurchase.productIdentity(brand,model);
+  const missing=item=>{const v=equipmentPurchase.productValues(item);return !v.listPrice||!v.releaseYear||!v.weightKg||[0,1,2].some(i=>!v.dimensions[i])||!safeReference(item.audioHeritageUrl);};
+  const eligible=(category,item)=>category!=='opamp'&&item.brand?.trim()&&item.model?.trim()&&missing(item);
+  function apply(brand,model,category,ref){
+    const current=readOwnedForRegistration();let changes=0;const touched=new Set();
+    const items=current[category]||[];
+    const next=items.map(item=>{
+      if(id(item.brand,item.model)!==id(brand,model))return item;
+      const values=equipmentPurchase.fillProduct(item,ref),links=knownRepairLinks(item);
+      if(ref?.url?.startsWith('https://audio-heritage.jp/'))links.audioHeritageUrl=ref.url;
+      const missingLinks=Object.fromEntries(Object.entries(links).filter(([key,url])=>url&&!safeReference(item[key])));
+      if(!values&&!Object.keys(missingLinks).length)return item;
+      changes++;touched.add(item.key);return {...(values?equipmentPurchase.withProduct(item,values):item),...missingLinks};
+    });
+    if(changes){
+      const updated={...current,[category]:next};
+      localStorage.setItem(storageKey,JSON.stringify(updated));saved=updated;
+      personalModels=new Map((Array.isArray(saved[type])?saved[type]:[]).map(model=>[model.key,model]));
+      for(const key of touched)temporaryModels.delete(key);
+    }
+    return changes;
   }
-  button.onclick=()=>run(false);
-  run(true);
+  const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  function jobs(){
+    const found=new Map();for(const [category,items] of Object.entries(readOwnedForRegistration()))for(const item of items){
+      if(!eligible(category,item))continue;
+      const key=id(item.brand,item.model);
+      if(!found.has(key))found.set(key,{key,brand:item.brand,model:item.model,categories:new Set()});
+      found.get(key).categories.add(category);
+    }return [...found.values()];
+  }
+  function idle(){
+    try{const total=jobs().length;feedback.textContent=tr('未補完の機種：'+total+'種。定価・発売年・外寸・重量を順番に取得します。オペアンプは対象外です。','Missing metadata: '+total+' models. Retrieves original price, year, dimensions and weight; op amps excluded.');}
+    catch(e){feedback.textContent=tr('保存データを確認できません。','Could not read saved records.');}
+  }
+  stop.onclick=()=>{cancelled=true;stop.disabled=true;feedback.textContent=tr('停止しています。取得済みの情報は保存されます。','Stopping. Retrieved information is kept.');};
+  button.onclick=async()=>{
+    if(running)return;running=true;cancelled=false;button.disabled=true;stop.hidden=false;stop.disabled=false;
+    let queue=[],done=0,updated=0,notFound=0,failed=0;
+    try{
+      queue=jobs().filter(job=>!completed.has(job.key));
+      if(!queue.length){completed.clear();queue=jobs();}
+      for(const job of queue){
+        if(cancelled)break;
+        feedback.textContent=tr('取得中 '+(done+1)+' / '+queue.length+'種：'+job.brand+' '+job.model+'（'+updated+'台補完済み）','Retrieving '+(done+1)+' / '+queue.length+': '+job.brand+' '+job.model+' ('+updated+' items updated)');
+        // One lookup per model, with a pause to avoid overloading the source.
+        let ref=null,networkFailed=false;
+        try{ref=await equipmentPurchase.lookupProduct(job.brand,job.model,[...job.categories][0]);}
+        catch(e){
+          if(e?.status===429&&!cancelled){
+            feedback.textContent=tr('取得間隔を調整しています。1分後に自動再開します。','Rate limited. Resuming in one minute.');
+            for(let i=0;i<60&&!cancelled;i++)await pause(1000);
+            if(!cancelled)try{ref=await equipmentPurchase.lookupProduct(job.brand,job.model,[...job.categories][0]);}catch{networkFailed=true;}
+          }else networkFailed=true;
+        }
+        if(cancelled&&!ref)break;
+        const known=equipmentPurchase.findProduct(job.brand,job.model);const result=ref||known;
+        let changed=0;for(const category of job.categories)changed+=apply(job.brand,job.model,category,result);
+        updated+=changed;done++;
+        if(networkFailed)failed++;else{completed.add(job.key);if(!ref)notFound++;}
+        if(done%5===0)render();
+        if(done<queue.length&&!cancelled)for(let i=0;i<6&&!cancelled;i++)await pause(1000);
+      }
+      render();
+      feedback.textContent=tr((cancelled?'停止しました。':'一括取得が終了しました。')+done+'/'+queue.length+'種確認、'+updated+'台補完、資料なし '+notFound+'種、通信エラー '+failed+'種。空欄は未確認です。',(cancelled?'Stopped. ':'Finished. ')+done+'/'+queue.length+' checked, '+updated+' updated, '+notFound+' not found, '+failed+' network errors. Unverified values stay blank.');
+    }catch(e){feedback.textContent=tr('取得を中断しました。取得済みは保存されています：','Stopped; completed updates are saved: ')+e.message;}
+    finally{running=false;button.disabled=false;stop.hidden=true;}
+  };
+  idle();
 }
 
 function saveRepairStatusData(next){
@@ -928,6 +984,10 @@ function showMyOpamps(){
   $('gear-category-filter').value='opamp';$('maker').value='';$('search').value='';
   $('gear-fault-filter').value='';$('gear-repair-filter').value='';$('gear-sort-filter').value='new';
   render();$('model-list').scrollIntoView({block:'start'});
+}
+function gearFilterBrandKey(value){
+  const key=manufacturerKey(standardBrand(String(value||'')));
+  return ['trio','kenwood','triokenwood','トリオ','ケンウッド'].includes(key)?'kenwood':key;
 }
 function render() {
   const models=myView&&!shopView
@@ -993,7 +1053,7 @@ function render() {
   if(categoryFilter&&sortFilter){
     let nav=$('gear-search-nav');
     if(!nav){
-      nav=document.createElement('div');nav.id='gear-search-nav';nav.style.cssText='display:grid;gap:10px;margin:12px 0';
+      nav=document.createElement('div');nav.id='gear-search-nav';nav.style.cssText='display:grid;gap:10px;margin:12px 0;grid-column:1/-1';
       categoryFilter.closest('label').before(nav);
       categoryFilter.closest('label').hidden=true;maker.closest('label').hidden=true;sortFilter.closest('label').hidden=true;
       nav.dataset.first='';nav.dataset.stage='0';
@@ -1002,7 +1062,7 @@ function render() {
     let repairFilter=$('gear-repair-filter');
     if(!repairFilter){
       repairFilter=CvalGearRepairStatus.select('',tr,true);repairFilter.id='gear-repair-filter';repairFilter.setAttribute('aria-label',tr('修理状況で絞り込む','Filter by repair status'));
-      const field=document.createElement('label');field.style.cssText='display:block;margin:10px 0;font-weight:700';field.textContent=tr('修理状況で絞り込む','Filter by repair status');field.append(repairFilter);nav.before(field);
+      const field=document.createElement('label');field.style.cssText='display:block;margin:10px 0;font-weight:700;grid-column:1/-1';field.textContent=tr('修理状況で絞り込む','Filter by repair status');field.append(repairFilter);nav.before(field);
       repairFilter.onchange=()=>{if(!nav.dataset.first)nav.dataset.first='category';nav.dataset.stage='3';render();};
     }
     nav.replaceChildren();
@@ -1065,10 +1125,10 @@ function render() {
     $('model-list-intro').style.display='none';for(const id of ['selected','spec-step-link','model-list-status']){const el=$(id);if(el)el.style.display='none';}
     let print=$('gear-print');if(!print){print=document.createElement('button');print.id='gear-print';print.type='button';print.textContent=tr('検索結果を印刷・PDF保存','Print / save results as PDF');$('my-exports').querySelector('.row').append(print);print.onclick=()=>{const style=document.createElement('style');style.textContent='@media print{body *{visibility:hidden}#models,#models *{visibility:visible}#models{position:absolute;left:0;top:0;width:100%;color:#000;background:#fff}#models button{display:none}}';document.head.append(style);window.print();style.remove();};}
   }
-  const visible = models.filter(({model,category}) => (!previousCategories.size||previousCategories.has(category)) && (!myView||shopView||!$('gear-repair-filter')?.value||CvalGearRepairStatus.value(model)===$('gear-repair-filter').value) && (!faultFilter?.value || (model.purchase?.faultIds||model.discoveryRecord?.faultIds||[]).includes(faultFilter.value)) && (categoryFilter?(!previousMakers.length||previousMakers.some(name=>name.toLowerCase()===model.brand.toLowerCase())):(!maker.value||maker.value.toLowerCase()===model.brand.toLowerCase())) && (model.brand + ' ' + model.model).toLowerCase().includes(query));
+  const visible = models.filter(({model,category}) => (!previousCategories.size||previousCategories.has(category)) && (!myView||shopView||!$('gear-repair-filter')?.value||CvalGearRepairStatus.value(model)===$('gear-repair-filter').value) && (!faultFilter?.value || (model.purchase?.faultIds||model.discoveryRecord?.faultIds||[]).includes(faultFilter.value)) && (categoryFilter?(!previousMakers.length||previousMakers.some(name=>gearFilterBrandKey(name)===gearFilterBrandKey(model.brand))):(!maker.value||maker.value.toLowerCase()===model.brand.toLowerCase())) && (model.brand + ' ' + model.model).toLowerCase().includes(query));
   if(sortFilter){const stamp=model=>String(model.registeredAt||model.purchase?.date||'');if(sortFilter.value==='old')visible.sort((a,b)=>stamp(a.model).localeCompare(stamp(b.model)));if(sortFilter.value.startsWith('year-')){const year=m=>Number(m.purchase?.releaseYear||m.releaseYear)||0;visible.sort((a,b)=>!year(a.model)?(!year(b.model)?0:1):!year(b.model)?-1:(sortFilter.value==='year-new'?year(b.model)-year(a.model):year(a.model)-year(b.model)));}if(sortFilter.value==='az')visible.sort((a,b)=>(a.model.brand+' '+a.model.model).localeCompare(b.model.brand+' '+b.model.model,'en',{numeric:true,sensitivity:'base'}));}
   $('models').replaceChildren();
-  if(myView&&!shopView){const heading=document.createElement('h2');heading.textContent=tr('検索結果','Search results')+'：'+visible.length+tr('台',' items');$('models').append(heading);
+  if(myView&&!shopView){const heading=document.createElement('h2');heading.textContent=tr('検索結果','Search results')+'：'+visible.length+tr('台',' items');$('models').append(heading);if(!visible.length&&models.length){const empty=document.createElement('p');empty.textContent=tr('選択した条件に一致する機材がありません。登録データは保持されています。','No equipment matches the selected filters. Your registered records are unchanged.');const reset=document.createElement('button');reset.type='button';reset.textContent=tr('登録済み機材をすべて表示','Show all registered equipment');reset.onclick=()=>{categoryFilter.value='';maker.value='';$('search').value='';$('gear-repair-filter').value='';$('gear-fault-filter').value='';render();};$('models').append(empty,reset);}
     if(previousCategories.has('opamp')){
       const links=document.createElement('div');links.className='gear-opamp-links';
       const publicLink=document.createElement('a');publicLink.href=publicOpampUrl();publicLink.textContent=tr('公開オペアンプ一覧へ →','Public op amp database →');
