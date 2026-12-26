@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MY GEAR データ復旧</title>
+<style>body{font:16px/1.65 system-ui,sans-serif;background:#1b1713;color:#f3eade;max-width:640px;margin:auto;padding:20px}h1{font-size:1.6rem}section{border:1px solid #80aac1;background:#243949;border-radius:12px;padding:16px;margin:16px 0}button,input{font:inherit}button{display:block;width:100%;background:#315b78;color:white;padding:12px;border:1px solid #80aac1;border-radius:8px;margin:12px 0}button:disabled{opacity:.45}a{color:#eac08c}strong{color:#d2edff}#status{white-space:pre-wrap}small{display:block}input{max-width:100%}</style></head><body>
+<h1>MY GEAR データ復旧</h1>
+<p>バックアップから不足している機材だけ追加します。今ある記録・写真・購入候補は削除しません。ファイルは端末内だけで読み取ります。</p>
+<section><strong id="current">現在の機材数を確認中</strong><p id="photos"></p><button id="save">現在のデータをバックアップ保存</button></section>
+<section><label for="file">復旧用 JSON バックアップを選択</label><input id="file" type="file" accept=".json,application/json"><p id="preview" aria-live="polite">ファイルを選択してください。</p><details id="potential" hidden><summary>同じメーカー・型番の別個体候補</summary><ul id="matches"></ul></details><button id="restore" disabled>不足している機材だけ復旧</button><p id="status" role="status"></p></section>
+<p><a href="equipment.html?view=my&amp;lang=ja&amp;v=gear-recovery-20261226">MY GEARを開く</a></p>
+<script>
+'use strict';
+const OWNED='sound-lab-my-equipment-v1',WANTED='sound-lab-want-list-v1';
+const cats=new Set(['cd','lp','dac','preamp','power','integrated','speaker','compo','opamp','other']);
+const count=x=>Object.values(x).reduce((s,a)=>s+a.length,0);
+function checked(x){
+ if(!x||typeof x!=='object'||Array.isArray(x))throw Error('機材データの形式が不正です');
+ for(const [c,a] of Object.entries(x)){
+  if(!cats.has(c)||!Array.isArray(a)||a.some(i=>!i||typeof i!=='object'||typeof i.key!=='string'||!i.key||typeof i.brand!=='string'||typeof i.model!=='string'))throw Error('機材データの形式が不正です');
+ }
+ return x;
+}
+function merge(current,backup){
+ const next=Object.fromEntries(Object.entries(current).map(([k,a])=>[k,a.slice()]));
+ const existing=Object.values(current).flat(),ids=new Set(existing.map(i=>i.gearId).filter(Boolean)),keys=new Set(existing.map(i=>i.key));
+ const norm=s=>s.normalize('NFKC').toUpperCase().replace(/[^A-Z0-9\u3040-\u30ff\u3400-\u9fff]/g,'');
+ const model=i=>norm(i.brand)+'|'+norm(i.model),models=new Set(existing.map(model));
+ const added=[],sameModel=[];let skipped=0;
+ for(const [cat,items] of Object.entries(backup))for(const item of items){
+  if(keys.has(item.key)||(item.gearId&&ids.has(item.gearId))){skipped++;continue;}
+  if(models.has(model(item)))sameModel.push(item.brand+' '+item.model);
+  (next[cat]??=[]).push(item);added.push(item);keys.add(item.key);if(item.gearId)ids.add(item.gearId);
+ }
+ return {next,added,skipped,sameModel};
+}
+function read(){const raw=localStorage.getItem(OWNED);return {raw,owned:checked(JSON.parse(raw??'{}')),wanted:JSON.parse(localStorage.getItem(WANTED)??'[]')};}
+function photoIds(items){const ids=new Set();for(const item of items){for(const id of Object.values(item.photos??{}))if(typeof id==='string'&&id)ids.add(id);for(const record of [item.purchase,item.discoveryRecord])if(typeof record?.tag==='string'&&record.tag)ids.add(record.tag);}return ids;}
+function readPhotoKeys(){return new Promise((resolve,reject)=>{const open=indexedDB.open('sound-lab-equipment-tags');open.onupgradeneeded=()=>{open.transaction.abort();resolve(new Set());};open.onerror=()=>reject(open.error);open.onblocked=()=>reject(Error('写真DBを確認できません'));open.onsuccess=()=>{const db=open.result;if(!db.objectStoreNames.contains('tags')){db.close();resolve(new Set());return;}const r=db.transaction('tags','readonly').objectStore('tags').getAllKeys();r.onsuccess=()=>{db.close();resolve(new Set(r.result));};r.onerror=()=>{db.close();reject(r.error);};};});}
+const $=id=>document.getElementById(id);let snapshot,plan,backupSaved=false,selectedToken=0;
+function showCurrent(){const v=read();$('current').textContent='このブラウザに保存されている機材：'+count(v.owned)+'台';return v;}
+function download(v){const url=URL.createObjectURL(new Blob([JSON.stringify({format:'CVAL-GEAR',version:1,createdAt:new Date().toISOString(),owned:v.owned,wanted:v.wanted},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='CVAL-GEAR-before-recovery-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}
+function updateButton(){$('restore').disabled=!plan||!plan.added.length||!backupSaved;}
+$('save').onclick=()=>{try{const now=read();if(snapshot&&now.raw!==snapshot.raw)throw Error('データが変更されました。ファイルを選び直してください。');download(now);backupSaved=true;updateButton();$('status').textContent='現在の記録をバックアップしました。';}catch(e){$('status').textContent=e.message;}};
+$('file').onchange=async()=>{const token=++selectedToken;plan=null;backupSaved=false;updateButton();$('preview').textContent='確認中…';$('status').textContent='';$('potential').hidden=true;
+ try{const f=$('file').files[0];if(!f)return;if(f.size>20*1024*1024)throw Error('記録用JSONを選択してください');const data=JSON.parse(await f.text());if(data.format!=='CVAL-GEAR'||data.version!==1)throw Error('CVAL-GEARバックアップではありません');const b=checked(data.owned);if(token!==selectedToken)return;snapshot=showCurrent();plan=merge(snapshot.owned,b);
+ $('preview').textContent='バックアップ：'+count(b)+'台　追加予定：'+plan.added.length+'台　登録済みのため保持：'+plan.skipped+'台。復旧後：'+count(plan.next)+'台。';
+ $('matches').replaceChildren();for(const name of plan.sameModel){const li=document.createElement('li');li.textContent=name;$('matches').append(li);}$('potential').hidden=!plan.sameModel.length;
+ const refs=photoIds(plan.added);try{const found=await readPhotoKeys();if(token===selectedToken)$('photos').textContent='追加予定機材の写真参照：'+refs.size+'件。端末に写真本体がある参照：'+[...refs].filter(id=>found.has(id)).length+'件。';}catch{if(token===selectedToken)$('photos').textContent='写真本体の有無は未確認です。';}
+ if(token===selectedToken)updateButton();
+ }catch(e){if(token===selectedToken){plan=null;$('preview').textContent='確認できません：'+e.message;updateButton();}}};
+$('restore').onclick=()=>{try{if(!plan||!backupSaved)return;const latest=read();if(latest.raw!==snapshot.raw)throw Error('現在のデータが変更されました。ファイルを選び直してください。');if(!confirm(plan.added.length+'台を追加します。現在の機材はそのまま保持しますか？'))return;
+ if(read().raw!==snapshot.raw)throw Error('データが変更されました。中止します。');const result=JSON.stringify(plan.next);localStorage.setItem(OWNED,result);if(localStorage.getItem(OWNED)!==result)throw Error('保存結果を確認できません');$('status').textContent='復旧完了：'+plan.added.length+'台追加。既存'+count(snapshot.owned)+'台を保持。合計'+count(plan.next)+'台。';plan=null;updateButton();showCurrent();
+ }catch(e){$('status').textContent='復旧中止：'+e.message;}};
+try{showCurrent();}catch(e){$('current').textContent=e.message;$('save').disabled=true;$('file').disabled=true;}
+</script></body></html>
