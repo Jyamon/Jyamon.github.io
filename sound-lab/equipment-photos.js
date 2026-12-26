@@ -14,6 +14,37 @@ const equipmentPhotos = (() => {
     const previews = new Map();
     const cards = new Map();
     let generation = 0;
+    let gallery=null;
+    const galleryURLs=new Map();
+    function updateGallery(){
+      if(!gallery)return;
+      // Reconcile by slot so previously selected photos stay visible when a new one arrives.
+      const entries=[...pending].filter(([,file])=>!!file);
+      const active=new Set(entries.map(([key])=>key));
+      for(const [key,item] of galleryURLs){if(!active.has(key)||pending.get(key)!==item.file){URL.revokeObjectURL(item.url);galleryURLs.delete(key);}}
+      gallery.replaceChildren();
+      gallery.hidden=!entries.length;
+      if(!entries.length)return;
+      const title=document.createElement('p');title.style.cssText='margin:0 0 6px;font-weight:700';title.textContent=tr('登録予定の写真：'+entries.length+'枚','Photos to save: '+entries.length);
+      const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px';
+      for(const [index,[key,file]] of entries.entries()){
+        let item=galleryURLs.get(key);
+        if(!item){
+          const url=URL.createObjectURL(file),figure=document.createElement('figure'),image=document.createElement('img'),caption=document.createElement('figcaption');
+          figure.style.cssText='margin:0;min-width:0';
+          image.src=url;image.style.cssText='width:100%;height:92px;object-fit:contain;background:#211b16;border:1px solid #916d49;border-radius:5px';
+          figure.append(image,caption);item={file,url,figure,image,caption};galleryURLs.set(key,item);
+        }
+        item.caption.textContent=tr('写真 '+(index+1),'Photo '+(index+1));item.image.alt=item.caption.textContent;
+        grid.append(item.figure);
+      }
+      gallery.append(title,grid);
+    }
+    function attachGallery(root){
+      if(gallery&&gallery!==root){gallery.replaceChildren();gallery.hidden=true;}
+      gallery=root;
+      updateGallery();
+    }
     function preview(key,blob) {
       if (previews.has(key)) URL.revokeObjectURL(previews.get(key));
       previews.delete(key);
@@ -30,6 +61,7 @@ const equipmentPhotos = (() => {
       pending.set(key,file);
       preview(key,file);
       cards.get(key).remove.hidden = false;
+      updateGallery();
     }
     for (const [key,ja,en] of slots) {
       const box = document.createElement('div');
@@ -52,6 +84,7 @@ const equipmentPhotos = (() => {
         preview(key,null);
         remove.hidden = true;
         onClear(key);
+        updateGallery();
       };
       file.onchange = () => {
         const photo = file.files[0];
@@ -75,13 +108,14 @@ const equipmentPhotos = (() => {
         card.remove.hidden = true;
         preview(key,null);
       }
+      updateGallery();
     }
     return {
-      reset, set, removed:key => pending.get(key) === null,
+      reset, set, attachGallery, hasPhoto:key => pending.has(key)?!!pending.get(key):!!inherited[key], removed:key => pending.get(key) === null,
       selectedCount(){return selectedSlots.filter(([key])=>pending.get(key)||inherited[key]).length;},
-      addSelected(file){const slot=selectedSlots.find(([key])=>!pending.get(key)&&!inherited[key]);if(!slot)return false;pending.set(slot[0],file);return true;},
-      setReceipt(index,file){const slot=purchaseSlots[index];if(!slot||!file)throw Error('Invalid purchase screenshot');pending.set(slot[0],file);},
-      clearReceipts(){for(const [key] of purchaseSlots)pending.delete(key);},
+      addSelected(file){const slot=selectedSlots.find(([key])=>!pending.get(key)&&!inherited[key]);if(!slot)return false;pending.set(slot[0],file);updateGallery();return true;},
+      setReceipt(index,file){const slot=purchaseSlots[index];if(!slot||!file)throw Error('Invalid purchase screenshot');pending.set(slot[0],file);updateGallery();},
+      clearReceipts(){for(const [key] of purchaseSlots)pending.delete(key);updateGallery();},
       inherit(refs = {}) {
         reset();
         inherited = {...refs};
@@ -99,9 +133,21 @@ const equipmentPhotos = (() => {
         const refs = {...prior,...inherited};
         const created = [];
         try {
+          const uploads=[];
+          const occupied=new Set(Object.keys(refs).filter(key=>refs[key]));
           for (const [key,file] of pending) {
-            if (!file) { delete refs[key]; continue; }
-            refs[key] = await equipmentPurchase.savePhoto(file);
+            if(!file){delete refs[key];occupied.delete(key);continue;}
+            let target=key;
+            const family=selectedSlots.some(([slot])=>slot===key)?selectedSlots:purchaseSlots.some(([slot])=>slot===key)?purchaseSlots:null;
+            if(family&&occupied.has(target)){
+              const free=family.find(([slot])=>!occupied.has(slot));
+              if(!free)throw new Error('Photo limit: existing photos retained');
+              target=free[0];
+            }
+            occupied.add(target);uploads.push([target,file]);
+          }
+          for(const [key,file] of uploads){
+            refs[key]=await equipmentPurchase.savePhoto(file);
             created.push(refs[key]);
           }
           return {refs,created};
