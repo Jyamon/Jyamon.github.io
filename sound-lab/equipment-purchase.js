@@ -395,7 +395,7 @@ const equipmentPurchase = (() => {
     return wrapper;
   }
   const productCatalogue = {
-      'TRIO|KA-3300': {year:1975,approx:true,price:34500,dimensions:[380,140,255],ja:'資料掲載：1975年頃・定価34,500円。',en:'Archive: circa 1975, list price ¥34,500.',url:'https://audio-heritage.jp/TRIO-KENWOOD/amp/ka-3300.html'},
+      'TRIO|KA-3300': {year:1975,approx:true,price:34500,dimensions:[380,140,255],schematicUrl:'https://www.audioservicemanuals.com/k/kenwood/kenwood-ka/160995-kenwood-ka-3300-schematic',ja:'資料掲載：1975年頃・定価34,500円。',en:'Archive: circa 1975, list price ¥34,500.',url:'https://audio-heritage.jp/TRIO-KENWOOD/amp/ka-3300.html'},
       'ONKYO|FR-UN7': {year:2005, ja:'X-UN7セットは84,000円（税込）。本体FR-UN7単体の定価は未確認。', en:'The X-UN7 set cost ¥84,000 incl. tax; standalone FR-UN7 list price unverified.', url:'https://av.watch.impress.co.jp/docs/20050914/onkyo.htm'},
       'ONKYO|FR-UN9': {year:2005, ja:'X-UN9セットは94,500円（税込）。本体単体の定価は未確認。', en:'The X-UN9 set cost ¥94,500 incl. tax; standalone list price unverified.', url:'https://av.watch.impress.co.jp/docs/20050914/onkyo.htm'},
       'DENON|POA-1001': {year:1976,price:178000,ja:'発売時資料：1976年頃・定価178,000円。',en:'Archive: circa 1976, original list price ¥178,000.',url:'https://audio-heritage.jp/DENON/amp/poa-1001.html'},
@@ -447,8 +447,8 @@ const equipmentPurchase = (() => {
   function productSearch(brand,model,tr){
     if(!String(brand).trim()||!String(model).trim())return false;
     const prompt=tr(
-      '「'+brand+' '+model+'」の製品情報を調べてください。メーカー公式資料・当時のカタログを優先し、同じ型番の日本国内発売当時の定価（円）、発売年、外寸（幅×高さ×奥行、mm）を調べてください。中古相場とは区別し、不明は確認できず。Markdown表のみ（項目｜値｜出典URL）。メーカーと型番も独立した行に必ず含め、各数値の根拠URLを記載してください。',
-      'Research the exact model '+brand+' '+model+'. Prefer manufacturer or period catalogues. Report the original Japanese list price in JPY (not used prices), release year and dimensions (W × H × D in mm). Return only a Markdown table Item | Value | Source URL, including separate Manufacturer and Model rows. Mark unverified values unknown and cite source URLs.');
+      '「'+brand+' '+model+'」の製品情報を調べてください。メーカー公式資料・当時のカタログを優先し、同じ型番の日本国内発売当時の定価（円）、発売年、外寸（幅×高さ×奥行、mm）、オーディオの足跡の機種別ページURL、回路図またはサービスマニュアルの機種別公開ページURLを調べてください。資料は同じ型番のみ（末尾のD等も厳密一致）。中古相場とは区別し、不明は確認できず。Markdown表のみ（項目｜値｜出典URL）。メーカーと型番も独立した行に必ず含め、各数値の根拠URLを記載してください。',
+      'Research the exact model '+brand+' '+model+'. Prefer manufacturer or period catalogues. Report the original Japanese list price in JPY (not used prices), release year and dimensions (W × H × D in mm), exact-model Audio Heritage page URL (row label: Audio Heritage), and schematic or service-manual page URL (row label: Schematic). Exclude similar models or suffix variants. Return only a Markdown table Item | Value | Source URL, including separate Manufacturer and Model rows. Mark unverified values unknown and cite source URLs.');
     window.open('https://www.perplexity.ai/search?q='+encodeURIComponent(prompt),'_blank','noopener,noreferrer');return true;
   }
   function parseProductText(text,brand,model){
@@ -477,12 +477,19 @@ const equipmentPurchase = (() => {
       }
       if(result[key])result.productSources[key]=source;
     }
-    return Object.keys(result.productSources).length?result:null;
+    for(const [key,re] of [['audioHeritageUrl',/^(オーディオの足跡|Audio Heritage)$/i],['schematicUrl',/^(回路図(?:・サービスマニュアル)?|サービスマニュアル|schematic|service manual)$/i]]){
+      const row=find(re);if(!row||/^(不明|確認できず|unknown|unverified|n\/a|[-—]+)$/i.test(row[1]))continue;
+      const url=productURL([row[1],row[2]].filter(Boolean).join(' ').match(/https?:\/\/[^\s<>()[\]]+/i)?.[0]);
+      if(!url)continue;
+      if(key==='audioHeritageUrl'&&new URL(url).hostname.toLowerCase().replace(/^www\./,'')!=='audio-heritage.jp')continue;
+      result[key]=url;
+    }
+    return Object.keys(result.productSources).length||result.audioHeritageUrl||result.schematicUrl?result:null;
   }
   function productImportControls(tr,identity,apply){
     const box=document.createElement('details'),summary=document.createElement('summary');
     summary.textContent=tr('検索結果を取り込む','Import search results');box.append(summary);
-    const hint=document.createElement('small');hint.textContent=tr('検索結果の表（メーカー・型番・定価・発売年・外寸・出典）をコピーして貼り付けてください。','Paste the search table including manufacturer, model, list price, release year, dimensions and sources.');
+    const hint=document.createElement('small');hint.textContent=tr('検索結果の表（メーカー・型番・定価・発売年・外寸・資料リンク・出典）をコピーして貼り付けてください。','Paste the search table including manufacturer, model, list price, release year, dimensions, reference links and sources.');
     const input=document.createElement('textarea');input.rows=4;input.maxLength=16000;input.placeholder=tr('検索結果の表をここに貼り付け','Paste search table here');
     input.addEventListener('paste',event=>{
       const html=event.clipboardData?.getData('text/html');if(!html)return;
@@ -649,6 +656,7 @@ const equipmentPurchase = (() => {
       if(result.listPrice&&!listPrice.value){listPrice.value=result.listPrice;autoPrice=listPrice.value;productSources.listPrice=result.productSources.listPrice;}
       if(result.releaseYear&&!releaseYear.value){releaseYear.value=result.releaseYear;autoYear=releaseYear.value;yearApprox=!!result.releaseYearApprox;productSources.releaseYear=result.productSources.releaseYear;}
       if(result.dimensions&&!dimensions.some(x=>x.value)){productDimensions=result.dimensions;productSources.dimensions=result.productSources.dimensions;}
+      for(const key of ['audioHeritageUrl','schematicUrl']){const input=form.elements[key];if(input&&!input.value&&result[key])input.value=result[key];}
     });
     by('purchase-product-search')?.parentElement?.after(resultImport);
     shop.addEventListener('input',()=>{if(shopMessage)shopMessage.textContent='';if(photoAutoPin){setLocation(undefined);photoAutoPin=false;}clearBranchSearch();});
