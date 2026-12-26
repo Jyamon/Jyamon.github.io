@@ -91,6 +91,12 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 #spec-compare-panel #spec-candidate{margin:12px 0;padding:10px}
 @media(max-width:540px){#spec-compare-panel :is(th,td){padding:5px 3px;font-size:.78rem}}
 .record-delete{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}.record-delete-confirm{color:#ffd5c4}
+#my-gear-register{border:1px solid #82b1d3;border-radius:10px;background:#243949;padding:12px;margin:12px 0}
+#my-gear-register>#my-gear-register-toggle,#my-gear-register>#my-gear-register-manual{display:block;text-align:center;box-sizing:border-box;padding:15px 8px;min-height:48px;border-radius:8px;background:#365b80;color:#fff;font-size:1.12rem;font-weight:700;text-decoration:none;list-style:none}
+#my-gear-register-toggle::-webkit-details-marker{display:none}
+#my-gear-register:not([open])>:not(summary){display:none!important}
+#my-gear-register[open]>:not(summary){margin:12px 0 0}
+#my-gear-register[open]>#my-gear-register-manual{background:#34271c;border:1px solid #82b1d3}
 #gear-transfer{margin:0;padding:10px}
 #gear-transfer p,#gear-transfer h3{margin:8px 0}
 #gear-import-file{min-height:44px}
@@ -295,6 +301,6 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 <script src="gear-workbook.js?v=note-original-20261226" defer></script>
 <script src="gear-card.js?v=ledger-20261220"></script>
 <script src="gear-repair-status.js?v=repair-status-20261226" defer></script>
-<script src="equipment.js?v=note-original-20261226" defer></script>
+<script src="equipment.js?v=register-menu-20261226" defer></script>
 </html>
 
