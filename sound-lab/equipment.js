@@ -3299,10 +3299,9 @@ function mountOnlinePurchase(candidate=null,initialText='',initialFile=null){
   const button=(id,ja,en)=>{const b=document.createElement('button');b.type='button';b.id=id;b.textContent=tr(ja,en);return b;};
   const image=document.createElement('input');image.id='online-screenshot';image.type='file';image.accept='image/*';image.multiple=false;image.hidden=true;
   const pick=button('online-screenshot-pick','写真を選ぶ','Choose photo');pick.style.cssText='width:100%;background:#315b78;color:#fff;border-color:#82b1d3;font-weight:700;min-height:52px;font-size:1.1em';pick.onclick=()=>{if(!image.disabled)image.click();};
-  const count=document.createElement('p');count.id='online-screenshot-count';count.style.cssText='margin:0;font-weight:700;color:#d2edff';count.setAttribute('aria-live','polite');
   const thumbs=document.createElement('div');thumbs.id='online-screenshot-previews';thumbs.style.cssText='display:flex;flex-wrap:wrap;gap:8px';
   thumbs.style.cssText='display:block';
-  photoAlbum.attachGallery(thumbs);
+  photoAlbum.attachGallery(thumbs,true);
   onlinePurchaseCleanup=()=>{photoAlbum.attachGallery(draftPhotoGallery);};
   const clear=button('online-screenshot-clear','読み取りをやり直す','Clear and restart reading');clear.disabled=true;
   const copied=document.createElement('textarea');copied.id='online-copied-text';copied.rows=3;copied.placeholder=tr('落札価格・送料・購入日時など','Purchase amount, shipping, date…');
@@ -3311,7 +3310,7 @@ function mountOnlinePurchase(candidate=null,initialText='',initialFile=null){
   const checked=document.createElement('p');checked.id='online-purchase-confirm-row';checked.textContent=tr('読み取った購入情報を確認してください。分からない項目は空欄のまま登録できます。','Review recognized purchase details. Unknown fields may remain blank.');
   const optional=document.createElement('details');optional.id='online-optional-input';const optionalTitle=document.createElement('summary');optionalTitle.textContent=tr('URL・文字の入力（任意）','Optional URL or copied text');
   optional.append(optionalTitle,label('商品URL（記録用・自動取得なし）','Listing URL (reference only)',url),label('取引情報の文字を貼り付け','Paste transaction text',copied),paste);
-  box.append(heading,intro,image,pick,count,thumbs,status,clear,label('購入先','Marketplace',source),optional);
+  box.append(heading,intro,image,pick,thumbs,status,clear,label('購入先','Marketplace',source),optional);
   form.querySelector('.photo-actions').after(box);
   $('remember').parentElement.before(checked);
   purchaseFlow.beginOnlinePurchase(source.value);
@@ -3326,7 +3325,6 @@ function mountOnlinePurchase(candidate=null,initialText='',initialFile=null){
   }
   function updateCount(){
     const n=photoAlbum.draftCount();
-    count.textContent=tr('取り込み済み：'+n+' / 6枚'+(n===6?'（上限）':'')+' ・ 登録時に写真も保存します','Imported: '+n+' / 6'+(n===6?' (limit reached)':'')+' · Photos will be saved with the record');
     image.disabled=pick.disabled=busy||n>=6;
     pick.textContent=busy?tr('読み取り中…','Reading…'):n===6?tr('6枚取り込み済み','Six photos imported'):n?tr('＋ 次の写真を追加','Add next photo'):tr('写真を選ぶ','Choose photo');
     clear.hidden=!screenshotTexts.length;clear.disabled=busy||!screenshotTexts.length;

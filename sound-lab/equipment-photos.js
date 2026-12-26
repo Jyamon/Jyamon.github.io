@@ -14,7 +14,7 @@ const equipmentPhotos = (() => {
     const previews = new Map();
     const cards = new Map();
     let generation = 0;
-    let gallery=null;
+    let gallery=null, galleryOnline=false;
     const galleryURLs=new Map();
     const draftEntries=()=>[...pending].filter(([,file])=>!!file);
     const draftCount=()=>draftEntries().length;
@@ -26,9 +26,13 @@ const equipmentPhotos = (() => {
       const active=new Set(entries.map(([key])=>key));
       for(const [key,item] of galleryURLs){if(!active.has(key)||pending.get(key)!==item.file){URL.revokeObjectURL(item.url);galleryURLs.delete(key);}}
       gallery.replaceChildren();
-      gallery.hidden=!entries.length;
-      if(!entries.length)return;
-      const title=document.createElement('p');title.style.cssText='margin:0 0 6px;font-weight:700';title.textContent=tr('登録予定の写真：'+entries.length+'枚','Photos to save: '+entries.length);
+      gallery.hidden=!galleryOnline&&!entries.length;
+      if(!entries.length&&!galleryOnline)return;
+      const title=document.createElement('p');title.style.cssText='margin:0 0 6px;font-weight:700';
+      if(galleryOnline){
+        title.id='online-screenshot-count';title.style.color='#d2edff';title.setAttribute('aria-live','polite');
+        title.textContent=tr('登録予定の写真：'+entries.length+' / 6枚'+(entries.length>=6?'（上限）':''),'Photos to save: '+entries.length+' / 6'+(entries.length>=6?' (limit reached)':''));
+      }else title.textContent=tr('登録予定の写真：'+entries.length+'枚','Photos to save: '+entries.length);
       const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px';
       for(const [index,[key,file]] of entries.entries()){
         let item=galleryURLs.get(key);
@@ -43,9 +47,9 @@ const equipmentPhotos = (() => {
       }
       gallery.append(title,grid);
     }
-    function attachGallery(root){
+    function attachGallery(root,online=false){
       if(gallery&&gallery!==root){gallery.replaceChildren();gallery.hidden=true;}
-      gallery=root;
+      gallery=root;galleryOnline=online;
       updateGallery();
     }
     function preview(key,blob) {
