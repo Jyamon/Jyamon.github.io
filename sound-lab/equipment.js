@@ -769,6 +769,33 @@ function saveRepairStatusData(next){
   personalModels=new Map((Array.isArray(saved[type])?saved[type]:[]).map(model=>[model.key,model]));
   render();
 }
+function gearOpampCatalogRecord(model){
+  const key=CvalOpampCatalog.key(model.model);
+  return data.find(record=>CvalOpampCatalog.key(record.name)===key);
+}
+function addGearOpampAppearance(root,title,model){
+  const record=gearOpampCatalogRecord(model);
+  const group=CvalOpampCatalog.group(record||{type:model.specifications?.['種類']||model.specifications?.Type,input:model.specs?.[0]});
+  const color=CvalOpampCatalog.colors[group];
+  root.classList.add('gear-opamp-row');
+  root.style.setProperty('--arch-color',color);
+  const tag=document.createElement('span');tag.className='gear-opamp-tag';
+  tag.textContent=group==='Other'?tr('方式未確認','Architecture unverified'):CvalOpampCatalog.labels[group];
+  title.append(' ',tag);
+  return record;
+}
+function publicOpampUrl(record){
+  const query=new URLSearchParams({lang:tr('ja','en')});
+  if(record)query.set('model',record.name);
+  return 'opamps.html?'+query+(record?'#model-detail':'#quick-search');
+}
+function showMyOpamps(){
+  const nav=$('gear-search-nav');if(!nav)return;
+  nav.dataset.first='category';nav.dataset.stage='3';nav.dataset.sortChosen='yes';
+  $('gear-category-filter').value='opamp';$('maker').value='';$('search').value='';
+  $('gear-fault-filter').value='';$('gear-repair-filter').value='';$('gear-sort-filter').value='new';
+  render();$('model-list').scrollIntoView({block:'start'});
+}
 function render() {
   const models=myView&&!shopView
     ?Object.entries(saved).flatMap(([category,list])=>Object.hasOwn(categories,category)&&Array.isArray(list)?list.map(model=>({category,model})):[])
@@ -786,7 +813,7 @@ function render() {
       const row=document.createElement('details');row.className='recent-gear-item';
       if(recentSavedGearIds.has(model.gearId||model.key))row.classList.add('recent-gear-new');
       const summary=document.createElement('summary');summary.textContent=model.brand+' '+model.model;
-      appendOwnedGearPrice(summary,model);appendGearRepairStatus(summary,model);
+      appendOwnedGearPrice(summary,model);appendGearRepairStatus(summary,model);if(category==='opamp')addGearOpampAppearance(row,summary,model);
       const body=document.createElement('div');body.className='recent-gear-content';row.append(summary,body);
       row.addEventListener('toggle',()=>{
         if(!row.isConnected)return;
@@ -908,7 +935,14 @@ function render() {
   const visible = models.filter(({model,category}) => (!previousCategories.size||previousCategories.has(category)) && (!myView||shopView||!$('gear-repair-filter')?.value||CvalGearRepairStatus.value(model)===$('gear-repair-filter').value) && (!faultFilter?.value || (model.purchase?.faultIds||model.discoveryRecord?.faultIds||[]).includes(faultFilter.value)) && (categoryFilter?(!previousMakers.length||previousMakers.some(name=>name.toLowerCase()===model.brand.toLowerCase())):(!maker.value||maker.value.toLowerCase()===model.brand.toLowerCase())) && (model.brand + ' ' + model.model).toLowerCase().includes(query));
   if(sortFilter){const stamp=model=>String(model.registeredAt||model.purchase?.date||'');if(sortFilter.value==='old')visible.sort((a,b)=>stamp(a.model).localeCompare(stamp(b.model)));if(sortFilter.value.startsWith('year-')){const year=m=>Number(m.purchase?.releaseYear||m.releaseYear)||0;visible.sort((a,b)=>!year(a.model)?(!year(b.model)?0:1):!year(b.model)?-1:(sortFilter.value==='year-new'?year(b.model)-year(a.model):year(a.model)-year(b.model)));}if(sortFilter.value==='az')visible.sort((a,b)=>(a.model.brand+' '+a.model.model).localeCompare(b.model.brand+' '+b.model.model,'en',{numeric:true,sensitivity:'base'}));}
   $('models').replaceChildren();
-  if(myView&&!shopView){const heading=document.createElement('h2');heading.textContent=tr('検索結果','Search results')+'：'+visible.length+tr('台',' items');$('models').append(heading);}
+  if(myView&&!shopView){const heading=document.createElement('h2');heading.textContent=tr('検索結果','Search results')+'：'+visible.length+tr('台',' items');$('models').append(heading);
+    if(previousCategories.has('opamp')){
+      const links=document.createElement('div');links.className='gear-opamp-links';
+      const publicLink=document.createElement('a');publicLink.href=publicOpampUrl();publicLink.textContent=tr('公開オペアンプ一覧へ →','Public op amp database →');
+      const sync=document.createElement('button');sync.type='button';sync.textContent=tr('公開一覧から未登録機種を追加','Add missing public models');sync.onclick=()=>{const register=$('my-gear-register'),button=$('import-public-opamps');if(register&&button){register.open=true;button.scrollIntoView({block:'center'});}};
+      links.append(publicLink,sync);$('models').append(links);
+    }
+  }
   const soldGroup=document.createElement('details');soldGroup.id='sold-gear-list';
   const soldTitle=document.createElement('summary');
   const isSold=model=>Boolean(ownedGearSale(model));
@@ -927,6 +961,12 @@ function render() {
     if(myView&&!shopView){appendOwnedGearPrice(title,model);appendGearRepairStatus(title,model);appendGearSaleStatus(title,ownedGearSale(model));}
     if(fromRecent)title.hidden=true;
     entry.append(title);
+    if(myView&&!shopView&&category==='opamp'){
+      const record=addGearOpampAppearance(entry,title,model);
+      if(record){
+        const link=document.createElement('a');link.className='gear-opamp-public-link';link.href=publicOpampUrl(record);link.textContent=tr('公開データ・音質比較を見る ↗','Public specifications and sound comparison ↗');entry.append(link);
+      }
+    }
     const key = myView || personalModels.has(model.key) ? specKey('my',category,model.key)
       : temporaryModels.has(model.key) ? specKey('candidate',category,model.key)
       : specKey('public',category,model.key);
@@ -1666,6 +1706,66 @@ function showGearSaveConfirmation(entries){
   params.delete('register');
   try{const current=new URL(location.href);current.searchParams.delete('register');if(current.hash==='#add-panel')current.hash='';history.replaceState(history.state,'',current);}catch{}
   try{render();}finally{window.scrollTo(0,0);requestAnimationFrame(()=>window.scrollTo(0,0));}
+}
+function mountPublicOpampImport(){
+  if(!myView||shopView)return;
+  const register=$('my-gear-register'),manual=$('my-gear-register-manual');
+  if(!register||!manual)return;
+  const modelIdentity=value=>CvalOpampCatalog.key(value);
+  const catalog=data.filter(record=>typeof record?.brand==='string'&&record.brand.trim()&&typeof record?.name==='string'&&record.name.trim());
+  const button=document.createElement('button');button.id='import-public-opamps';button.type='button';
+  button.textContent=tr('公開オペアンプ'+catalog.length+'種をMY GEARに一括登録','Add all '+catalog.length+' public op amp models to MY GEAR');
+  const status=document.createElement('p');status.id='import-public-opamp-status';status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.hidden=true;
+  const link=document.createElement('a');link.href=publicOpampUrl();link.className='gear-opamp-public-link';link.textContent=tr('公開オペアンプ一覧を見る →','View public op amp database →');
+  manual.after(button,status,link);
+  const message=text=>{status.textContent=text;status.hidden=false;};
+  button.addEventListener('click',()=>{
+    if(button.disabled||form.dataset.saving)return;
+    button.disabled=true;
+    let entries=[],committed=false;
+    try{
+      const current=readOwnedForRegistration(),existing=current.opamp||[];
+      // Include sold records in duplicate detection; never change an existing item.
+      const identitySet=new Set(existing.map(item=>modelIdentity(item.model)));
+      const ids=new Set(Object.values(current).flat().map(item=>item.gearId).filter(Boolean));
+      const stamp=new Date().toISOString();
+      for(const record of catalog){
+        const identity=modelIdentity(record.name);
+        if(!identity||identitySet.has(identity))continue;
+        identitySet.add(identity);
+        let gearId;do{gearId=crypto.randomUUID();}while(ids.has(gearId));ids.add(gearId);
+        const specs=[record.input,record.ch,record.voltage,record.package,record.sr,record.gbw].map(value=>value==null?'':String(value));
+        const entry={gearId,key:JSON.stringify([modelKey(record.brand,record.name),gearId]),brand:record.brand,model:record.name,registeredAt:stamp,specs,source:safeReference(record.source),manufacturerUrl:safeReference(record.familySource),photos:{}};
+        if(record.type)entry.specifications={'種類':String(record.type)};
+        entries.push(entry);
+      }
+      if(!entries.length){message(tr('公開オペアンプ'+catalog.length+'種はすでに登録済みです。追加はありません。','All '+catalog.length+' public op amp models are already registered. No items added.'));return;}
+      const next={...current,opamp:[...existing,...entries]};
+      // One local write: no source data or other browsers are changed.
+      localStorage.setItem(storageKey,JSON.stringify(next));
+      const verified=readOwnedForRegistration();
+      if(!entries.every(entry=>verified.opamp?.some(item=>item.gearId===entry.gearId&&item.key===entry.key)))throw Error('Saved op amps could not be read back');
+      committed=true;saved=verified;
+      personalModels=new Map((Array.isArray(saved[type])?saved[type]:[]).map(model=>[model.key,model]));
+      register.open=false;
+      if(params.get('import')==='opamps'){params.delete('import');try{const url=new URL(location.href);url.searchParams.delete('import');if(url.hash==='#my-gear-register')url.hash='';history.replaceState(history.state,'',url);}catch{}}
+      showGearSaveConfirmation(entries);
+      const banner=$('my-gear-save-confirmation');
+      if(banner){
+        banner.querySelector('h2').textContent=tr('オペアンプ'+entries.length+'種をMY GEARに登録しました','Registered '+entries.length+' op amp models in MY GEAR');
+        const note=document.createElement('p');note.textContent=tr('登録済みの'+(catalog.length-entries.length)+'種はそのままです。購入額・定価など公開資料にない情報は未登録です。','Kept '+(catalog.length-entries.length)+' existing models. Prices and other unavailable information remain blank.');banner.append(note);
+        const show=document.createElement('button');show.type='button';show.textContent=tr('登録したオペアンプを表示','Show registered op amps');show.onclick=showMyOpamps;banner.append(show);
+      }
+    }catch(e){
+      register.open=true;
+      message((committed?tr('登録済みです。表示を更新してください：','Items were saved. Refresh the display: '):tr('登録結果を確認できませんでした。既存機材の確認後に再試行してください：','Registration could not be verified. Check existing gear before retrying: '))+e.message);
+    }finally{button.disabled=false;}
+  });
+  if(params.get('opamps')==='1'&&params.get('import')!=='opamps'){requestAnimationFrame(()=>{showMyOpamps();const target=params.get('opampModel');if(target){$('search').value=target;render();}});}
+  if(params.get('import')==='opamps'){
+    register.open=true;
+    requestAnimationFrame(()=>button.scrollIntoView({block:'center'}));
+  }
 }
 function gearSaveError(message){
   const notice=$('notice');notice.textContent=message;notice.setAttribute('role','alert');notice.style.cssText='color:#ffd4bb;font-weight:700;font-size:1.1rem';notice.scrollIntoView({block:'nearest'});
@@ -3141,6 +3241,7 @@ if (myView && !shopView) {
   CvalGearNotePhotos.mount({anchor:$('my-gear-register'),readOwned:readOwnedForRegistration,canImport:()=>!form.dataset.saving,
     save:next=>{localStorage.setItem(storageKey,JSON.stringify(next));saved=next;personalModels=new Map((Array.isArray(saved[type])?saved[type]:[]).map(model=>[model.key,model]));},
     refresh:render,tr});
+  mountPublicOpampImport();
   equipmentTransfer.mount({
     $,tr,codec,readNoteFile,
     getSaved:() => JSON.parse(localStorage.getItem(storageKey) || '{}') || {},
