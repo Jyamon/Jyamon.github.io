@@ -364,7 +364,7 @@ function mountBackup(){
  const anchor=document.getElementById('export-excel');if(!anchor||document.getElementById('gear-file-backup'))return;
  const box=document.createElement('details');box.id='gear-file-backup';box.style.cssText='border:1px solid #82b1d3;border-radius:10px;padding:12px;margin:12px 0;background:#243949';
  const summary=document.createElement('summary');summary.textContent='ファイルで移行・バックアップ';summary.style.cssText='font-weight:700;cursor:pointer';box.append(summary);
- const note=document.createElement('p');note.textContent='Google連携は不要です。写真付きファイルは機材情報を先に追加し、写真を別に取り込みます。写真の保存が途中で失敗しても、保存済みの写真を保持して再開できます（音源本体は対象外）。';
+ const note=document.createElement('p');note.textContent='Google連携は不要です。ファイルは一度だけ選択します。機材情報の追加完了後、そのまま写真を取り込めます。写真の保存が途中で失敗しても、保存済みの写真を保持して再開できます（音源本体は対象外）。';
  const makeButton=text=>{const b=document.createElement('button');b.type='button';b.textContent=text;return b;};
  const save=makeButton('記録バックアップを保存'),withPhotos=makeButton('写真付きバックアップを保存');
  const label=document.createElement('label');label.textContent='取り込むファイル（JSON・統合Excel・写真付き .cvalbackup）';
@@ -378,12 +378,34 @@ function mountBackup(){
  review.append(overview,add,photoOnly,overwrite,warning);
  const progress=makeTransferProgress(status);box.append(note,save,withPhotos,label,review,status,progress.panel);const register=document.getElementById('my-gear-register');if(register)register.after(box);else anchor.parentElement.after(box);
  if(params.get('backup')==='1')box.open=true;
- // Show the real result after the reload; don't rely on a fleeting completion message.
- try{const flash=sessionStorage.getItem('cval-file-transfer-result-v1');if(flash){sessionStorage.removeItem('cval-file-transfer-result-v1');box.open=true;status.textContent=flash;}}catch{}
- let pending=null,pendingArchive=null,hasImages=false,readToken=0,busy=false,backupSnapshot=null,previewSnapshot=null;
- function buttons(){save.disabled=withPhotos.disabled=input.disabled=busy;add.disabled=overwrite.disabled=photoOnly.disabled=true;if(!pending||!previewSnapshot||busy)return;
+ // Retain an explicit confirmation at the top after the user chooses to refresh.
+ try{const flash=sessionStorage.getItem('cval-file-transfer-result-v1');if(flash){sessionStorage.removeItem('cval-file-transfer-result-v1');box.open=true;const banner=document.createElement('p');banner.setAttribute('role','status');banner.style.cssText='background:#214b36;border:1px solid #86d6a2;border-radius:8px;color:#fff;font-weight:700;padding:12px;margin:12px 0;white-space:pre-line';banner.textContent=flash;summary.after(banner);}}catch{}
+ let pending=null,pendingArchive=null,hasImages=false,readToken=0,busy=false,resultPending=false,backupSnapshot=null,previewSnapshot=null;
+ // A completion stays on screen until acknowledged. The selected File/Archive remains in memory.
+ const overlay=document.createElement('div');overlay.id='gear-transfer-dialog';overlay.hidden=true;overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-labelledby','gear-transfer-dialog-title');overlay.style.cssText='display:none;position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.78);padding:16px;box-sizing:border-box;align-items:center;justify-content:center';
+ const modal=document.createElement('section');modal.style.cssText='width:min(100%,520px);max-height:85vh;overflow:auto;box-sizing:border-box;border:2px solid #91d6ae;border-radius:14px;background:#203342;color:#fff;padding:20px;box-shadow:0 12px 35px #0009';
+ const modalTitle=document.createElement('h2');modalTitle.id='gear-transfer-dialog-title';modalTitle.style.cssText='margin:0 0 14px;font-size:1.35rem;line-height:1.45;color:#b1e7c5';
+ const modalText=document.createElement('p');modalText.style.cssText='font-size:1.08rem;white-space:pre-line;line-height:1.6;margin:0 0 16px';
+ const modalWork=document.createElement('div'),modalActions=document.createElement('div');modalActions.style.cssText='display:grid;gap:12px';
+ modal.append(modalTitle,modalText,modalWork,modalActions);overlay.append(modal);document.body.append(overlay);
+ function showTransferDialog(title,text,actions,{working=false,error=false}={}){
+  resultPending=true;overlay.hidden=false;overlay.style.display='flex';modalTitle.textContent=title;modalText.textContent=text;
+  modalTitle.style.color=error?'#ffd5c4':'#b1e7c5';modal.style.borderColor=error?'#e4a89b':'#91d6ae';modalActions.replaceChildren();
+  modalWork.hidden=!working;
+  if(working){modalWork.append(status,progress.panel);}
+  for(const action of actions){const button=makeButton(action.label);button.style.cssText='display:block;width:100%;padding:14px 12px;font-size:1.05rem;font-weight:700;border-radius:9px;background:'+(action.primary?'#365b80':'#34271c')+';color:#fff;border:1px solid #a8cde8;white-space:normal';button.onclick=action.run;modalActions.append(button);}
+  // Keep the underlying stale list inaccessible until it is refreshed on explicit acknowledgement.
+  document.body.style.overflow='hidden';
+  for(const child of Array.from(document.body.children)){if(child!==overlay)child.inert=true;}
+  modalActions.children[0]?.focus?.();
+  buttons();
+ }
+ const returnToList=()=>location.reload();
+ function rememberResult(text){try{sessionStorage.setItem('cval-file-transfer-result-v1',text);}catch{}}
+
+ function buttons(){save.disabled=withPhotos.disabled=input.disabled=busy||resultPending;add.disabled=overwrite.disabled=photoOnly.disabled=true;if(!pending||!previewSnapshot||busy||resultPending)return;
   const p=planFileImport(previewSnapshot.data,pending,'add');
-  add.disabled=!p.added;add.textContent=hasImages?'機材情報を追加（写真は後から）':'追加（既存データを残す）';photoOnly.hidden=!hasImages;photoOnly.disabled=!hasImages||!matchingPhotoIds(previewSnapshot.data,pending).size;
+  add.disabled=!p.added;add.textContent=hasImages?'機材情報を追加（既存データを残す）':'追加（既存データを残す）';photoOnly.hidden=!hasImages;photoOnly.disabled=!hasImages||!matchingPhotoIds(previewSnapshot.data,pending).size;
   const currentCount=countOwned(previewSnapshot.data)+previewSnapshot.data.wanted.length;
   const total=countOwned(pending)+pending.wanted.length;
   overwrite.disabled=(currentCount>0&&(!backupSnapshot||!sameSnapshot(backupSnapshot,previewSnapshot)))||(!total&&currentCount>0);
@@ -396,10 +418,10 @@ function mountBackup(){
   const after=countOwned(pending)+pending.wanted.length,old=countOwned(current)+current.wanted.length;
   const photoCount=hasImages?photoRefs(p.selected).size:0;const matchingCount=hasImages?matchingPhotoIds(current,pending).size:0;
   const incomingIds=new Set(itemRows(pending).map(x=>x.id));const gone=itemRows(current).filter(r=>!incomingIds.has(r.id)).length;
-  overview.textContent='この端末：MY GEAR '+countOwned(current)+'台／WANT LIST '+current.wanted.length+'件\nファイル：MY GEAR '+countOwned(pending)+'台／WANT LIST '+pending.wanted.length+'件'+(hasImages?'（写真本体 '+photoRefs(pending).size+'枚）':'（写真本体なし）')+'\n追加：'+p.added+'件（登録済み '+p.skipped+'件・個体キー競合 '+p.conflicts+'件は追加しません）'+(hasImages?'\n写真：機材情報を先に追加（写真は追加後に取り込み）\n機材を追加した後に取り込める写真：'+photoCount+'枚\n登録済み機材の写真補完対象：'+matchingCount+'枚（保存済みの写真は取り込みません）'+(matchingCount?'\n写真取り込みの時間：1枚0.3秒なら約'+durationLabel(matchingCount*0.3)+'、1枚1秒なら約'+durationLabel(matchingCount)+'。開始後に残り時間を実測します。':''):'')+'\n追加後：MY GEAR '+p.ownedAfter+'台／WANT LIST '+p.wantedAfter+'件\n全件上書き後：'+after+'件（現在の'+old+'件のうち、ファイルにない'+gone+'件は一覧から外れます）';
+  overview.textContent='この端末：MY GEAR '+countOwned(current)+'台／WANT LIST '+current.wanted.length+'件\nファイル：MY GEAR '+countOwned(pending)+'台／WANT LIST '+pending.wanted.length+'件'+(hasImages?'（写真本体 '+photoRefs(pending).size+'枚）':'（写真本体なし）')+'\n追加：'+p.added+'件（登録済み '+p.skipped+'件・個体キー競合 '+p.conflicts+'件は追加しません）'+(hasImages?'\n写真：機材情報を先に追加し、完了画面から写真へ進みます（ファイルは一度だけ選択）\n機材を追加した後に取り込める写真：'+photoCount+'枚\n登録済み機材の写真補完対象：'+matchingCount+'枚（保存済みの写真は取り込みません）'+(matchingCount?'\n写真取り込みの時間：1枚0.3秒なら約'+durationLabel(matchingCount*0.3)+'、1枚1秒なら約'+durationLabel(matchingCount)+'。開始後に残り時間を実測します。':''):'')+'\n追加後：MY GEAR '+p.ownedAfter+'台／WANT LIST '+p.wantedAfter+'件\n全件上書き後：'+after+'件（現在の'+old+'件のうち、ファイルにない'+gone+'件は一覧から外れます）';
   review.hidden=false;buttons();
  }
- const downloadBackup=async(includePhotos)=>{if(busy)return;busy=true;buttons();status.textContent='バックアップを作成しています。完了するまで画面を閉じないでください。';progress.start('バックアップの準備');progress.panel.scrollIntoView?.({block:'nearest'});try{
+ const downloadBackup=async(includePhotos)=>{if(busy||resultPending)return;busy=true;buttons();status.textContent='バックアップを作成しています。完了するまで画面を閉じないでください。';progress.start('バックアップの準備');progress.panel.scrollIntoView?.({block:'nearest'});try{
   const snapshot=snapshotStorage(),data={...backupData(snapshot.data),createdAt:new Date().toISOString()};let archive=null;
   if(includePhotos){
    progress.stage('写真をバックアップ中',photoRefs(data).size);
@@ -416,7 +438,7 @@ function mountBackup(){
   backupSnapshot=snapshot;progress.end('バックアップ作成完了',true);status.textContent='バックアップを作成しました。端末に保存されたファイルを確認してください。';
  }catch(e){progress.end('バックアップ失敗',false);status.textContent='バックアップ失敗：'+e.message;}finally{busy=false;try{draw();}catch(e){pending=null;review.hidden=true;buttons();status.textContent='記録確認失敗：'+e.message;}}};
  save.onclick=()=>downloadBackup(false);withPhotos.onclick=()=>downloadBackup(true);
- input.onchange=async()=>{if(busy)return;const token=++readToken;pending=null;pendingArchive=null;hasImages=false;review.hidden=true;progress.hide();buttons();try{
+ input.onchange=async()=>{if(busy||resultPending)return;const token=++readToken;pending=null;pendingArchive=null;hasImages=false;review.hidden=true;progress.hide();buttons();try{
   const file=input.files[0];if(!file)return;let data,archive=null;status.textContent='ファイルを確認中… ('+(file.size/1048576).toFixed(1)+' MB)';progress.start('ファイルを確認中');
   if(/\.cvalbackup$/i.test(file.name)){archive=await CvalPhotoArchive.open(file,'gear-backup');data=archive.meta.data;}
   else{if(file.size>72*1024*1024)throw Error('ファイルが大きすぎます');data=/\.xlsx$/i.test(file.name)?fromTables(await readWorkbook(file)):JSON.parse(await file.text());}
@@ -425,7 +447,7 @@ function mountBackup(){
   if(token!==readToken)return;pending=data;pendingArchive=archive;hasImages=images;draw();progress.hide();status.textContent=count+'件の記録を確認しました。取り込み方法を選んでください。';
  }catch(e){if(token===readToken){pending=null;review.hidden=true;progress.hide();buttons();status.textContent='読み込み失敗：'+e.message;}}};
  async function importFile(mode){
-  if(!pending||busy||!previewSnapshot)return;
+  if(!pending||busy||resultPending||!previewSnapshot)return;
   const before=previewSnapshot;let created=[],committed=false,preservePhotos=false;
   try{
    if(!sameSnapshot(before,snapshotStorage())){draw();throw Error('端末の記録が変わりました。確認し直してください');}
@@ -434,7 +456,7 @@ function mountBackup(){
    if(mode==='overwrite'&&currentCount){
     if(!backupSnapshot||!sameSnapshot(backupSnapshot,before))throw Error('先に現在のバックアップを保存してください');
     if(!confirm('全件上書きしますか？\nMY GEAR '+p.ownedAfter+'台／WANT LIST '+p.wantedAfter+'件になります。\nファイルにない '+p.removed+'件は現在の一覧から外れます。\nバックアップファイルを保存したことを確認してから実行してください。'))return;
-   }else if(!confirm(mode==='add'?p.added+'件を追加しますか？ 既存の記録は変更しません。'+(hasImages?' 写真は次に「写真を追加・再開」で取り込めます。':''):'ファイルの記録を復元しますか？'))return;
+   }else if(!confirm(mode==='add'?p.added+'件を追加しますか？ 既存の記録は変更しません。'+(hasImages?' 写真はこのまま続けて取り込めます。ファイルをもう一度選ぶ必要はありません。':''):'ファイルの記録を復元しますか？'))return;
    busy=true;buttons();status.textContent='写真・機材を取り込んでいます。完了するまで画面を閉じないでください。';progress.start('取り込みの準備');progress.panel.scrollIntoView?.({block:'nearest'});
    const cleanupProgress=(n,total)=>{if(n===0){status.textContent='取り込みを中止し、今回保存した写真を片付けています。';progress.stage('取り込みの取り消し処理中',total);}else progress.update(n,total);};
    if(hasImages&&mode!=='add'){const refs=photoRefs(p.selected);progress.stage('写真を取り込み中',refs.size);
@@ -442,7 +464,17 @@ function mountBackup(){
     else{p.selected.images=pending.images.filter(image=>refs.has(image.id));created=await restorePhotos(p.selected,progress.update,cleanupProgress);}
    }
    progress.stage('機材情報を保存中');const next=applyFilePlan(before.data,p);commitFilePlan(before,next);committed=true;progress.end('取り込み完了',true);
-   pending=null;review.hidden=true;input.value='';const result=(mode==='add'?'追加':'上書き')+'完了：MY GEAR '+countOwned(next)+'台／WANT LIST '+next.wanted.length+'件。'+(mode==='add'&&hasImages?' 写真を取り込むには、同じファイルを選び「写真を追加・再開」を押してください。':'（写真 '+created.length+'枚）');status.textContent=result+' 画面を再読み込みします。';try{sessionStorage.setItem('cval-file-transfer-result-v1',result);}catch{}location.reload();
+   const continuePhotos=mode==='add'&&hasImages&&matchingPhotoIds(next,pending).size>0;
+   const result=(mode==='add'?'機材情報の追加完了':'全件上書き完了')+'\nMY GEAR '+countOwned(next)+'台 ／ WANT LIST '+next.wanted.length+'件'+(mode==='add'?'\n今回追加：機材 '+countOwned(p.selected)+'台 ／ WANT LIST '+p.selected.wanted.length+'件':'（写真 '+created.length+'枚）');
+   status.textContent=result;rememberResult(result+(continuePhotos?'\n写真はまだ取り込んでいません。':''));
+   review.hidden=true;
+   const actions=[];
+   if(continuePhotos){
+    // No reload and no file reselection: rebase the photo stage on the records just committed.
+    previewSnapshot=snapshotStorage();
+    actions.push({label:'続けて写真を取り込む',primary:true,run:importPhotosOnly},{label:'一覧に戻る（写真は後から）',run:returnToList});
+   }else{pending=null;pendingArchive=null;input.value='';actions.push({label:'一覧に戻る',primary:true,run:returnToList});}
+   showTransferDialog('✓ '+(mode==='add'?'機材情報の追加が完了しました':'全件上書きが完了しました'),result+(continuePhotos?'\n\n写真はまだ取り込んでいません。このまま次へ進めます。\nファイルを再選択する必要はありません。':''),actions);
   }catch(e){preservePhotos=Boolean(e.preservePhotos);if(!committed&&!preservePhotos&&created.length){progress.stage('取り込みの取り消し処理中',created.length);let n=0;for(const id of created){await equipmentPurchase.deleteTag(id).catch(()=>{});progress.update(++n,created.length);}}if(busy)progress.end(committed?'機材情報の保存完了':'取り込み中止',committed);status.textContent=(committed?'保存後の確認：':'取り込み中止：')+e.message;}
   finally{busy=false;buttons();}
  }
@@ -452,8 +484,8 @@ function mountBackup(){
   try{
    const before=snapshotStorage();if(!sameSnapshot(before,previewSnapshot)){draw();throw Error('端末の記録が変わりました。確認し直してください');}
    const refs=matchingPhotoIds(before.data,source);if(!refs.size)throw Error('先に機材情報を追加してください');
-   busy=true;buttons();started=true;progress.start('保存済みの写真を確認中');progress.panel.scrollIntoView?.({block:'nearest'});
-   status.textContent='写真を確認しています。機材情報は変更しません。';
+   busy=true;buttons();started=true;progress.start('保存済みの写真を確認中');
+   status.textContent='写真を確認しています。機材情報は変更しません。';showTransferDialog('写真を取り込んでいます','選択済みファイルを使用しています。完了まで画面を閉じないでください。',[],{working:true});
    db=await photoDatabase();
    const result=await fillMissingPhotos(before.data,source,archive,{
     keys:async()=>new Set(await photoTransaction(db,'readonly',s=>s.getAllKeys())),
@@ -469,10 +501,14 @@ function mountBackup(){
    });
    progress.end('写真の取り込み完了',true);
    const resultText='写真の取り込み完了：新規 '+result.saved+'枚／保存済み '+result.skipped+'枚。機材情報は変更していません。';
-   status.textContent=resultText;try{sessionStorage.setItem('cval-file-transfer-result-v1',resultText);}catch{}location.reload();
+   status.textContent=resultText;rememberResult(resultText);pending=null;pendingArchive=null;input.value='';review.hidden=true;showTransferDialog('✓ 写真の取り込みが完了しました',resultText,[{label:'一覧に戻る',primary:true,run:returnToList}]);
   }catch(e){
    if(started)progress.end('写真の取り込みを中断',false);
-   status.textContent='写真の取り込み中断：'+e.message+(Number.isInteger(e.saved)?'\n今回保存できた写真：'+e.saved+'枚。保存済み写真は残っています。再開ボタンで続きから取り込めます。':'');
+   status.textContent='写真の取り込み中断：'+e.message+(Number.isInteger(e.saved)?'\n今回保存できた写真：'+e.saved+'枚。保存済み写真は残っています。':'');
+   if(started||resultPending){
+    rememberResult(status.textContent+'\n機材情報と保存済み写真は保持しています。');
+    showTransferDialog('写真の取り込みを中断しました',status.textContent+'\n機材情報は変更されません。', [{label:'同じファイルから写真を再開',primary:true,run:importPhotosOnly},{label:'一覧に戻る（続きは後から）',run:returnToList}],{error:true});
+   }
   }finally{if(db)db.close();busy=false;buttons();}
  }
  add.onclick=()=>importFile('add');photoOnly.onclick=importPhotosOnly;overwrite.onclick=()=>importFile('overwrite');
