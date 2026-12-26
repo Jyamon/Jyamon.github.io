@@ -3,12 +3,12 @@
 const C=CvalSyncCore,$=id=>document.getElementById(id);
 const OWNED='sound-lab-my-equipment-v1',WANTED='sound-lab-want-list-v1',CLIENT='cval-sync-client-v1';
 const SCOPE='https://www.googleapis.com/auth/drive.appdata',API='https://www.googleapis.com/drive/v3/',UPLOAD='https://www.googleapis.com/upload/drive/v3/files';
-let token='',account='',clientID='',preview=null,working=false,backedRaw,dbPromise;
+let token='',account='',clientID='',preview=null,working=false,authPending=false,authAttempt=0,backedRaw,dbPromise;
 function read(){const raw=localStorage.getItem(OWNED);return {raw,owned:JSON.parse(raw??'{}')};}
 const count=o=>Object.values(o).reduce((n,a)=>n+a.length,0);
 function localCount(){try{$('local').textContent='このブラウザの機材：'+count(read().owned)+'台';}catch(e){$('local').textContent='記録を確認できません：'+e.message;}}
 function status(s){$('status').textContent=s;}
-function buttons(){for(const n of ['connect','backup'])$(n).disabled=working;$('scan').disabled=working||!token||!account;$('sync').disabled=working||!preview||(!preview.actions.some(a=>a.kind==='push'||a.kind==='pull')&&!preview.photoOps.length)||backedRaw!==preview.snapshot.raw;}
+function buttons(){for(const n of ['connect','backup'])$(n).disabled=working;$('connect').disabled=working||authPending;$('scan').disabled=working||authPending||!token||!account;$('sync').disabled=working||!preview||(!preview.actions.some(a=>a.kind==='push'||a.kind==='pull')&&!preview.photoOps.length)||backedRaw!==preview.snapshot.raw;}
 function backup(){const a=read(),data={format:'CVAL-GEAR',version:1,createdAt:new Date().toISOString(),owned:a.owned,wanted:JSON.parse(localStorage.getItem(WANTED)||'[]')};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='CVAL-GEAR-sync-backup-'+new Date().toISOString().slice(0,10)+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);backedRaw=a.raw;status('バックアップを保存しました。');buttons();}
 async function request(url,init={}){if(!token)throw Error('Googleアカウントに再接続してください');const headers=new Headers(init.headers||{});headers.set('Authorization','Bearer '+token);const r=await fetch(url,{...init,headers,cache:'no-store'});if(!r.ok){if(r.status===401){token='';throw Error('接続期限切れです。再接続して続けてください');}throw Error('Google Drive通信エラー：'+r.status);}return r;}
 async function list(){let page,files=[];do{const q=new URLSearchParams({spaces:'appDataFolder',q:"trashed = false and appProperties has { key='cval' and value='gear-sync-v1' }",fields:'nextPageToken,files(id,appProperties,mimeType,size)',pageSize:'1000'});if(page)q.set('pageToken',page);const d=await (await request(API+'files?'+q)).json();files.push(...(d.files||[]));page=d.nextPageToken;}while(page);return files;}
@@ -50,8 +50,27 @@ async function sync(){
 }
 async function run(fn){if(working)return;working=true;buttons();try{await fn();}catch(e){status(e.message||String(e));preview=null;}finally{working=false;buttons();}}
  $('client').value=localStorage.getItem(CLIENT)||'687371879813-s03glm85nk57e7kedfpt9adt7v5so9os.apps.googleusercontent.com';$('setup').open=!$('client').value;
- $('connect').onclick=()=>{const id=$('client').value.trim();if(!/^[0-9]+-[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$/.test(id)){status('初回接続設定にGoogle CloudのウェブクライアントIDを入力してください。');$('setup').open=true;return;}if(!window.google?.accounts?.oauth2){status('Googleログインを読み込めません。通常のSafariまたはChromeで開いてください。');return;}
- token='';account='';preview=null;backedRaw=undefined;buttons();const client=google.accounts.oauth2.initTokenClient({client_id:id,scope:SCOPE,callback:r=>{if(r.error){status('Google接続を完了できません：'+r.error);return;}if(!google.accounts.oauth2.hasGrantedAllScopes(r,SCOPE)){status('同期領域へのアクセスを許可してください');return;}token=r.access_token;run(async()=>{const a=await(await request(API+'about?fields=user(permissionId,emailAddress,displayName)')).json();if(!a.user?.permissionId)throw Error('Googleアカウントを確認できません');account=a.user.permissionId;clientID=id;localStorage.setItem(CLIENT,id);$('account').textContent='接続：'+(a.user.emailAddress||a.user.displayName||account);status('差分確認を押してください。');});},error_callback:e=>status('ログイン画面を開けません：'+(e.type||'エラー'))});client.requestAccessToken({prompt:'select_account'});};
+ $('connect').onclick=()=>{
+ if(authPending||working)return;
+ const id=$('client').value.trim();
+ if(!/^[0-9]+-[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$/.test(id)){status('初回接続設定にGoogle CloudのウェブクライアントIDを入力してください。');$('setup').open=true;return;}
+ if(!window.google?.accounts?.oauth2){status('Googleログインを読み込めません。通常のSafariまたはChromeで開いてください。');return;}
+ token='';account='';preview=null;backedRaw=undefined;authPending=true;const attempt=++authAttempt;
+ $('account').textContent='Googleの認証結果を待っています';status('Googleの別ウィンドウで許可を完了してください。許可後に元の画面へ戻ります。');buttons();
+ const timer=setTimeout(()=>fail('認証結果が2分以内に戻りませんでした。認証ウィンドウを閉じてください。Google側の認証・ブラウザのポップアップ通信を確認します。'),120000);
+ function current(){return authPending&&authAttempt===attempt;}
+ function finish(){clearTimeout(timer);authPending=false;buttons();}
+ function fail(message){if(!current())return;finish();token='';account='';$('account').textContent='未接続：'+message;status(message);buttons();}
+ try{
+  const client=google.accounts.oauth2.initTokenClient({client_id:id,scope:SCOPE,include_granted_scopes:false,
+   callback:r=>{if(!current())return;if(r.error){fail('Google認証エラー：'+r.error);return;}
+    if(!r.access_token||!google.accounts.oauth2.hasGrantedAllScopes(r,SCOPE)){fail('アプリ専用のDriveアクセス権限が許可されませんでした。');return;}
+    finish();token=r.access_token;$('account').textContent='Google認証済み・Drive接続確認中';
+    run(async()=>{try{const a=await(await request(API+'about?fields=user(permissionId,emailAddress,displayName)')).json();if(!a.user?.permissionId)throw Error('GoogleアカウントIDを確認できません');account=a.user.permissionId;clientID=id;localStorage.setItem(CLIENT,id);$('account').textContent='接続：'+(a.user.emailAddress||a.user.displayName||account);status('差分確認を押してください。');}catch(e){token='';account='';$('account').textContent='Google認証済み・Drive接続失敗：'+e.message;throw e;}});
+   },error_callback:e=>fail('Google認証ウィンドウ：'+(e.type||'不明なエラー'))});
+  client.requestAccessToken({prompt:'select_account'});
+ }catch(e){fail('Google認証の開始に失敗：'+e.message);}
+ };
  $('backup').onclick=()=>{try{backup();}catch(e){status(e.message);}};$('scan').onclick=()=>run(scan);$('sync').onclick=()=>run(sync);
  localCount();buttons();
 })();
