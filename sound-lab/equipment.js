@@ -130,6 +130,9 @@ if(shopView)$('purchase-shop-label').textContent=tr('店舗名・支店名や住
 const photoAlbum = equipmentPhotos.mount($('equipment-photos'),tr,
   input => scanPhoto({target:input},'tag'), input => scanPhoto({target:input},'label'),
   key => { if (key === 'tag') purchaseFlow.setPhoto(null); });
+const draftPhotoGallery=document.createElement('div');draftPhotoGallery.id='draft-photo-gallery';draftPhotoGallery.hidden=true;
+if(myView&&!shopView){$('photo-session').after(draftPhotoGallery);photoAlbum.attachGallery(draftPhotoGallery);}
+
 const knownBrands = [
   'Accuphase','AIYIMA','AKAI','Analog Devices','Audio-Technica','Bose','Cambridge Audio',
   'DENON','ELAC','Focal','Fosi Audio','JBL','JVC','KEF','Kenwood','LSA','LUXMAN','Marantz',
@@ -2838,11 +2841,13 @@ async function scanPhoto(event, role = 'label', autoPurchase = false) {
   const input = event.target;
   const file = input.files[0];
   if (!file) return;
-  if(myView&&!shopView&&role==='label'&&photoAlbum.selectedCount()>=6){$('photo-status').textContent=tr('機材写真は6枚までです。登録してから次の機材を追加してください。','Up to six equipment photos. Save before adding another item.');input.value='';return;}
+  const appendTag=myView&&!shopView&&role==='tag'&&['camera','photo'].includes(input.id)&&photoAlbum.hasPhoto('tag');
+  const appendPhoto=myView&&!shopView&&(role==='label'||appendTag);
+  if(appendPhoto&&photoAlbum.selectedCount()>=6){$('photo-status').textContent=tr('機材写真は6枚までです。登録してから次の機材を追加してください。','Up to six equipment photos. Save before adding another item.');input.value='';return;}
   photoButtons.forEach(button => { button.disabled = true; });
   resetPhotoPreview();
   let albumApplied=false;
-  const keepLabelPhoto=()=>{if(!albumApplied){if(myView&&!shopView&&role==='label'){if(!photoAlbum.addSelected(file))throw Error('photo limit');}else photoAlbum.set(role,file);if(role==='tag')purchaseFlow.setPhoto(file);albumApplied=true;}};
+  const keepLabelPhoto=()=>{if(!albumApplied){if(appendPhoto){if(!photoAlbum.addSelected(file))throw Error('photo limit');}else photoAlbum.set(role,file);if(role==='tag'&&!appendTag)purchaseFlow.setPhoto(file);albumApplied=true;}};
   if(!autoPurchase)keepLabelPhoto();
   const thumbnail = showPhotoPreview(file);
   $('photo-text').hidden = true;
@@ -3296,8 +3301,9 @@ function mountOnlinePurchase(candidate=null,initialText='',initialFile=null){
   const pick=button('online-screenshot-pick','写真を選ぶ','Choose photo');pick.style.cssText='width:100%;background:#315b78;color:#fff;border-color:#82b1d3;font-weight:700;min-height:52px;font-size:1.1em';pick.onclick=()=>{if(!image.disabled)image.click();};
   const count=document.createElement('p');count.id='online-screenshot-count';count.style.cssText='margin:0;font-weight:700;color:#d2edff';count.setAttribute('aria-live','polite');
   const thumbs=document.createElement('div');thumbs.id='online-screenshot-previews';thumbs.style.cssText='display:flex;flex-wrap:wrap;gap:8px';
-  const previewURLs=[];
-  onlinePurchaseCleanup=()=>{for(const u of previewURLs.splice(0))URL.revokeObjectURL(u);thumbs.replaceChildren();};
+  thumbs.style.cssText='display:block';
+  photoAlbum.attachGallery(thumbs);
+  onlinePurchaseCleanup=()=>{photoAlbum.attachGallery(draftPhotoGallery);};
   const clear=button('online-screenshot-clear','読み取りをやり直す','Clear and restart reading');clear.disabled=true;
   const copied=document.createElement('textarea');copied.id='online-copied-text';copied.rows=3;copied.placeholder=tr('落札価格・送料・購入日時など','Purchase amount, shipping, date…');
   const paste=button('online-text-read','貼り付けた文字を読み取る','Read copied text');
@@ -3315,7 +3321,7 @@ function mountOnlinePurchase(candidate=null,initialText='',initialFile=null){
   let recognizedDimensions=[];
   function addScreenshot(file,text=''){
     const index=screenshotTexts.length;
-    if(file){photoAlbum.setReceipt(index,file);const u=URL.createObjectURL(file);previewURLs.push(u);const img=document.createElement('img');img.src=u;img.alt=tr('登録予定の購入画面 '+(index+1),'Purchase screenshot '+(index+1));img.style.cssText='width:64px;height:76px;object-fit:contain;background:#17252e;border:1px solid #82b1d3;border-radius:4px';thumbs.append(img);}
+    if(file)photoAlbum.setReceipt(index,file);
     screenshotTexts.push(text);return index;
   }
   function updateCount(){
@@ -3328,7 +3334,7 @@ function mountOnlinePurchase(candidate=null,initialText='',initialFile=null){
   function setBusy(value){busy=value;paste.disabled=source.disabled=url.disabled=value;updateCount();}
   clear.onclick=()=>{
     if(busy)return;
-    screenshotTexts=[];identityConflict=false;photoAlbum.clearReceipts();onlinePurchaseCleanup?.();image.value='';copied.value='';
+    screenshotTexts=[];identityConflict=false;photoAlbum.clearReceipts();image.value='';copied.value='';
     dimensionFields.forEach((input,i)=>{if(recognizedDimensions[i]!=null&&input.value===String(recognizedDimensions[i]))input.value=initialDimensions[i];});
     recognizedDimensions=[];
     purchaseFlow.beginOnlinePurchase(currentSource());
@@ -3403,10 +3409,10 @@ function mountOnlinePurchase(candidate=null,initialText='',initialFile=null){
     if(parsed||url.value.trim()){const notes=$('purchase-notes');const line=(parsed?tr('購入商品URL：','Purchased listing URL: '):tr('購入先メモ（URL未確認）：','Listing note (unverified URL): '))+(parsed?.url||url.value.trim());if(!notes.value.includes(line)){notes.value=[notes.value,line].filter(Boolean).join('\n').slice(0,1200);}}
     return true;
   };
-  if(initialText.trim()){
+  if(initialText.trim()||initialFile){
     const t=initialText.normalize('NFKC').replace(/\s/g,'');
     if(/メルカリ|mercari|売り切れ|SOLDOUT/i.test(t)&&! /落札|オークション/.test(t))source.value='メルカリ';
-    purchaseFlow.setOnlineSource(currentSource());addScreenshot(initialFile,initialText);apply(initialText);updateCount();
+    purchaseFlow.setOnlineSource(currentSource());if(initialFile)addScreenshot(initialFile,initialText);if(initialText.trim())apply(initialText);updateCount();
   }
   box.scrollIntoView({block:'start'});
   return pick;
