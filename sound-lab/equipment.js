@@ -822,7 +822,7 @@ function editGearProductInfo(personal,category){
   approx.onchange=()=>{delete sources.releaseYear;renderSources();};
   dims.forEach(input=>input.oninput=()=>{delete sources.dimensions;renderSources();});
   const message=document.createElement('p');message.setAttribute('role','status');
-  const lookup=document.createElement('button');lookup.type='button';lookup.textContent=tr('登録済み資料から補完','Fill from verified catalogue');
+  const lookup=document.createElement('button');lookup.type='button';lookup.textContent=ref?tr('確認済み資料で自動補完','Fill automatically from verified catalogue'):tr('メーカー・型番でAI検索 ↗','Search by manufacturer and model ↗');
   const buttons=document.createElement('div');buttons.className='row';
   function apply(values){
     // Search/import is additive by default; manual changes remain possible.
@@ -837,12 +837,13 @@ function editGearProductInfo(personal,category){
     renderSources();
   }
   lookup.onclick=()=>{
-    if(!ref){message.textContent=tr('登録済み資料はありません。下のAI検索から取り込むか、手入力できます。','No verified catalogue entry. Import search results or enter values manually.');return;}
+    if(!ref){equipmentPurchase.productSearch(personal.brand,personal.model,tr);importControls.open=true;message.textContent=tr('検索結果を開きました。表を取り込むと入力欄へ自動反映します。','Search opened. Import the result table to fill the fields.');return;}
     apply({listPrice:ref.price,releaseYear:ref.year,releaseYearApprox:ref.approx,dimensions:ref.dimensions,productSources:{listPrice:ref.url,releaseYear:ref.url,dimensions:ref.url},...knownRepairLinks(personal)});
     message.textContent=tr(ref.ja,ref.en)+' '+tr('内容を確認して保存してください。','Review and save.');
   };
   const saveButton=document.createElement('button');saveButton.type='button';saveButton.textContent=tr('製品情報だけ保存','Save product information only');
-  buttons.append(lookup,saveButton);details.append(buttons,equipmentPurchase.productImportControls(tr,()=>[personal.brand,personal.model],apply),message);
+  buttons.append(lookup);const importControls=equipmentPurchase.productImportControls(tr,()=>[personal.brand,personal.model],apply);
+  fields.before(buttons,importControls,message);details.append(saveButton);
   saveButton.onclick=()=>{
     if(![price,year,...dims].every(i=>i.reportValidity()))return;
     try{
@@ -868,7 +869,7 @@ function mountProductBulkFill(){
   const box=document.createElement('div');box.className='row';box.id='gear-product-bulk';
   const button=document.createElement('button');button.type='button';button.textContent=tr('未登録の製品情報を一括補完','Fill missing product information');
   const feedback=document.createElement('span');feedback.setAttribute('role','status');box.append(button,feedback);anchor.before(box);
-  button.onclick=()=>{
+  function run(automatic=false){
     try{
       const current=readOwnedForRegistration();let changed=0,unmatched=0;const touched=new Set();
       const next=Object.fromEntries(Object.entries(current).map(([category,items])=>[category,items.map(item=>{
@@ -879,9 +880,11 @@ function mountProductBulkFill(){
         changed++;touched.add(item.key);return {...(update?equipmentPurchase.withProduct(item,update):item),...missingLinks};
       })]));
       if(changed){for(const key of touched)temporaryModels.delete(key);saveRepairStatusData(next);}
-      feedback.textContent=tr(changed+'件を補完しました。未収録機種 '+unmatched+'件は個別に検索できます。',changed+' updated. '+unmatched+' uncatalogued records can be searched individually.');
+      if(!automatic||changed)feedback.textContent=tr(changed+'件を確認済み資料から補完しました。未収録機種 '+unmatched+'件は個別に検索してください。',changed+' updated from verified sources. '+unmatched+' uncatalogued records need an individual search.');
     }catch(e){feedback.textContent=tr('補完できませんでした：','Could not fill: ')+e.message;}
-  };
+  }
+  button.onclick=()=>run(false);
+  run(true);
 }
 
 function saveRepairStatusData(next){
