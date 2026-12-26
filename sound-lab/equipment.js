@@ -194,6 +194,8 @@ let specPublished = [], specPublicReady = false, specPublicError = false;
 const referenceFields = [
   ['manufacturerUrl','メーカー製品ページ','Manufacturer product page'],
   ['manualUrl','取扱説明書・データシート','Manual / datasheet'],
+  ['audioHeritageUrl','オーディオの足跡（機種ページ）','Audio Heritage (model page)'],
+  ['schematicUrl','回路図・サービスマニュアル','Schematic / service manual'],
   ['source','その他の出典','Other source']
 ];
 function safeReference(value) {
@@ -219,10 +221,35 @@ function makeReferenceInputs(container, model = {}) {
     container.append(label);
   }
 }
-function appendReferences(container, model) {
+
+// A verified exact-model URL is preferred; never invent a direct archive path.
+function knownRepairLinks(model){
+  const ref=equipmentPurchase.findProduct(model.brand,model.model);
+  const audioHeritage=value=>{
+    const url=safeReference(value);
+    return url&&new URL(url).hostname.toLowerCase().replace(/^www\./,'')==='audio-heritage.jp'?url:'';
+  };
+  const sources=equipmentPurchase.productValues(model).productSources;
+  return {
+    audioHeritageUrl:safeReference(model.audioHeritageUrl)||audioHeritage(ref?.url)||audioHeritage(model.source)||Object.values(sources).map(audioHeritage).find(Boolean)||'',
+    schematicUrl:safeReference(model.schematicUrl)||safeReference(ref?.schematicUrl)||''
+  };
+}
+function repairResourceLinks(model){
+  const section=document.createElement('div');section.className='reference-links gear-repair-resources';
+  const direct=knownRepairLinks(model);
+  const identity=[model.brand,model.model].map(x=>'"'+String(x||'').replace(/"/g,'').trim()+'"').join(' ');
+  const query=q=>'https://www.google.com/search?q='+encodeURIComponent(q);
+  const add=(url,label)=>{const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=label+' ↗';section.append(a);};
+  add(direct.audioHeritageUrl||query('site:audio-heritage.jp '+identity),direct.audioHeritageUrl?tr('オーディオの足跡','Audio Heritage'):tr('オーディオの足跡を検索','Search Audio Heritage'));
+  add(direct.schematicUrl||query(identity+' (schematic OR "service manual" OR 回路図)'),direct.schematicUrl?tr('回路図・サービスマニュアル','Schematic / service manual'):tr('回路図を検索','Find a schematic'));
+  return section;
+}
+function appendReferences(container, model, separateRepairLinks=false) {
   const links = document.createElement('span');
   links.className = 'reference-links';
   for (const [key, ja, en] of referenceFields) {
+    if(separateRepairLinks&&['audioHeritageUrl','schematicUrl'].includes(key))continue;
     const href = safeReference(model[key]);
     if (!href) continue;
     const link = document.createElement('a');
@@ -243,7 +270,8 @@ function editReferences(model, category) {
   const editor = document.createElement('form');
   const inputs = document.createElement('div');
   inputs.className = 'fields';
-  makeReferenceInputs(inputs, model);
+  const inferred=knownRepairLinks(model);
+  makeReferenceInputs(inputs, {...model,audioHeritageUrl:model.audioHeritageUrl||inferred.audioHeritageUrl,schematicUrl:model.schematicUrl||inferred.schematicUrl});
   const save = document.createElement('button');
   save.textContent = tr('リンクを保存','Save links');
   editor.append(inputs, save);
@@ -770,6 +798,7 @@ function editGearProductInfo(personal,category){
   const fields=document.createElement('div');fields.className='fields';details.append(fields);
   const initial=equipmentPurchase.productValues(personal),ref=equipmentPurchase.findProduct(personal.brand,personal.model);
   let sources={...initial.productSources};
+  const linkDraft={};
   const num=(name,caption,value,step='1')=>{
     const label=document.createElement('label');label.textContent=caption;
     const input=document.createElement('input');input.name=name;input.type='number';input.min='1';input.step=step;input.inputMode='decimal';input.value=value??'';label.append(input);fields.append(label);return input;
@@ -804,11 +833,12 @@ function editGearProductInfo(personal,category){
       dims.forEach((x,i)=>{if(!x.value&&values.dimensions[i]){x.value=values.dimensions[i];changed=true;}});
       if(changed&&empty)sources.dimensions=values.productSources?.dimensions;
     }
+    for(const key of ['audioHeritageUrl','schematicUrl'])if(values[key]&&safeReference(values[key]))linkDraft[key]=safeReference(values[key]);
     renderSources();
   }
   lookup.onclick=()=>{
     if(!ref){message.textContent=tr('登録済み資料はありません。下のAI検索から取り込むか、手入力できます。','No verified catalogue entry. Import search results or enter values manually.');return;}
-    apply({listPrice:ref.price,releaseYear:ref.year,releaseYearApprox:ref.approx,dimensions:ref.dimensions,productSources:{listPrice:ref.url,releaseYear:ref.url,dimensions:ref.url}});
+    apply({listPrice:ref.price,releaseYear:ref.year,releaseYearApprox:ref.approx,dimensions:ref.dimensions,productSources:{listPrice:ref.url,releaseYear:ref.url,dimensions:ref.url},...knownRepairLinks(personal)});
     message.textContent=tr(ref.ja,ref.en)+' '+tr('内容を確認して保存してください。','Review and save.');
   };
   const saveButton=document.createElement('button');saveButton.type='button';saveButton.textContent=tr('製品情報だけ保存','Save product information only');
@@ -824,6 +854,7 @@ function editGearProductInfo(personal,category){
       const n=x=>x.value?Number(x.value):null;
       const values={listPrice:n(price),releaseYear:n(year),releaseYearApprox:!!year.value&&approx.checked,dimensions:dims.map(n),productSources:Object.fromEntries(Object.entries(sources).filter(([,url])=>equipmentPurchase.productURL(url)))};
       const updated=equipmentPurchase.withProduct(matched[0],values);
+      for(const key of ['audioHeritageUrl','schematicUrl'])if(!safeReference(updated[key])&&linkDraft[key])updated[key]=linkDraft[key];
       const next={...current,[category]:items.map(item=>same(item)?updated:item)};
       temporaryModels.delete(personal.key);
       saveRepairStatusData(next);
@@ -839,14 +870,15 @@ function mountProductBulkFill(){
   const feedback=document.createElement('span');feedback.setAttribute('role','status');box.append(button,feedback);anchor.before(box);
   button.onclick=()=>{
     try{
-      const current=readOwnedForRegistration();let changed=0,unmatched=0;
+      const current=readOwnedForRegistration();let changed=0,unmatched=0;const touched=new Set();
       const next=Object.fromEntries(Object.entries(current).map(([category,items])=>[category,items.map(item=>{
         const ref=equipmentPurchase.findProduct(item.brand,item.model),values=equipmentPurchase.productValues(item);
-        const update=equipmentPurchase.fillProduct(item,ref);
-        if(!update){if(!ref&&(!values.listPrice||!values.releaseYear))unmatched++;return item;}
-        changed++;return equipmentPurchase.withProduct(item,update);
+        const update=equipmentPurchase.fillProduct(item,ref),links=knownRepairLinks(item);
+        const missingLinks=Object.fromEntries(Object.entries(links).filter(([key,url])=>url&&!safeReference(item[key])));
+        if(!update&&!Object.keys(missingLinks).length){if(!ref&&(!values.listPrice||!values.releaseYear))unmatched++;return item;}
+        changed++;touched.add(item.key);return {...(update?equipmentPurchase.withProduct(item,update):item),...missingLinks};
       })]));
-      if(changed){for(const [category,items] of Object.entries(current))for(const item of items)if(equipmentPurchase.fillProduct(item,equipmentPurchase.findProduct(item.brand,item.model)))temporaryModels.delete(item.key);saveRepairStatusData(next);}
+      if(changed){for(const key of touched)temporaryModels.delete(key);saveRepairStatusData(next);}
       feedback.textContent=tr(changed+'件を補完しました。未収録機種 '+unmatched+'件は個別に検索できます。',changed+' updated. '+unmatched+' uncatalogued records can be searched individually.');
     }catch(e){feedback.textContent=tr('補完できませんでした：','Could not fill: ')+e.message;}
   };
@@ -1086,7 +1118,7 @@ function render() {
     }
     const notes = document.createElement('div');
     notes.className = 'model-references';
-    if (appendReferences(notes, model)) {
+    if (appendReferences(notes, model, myView&&!shopView&&category!=='opamp')) {
       const caption = document.createElement('small');
       caption.textContent = tr('備考','Notes');
       notes.prepend(caption);
@@ -1095,6 +1127,7 @@ function render() {
     if (myView&&!shopView) {
       const personal = model;
       entry.append(editGearRepairStatus(personal,category));
+      if(category!=='opamp')entry.append(repairResourceLinks(personal));
       entry.append(editGearProductInfo(personal,category));
       entry.append(editReferences(personal,category),deleteButton(personal.brand+' '+personal.model,()=>{
         const next={...saved,[category]:saved[category].filter(item=>item.key!==personal.key)};
@@ -1922,6 +1955,7 @@ async function submitGear(event) {
   const key = purchase ? JSON.stringify([normalizedKey,purchase.id]) : existing?.key || (myView ? JSON.stringify([normalizedKey,gearId]) : normalizedKey);
   const references = referenceValues(data);
   for (const [name] of referenceFields) references[name] ||= existing?.[name] || '';
+  if(myView){const inferred=knownRepairLinks({brand,model,...references});for(const key of ['audioHeritageUrl','schematicUrl'])references[key] ||= inferred[key];}
   const productDetails = myView && !purchase ? purchaseFlow.productDetails?.() : undefined;
   let entry = {...existing,key, ...(myView?{registeredAt:existing?.registeredAt||new Date().toISOString(),gearId,...(previousWant?{discoveryRecord:previousWant.record,discoveryReferences:previousWant.references||{}}: {})}:{}), brand, model, ...references, ...(purchase ? {purchase} : productDetails), ...(album ? {photos:album.refs} : {}),
     ...(previousWant?.specifications?{specifications:previousWant.specifications,specSources:previousWant.specSources}:{}),
