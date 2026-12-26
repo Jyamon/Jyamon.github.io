@@ -140,18 +140,18 @@ function photoRefs(data){
  for(const id of [...Object.values(item.photos||{}),item.record?.tag,item.purchase?.tag,item.discoveryRecord?.tag])if(typeof id==='string'&&id)refs.add(id);
  }return refs;
 }
-async function packPhotos(data){
- const images=[];let total=0;
- for(const id of photoRefs(data)){
+async function packPhotos(data,onProgress=()=>{}){
+ const images=[],refs=photoRefs(data);let total=0;
+ for(const id of refs){
  const blob=await equipmentPurchase.readTag(id);
  if(!blob)throw Error('写真が見つかりません：'+id);
  total+=blob.size;if(total>48*1024*1024)throw Error('写真容量が48MBを超えています');
  const bytes=new Uint8Array(await blob.arrayBuffer());let binary='';
  for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
- images.push({id,type:blob.type,base64:btoa(binary)});
+ images.push({id,type:blob.type,base64:btoa(binary)});onProgress(images.length,refs.size);
  }return images;
 }
-async function restorePhotos(data){
+async function restorePhotos(data,onProgress=()=>{},onCleanup=()=>{}){
  if(!data.images)return [];
  if(!Array.isArray(data.images))throw Error('不正な写真データ');
  const refs=photoRefs(data),map=new Map(),created=[];
@@ -159,27 +159,27 @@ async function restorePhotos(data){
  for(const image of data.images){
  if(!refs.has(image.id)||map.has(image.id)||!['image/png','image/jpeg','image/webp','image/gif','image/heic','image/heif','image/avif','image/bmp','image/tiff'].includes(image.type))throw Error('不正な写真情報');
  const bytes=Uint8Array.from(atob(image.base64),c=>c.charCodeAt(0));
- const id=await equipmentPurchase.savePhoto(new Blob([bytes],{type:image.type}));created.push(id);map.set(image.id,id);
+ const id=await equipmentPurchase.savePhoto(new Blob([bytes],{type:image.type}));created.push(id);map.set(image.id,id);onProgress(created.length,data.images.length);
  }
  if(map.size!==refs.size)throw Error('写真が不足しています');
  for(const item of [...Object.values(data.owned).flat(),...data.wanted]){
  for(const key of Object.keys(item.photos||{}))if(map.has(item.photos[key]))item.photos[key]=map.get(item.photos[key]);
  for(const record of [item.record,item.purchase,item.discoveryRecord])if(map.has(record?.tag))record.tag=map.get(record.tag);
  }return created;
- }catch(e){for(const id of created)await equipmentPurchase.deleteTag(id).catch(()=>{});throw e;}
+ }catch(e){onCleanup(0,created.length);let n=0;for(const id of created){await equipmentPurchase.deleteTag(id).catch(()=>{});onCleanup(++n,created.length);}throw e;}
 }
-async function restoreArchivePhotos(data,archive){
+async function restoreArchivePhotos(data,archive,onProgress=()=>{},onCleanup=()=>{}){
  const refs=photoRefs(data),index=archive.meta.images;
  if(index.length!==refs.size||index.some(i=>!refs.has(i.id)))throw Error('写真の対応情報が不正です');
  const map=new Map(),created=[];
  try{
-  for(const image of index){const blob=await archive.photo(image.id);const id=await equipmentPurchase.savePhoto(blob);created.push(id);map.set(image.id,id);}
+  for(const image of index){const blob=await archive.photo(image.id);const id=await equipmentPurchase.savePhoto(blob);created.push(id);map.set(image.id,id);onProgress(created.length,index.length);}
   for(const item of [...Object.values(data.owned).flat(),...data.wanted]){
    for(const key of Object.keys(item.photos||{}))if(map.has(item.photos[key]))item.photos[key]=map.get(item.photos[key]);
    for(const record of [item.record,item.purchase,item.discoveryRecord])if(map.has(record?.tag))record.tag=map.get(record.tag);
   }
   return created;
- }catch(e){for(const id of created)await equipmentPurchase.deleteTag(id).catch(()=>{});throw e;}
+ }catch(e){onCleanup(0,created.length);let n=0;for(const id of created){await equipmentPurchase.deleteTag(id).catch(()=>{});onCleanup(++n,created.length);}throw e;}
 }
 function backupData(record){return {format:'CVAL-GEAR',version:1,owned:record.owned,wanted:record.wanted};}
 const countOwned=data=>Object.values(data.owned).reduce((n,items)=>n+items.length,0);
@@ -250,6 +250,44 @@ function commitFilePlan(before,next,store=localStorage){
   throw e;
  }
 }
+// Photo counts are real completions; ETA is measured, not a fixed guess.
+function durationLabel(seconds){
+ const n=Math.max(0,Math.ceil(seconds)),h=Math.floor(n/3600),m=Math.floor(n%3600/60),s=n%60;
+ return h?h+'時間'+m+'分':m?m+'分'+s+'秒':s+'秒';
+}
+function progressEstimate(done,total,stageMs,lastCompletionMs){
+ if(!Number.isFinite(total)||total<=0||done<1)return null;
+ if(done>=total)return 0;
+ if(done<2&&total>2)return null;
+ // Measure the average observed throughput; subtract time already spent since the last completion.
+ return Math.max(1,(lastCompletionMs/done*(total-done)-(stageMs-lastCompletionMs))/1000);
+}
+function makeTransferProgress(status){
+ const panel=document.createElement('div');panel.hidden=true;
+ panel.style.cssText='border:1px solid #82b1d3;border-radius:8px;padding:12px;margin-top:10px;background:#203342';
+ const title=document.createElement('strong'),bar=document.createElement('progress'),numbers=document.createElement('p'),timing=document.createElement('p');
+ bar.max=100;bar.style.cssText='width:100%;height:18px;display:block;margin:9px 0;accent-color:#91d6ae';bar.setAttribute('aria-label','処理の進捗');
+ numbers.style.cssText='margin:6px 0;font-weight:700';timing.style.cssText='margin:6px 0;white-space:pre-line';
+ panel.append(title,bar,numbers,timing);
+ let started=0,stageAt=0,lastCompletionMs=0,total=null,done=0,timer=null;
+ function render(){
+  const now=Date.now(),stageMs=now-stageAt,elapsed=durationLabel((now-started)/1000);
+  if(total!==null&&total>0){
+   const percent=Math.floor(done/total*100);bar.value=percent;
+   numbers.textContent=done.toLocaleString('ja-JP')+' / '+total.toLocaleString('ja-JP')+'枚（'+percent+'%）';
+   const est=progressEstimate(done,total,stageMs,lastCompletionMs);timing.textContent='経過時間：'+elapsed+'\n'+(done===total?'写真の処理完了。最終処理中です。':est===null?'残り時間（目安）：計算中…':'残り時間（目安）：約'+durationLabel(est));
+  }else{
+   bar.removeAttribute('value');numbers.textContent='処理中…';timing.textContent='経過時間：'+elapsed+'\n残り時間（目安）：算出中';
+  }
+ }
+ function stop(){if(timer!==null){clearInterval(timer);timer=null;}}
+ function start(label,n=null){stop();started=Date.now();stage(label,n);timer=setInterval(render,1000);}
+ function stage(label,n=null){panel.hidden=false;title.textContent=label;total=n;done=0;stageAt=Date.now();lastCompletionMs=0;render();}
+ function update(n,t){done=n;total=t;lastCompletionMs=Date.now()-stageAt;render();}
+ function end(label,success){stop();panel.hidden=false;title.textContent=label;if(success){bar.value=100;numbers.textContent='100% 完了';}else{bar.removeAttribute('value');numbers.textContent='処理中止';}timing.textContent='経過時間：'+durationLabel((Date.now()-started)/1000);}
+ function hide(){stop();panel.hidden=true;}
+ return {panel,start,stage,update,end,hide};
+}
 function mountBackup(){
  const params=new URLSearchParams(location.search);
  if(params.get('view')!=='my'||params.get('mode')==='shop')return;
@@ -268,8 +306,10 @@ function mountBackup(){
  const warning=document.createElement('p');warning.style.cssText='font-size:.9rem;color:#ffd5c4';
  const status=document.createElement('p');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
  review.append(overview,add,overwrite,warning);
- box.append(note,save,withPhotos,label,review,status);const register=document.getElementById('my-gear-register');if(register)register.after(box);else anchor.parentElement.after(box);
+ const progress=makeTransferProgress(status);box.append(note,save,withPhotos,label,review,status,progress.panel);const register=document.getElementById('my-gear-register');if(register)register.after(box);else anchor.parentElement.after(box);
  if(params.get('backup')==='1')box.open=true;
+ // Show the real result after the reload; don't rely on a fleeting completion message.
+ try{const flash=sessionStorage.getItem('cval-file-transfer-result-v1');if(flash){sessionStorage.removeItem('cval-file-transfer-result-v1');box.open=true;status.textContent=flash;}}catch{}
  let pending=null,pendingArchive=null,hasImages=false,readToken=0,busy=false,backupSnapshot=null,previewSnapshot=null;
  function buttons(){save.disabled=withPhotos.disabled=input.disabled=busy;add.disabled=overwrite.disabled=true;if(!pending||!previewSnapshot||busy)return;
   const p=planFileImport(previewSnapshot.data,pending,'add');
@@ -284,33 +324,36 @@ function mountBackup(){
   previewSnapshot=snapshotStorage();
   const current=previewSnapshot.data,p=planFileImport(current,pending,'add');
   const after=countOwned(pending)+pending.wanted.length,old=countOwned(current)+current.wanted.length;
+  const photoCount=hasImages?photoRefs(p.selected).size:0;
   const incomingIds=new Set(itemRows(pending).map(x=>x.id));const gone=itemRows(current).filter(r=>!incomingIds.has(r.id)).length;
-  overview.textContent='この端末：MY GEAR '+countOwned(current)+'台／WANT LIST '+current.wanted.length+'件\nファイル：MY GEAR '+countOwned(pending)+'台／WANT LIST '+pending.wanted.length+'件'+(hasImages?'（写真本体あり）':'（写真本体なし）')+'\n追加：'+p.added+'件（登録済み '+p.skipped+'件・個体キー競合 '+p.conflicts+'件は追加しません）\n追加後：MY GEAR '+p.ownedAfter+'台／WANT LIST '+p.wantedAfter+'件\n全件上書き後：'+after+'件（現在の'+old+'件のうち、ファイルにない'+gone+'件は一覧から外れます）';
+  overview.textContent='この端末：MY GEAR '+countOwned(current)+'台／WANT LIST '+current.wanted.length+'件\nファイル：MY GEAR '+countOwned(pending)+'台／WANT LIST '+pending.wanted.length+'件'+(hasImages?'（写真本体 '+photoRefs(pending).size+'枚）':'（写真本体なし）')+'\n追加：'+p.added+'件（登録済み '+p.skipped+'件・個体キー競合 '+p.conflicts+'件は追加しません）\n追加する写真：'+photoCount+'枚'+(photoCount?'\n所要時間の参考：1枚0.3秒なら約'+durationLabel(photoCount*0.3)+'、1枚1秒なら約'+durationLabel(photoCount)+'（端末・写真サイズで変動。開始後に実測の残り時間を表示）':'')+'\n追加後：MY GEAR '+p.ownedAfter+'台／WANT LIST '+p.wantedAfter+'件\n全件上書き後：'+after+'件（現在の'+old+'件のうち、ファイルにない'+gone+'件は一覧から外れます）';
   review.hidden=false;buttons();
  }
- const downloadBackup=async(includePhotos)=>{if(busy)return;busy=true;buttons();try{
+ const downloadBackup=async(includePhotos)=>{if(busy)return;busy=true;buttons();status.textContent='バックアップを作成しています。完了するまで画面を閉じないでください。';progress.start('バックアップの準備');progress.panel.scrollIntoView?.({block:'nearest'});try{
   const snapshot=snapshotStorage(),data={...backupData(snapshot.data),createdAt:new Date().toISOString()};let archive=null;
   if(includePhotos){
+   progress.stage('写真をバックアップ中',photoRefs(data).size);
    const originals=[...Object.values(data.owned).flat(),...data.wanted].some(item=>Object.keys(item.photos||{}).some(k=>/^original[1-9][0-9]{0,3}$/.test(k)));
-   if(!originals){try{data.images=await packPhotos(data);}catch(e){if(!e.message.includes('48MB')||!window.CvalPhotoArchive)throw e;archive=true;}}
+   if(!originals){try{data.images=await packPhotos(data,progress.update);}catch(e){if(!e.message.includes('48MB')||!window.CvalPhotoArchive)throw e;archive=true;}}
    else archive=true;
   }
   let blob,extension;
-  if(archive){blob=await CvalPhotoArchive.build({kind:'gear-backup',data},[...photoRefs(data)],equipmentPurchase.readTag,(n,total)=>status.textContent='元画像をバックアップ中 '+n+' / '+total);extension='.cvalbackup';}
-  else{blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});extension='.json';}
+  if(archive){progress.stage('写真をバックアップ中（大容量形式）',photoRefs(data).size);blob=await CvalPhotoArchive.build({kind:'gear-backup',data},[...photoRefs(data)],equipmentPurchase.readTag,progress.update);extension='.cvalbackup';}
+  else{progress.stage('ファイルを作成中');blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});extension='.json';}
+  progress.stage('ファイルを保存する準備');
   if(!sameSnapshot(snapshot,snapshotStorage()))throw Error('バックアップ作成中に記録が変更されました。もう一度保存してください');
   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='CVAL-GEAR-backup-'+new Date().toISOString().slice(0,10)+extension;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
-  backupSnapshot=snapshot;status.textContent='バックアップを作成しました。端末に保存されたファイルを確認してください。';
- }catch(e){status.textContent='バックアップ失敗：'+e.message;}finally{busy=false;try{draw();}catch(e){pending=null;review.hidden=true;buttons();status.textContent='記録確認失敗：'+e.message;}}};
+  backupSnapshot=snapshot;progress.end('バックアップ作成完了',true);status.textContent='バックアップを作成しました。端末に保存されたファイルを確認してください。';
+ }catch(e){progress.end('バックアップ失敗',false);status.textContent='バックアップ失敗：'+e.message;}finally{busy=false;try{draw();}catch(e){pending=null;review.hidden=true;buttons();status.textContent='記録確認失敗：'+e.message;}}};
  save.onclick=()=>downloadBackup(false);withPhotos.onclick=()=>downloadBackup(true);
- input.onchange=async()=>{if(busy)return;const token=++readToken;pending=null;pendingArchive=null;hasImages=false;review.hidden=true;buttons();try{
-  const file=input.files[0];if(!file)return;let data,archive=null;status.textContent='ファイルを確認中…';
+ input.onchange=async()=>{if(busy)return;const token=++readToken;pending=null;pendingArchive=null;hasImages=false;review.hidden=true;progress.hide();buttons();try{
+  const file=input.files[0];if(!file)return;let data,archive=null;status.textContent='ファイルを確認中… ('+(file.size/1048576).toFixed(1)+' MB)';progress.start('ファイルを確認中');
   if(/\.cvalbackup$/i.test(file.name)){archive=await CvalPhotoArchive.open(file,'gear-backup');data=archive.meta.data;}
   else{if(file.size>72*1024*1024)throw Error('ファイルが大きすぎます');data=/\.xlsx$/i.test(file.name)?fromTables(await readWorkbook(file)):JSON.parse(await file.text());}
   if(data.importKind)throw Error('バックアップ用ファイルを選択してください');
   const count=validate(data),images=checkBackupImages(data,archive);
-  if(token!==readToken)return;pending=data;pendingArchive=archive;hasImages=images;draw();status.textContent=count+'件の記録を確認しました。取り込み方法を選んでください。';
- }catch(e){if(token===readToken){pending=null;review.hidden=true;buttons();status.textContent='読み込み失敗：'+e.message;}}};
+  if(token!==readToken)return;pending=data;pendingArchive=archive;hasImages=images;draw();progress.hide();status.textContent=count+'件の記録を確認しました。取り込み方法を選んでください。';
+ }catch(e){if(token===readToken){pending=null;review.hidden=true;progress.hide();buttons();status.textContent='読み込み失敗：'+e.message;}}};
  async function importFile(mode){
   if(!pending||busy||!previewSnapshot)return;
   const before=previewSnapshot;let created=[],committed=false,preservePhotos=false;
@@ -322,14 +365,15 @@ function mountBackup(){
     if(!backupSnapshot||!sameSnapshot(backupSnapshot,before))throw Error('先に現在のバックアップを保存してください');
     if(!confirm('全件上書きしますか？\nMY GEAR '+p.ownedAfter+'台／WANT LIST '+p.wantedAfter+'件になります。\nファイルにない '+p.removed+'件は現在の一覧から外れます。\nバックアップファイルを保存したことを確認してから実行してください。'))return;
    }else if(!confirm(mode==='add'?p.added+'件を追加しますか？ 既存の記録は変更しません。':'ファイルの記録を復元しますか？'))return;
-   busy=true;buttons();status.textContent='取り込み中…画面を閉じないでください。';
-   if(hasImages){const refs=photoRefs(p.selected);
-    if(pendingArchive){const filtered={meta:{images:pendingArchive.meta.images.filter(i=>refs.has(i.id))},photo:id=>pendingArchive.photo(id)};created=await restoreArchivePhotos(p.selected,filtered);}
-    else{p.selected.images=pending.images.filter(image=>refs.has(image.id));created=await restorePhotos(p.selected);}
+   busy=true;buttons();status.textContent='写真・機材を取り込んでいます。完了するまで画面を閉じないでください。';progress.start('取り込みの準備');progress.panel.scrollIntoView?.({block:'nearest'});
+   const cleanupProgress=(n,total)=>{if(n===0){status.textContent='取り込みを中止し、今回保存した写真を片付けています。';progress.stage('取り込みの取り消し処理中',total);}else progress.update(n,total);};
+   if(hasImages){const refs=photoRefs(p.selected);progress.stage('写真を取り込み中',refs.size);
+    if(pendingArchive){const filtered={meta:{images:pendingArchive.meta.images.filter(i=>refs.has(i.id))},photo:id=>pendingArchive.photo(id)};created=await restoreArchivePhotos(p.selected,filtered,progress.update,cleanupProgress);}
+    else{p.selected.images=pending.images.filter(image=>refs.has(image.id));created=await restorePhotos(p.selected,progress.update,cleanupProgress);}
    }
-   const next=applyFilePlan(before.data,p);commitFilePlan(before,next);committed=true;
-   pending=null;review.hidden=true;input.value='';status.textContent=(mode==='add'?'追加':'上書き')+'完了：MY GEAR '+countOwned(next)+'台／WANT LIST '+next.wanted.length+'件。画面を再読み込みします。';location.reload();
-  }catch(e){preservePhotos=Boolean(e.preservePhotos);if(!committed&&!preservePhotos)for(const id of created)await equipmentPurchase.deleteTag(id).catch(()=>{});status.textContent=(committed?'保存後の確認：':'取り込み中止：')+e.message;}
+   progress.stage('機材情報を保存中');const next=applyFilePlan(before.data,p);commitFilePlan(before,next);committed=true;progress.end('取り込み完了',true);
+   pending=null;review.hidden=true;input.value='';const result=(mode==='add'?'追加':'上書き')+'完了：MY GEAR '+countOwned(next)+'台／WANT LIST '+next.wanted.length+'件（写真 '+created.length+'枚）。';status.textContent=result+' 画面を再読み込みします。';try{sessionStorage.setItem('cval-file-transfer-result-v1',result);}catch{}location.reload();
+  }catch(e){preservePhotos=Boolean(e.preservePhotos);if(!committed&&!preservePhotos&&created.length){progress.stage('取り込みの取り消し処理中',created.length);let n=0;for(const id of created){await equipmentPurchase.deleteTag(id).catch(()=>{});progress.update(++n,created.length);}}if(busy)progress.end(committed?'機材情報の保存完了':'取り込み中止',committed);status.textContent=(committed?'保存後の確認：':'取り込み中止：')+e.message;}
   finally{busy=false;buttons();}
  }
  add.onclick=()=>importFile('add');overwrite.onclick=()=>importFile('overwrite');
@@ -483,6 +527,6 @@ function mountNoteImport({canImport=()=>true,onCommit=()=>{}}={}){
  return readNoteFile;
 }
 
-globalThis.CvalGearWorkbook=Object.freeze({tables,validate,fromTables,readWorkbook,mountNoteImport,validateNoteImport,planFileImport,applyFilePlan,snapshotStorage,commitFilePlan,checkBackupImages});
+globalThis.CvalGearWorkbook=Object.freeze({tables,validate,fromTables,readWorkbook,mountNoteImport,validateNoteImport,planFileImport,applyFilePlan,snapshotStorage,commitFilePlan,checkBackupImages,progressEstimate,durationLabel});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
 })();
