@@ -9,6 +9,7 @@ const $ = id => document.getElementById(id);
 let lang = params.get('lang');
 let saved = {};
 let recentSavedGearIds=new Set();
+let openRecentGearIdentity=null;
 try {
   lang ||= localStorage.getItem('library-language');
   saved = JSON.parse(localStorage.getItem(storageKey) || '{}') || {};
@@ -779,7 +780,29 @@ function render() {
     const owned=models.filter(({model})=>!ownedGearSale(model));
     const soldTotal=models.length-owned.length;
     const latest=[...owned.filter(({model})=>recentSavedGearIds.has(model.gearId||model.key)),...owned.filter(({model})=>!recentSavedGearIds.has(model.gearId||model.key))].slice(0,3);
-    for(const {model} of latest){const row=document.createElement('div');row.style.cssText='padding:9px 0;border-bottom:1px solid #638db555';if(recentSavedGearIds.has(model.gearId||model.key)){row.style.cssText+=';background:#214b36;border:1px solid #86d6a2;border-radius:6px;padding:9px';}row.textContent=model.brand+' '+model.model;appendOwnedGearPrice(row,model);appendGearRepairStatus(row,model);recent.append(row);}
+    for(const {category,model} of latest){
+      // Reuse the full existing individual card, without changing list filters or stored data.
+      const identity=JSON.stringify([category,model.gearId??null,model.key]);
+      const row=document.createElement('details');row.className='recent-gear-item';
+      if(recentSavedGearIds.has(model.gearId||model.key))row.classList.add('recent-gear-new');
+      const summary=document.createElement('summary');summary.textContent=model.brand+' '+model.model;
+      appendOwnedGearPrice(summary,model);appendGearRepairStatus(summary,model);
+      const body=document.createElement('div');body.className='recent-gear-content';row.append(summary,body);
+      row.addEventListener('toggle',()=>{
+        if(!row.isConnected)return;
+        if(row.open){
+          openRecentGearIdentity=identity;
+          for(const other of recent.querySelectorAll(':scope > .recent-gear-item[open]'))if(other!==row)other.open=false;
+          if(!body.firstChild)body.append(buildModelEntry(category,model,true));
+        }else{
+          for(const nested of body.querySelectorAll('details[open]'))nested.open=false;
+          body.replaceChildren();
+          if(openRecentGearIdentity===identity)openRecentGearIdentity=null;
+        }
+      });
+      row.open=openRecentGearIdentity===identity;
+      recent.append(row);
+    }
     const resetList=()=>{const nav=$('gear-search-nav');if(nav){nav.dataset.first='category';nav.dataset.stage='3';$('gear-category-filter').value='';$('maker').value='';$('search').value='';$('gear-fault-filter').value='';if($('gear-repair-filter'))$('gear-repair-filter').value='';$('gear-sort-filter').value='new';render();}};
     const all=document.createElement('button');all.type='button';all.textContent=tr('登録済み機材をすべて表示','Show all registered equipment')+' ('+owned.length+')';all.style.cssText='width:100%;margin-top:10px';all.onclick=()=>{resetList();$('model-list').scrollIntoView({block:'start'});};recent.append(all);
     const soldButton=document.createElement('button');soldButton.type='button';soldButton.id='show-sold-gear';soldButton.textContent=tr('売却済み機材を表示','Show sold equipment')+' ('+soldTotal+')';soldButton.style.cssText='width:100%;margin-top:8px';soldButton.onclick=()=>{resetList();const group=$('sold-gear-list');if(group){group.open=true;group.scrollIntoView({block:'start'});}};recent.append(soldButton);
@@ -895,13 +918,14 @@ function render() {
     ? tr('条件に一致する機種がありません。','No models match.')
     : myView ? tr('登録した機材はまだありません。','No equipment registered yet.')
     : tr('登録した機材はまだありません。下から機種を追加できます。','No equipment is listed yet. You can add models below.');
-  for (const {category,model} of visible) {
+  function buildModelEntry(category,model,fromRecent=false){
     const entry = document.createElement('div');
     entry.className = 'model-entry';
     const title = document.createElement('strong');
     title.textContent = model.brand+' '+model.model;
     if(myView&&!shopView){entry.style.cssText='border:1px solid #638db5;border-radius:12px;padding:14px;margin:10px 0';title.style.cssText='display:block;font-size:1.25rem;margin-bottom:10px';}
     if(myView&&!shopView){appendOwnedGearPrice(title,model);appendGearRepairStatus(title,model);appendGearSaleStatus(title,ownedGearSale(model));}
+    if(fromRecent)title.hidden=true;
     entry.append(title);
     const key = myView || personalModels.has(model.key) ? specKey('my',category,model.key)
       : temporaryModels.has(model.key) ? specKey('candidate',category,model.key)
@@ -969,7 +993,8 @@ function render() {
         details.textContent=[personal.listPrice?tr('定価 '+new Intl.NumberFormat().format(personal.listPrice)+' 円','Original list price ¥'+new Intl.NumberFormat().format(personal.listPrice)):'',personal.releaseYear?tr('発売年 '+personal.releaseYear+' 年','Release year '+personal.releaseYear):''].filter(Boolean).join(' ・ ');
         entry.append(details);
       }
-      if (personal.purchase) entry.append(equipmentPurchase.renderHistory(personal.purchase,tr,purchase => {
+      if (personal.purchase) {
+        const purchaseHistory=equipmentPurchase.renderHistory(personal.purchase,tr,purchase => {
         const updated = {...personal,purchase};
         const next = {...saved,[category]:saved[category].map(item => item.key === personal.key ? updated : item)};
         try { localStorage.setItem(storageKey, JSON.stringify(next)); }
@@ -982,8 +1007,15 @@ function render() {
         $('model-list-status').textContent = personal.model + tr(' の修理記録を追加しました。',' repair entry saved.');
         render();
         return true;
-      }));
+        });
+        if(fromRecent)purchaseHistory.open=true;
+        entry.append(purchaseHistory);
+      }
     }
+    return entry;
+  }
+  for (const {category,model} of visible) {
+    const entry=buildModelEntry(category,model);
     if(myView&&!shopView&&isSold(model))soldGroup.append(entry);else $('models').append(entry);
   }
   if(myView&&!shopView){if(!soldCount){const empty=document.createElement('p');empty.textContent=tr('売却済み機材はありません。','No sold equipment matches.');soldGroup.append(empty);}$('models').append(soldGroup);}
