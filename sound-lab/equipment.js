@@ -939,8 +939,15 @@ function render() {
     if(previousCategories.has('opamp')){
       const links=document.createElement('div');links.className='gear-opamp-links';
       const publicLink=document.createElement('a');publicLink.href=publicOpampUrl();publicLink.textContent=tr('公開オペアンプ一覧へ →','Public op amp database →');
-      const sync=document.createElement('button');sync.type='button';sync.textContent=tr('公開一覧から未登録機種を追加','Add missing public models');sync.onclick=()=>{const register=$('my-gear-register'),button=$('import-public-opamps');if(register&&button){register.open=true;button.scrollIntoView({block:'center'});}};
-      links.append(publicLink,sync);$('models').append(links);
+      const registeredKeys=new Set((Array.isArray(saved.opamp)?saved.opamp:[]).map(model=>CvalOpampCatalog.key(model.model)));
+      const publicModels=data.filter(record=>record.brand?.trim()&&record.name?.trim());
+      const missing=publicModels.filter(record=>!registeredKeys.has(CvalOpampCatalog.key(record.name))).length;
+      const count=document.createElement('p');count.className='gear-opamp-import-count';count.textContent=tr('公開オペアンプ：'+(publicModels.length-missing)+' / '+publicModels.length+'種 登録済み','Public op amps: '+(publicModels.length-missing)+' / '+publicModels.length+' registered');
+      const sync=document.createElement('button');sync.type='button';sync.id='import-missing-opamps-inline';
+      sync.textContent=missing?tr('未登録の'+missing+'種をMY GEARに一括登録','Add '+missing+' missing models to MY GEAR'):tr('公開'+publicModels.length+'種は登録済み','All '+publicModels.length+' public models registered');
+      sync.disabled=!missing;
+      sync.onclick=()=>{const register=$('my-gear-register'),button=$('import-public-opamps');if(register&&button){register.open=true;button.dataset.fromList='1';button.click();}};
+      links.append(count,sync,publicLink);$('models').append(links);
     }
   }
   const soldGroup=document.createElement('details');soldGroup.id='sold-gear-list';
@@ -948,10 +955,14 @@ function render() {
   const isSold=model=>Boolean(ownedGearSale(model));
   const soldCount=myView&&!shopView?visible.filter(({model})=>isSold(model)).length:0;
   soldTitle.textContent=tr('売却済み機材','Sold equipment')+' ('+soldCount+')';soldGroup.append(soldTitle);
-  if (!visible.length) $('models').textContent = models.length
-    ? tr('条件に一致する機種がありません。','No models match.')
-    : myView ? tr('登録した機材はまだありません。','No equipment registered yet.')
-    : tr('登録した機材はまだありません。下から機種を追加できます。','No equipment is listed yet. You can add models below.');
+  if (!visible.length) {
+    const empty=document.createElement('p');
+    empty.textContent=models.length
+      ? tr('条件に一致する機種がありません。','No models match.')
+      : myView ? tr('登録した機材はまだありません。','No equipment registered yet.')
+      : tr('登録した機材はまだありません。下から機種を追加できます。','No equipment is listed yet. You can add models below.');
+    $('models').append(empty);
+  }
   function buildModelEntry(category,model,fromRecent=false){
     const entry = document.createElement('div');
     entry.className = 'model-entry';
@@ -1721,6 +1732,7 @@ function mountPublicOpampImport(){
   const message=text=>{status.textContent=text;status.hidden=false;};
   button.addEventListener('click',()=>{
     if(button.disabled||form.dataset.saving)return;
+    const fromList=button.dataset.fromList==='1';delete button.dataset.fromList;
     button.disabled=true;
     let entries=[],committed=false;
     try{
@@ -1756,6 +1768,7 @@ function mountPublicOpampImport(){
         const note=document.createElement('p');note.textContent=tr('登録済みの'+(catalog.length-entries.length)+'種はそのままです。購入額・定価など公開資料にない情報は未登録です。','Kept '+(catalog.length-entries.length)+' existing models. Prices and other unavailable information remain blank.');banner.append(note);
         const show=document.createElement('button');show.type='button';show.textContent=tr('登録したオペアンプを表示','Show registered op amps');show.onclick=showMyOpamps;banner.append(show);
       }
+      if(fromList)requestAnimationFrame(showMyOpamps);
     }catch(e){
       register.open=true;
       message((committed?tr('登録済みです。表示を更新してください：','Items were saved. Refresh the display: '):tr('登録結果を確認できませんでした。既存機材の確認後に再試行してください：','Registration could not be verified. Check existing gear before retrying: '))+e.message);

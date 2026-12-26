@@ -596,5 +596,21 @@ try{
  await actual.waitForFunction(()=>window.scrollY===0);
  console.log('Excel/CSV import directly below new gear registration: Excel button visible; CSV template download, import and success message passed');
  await actual.close();
+ // Empty op amp search results must retain the import action; local records must not duplicate.
+ const opampPage=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ try{
+   await opampPage.goto(origin+'/sound-lab/equipment.html?view=my&lang=ja&opamps=1');
+   const opampCount=await opampPage.evaluate(()=>data.length);
+   const inlineImport=opampPage.locator('#import-missing-opamps-inline');
+   await inlineImport.waitFor({state:'visible'});
+   assert.match(await inlineImport.textContent(),new RegExp('未登録の'+opampCount+'種'));
+   assert.equal(await opampPage.locator('#models h2').textContent(),'検索結果：0台');
+   await inlineImport.click();
+   await opampPage.waitForFunction(count=>document.querySelectorAll('#models .gear-opamp-public-link').length===count,opampCount);
+   assert.equal(await opampPage.evaluate(()=>JSON.parse(localStorage.getItem('sound-lab-my-equipment-v1')).opamp.length),opampCount);
+   assert(await inlineImport.isDisabled());
+   assert.equal(await opampPage.locator('#models .gear-opamp-row').evaluateAll(rows=>new Set(rows.map(row=>row.style.getPropertyValue('--arch-color'))).size),5);
+   console.log('Empty MY GEAR op amp results retain one-click catalog import and shared colors');
+ }finally{await opampPage.close();}
 }finally{await new Promise(r=>server.close(r));}
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
