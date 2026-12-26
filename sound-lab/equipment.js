@@ -32,18 +32,20 @@ if(myView && !shopView){
   document.body.classList.add('my-gear-start');
   gearIntro.textContent=tr('あなたの機材を登録すると、SOUND LABのスペック比較で、コロ助の機材や購入候補とスペックを比べられます。登録したデータは、あなたの端末の中にだけ保存されます。','Register your equipment to compare its specifications with Corosuke’s equipment or purchase candidates in SOUND LAB’s specification comparison. Your records are saved only on this device.');
   gearIntro.hidden=false;
-  const register=document.createElement('section');register.id='my-gear-register';register.style.cssText='border:1px solid #82b1d3;border-radius:10px;background:#243949;padding:12px;margin:12px 0;display:grid;gap:8px';
-  const manual=document.createElement('a');manual.id='my-gear-register-manual';manual.textContent=tr('＋ 新しい機材を登録','＋ Register equipment');manual.href='equipment.html?view=my&lang='+tr('ja','en')+'&register=1#add-panel';
-  manual.style.cssText='display:block;text-align:center;box-sizing:border-box;padding:15px 8px;min-height:48px;border-radius:8px;background:#365b80;color:white;font-size:1.12rem;font-weight:700;text-decoration:none';
+  const register=document.createElement('details');register.id='my-gear-register';register.open=false;
+  const menu=document.createElement('summary');menu.id='my-gear-register-toggle';menu.textContent=tr('＋ 新しい機材を登録','＋ Register equipment');
+  register.addEventListener('toggle',()=>{menu.textContent=register.open?tr('− 登録メニューを閉じる','− Close registration menu'):tr('＋ 新しい機材を登録','＋ Register equipment');});
+  const manual=document.createElement('a');manual.id='my-gear-register-manual';manual.textContent=tr('1台ずつ登録（写真・手入力）','Register one item (photo or manual entry)');manual.href='equipment.html?view=my&lang='+tr('ja','en')+'&register=1#add-panel';
   manual.addEventListener('click',event=>{
     event.preventDefault();
+    register.open=false;
     $('my-gear-save-confirmation')?.remove();
     params.set('register','1');
     const current=new URL(location.href);current.searchParams.set('register','1');current.hash='add-panel';
     try{history.replaceState(history.state,'',current);}catch{}
     revealRegistrationForm();$('add-panel').open=true;$('add-panel').scrollIntoView({block:'start'});
   });
-  register.append(manual,$('gear-transfer'));gearIntro.after(register);
+  register.append(menu,manual,$('gear-transfer'));gearIntro.after(register);
 }
 if(shopView){
   document.body.classList.add('shop-view','shop-start');
