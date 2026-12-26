@@ -2843,7 +2843,7 @@ async function scanPhoto(event, role = 'label', autoPurchase = false) {
   if (!file) return;
   const appendTag=myView&&!shopView&&role==='tag'&&['camera','photo'].includes(input.id)&&photoAlbum.hasPhoto('tag');
   const appendPhoto=myView&&!shopView&&(role==='label'||appendTag);
-  if(appendPhoto&&photoAlbum.selectedCount()>=6){$('photo-status').textContent=tr('機材写真は6枚までです。登録してから次の機材を追加してください。','Up to six equipment photos. Save before adding another item.');input.value='';return;}
+  if(myView&&!shopView&&(!photoAlbum.remainingDraftSlots()||(appendPhoto&&photoAlbum.selectedCount()>=6))){$('photo-status').textContent=tr('機材写真は6枚までです。登録してから次の機材を追加してください。','Up to six equipment photos. Save before adding another item.');input.value='';return;}
   photoButtons.forEach(button => { button.disabled = true; });
   resetPhotoPreview();
   let albumApplied=false;
@@ -3146,7 +3146,7 @@ async function scanPhoto(event, role = 'label', autoPurchase = false) {
     $('photo-status').textContent = tr('読み取れませんでした。ラベルを撮り直すか、メーカーと型番を入力してください。','Could not read the label. Try another photo or enter the manufacturer and model.');
   } finally {
     photoButtons.forEach(button => { button.disabled = false; });
-    if(myView&&!shopView&&role==='label'&&!$('online-purchase-import')&&photoAlbum.selectedCount())$('photo-status').textContent+=' '+tr('登録予定の写真：'+photoAlbum.selectedCount()+' / 6枚。','Photos to save: '+photoAlbum.selectedCount()+' / 6.');
+    if(myView&&!shopView&&!$('online-purchase-import')&&photoAlbum.draftCount())$('photo-status').textContent+=' '+tr('登録予定の写真：'+photoAlbum.draftCount()+' / 6枚。','Photos to save: '+photoAlbum.draftCount()+' / 6.');
     input.value = '';
   }
 }
@@ -3325,11 +3325,11 @@ function mountOnlinePurchase(candidate=null,initialText='',initialFile=null){
     screenshotTexts.push(text);return index;
   }
   function updateCount(){
-    const n=screenshotTexts.length;
+    const n=photoAlbum.draftCount();
     count.textContent=tr('取り込み済み：'+n+' / 6枚'+(n===6?'（上限）':'')+' ・ 登録時に写真も保存します','Imported: '+n+' / 6'+(n===6?' (limit reached)':'')+' · Photos will be saved with the record');
     image.disabled=pick.disabled=busy||n>=6;
     pick.textContent=busy?tr('読み取り中…','Reading…'):n===6?tr('6枚取り込み済み','Six photos imported'):n?tr('＋ 次の写真を追加','Add next photo'):tr('写真を選ぶ','Choose photo');
-    clear.hidden=!n;clear.disabled=busy||!n;
+    clear.hidden=!screenshotTexts.length;clear.disabled=busy||!screenshotTexts.length;
   }
   function setBusy(value){busy=value;paste.disabled=source.disabled=url.disabled=value;updateCount();}
   clear.onclick=()=>{
@@ -3384,7 +3384,7 @@ function mountOnlinePurchase(candidate=null,initialText='',initialFile=null){
   paste.onclick=()=>{syncSource();if(!copied.value.trim()){status.textContent=tr('取引情報を貼り付けてください。','Paste transaction information.');return;}apply([url.value,copied.value].join('\n'));};
   image.onchange=async()=>{
     const selected=Array.from(image.files);image.value='';if(busy||!selected.length)return;
-    const files=selected.slice(0,6-screenshotTexts.length);if(!files.length)return;
+    const files=selected.slice(0,photoAlbum.remainingDraftSlots());if(!files.length)return;
     syncSource();const id=++token;const indexes=files.map(file=>addScreenshot(file));setBusy(true);status.textContent=tr('画像から文字を読み取っています…','Reading screenshot…');let worker;
     try{
       if(!window.Tesseract){ocrScript ||= new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js';script.onload=resolve;script.onerror=()=>{ocrScript=undefined;script.remove();reject(Error('OCR'));};document.head.append(script);});await ocrScript;}

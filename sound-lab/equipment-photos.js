@@ -16,10 +16,13 @@ const equipmentPhotos = (() => {
     let generation = 0;
     let gallery=null;
     const galleryURLs=new Map();
+    const draftEntries=()=>[...pending].filter(([,file])=>!!file);
+    const draftCount=()=>draftEntries().length;
+    const remainingDraftSlots=()=>Math.max(0,6-draftCount());
     function updateGallery(){
       if(!gallery)return;
       // Reconcile by slot so previously selected photos stay visible when a new one arrives.
-      const entries=[...pending].filter(([,file])=>!!file);
+      const entries=draftEntries();
       const active=new Set(entries.map(([key])=>key));
       for(const [key,item] of galleryURLs){if(!active.has(key)||pending.get(key)!==item.file){URL.revokeObjectURL(item.url);galleryURLs.delete(key);}}
       gallery.replaceChildren();
@@ -111,10 +114,10 @@ const equipmentPhotos = (() => {
       updateGallery();
     }
     return {
-      reset, set, attachGallery, hasPhoto:key => pending.has(key)?!!pending.get(key):!!inherited[key], removed:key => pending.get(key) === null,
+      reset, set, attachGallery, draftCount, remainingDraftSlots, hasPhoto:key => pending.has(key)?!!pending.get(key):!!inherited[key], removed:key => pending.get(key) === null,
       selectedCount(){return selectedSlots.filter(([key])=>pending.get(key)||inherited[key]).length;},
-      addSelected(file){const slot=selectedSlots.find(([key])=>!pending.get(key)&&!inherited[key]);if(!slot)return false;pending.set(slot[0],file);updateGallery();return true;},
-      setReceipt(index,file){const slot=purchaseSlots[index];if(!slot||!file)throw Error('Invalid purchase screenshot');pending.set(slot[0],file);updateGallery();},
+      addSelected(file){if(!remainingDraftSlots())return false;const slot=selectedSlots.find(([key])=>!pending.get(key)&&!inherited[key]);if(!slot)return false;pending.set(slot[0],file);updateGallery();return true;},
+      setReceipt(index,file){const slot=purchaseSlots[index];if(!slot||!file)throw Error('Invalid purchase screenshot');if(!pending.get(slot[0])&&!remainingDraftSlots())throw Error('Photo limit');pending.set(slot[0],file);updateGallery();},
       clearReceipts(){for(const [key] of purchaseSlots)pending.delete(key);updateGallery();},
       inherit(refs = {}) {
         reset();
