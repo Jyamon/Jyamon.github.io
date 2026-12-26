@@ -654,6 +654,7 @@ async function saveStoreCheck(goToEquipment=false) {
   let record, album;
   try {
     album = await photoAlbum.save(previous?.photos);
+    await purchaseFlow.updateProductReference(true);
     record = await purchaseFlow.record(true,album.refs.tag);
     if (!record.tag && !photoAlbum.removed('tag') && previous?.record.tag) record.tag = previous.record.tag;
     const references = referenceValues(new FormData(form));
@@ -805,13 +806,14 @@ function editGearProductInfo(personal,category){
   };
   const price=num('listPrice',tr('定価（円）','Original list price (JPY)'),initial.listPrice);
   const year=num('releaseYear',tr('発売年','Release year'),initial.releaseYear);year.max='9999';
+  const weight=num('weightKg',tr('重量（kg）','Weight (kg)'),initial.weightKg,'any');weight.min='0.1';
   const approxLabel=document.createElement('label');approxLabel.textContent=tr('発売年は概算（頃）','Approximate release year');
   const approx=document.createElement('input');approx.type='checkbox';approx.checked=initial.releaseYearApprox;approxLabel.append(approx);fields.append(approxLabel);
   const dims=['幅','高さ','奥行'].map((label,i)=>num(['width','height','depth'][i],tr(label,['Width','Height','Depth'][i])+' (mm)',initial.dimensions[i],'any'));
   const sourceBox=document.createElement('p');sourceBox.className='gear-product-sources';details.append(sourceBox);
   function renderSources(){
     sourceBox.replaceChildren();
-    for(const [key,caption] of [['listPrice',tr('定価の出典','Price source')],['releaseYear',tr('発売年の出典','Release-year source')],['dimensions',tr('外寸の出典','Dimensions source')]]){
+    for(const [key,caption] of [['listPrice',tr('定価の出典','Price source')],['releaseYear',tr('発売年の出典','Release-year source')],['dimensions',tr('外寸の出典','Dimensions source')],['weightKg',tr('重量の出典','Weight source')]]){
       const url=equipmentPurchase.productURL(sources[key]);if(!url)continue;
       const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=caption+' ↗';sourceBox.append(a,'　');
     }
@@ -819,15 +821,17 @@ function editGearProductInfo(personal,category){
   renderSources();
   price.oninput=()=>{delete sources.listPrice;renderSources();};
   year.oninput=()=>{delete sources.releaseYear;approx.checked=false;renderSources();};
+  weight.oninput=()=>{delete sources.weightKg;renderSources();};
   approx.onchange=()=>{delete sources.releaseYear;renderSources();};
   dims.forEach(input=>input.oninput=()=>{delete sources.dimensions;renderSources();});
   const message=document.createElement('p');message.setAttribute('role','status');
-  const lookup=document.createElement('button');lookup.type='button';lookup.textContent=ref?tr('確認済み資料で自動補完','Fill automatically from verified catalogue'):tr('メーカー・型番でAI検索 ↗','Search by manufacturer and model ↗');
+  const lookup=document.createElement('button');lookup.type='button';lookup.textContent=tr('製品情報を自動取得','Automatically retrieve product information');
   const buttons=document.createElement('div');buttons.className='row';
   function apply(values){
     // Search/import is additive by default; manual changes remain possible.
     if(!price.value&&values.listPrice){price.value=values.listPrice;sources.listPrice=values.productSources?.listPrice;}
     if(!year.value&&values.releaseYear){year.value=values.releaseYear;approx.checked=!!values.releaseYearApprox;sources.releaseYear=values.productSources?.releaseYear;}
+    if(!weight.value&&values.weightKg){weight.value=values.weightKg;sources.weightKg=values.productSources?.weightKg;}
     if(values.dimensions){
       const empty=dims.every(x=>!x.value);let changed=false;
       dims.forEach((x,i)=>{if(!x.value&&values.dimensions[i]){x.value=values.dimensions[i];changed=true;}});
@@ -836,16 +840,21 @@ function editGearProductInfo(personal,category){
     for(const key of ['audioHeritageUrl','schematicUrl'])if(values[key]&&safeReference(values[key]))linkDraft[key]=safeReference(values[key]);
     renderSources();
   }
-  lookup.onclick=()=>{
-    if(!ref){equipmentPurchase.productSearch(personal.brand,personal.model,tr);importControls.open=true;message.textContent=tr('検索結果を開きました。表を取り込むと入力欄へ自動反映します。','Search opened. Import the result table to fill the fields.');return;}
-    apply({listPrice:ref.price,releaseYear:ref.year,releaseYearApprox:ref.approx,dimensions:ref.dimensions,productSources:{listPrice:ref.url,releaseYear:ref.url,dimensions:ref.url},...knownRepairLinks(personal)});
-    message.textContent=tr(ref.ja,ref.en)+' '+tr('内容を確認して保存してください。','Review and save.');
+  lookup.onclick=async()=>{
+    lookup.disabled=true;message.textContent=tr('オーディオの足跡から検索中…','Searching Audio Heritage…');
+    try{
+      const live=await equipmentPurchase.lookupProduct(personal.brand,personal.model,category);
+      const result=live||ref;
+      if(!result){message.textContent=tr('一致する資料が見つかりませんでした。','No matching source found.');return;}
+      apply({listPrice:result.price,releaseYear:result.year,releaseYearApprox:result.approx,dimensions:result.dimensions,weightKg:result.weightKg,productSources:{listPrice:result.url,releaseYear:result.url,dimensions:result.url,weightKg:result.url},...knownRepairLinks(personal),...(live?{audioHeritageUrl:live.url}:{})});
+      message.textContent=tr('取得しました。内容を確認して保存してください。','Retrieved. Review and save.');
+    }catch(e){message.textContent=tr('取得できませんでした。再検索できます。','Lookup unavailable. Retry.');}finally{lookup.disabled=false;}
   };
   const saveButton=document.createElement('button');saveButton.type='button';saveButton.textContent=tr('製品情報だけ保存','Save product information only');
   buttons.append(lookup);const importControls=equipmentPurchase.productImportControls(tr,()=>[personal.brand,personal.model],apply);
   fields.before(buttons,importControls,message);details.append(saveButton);
   saveButton.onclick=()=>{
-    if(![price,year,...dims].every(i=>i.reportValidity()))return;
+    if(![price,year,weight,...dims].every(i=>i.reportValidity()))return;
     try{
       const current=readOwnedForRegistration(),items=current[category]||[];
       const same=item=>item.key===personal.key&&(!personal.gearId||item.gearId===personal.gearId);
@@ -853,7 +862,7 @@ function editGearProductInfo(personal,category){
       if(matched.length!==1)throw Error(tr('対象機材が見つかりません','Equipment not found'));
       if(JSON.stringify(equipmentPurchase.productValues(matched[0]))!==JSON.stringify(initial))throw Error(tr('製品情報が変更されました。画面を再読み込みしてください。','Product information changed. Reload the page.'));
       const n=x=>x.value?Number(x.value):null;
-      const values={listPrice:n(price),releaseYear:n(year),releaseYearApprox:!!year.value&&approx.checked,dimensions:dims.map(n),productSources:Object.fromEntries(Object.entries(sources).filter(([,url])=>equipmentPurchase.productURL(url)))};
+      const values={listPrice:n(price),releaseYear:n(year),releaseYearApprox:!!year.value&&approx.checked,weightKg:n(weight),dimensions:dims.map(n),productSources:Object.fromEntries(Object.entries(sources).filter(([,url])=>equipmentPurchase.productURL(url)))};
       const updated=equipmentPurchase.withProduct(matched[0],values);
       for(const key of ['audioHeritageUrl','schematicUrl'])if(!safeReference(updated[key])&&linkDraft[key])updated[key]=linkDraft[key];
       const next={...current,[category]:items.map(item=>same(item)?updated:item)};
@@ -867,7 +876,7 @@ function editGearProductInfo(personal,category){
 function mountProductBulkFill(){
   const anchor=$('model-list-status');if(!anchor)return;
   const box=document.createElement('div');box.className='row';box.id='gear-product-bulk';
-  const button=document.createElement('button');button.type='button';button.textContent=tr('未登録の製品情報を一括補完','Fill missing product information');
+  const button=document.createElement('button');button.type='button';button.textContent=tr('確認済み資料から一括補完','Fill from verified catalogue');
   const feedback=document.createElement('span');feedback.setAttribute('role','status');box.append(button,feedback);anchor.before(box);
   function run(automatic=false){
     try{
@@ -1915,8 +1924,8 @@ if(myView&&!shopView){
 async function submitGear(event) {
   event.preventDefault();
   if (shopView) return;
-  if (form.dataset.saving) return;
-  purchaseFlow.updateProductReference();
+  if (form.dataset.saving || form.dataset.lookupSaving) return;
+  form.dataset.lookupSaving='true';try{await purchaseFlow.updateProductReference(true);}finally{delete form.dataset.lookupSaving;}
   const data = new FormData(form);
   const brand = standardBrand(data.get('brand')), model = data.get('model').trim();
   if (!brand || !model || !type) {if(myView&&!shopView)gearSaveError(tr('登録できませんでした。メーカー・型番・機器の種類を入力してください。','Not registered. Enter manufacturer, model and equipment type.'));return;}
