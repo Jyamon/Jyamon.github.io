@@ -398,7 +398,7 @@ const equipmentPurchase = (() => {
       'TRIO|KA-3300': {year:1975,approx:true,price:34500,dimensions:[380,140,255],schematicUrl:'https://www.audioservicemanuals.com/k/kenwood/kenwood-ka/160995-kenwood-ka-3300-schematic',ja:'資料掲載：1975年頃・定価34,500円。',en:'Archive: circa 1975, list price ¥34,500.',url:'https://audio-heritage.jp/TRIO-KENWOOD/amp/ka-3300.html'},
       'ONKYO|FR-UN7': {year:2005, ja:'X-UN7セットは84,000円（税込）。本体FR-UN7単体の定価は未確認。', en:'The X-UN7 set cost ¥84,000 incl. tax; standalone FR-UN7 list price unverified.', url:'https://av.watch.impress.co.jp/docs/20050914/onkyo.htm'},
       'ONKYO|FR-UN9': {year:2005, ja:'X-UN9セットは94,500円（税込）。本体単体の定価は未確認。', en:'The X-UN9 set cost ¥94,500 incl. tax; standalone list price unverified.', url:'https://av.watch.impress.co.jp/docs/20050914/onkyo.htm'},
-      'DENON|POA-1001': {year:1976,price:178000,ja:'発売時資料：1976年頃・定価178,000円。',en:'Archive: circa 1976, original list price ¥178,000.',url:'https://audio-heritage.jp/DENON/amp/poa-1001.html'},
+      'DENON|POA-1001': {year:1976,approx:true,price:178000,ja:'発売時資料：1976年頃・定価178,000円。',en:'Archive: circa 1976, original list price ¥178,000.',url:'https://audio-heritage.jp/DENON/amp/poa-1001.html'},
       'YAMAHA|A-S501': {year:2014,price:60000,ja:'メーカー発表の発売時本体価格（税抜）。',en:'Manufacturer launch price, before tax.',url:'https://archive.yamaha.com/ja/news_release/2014/14082601.html'},
       'YAMAHA|A-S301': {year:2014,price:40000,ja:'メーカー発表の発売時本体価格（税抜）。',en:'Manufacturer launch price, before tax.',url:'https://archive.yamaha.com/ja/news_release/2014/14082601.html'},
       'YAMAHA|A-S801': {year:2014,price:100000,ja:'メーカー発表の発売時本体価格（税抜）。',en:'Manufacturer launch price, before tax.',url:'https://archive.yamaha.com/ja/news_release/2014/14082601.html'},
@@ -418,12 +418,27 @@ const equipmentPurchase = (() => {
   function productURL(value){
     try{const u=new URL(String(value||'').trim());return /^https?:$/.test(u.protocol)?u.href:'';}catch{return '';}
   }
+  const productEndpoint='https://cval-product-lookup-20261226.sp82fgtsgh.chatgpt.site/api/product';
+  async function lookupProduct(brand,model,category=''){
+    if(!String(brand).trim()||!String(model).trim())return null;
+    const url=productEndpoint+'?'+new URLSearchParams({brand,model,category});
+    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
+    try{
+      const response=await fetch(url,{signal:controller.signal,credentials:'omit'});
+      if(response.status===404||response.status===400)return null;
+      if(!response.ok)throw Error('lookup_unavailable');
+      const ref=(await response.json()).product;
+      if(!ref||productKeyFor(ref.brand,ref.model)!==productKeyFor(brand,model))return null;
+      const source=new URL(ref.url);if(source.origin!=='https://audio-heritage.jp')return null;
+      return {url:source.href,price:positive(ref.price),year:positive(ref.year),approx:!!ref.approx,dimensions:Array.isArray(ref.dimensions)?ref.dimensions.slice(0,3).map(positive):null,weightKg:positive(ref.weightKg)};
+    }finally{clearTimeout(timeout);}
+  }
   function productValues(item){
     const value=item.purchase||item;
     return {
       listPrice:value.listPrice??item.listPrice??null,releaseYear:value.releaseYear??item.releaseYear??null,
       releaseYearApprox:value.releaseYearApprox??item.releaseYearApprox??false,
-      dimensions:value.dimensions||item.dimensions||[],productSources:{...(item.productSources||{}),...(value.productSources||{})}
+      dimensions:value.dimensions||item.dimensions||[],weightKg:value.weightKg??item.weightKg??null,productSources:{...(item.productSources||{}),...(value.productSources||{})}
     };
   }
   function fillProduct(item,ref){
@@ -432,6 +447,7 @@ const equipmentPurchase = (() => {
     let changed=false;
     if(!positive(current.listPrice)&&ref.price){updated.listPrice=ref.price;updated.productSources.listPrice=ref.url;changed=true;}
     if(!positive(current.releaseYear)&&ref.year){updated.releaseYear=ref.year;updated.releaseYearApprox=!!ref.approx;updated.productSources.releaseYear=ref.url;changed=true;}
+    if(!positive(current.weightKg)&&ref.weightKg){updated.weightKg=ref.weightKg;updated.productSources.weightKg=ref.url;changed=true;}
     if(ref.dimensions){
       updated.dimensions=[0,1,2].map(i=>positive(current.dimensions[i])||ref.dimensions[i]||null);
       if(updated.dimensions.some((n,i)=>n!== (current.dimensions[i]??null))){if(!current.dimensions.some(positive))updated.productSources.dimensions=ref.url;changed=true;}
@@ -512,6 +528,8 @@ const equipmentPurchase = (() => {
     const shipping = by('purchase-shipping');
     const listPrice = by('purchase-list-price');
     const releaseYear = by('purchase-release-year');
+    const weight=document.createElement('input');weight.type='number';weight.min='0.1';weight.step='any';weight.inputMode='decimal';weight.id='purchase-weight';
+    const weightLabel=document.createElement('label');weightLabel.textContent=tr('重量（kg）','Weight (kg)');weightLabel.append(weight);releaseYear.closest('label').after(weightLabel);
     const totalDisplay = by('purchase-total');
     const shopView = document.body.classList.contains('shop-view');
     const myGearView = !shopView && document.body.classList.contains('my-equipment-view');
@@ -614,24 +632,53 @@ const equipmentPurchase = (() => {
         if(next>0&&next!==width){width=next;resizeNotes();}
       }).observe(notes);
     }
-    let productKey='',autoPrice='',autoYear='',autoShop='', productSources={},yearApprox=false,productDimensions=null;
+    let productKey='',autoPrice='',autoYear='',autoShop='', productSources={},yearApprox=false,productDimensions=null,autoWeight='',autoDims=[],autoLink='',lookupTimer,lookupTask=null,lookupDone=false,lookupVersion=0;
     const productMessage=by('purchase-product-message'), productSource=by('purchase-product-source'),shopMessage=by('purchase-shop-message');
-    function updateProductReference(){
-      if(!shopView&&!myGearView)return;
-      const brand=form.elements.brand.value.trim();
-      const model=form.elements.model.value.trim();
-      const key=brand&&model?productKeyFor(brand,model):'';
-      if(key===productKey)return;
-      if(autoPrice&&listPrice.value===autoPrice)listPrice.value='';
-      if(autoYear&&releaseYear.value===autoYear)releaseYear.value='';
-      autoPrice='';autoYear='';productSources={};yearApprox=false;productDimensions=null;productKey=key;
-      const ref=findProduct(brand,model);
-      if(ref){
-        if(ref.price&&!listPrice.value){listPrice.value=ref.price;autoPrice=listPrice.value;productSources.listPrice=ref.url;}
-        if(ref.year&&!releaseYear.value){releaseYear.value=ref.year;autoYear=releaseYear.value;productSources.releaseYear=ref.url;yearApprox=!!ref.approx;}
+    const searchButton=by('purchase-product-search');
+    function applyReference(ref){
+      if(!ref)return;
+      if(ref.price&&!listPrice.value){listPrice.value=ref.price;autoPrice=listPrice.value;productSources.listPrice=ref.url;}
+      if(ref.year&&!releaseYear.value){releaseYear.value=ref.year;autoYear=releaseYear.value;productSources.releaseYear=ref.url;yearApprox=!!ref.approx;}
+      if(ref.weightKg&&!weight.value){weight.value=ref.weightKg;autoWeight=weight.value;productSources.weightKg=ref.url;}
+      if(ref.dimensions){const empty=dimensions.every(i=>!i.value);dimensions.forEach((i,n)=>{if(!i.value&&ref.dimensions[n]){i.value=ref.dimensions[n];autoDims[n]=i.value;}});if(empty&&dimensions.some(i=>i.value))productSources.dimensions=ref.url;}
+      if(productSource){productSource.hidden=false;productSource.href=ref.url;}
+      const link=form.elements.audioHeritageUrl;if(ref.url.startsWith('https://audio-heritage.jp/')&&link&&!link.value){link.value=ref.url;autoLink=link.value;}
+      if(productMessage)productMessage.textContent=tr('製品情報を取得しました（出典：オーディオの足跡等）。','Product information retrieved (source linked).');
+      evaluate();
+    }
+    function updateProductReference(force=false){
+      if(!shopView&&!myGearView)return Promise.resolve();
+      const brand=form.elements.brand.value.trim(),model=form.elements.model.value.trim(),key=brand&&model?productKeyFor(brand,model):'';
+      if(key!==productKey){
+        clearTimeout(lookupTimer);lookupVersion++;lookupTask=null;lookupDone=false;
+        if(autoPrice&&listPrice.value===autoPrice)listPrice.value='';
+        if(autoYear&&releaseYear.value===autoYear)releaseYear.value='';
+        if(autoWeight&&weight.value===autoWeight)weight.value='';
+        const link=form.elements.audioHeritageUrl;if(autoLink&&link&&link.value===autoLink)link.value='';autoLink='';
+        dimensions.forEach((i,n)=>{if(autoDims[n]&&i.value===autoDims[n])i.value='';});
+        autoPrice='';autoYear='';autoWeight='';autoDims=[];productSources={};yearApprox=false;productDimensions=null;productKey=key;
+        if(productSource)productSource.hidden=true;
+        if(productMessage)productMessage.textContent='';
+        const ref=findProduct(brand,model);if(ref)applyReference(ref);
       }
-      if(productMessage)productMessage.textContent=ref?tr(ref.ja,ref.en):key?tr('発売時資料が未登録です。下のボタンで検索できます。','Original product reference not yet registered. Search below.'):'';
-      if(productSource){productSource.hidden=!ref;if(ref)productSource.href=ref.url;else productSource.removeAttribute('href');}
+      if(!key)return Promise.resolve();
+      if(lookupTask)return lookupTask;
+      if(lookupDone&&force!=='retry')return Promise.resolve();
+      clearTimeout(lookupTimer);
+      const run=()=>{
+        if(key!==productKey)return Promise.resolve();
+        const version=lookupVersion;
+        if(productMessage)productMessage.textContent=tr('オーディオの足跡から検索中…','Searching Audio Heritage…');
+        lookupTask=lookupProduct(brand,model,by('category')?.value||'').then(ref=>{
+          if(version!==lookupVersion)return;
+          lookupDone=true;
+          if(ref)applyReference(ref);
+          else if(productMessage)productMessage.textContent=tr('一致する資料が見つかりません。確認済みの値は保持しています。','No matching source found. Existing values kept.');
+        }).catch(()=>{if(version===lookupVersion){lookupDone=true;if(productMessage)productMessage.textContent=tr('製品情報を取得できませんでした。再検索できます。','Lookup unavailable. You can retry.');}}).finally(()=>{if(version===lookupVersion)lookupTask=null;});
+        return lookupTask;
+      };
+      if(force)return run();
+      lookupTimer=setTimeout(run,1000);return Promise.resolve();
     }
     function fillShop(isHardOffTag){
       if(!shopView)return;
@@ -647,11 +694,12 @@ const equipmentPurchase = (() => {
         if(shopMessage)shopMessage.textContent=branch?tr('タグの支店名を確認してください。','Check the branch name against the tag.'):tr('ハードオフのタグと判定。支店名は未確認です。地図で確認して追記してください。','Hard Off tag detected; branch not confirmed. Check the map and enter the branch.');
       }
     }
-    by('purchase-product-search')?.addEventListener('click',()=>search(tr('発売年 発売当時 定価 メーカー カタログ','release year original list price manufacturer catalog')));
+    if(searchButton){searchButton.textContent=tr('製品情報を自動取得','Automatically retrieve product information');searchButton.addEventListener('click',()=>updateProductReference('retry'));}
     form.elements.model.addEventListener('change',()=>{updateProductReference();if(myGearView&&form.elements.brand.value.trim()&&form.elements.model.value.trim())productOptions.open=true;});
     listPrice.addEventListener('input',()=>{delete productSources.listPrice;autoPrice='';});
     releaseYear.addEventListener('input',()=>{delete productSources.releaseYear;yearApprox=false;autoYear='';});
-    dimensions.forEach(input=>input.addEventListener('input',()=>{delete productSources.dimensions;productDimensions=null;}));
+    weight.addEventListener('input',()=>{delete productSources.weightKg;autoWeight='';});
+    dimensions.forEach((input,i)=>input.addEventListener('input',()=>{delete productSources.dimensions;productDimensions=null;autoDims[i]='';}));
     const resultImport=productImportControls(tr,()=>[form.elements.brand.value.trim(),form.elements.model.value.trim()],result=>{
       if(result.listPrice&&!listPrice.value){listPrice.value=result.listPrice;autoPrice=listPrice.value;productSources.listPrice=result.productSources.listPrice;}
       if(result.releaseYear&&!releaseYear.value){releaseYear.value=result.releaseYear;autoYear=releaseYear.value;yearApprox=!!result.releaseYearApprox;productSources.releaseYear=result.productSources.releaseYear;}
@@ -667,7 +715,8 @@ const equipmentPurchase = (() => {
     ));
     const productDetails = () => {
       const year=positive(releaseYear?.value);
-      return {listPrice:positive(listPrice?.value),releaseYear:Number.isInteger(year)&&year<=9999?year:null,releaseYearApprox:yearApprox,productSources:{...productSources},...(productDimensions?{dimensions:productDimensions.slice()}: {})};
+      const sizes=dimensions.map((i,n)=>positive(i.value)??productDimensions?.[n]??null);
+      return {listPrice:positive(listPrice?.value),releaseYear:Number.isInteger(year)&&year<=9999?year:null,releaseYearApprox:yearApprox,...(positive(weight.value)?{weightKg:positive(weight.value)}:{}),productSources:{...productSources},...(sizes.some(Boolean)?{dimensions:sizes}:{})};
     };
     if (aiSearch) {
       label('market-title','中古市場の価格をチェック','Check used-market prices');
@@ -1116,7 +1165,7 @@ const equipmentPurchase = (() => {
         if(data.notes)notes.value=data.notes;
         evaluate();resizeNotes();
       },
-      reset(keepMode) { cropPhoto(null);setFaults();resetMarket(); resetPhotoGPS();productKey='';autoPrice='';autoYear='';autoShop='';productSources={};yearApprox=false;productDimensions=null;resultImport.open=false;resultImport.querySelector('textarea').value='';if(productMessage)productMessage.textContent='';if(productSource)productSource.hidden=true;if(shopMessage)shopMessage.textContent='';photoFile = null;text='';conditionText='';conditionPrimary='';autoNotes='';autoCondition='';if(conditionReview)conditionReview.hidden=true;if(confirmedComps)confirmedComps.checked=false;locationRequest++;setLocation(undefined);selectMode(keepMode);evaluate(); },
+      reset(keepMode) { cropPhoto(null);setFaults();resetMarket(); resetPhotoGPS();clearTimeout(lookupTimer);lookupVersion++;lookupTask=null;lookupDone=false;productKey='';autoPrice='';autoYear='';autoWeight='';autoDims=[];autoLink='';weight.value='';autoShop='';productSources={};yearApprox=false;productDimensions=null;resultImport.open=false;resultImport.querySelector('textarea').value='';if(productMessage)productMessage.textContent='';if(productSource)productSource.hidden=true;if(shopMessage)shopMessage.textContent='';photoFile = null;text='';conditionText='';conditionPrimary='';autoNotes='';autoCondition='';if(conditionReview)conditionReview.hidden=true;if(confirmedComps)confirmedComps.checked=false;locationRequest++;setLocation(undefined);selectMode(keepMode);evaluate(); },
       restore(record) {
         cropPhoto(null);if(Array.isArray(record.faultCrop?.region)&&record.faultCrop.region.length===4){cropRegion=record.faultCrop.region.slice();cropRotation=record.faultCrop.rotation||0;}setFaults(record.faultIds||[],record.faultOCR||'');resetMarket(); marketListings=Array.isArray(record.marketListings)?record.marketListings.slice():[]; observations=Array.isArray(record.observations)?record.observations.slice():[]; if(!observations.length&&record.date)observations.push({date:record.date,shop:record.shop,condition:record.condition,basePrice:record.basePrice??record.price,shippingCost:record.shippingCost,total:record.price,notes:record.notes}); renderMarket();
         resetPhotoGPS();locationRequest++;
@@ -1130,6 +1179,7 @@ const equipmentPurchase = (() => {
         if(shipping)shipping.value = record.shippingCost ?? '';
         if(listPrice)listPrice.value = record.listPrice ?? '';
         if(releaseYear)releaseYear.value = record.releaseYear ?? '';
+        weight.value=record.weightKg??'';clearTimeout(lookupTimer);lookupVersion++;lookupTask=null;lookupDone=false;autoWeight='';autoDims=[];autoLink='';
         productSources={...(record.productSources||{})};yearApprox=!!record.releaseYearApprox;productDimensions=null;productKey=productKeyFor(form.elements.brand.value,form.elements.model.value);
         condition.value = record.condition;faultInputs.get('junk').checked=condition.value==='junk';
         dimensions.forEach((input,index) => { input.value = record.dimensions?.[index] ?? ''; });
@@ -1276,5 +1326,5 @@ const equipmentPurchase = (() => {
     box.append(form);
     return box;
   }
-  return {mount,renderHistory,findProduct,productValues,fillProduct,withProduct,productSearch,productImportControls,productURL,parseProductText,savePhoto,readTag,deleteTag,offMallPrice,offMallTextDetails,offMallURL,tagPrice,tagDimensions,tagCondition,suggestedCeiling,nearbyHardOff,stages,conditions};
+  return {mount,renderHistory,findProduct,lookupProduct,productValues,fillProduct,withProduct,productSearch,productImportControls,productURL,parseProductText,savePhoto,readTag,deleteTag,offMallPrice,offMallTextDetails,offMallURL,tagPrice,tagDimensions,tagCondition,suggestedCeiling,nearbyHardOff,stages,conditions};
 })();
