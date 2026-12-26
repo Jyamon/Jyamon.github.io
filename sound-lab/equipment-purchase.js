@@ -426,7 +426,7 @@ const equipmentPurchase = (() => {
     try{
       const response=await fetch(url,{signal:controller.signal,credentials:'omit'});
       if(response.status===404||response.status===400)return null;
-      if(!response.ok)throw Error('lookup_unavailable');
+      if(!response.ok){const error=Error('lookup_unavailable');error.status=response.status;throw error;}
       const ref=(await response.json()).product;
       if(!ref||productKeyFor(ref.brand,ref.model)!==productKeyFor(brand,model))return null;
       const source=new URL(ref.url);if(source.origin!=='https://audio-heritage.jp')return null;
@@ -1326,5 +1326,5 @@ const equipmentPurchase = (() => {
     box.append(form);
     return box;
   }
-  return {mount,renderHistory,findProduct,lookupProduct,productValues,fillProduct,withProduct,productSearch,productImportControls,productURL,parseProductText,savePhoto,readTag,deleteTag,offMallPrice,offMallTextDetails,offMallURL,tagPrice,tagDimensions,tagCondition,suggestedCeiling,nearbyHardOff,stages,conditions};
+  return {mount,renderHistory,findProduct,lookupProduct,productIdentity:productKeyFor,productValues,fillProduct,withProduct,productSearch,productImportControls,productURL,parseProductText,savePhoto,readTag,deleteTag,offMallPrice,offMallTextDetails,offMallURL,tagPrice,tagDimensions,tagCondition,suggestedCeiling,nearbyHardOff,stages,conditions};
 })();
