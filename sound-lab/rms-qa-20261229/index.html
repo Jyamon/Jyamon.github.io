@@ -1,0 +1,165 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SOUND LAB RMS QA (temporary)</title><style>body{font:15px/1.5 system-ui;margin:16px;background:#ece8e2;color:#282019}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:white;padding:12px}iframe{display:block;border:0;height:820px;max-width:none}button{padding:12px 18px;font:inherit}</style></head><body><h1>SOUND LAB RMS QA</h1><p>本番機能の一時検証ページ。正弦波のみ使用。</p><button id="run">検証開始</button><pre id="out">READY</pre><div id="frames"></div>
+<script>
+'use strict';
+const out=document.getElementById('out'),host=document.getElementById('frames'),delay=ms=>new Promise(r=>setTimeout(r,ms));
+let fails=0,passes=0,results=[];
+const log=s=>{out.textContent+='\n'+s;};
+const assert=(v,m)=>{if(!v)throw Error(m);};
+async function check(name,fn){try{const detail=await fn();passes++;log('PASS '+name+(detail?' | '+detail:''));}catch(e){fails++;log('FAIL '+name+' | '+e.message);}}
+async function wait(test,label,ms=12000){const end=performance.now()+ms;while(performance.now()<end){try{if(test())return;}catch{}await delay(30);}throw Error(label+' timeout');}
+function signal(w,amp,extra=false,label='テスト音源＿長いファイル名＿'+amp.toFixed(2)){
+ const sr=48000,n=sr*3,b=new ArrayBuffer(44+n*4),v=new DataView(b);
+ function str(at,s){for(let i=0;i<s.length;i++)v.setUint8(at+i,s.charCodeAt(i));}
+ str(0,'RIFF');v.setUint32(4,36+n*4,true);str(8,'WAVE');str(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,sr,true);v.setUint32(28,sr*4,true);v.setUint16(32,4,true);v.setUint16(34,16,true);str(36,'data');v.setUint32(40,n*4,true);
+ for(let i=0;i<n;i++){const t=i/sr,a=amp*(.85+.15*Math.sin(2*Math.PI*3*t))*Math.sin(2*Math.PI*1000*t)+(extra?.23*Math.sin(2*Math.PI*20*t)+.23*Math.sin(2*Math.PI*19000*t):0);v.setInt16(44+i*4,a*32767,true);v.setInt16(46+i*4,a*32767,true);}
+ return new w.File([b],label+'.wav',{type:'audio/wav'});
+}
+function pick(w,input,file){const dt=new w.DataTransfer();dt.items.add(file);input.files=dt.files;input.dispatchEvent(new w.Event('change',{bubbles:true}));}
+function el(w,id){const e=w.document.getElementById(id);assert(e,'missing #'+id);return e;}
+function evalIn(w,s){return w.eval(s);}
+function click(w,id){el(w,id).click();}
+function checked(w,v){const e=el(w,'abx-rms-enabled');e.checked=v;e.dispatchEvent(new w.Event('change',{bubbles:true}));}
+function ready(w,n){return !el(w,'player').hidden&&!evalIn(w,'busy')&&evalIn(w,'buffers.length')===n;}
+async function open(mode){
+ const f=document.createElement('iframe');f.width='430';f.allow='autoplay';host.append(f);f.src='../?lang=ja'+(mode?'&compare='+mode:'')+'&_refresh=202612290120';
+ await wait(()=>f.contentWindow?.document?.getElementById('abx-rms-control')&&f.contentWindow.document.readyState==='complete','live page');
+ return {f,w:f.contentWindow};
+}
+async function layout(f,w,label){
+ const data=[];
+ for(const width of [320,375,390,430]){
+  f.width=String(width);
+  await delay(100);
+  const d=w.document,root=d.documentElement,cw=root.clientWidth,sw=root.scrollWidth;
+  const bad=[...d.querySelectorAll('#abx-rms-control,#abx-rms-control *')].filter(e=>e.getClientRects().length&&e.getBoundingClientRect().right>cw+1).map(e=>e.id||e.tagName);
+  data.push(width+'px='+sw+'/'+cw+(bad.length?'('+bad.join(',')+')':''));
+  if(sw>cw+1||bad.length)results.push(label+' '+width+' overflow '+sw+'/'+cw+' elements '+[...d.querySelectorAll('body *')].filter(e=>e.getClientRects().length&&e.getBoundingClientRect().right>cw+2).slice(0,10).map(e=>e.id||e.className?.baseVal||e.className||e.tagName).join('|'));
+ }
+ assert(!results.some(x=>x.startsWith(label+' ')),results.filter(x=>x.startsWith(label+' ')).join('; '));
+ return data.join(', ');
+}
+async function localLoad(w,files){
+ const n=files.length;for(let i=1;i<=8;i++)el(w,'file'+i).value='';w.document.querySelector('[data-local-count="'+n+'"]').click();
+ for(let i=0;i<n;i++)pick(w,el(w,'file'+(i+1)),files[i]);
+ await wait(()=>ready(w,n),'local load '+n);
+}
+async function play(w){click(w,'play');await wait(()=>evalIn(w,'!!src&&!playPending'),'Web Audio playback',4000);}
+async function analysisFrame(w,mode){
+ click(w,'cval-mode-'+mode);await wait(()=>w.document.getElementById('cval-analysis-frame')?.contentDocument?.getElementById(mode==='null'?'null-run':'run'),'analysis iframe');
+ return el(w,'cval-analysis-frame').contentWindow;
+}
+async function main(){
+ document.getElementById('run').disabled=true;out.textContent='RUNNING';fails=passes=0;results=[];
+ const {L,P,V}=prepared;
+ try{
+  const {f,w}=L;
+  // Resume actual contexts in the user-activated test session.
+  await Promise.all([L.w,P.w].map(q=>q.eval('ctx=createPlaybackContext();ctx.resume()')));
+  await check('端末内2音源の読み込み・RMS ON初期値・dB',async()=>{
+   await localLoad(w,[signal(w,.09),signal(w,.18)]);
+   const g=evalIn(w,'abxRmsGains');assert(g&&g.length===2&&Math.abs(g[1]-.5)<.002,'gain '+g);
+   assert(el(w,'abx-rms-enabled').checked,'default not ON');
+   assert(el(w,'abx-rms-values').innerText.includes('−6.0 dB'),'missing -6 dB display');
+   return el(w,'abx-rms-values').innerText.replace(/\n/g,' ');
+  });
+  await check('端末内2音源・4画面幅',()=>layout(f,w,'local2'));
+  await check('端末内実再生・切替・ON/OFF',async()=>{
+   click(w,'b');await play(w);
+   assert(Math.abs(evalIn(w,'abxSoloGain.gain.value')-.5)<.002,'gain not applied');
+   checked(w,false);assert(evalIn(w,'abxSoloGain.gain.value')===1,'OFF gain');
+   checked(w,true);assert(Math.abs(evalIn(w,'abxSoloGain.gain.value')-.5)<.002,'ON gain');
+   assert(evalIn(w,'src.buffer===buffers[1]'),'PCM changed');
+   click(w,'a');await wait(()=>evalIn(w,'!!src&&!playPending'),'A switching');
+   assert(evalIn(w,'abxSoloGain.gain.value')===1,'A gain');
+   click(w,'pause');return 'gain=0.5→1→0.5; A=1; 元PCM維持';
+  });
+  await check('ABX A/B/X切替・採点・次の試行',async()=>{
+   click(w,'cval-mode-abx');assert(evalIn(w,'abx')&&el(w,'abx-rms-values').hidden&&el(w,'abx-rms-enabled').disabled,'blind state');
+   await play(w);
+   for(const id of ['b','x','a']){click(w,id);await wait(()=>evalIn(w,'!!src&&!playPending'),'ABX '+id);assert(Math.abs(evalIn(w,'abxSoloGain.gain.value-abxRmsGains[abxSelectedIndex()]'))<1e-6,'ABX gain '+id);}
+   click(w,evalIn(w,'target')===0?'guessA':'guessB');assert(evalIn(w,'total===1&&correct===1'),'score');
+   click(w,'next');assert(evalIn(w,'!answered'),'next trial');
+   click(w,'pause');return 'A/B/Xの補正一致、正答1/1';
+  });
+  await check('ABX状態・4画面幅',()=>layout(f,w,'abx'));
+  click(w,'cval-mode-normal');click(w,'pause');
+  await check('周波数スペクトル・帯域別比較',async()=>{
+   const a=await analysisFrame(w,'spectrum');el(a,'range').value='all';el(a,'range').dispatchEvent(new a.Event('change'));
+   click(a,'run');await wait(()=>el(a,'status').textContent.startsWith('解析完了'),'frequency analysis',25000);
+   const rows=el(a,'bands').querySelectorAll('tr').length;assert(rows>0,'no bands');
+   assert(el(a,'chart').width>0&&el(a,'chart').height>0,'no spectrum');
+   return el(a,'status').textContent+' / '+rows+'帯域行';
+  });
+  await check('差分音・波形表示',async()=>{
+   const a=await analysisFrame(w,'null');el(a,'null-length').value='all';el(a,'null-length').dispatchEvent(new a.Event('change'));
+   click(a,'null-run');await wait(()=>!el(a,'null-result').hidden,'residual '+el(a,'null-status').textContent,25000);
+   assert(el(a,'null-wave').width>0&&el(a,'null-wave').height>0&&!el(a,'null-play').disabled,'missing waveform');
+   return el(a,'null-numbers').textContent.slice(0,140).replace(/\n/g,' ');
+  });
+  click(w,'cval-mode-normal');
+  await check('最大8音源の自動RMS補正',async()=>{
+   await localLoad(w,Array.from({length:8},(_,i)=>signal(w,.09*(i+1))));
+   const g=evalIn(w,'abxRmsGains');assert(g&&g.length===8,'missing gains');
+   g.forEach((x,i)=>assert(Math.abs(x-1/(i+1))<.002,'source '+(i+1)+' gain '+x));
+   assert(el(w,'abx-rms-values').children.length===8,'list count');
+   assert(el(w,'cval-mode-abx').disabled,'ABX should remain two-track only');
+   return g.map(x=>(20*Math.log10(x)).toFixed(2)+'dB').join(', ');
+  });
+  await check('最大8音源・4画面幅',()=>layout(f,w,'local8'));
+  await check('中域測定のみ / 低域・高域追加テスト',async()=>{
+   await localLoad(w,[signal(w,.15,false,'1kHz'),signal(w,.15,true,'1kHz+20Hz+19kHz')]);
+   const g=evalIn(w,'abxRmsGains');assert(Math.min(...g)>.96,'outside-band contribution '+g);
+   click(w,'b');await play(w);assert(evalIn(w,'src.buffer===buffers[1]'),'playback filtered');click(w,'pause');
+   return g.map(x=>(20*Math.log10(x)).toFixed(3)+'dB').join(', ')+'、元PCM再生';
+  });
+  await check('無音時の安全処理',async()=>{
+   await localLoad(w,[signal(w,.15),signal(w,0)]);
+   assert(evalIn(w,'abxRmsGains===null')&&el(w,'abx-rms-status').innerText.includes('無音'),'silent failure');
+   return '増幅/全音源無音化なし、補正不可の注意表示';
+  });
+  f.remove();
+  const p=P.w;
+  await check('公開形式 WAV・MP3・Opus 実HTTP取得・実デコード',async()=>{
+   await wait(()=>evalIn(p,'catalog!=="loading"'),'catalog');
+   const key='rms-qa';
+   const base=new URL('./',location.href).href;
+   p.eval('formatPairs.set('+JSON.stringify(key)+','+JSON.stringify({ja:'検証専用1000Hz',en:'QA tone',trackId:'cval-legacy-check-jazzyrock',files:{wav:base+'tone.wav',mp3:base+'tone.mp3',m4a:base+'tone.m4a'},metadata:{}})+')');
+   p.openFormatComparison(key);
+   await wait(()=>ready(p,3),'published load '+el(p,'state').textContent,18000);
+   const g=evalIn(p,'abxRmsGains');assert(g&&g.length===3&&g.every(v=>v>0&&v<=1),'gain '+g);
+   const names=evalIn(p,'names');assert(names.some(n=>n.includes('WAV'))&&names.some(n=>n.includes('MP3'))&&names.some(n=>n.includes('Opus')),'format labels '+names);
+   return names.join(' / ')+' | '+g.map(x=>(20*Math.log10(x)).toFixed(2)+'dB').join(', ');
+  });
+  await check('公開3形式・4画面幅',()=>layout(P.f,p,'published3'));
+  await check('公開形式実再生・切替・ON/OFF',async()=>{
+   click(p,'b');await play(p);
+   assert(Math.abs(evalIn(p,'formatSources[sequence[slot]].gain.gain.value-abxRmsGains[sequence[slot]]'))<1e-6,'format gain');
+   checked(p,false);assert(evalIn(p,'formatSources[sequence[slot]].gain.gain.value')===1,'OFF format gain');
+   checked(p,true);click(p,'abx-slot3');assert(Math.abs(evalIn(p,'formatSources[sequence[slot]].gain.gain.value-abxRmsGains[sequence[slot]]'))<1e-6,'Opus gain');
+   click(p,'pause');return '3形式すべて同期再生経路';
+  });
+  await check('公開形式2音源 ABX (WAV/MP3)',async()=>{
+   const sel=el(p,'format-set');sel.value='wav,mp3';sel.dispatchEvent(new p.Event('change',{bubbles:true}));await wait(()=>ready(p,2),'pair load');
+   click(p,'cval-mode-abx');await play(p);click(p,'x');assert(Math.abs(evalIn(p,'formatSources[abxSelectedIndex()].gain.gain.value-abxRmsGains[abxSelectedIndex()]'))<1e-6,'format X gain');
+   click(p,evalIn(p,'target')===0?'guessA':'guessB');assert(evalIn(p,'correct===1&&total===1'),'score');click(p,'pause');return '正答1/1';
+  });
+  await check('公開ABX・4画面幅',()=>layout(P.f,p,'publishedabx'));
+  P.f.remove();
+  const v=V.w;
+  await check('既存多機種比較・RMS・動画用連続音声再生',async()=>{
+   el(v,'video-options').open=true;el(v,'listening-resources').open=true;
+   pick(v,el(v,'vc-file0'),signal(v,.09));pick(v,el(v,'vc-file1'),signal(v,.18));click(v,'vc-load');
+   await wait(()=>el(v,'vc-status').textContent.includes('準備完了'),'multi load',15000);
+   el(v,'vc-gain').value='rms';el(v,'vc-start').value='0';el(v,'vc-length').value='1';
+   click(v,'vc-auto');await wait(()=>!el(v,'vc-stop').disabled,'multi audio',5000);
+   click(v,'vc-stop');assert(el(v,'vc-status').textContent.includes('停止'),'stop');
+   return '準備→RMS設定→自動再生→停止';
+  });
+  V.f.remove();
+ }catch(e){fails++;log('FAIL harness '+e.message);}
+ finally{for(const item of [L,P,V])if(item?.f?.isConnected)item.f.remove();log('FINISHED: '+passes+' passed, '+fails+' failed');}
+}
+let prepared;document.getElementById('run').disabled=true;out.textContent='Preparing live test frames…';
+Promise.all([open('local'),open('formats'),open('')]).then(([L,P,V])=>{prepared={L,P,V};out.textContent='READY';document.getElementById('run').disabled=false;}).catch(e=>{out.textContent='FAIL preparation '+e.message;});
+document.getElementById('run').onclick=main;
+</script></body></html>
