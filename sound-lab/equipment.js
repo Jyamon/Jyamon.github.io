@@ -131,7 +131,11 @@ const photoAlbum = equipmentPhotos.mount($('equipment-photos'),tr,
   input => scanPhoto({target:input},'tag'), input => scanPhoto({target:input},'label'),
   key => { if (key === 'tag') purchaseFlow.setPhoto(null); });
 const draftPhotoGallery=document.createElement('div');draftPhotoGallery.id='draft-photo-gallery';draftPhotoGallery.hidden=true;
-if(myView&&!shopView){$('photo-session').after(draftPhotoGallery);photoAlbum.attachGallery(draftPhotoGallery);}
+if(myView&&!shopView){$('photo-session').after(draftPhotoGallery);photoAlbum.attachGallery(draftPhotoGallery,false,onDraftPhotoRemoved);}
+function onDraftPhotoRemoved(){
+  resetPhotoPreview();$('photo-text').hidden=true;$('photo-candidates').replaceChildren();$('photo-candidates').hidden=true;
+  $('photo-status').textContent=tr('写真を登録予定から削除しました。入力済みの内容はそのままです。必要に応じて確認・修正してください。','Photo removed from this registration. Entered fields are unchanged; review and edit as needed.');
+}
 
 const knownBrands = [
   'Accuphase','AIYIMA','AKAI','Analog Devices','Audio-Technica','Bose','Cambridge Audio',
@@ -2012,6 +2016,7 @@ async function submitGear(event) {
   if (myView || event.submitter?.value === 'save') {
     form.dataset.saving = 'true';
     photoButtons.forEach(button => { button.disabled = true; });
+    photoAlbum.setLocked(true);
     $('notice').textContent=tr('機材と写真を保存しています… この画面のままお待ちください。','Saving equipment and photos… Please keep this screen open.');
     try {
       if(myView&&!shopView)readOwnedForRegistration();
@@ -2023,6 +2028,7 @@ async function submitGear(event) {
       return;
     } finally {
       delete form.dataset.saving;
+      photoAlbum.setLocked(false);
       photoButtons.forEach(button => { button.disabled = false; });
     }
   }
@@ -2845,6 +2851,7 @@ async function scanPhoto(event, role = 'label', autoPurchase = false) {
   const appendPhoto=myView&&!shopView&&(role==='label'||appendTag);
   if(myView&&!shopView&&(!photoAlbum.remainingDraftSlots()||(appendPhoto&&photoAlbum.selectedCount()>=6))){$('photo-status').textContent=tr('機材写真は6枚までです。登録してから次の機材を追加してください。','Up to six equipment photos. Save before adding another item.');input.value='';return;}
   photoButtons.forEach(button => { button.disabled = true; });
+  photoAlbum.setLocked(true);
   resetPhotoPreview();
   let albumApplied=false;
   const keepLabelPhoto=()=>{if(!albumApplied){if(appendPhoto){if(!photoAlbum.addSelected(file))throw Error('photo limit');}else photoAlbum.set(role,file);if(role==='tag'&&!appendTag)purchaseFlow.setPhoto(file);albumApplied=true;}};
@@ -3146,6 +3153,7 @@ async function scanPhoto(event, role = 'label', autoPurchase = false) {
     $('photo-status').textContent = tr('読み取れませんでした。ラベルを撮り直すか、メーカーと型番を入力してください。','Could not read the label. Try another photo or enter the manufacturer and model.');
   } finally {
     photoButtons.forEach(button => { button.disabled = false; });
+    photoAlbum.setLocked(false);
     if(myView&&!shopView&&!$('online-purchase-import')&&photoAlbum.draftCount())$('photo-status').textContent+=' '+tr('登録予定の写真：'+photoAlbum.draftCount()+' / 6枚。','Photos to save: '+photoAlbum.draftCount()+' / 6.');
     input.value = '';
   }
@@ -3301,8 +3309,8 @@ function mountOnlinePurchase(candidate=null,initialText='',initialFile=null){
   const pick=button('online-screenshot-pick','写真を選ぶ','Choose photo');pick.style.cssText='width:100%;background:#315b78;color:#fff;border-color:#82b1d3;font-weight:700;min-height:52px;font-size:1.1em';pick.onclick=()=>{if(!image.disabled)image.click();};
   const thumbs=document.createElement('div');thumbs.id='online-screenshot-previews';thumbs.style.cssText='display:flex;flex-wrap:wrap;gap:8px';
   thumbs.style.cssText='display:block';
-  photoAlbum.attachGallery(thumbs,true);
-  onlinePurchaseCleanup=()=>{photoAlbum.attachGallery(draftPhotoGallery);};
+  photoAlbum.attachGallery(thumbs,true,removeScreenshot);
+  onlinePurchaseCleanup=()=>{photoAlbum.attachGallery(draftPhotoGallery,false,onDraftPhotoRemoved);};
   const clear=button('online-screenshot-clear','読み取りをやり直す','Clear and restart reading');clear.disabled=true;
   const copied=document.createElement('textarea');copied.id='online-copied-text';copied.rows=3;copied.placeholder=tr('落札価格・送料・購入日時など','Purchase amount, shipping, date…');
   const paste=button('online-text-read','貼り付けた文字を読み取る','Read copied text');
@@ -3314,25 +3322,35 @@ function mountOnlinePurchase(candidate=null,initialText='',initialFile=null){
   form.querySelector('.photo-actions').after(box);
   $('remember').parentElement.before(checked);
   purchaseFlow.beginOnlinePurchase(source.value);
-  let token=0,busy=false,identityConflict=false,screenshotTexts=[];
+  let token=0,busy=false,identityConflict=false,screenshotTexts=new Map();
   const dimensionFields=['purchase-width','purchase-height','purchase-depth'].map(id=>$(id));
   const initialDimensions=dimensionFields.map(input=>input.value);
   let recognizedDimensions=[];
   function addScreenshot(file,text=''){
-    const index=screenshotTexts.length;
+    const index=Array.from({length:6},(_,i)=>i).find(i=>!screenshotTexts.has(i));
+    if(index===undefined)throw Error('Photo limit');
     if(file)photoAlbum.setReceipt(index,file);
-    screenshotTexts.push(text);return index;
+    screenshotTexts.set(index,text);return index;
   }
   function updateCount(){
     const n=photoAlbum.draftCount();
     image.disabled=pick.disabled=busy||n>=6;
     pick.textContent=busy?tr('読み取り中…','Reading…'):n===6?tr('6枚取り込み済み','Six photos imported'):n?tr('＋ 次の写真を追加','Add next photo'):tr('写真を選ぶ','Choose photo');
-    clear.hidden=!screenshotTexts.length;clear.disabled=busy||!screenshotTexts.length;
+    clear.hidden=!screenshotTexts.size;clear.disabled=busy||!screenshotTexts.size;
   }
-  function setBusy(value){busy=value;paste.disabled=source.disabled=url.disabled=value;updateCount();}
+  function setBusy(value){busy=value;photoAlbum.setLocked(value);paste.disabled=source.disabled=url.disabled=value;updateCount();}
+  function removeScreenshot(key){
+    if(/^purchase[1-6]$/.test(key))screenshotTexts.delete(Number(key.slice(8))-1);
+    const raw=[url.value,...screenshotTexts.values()].join('\n');
+    const detected=readIdentity(raw,false),target=normIdentity(candidate?.model||'');
+    const normalized=normIdentity(raw.replace(/https?:\/\/[^\s]+/gi,''));
+    identityConflict=detected.conflict||!!(target&&!normalized.includes(target)&&detected.identity.trusted&&detected.identity.model&&normIdentity(detected.identity.model)!==target);
+    status.textContent=tr('写真を登録予定から削除しました。入力済みの購入情報はそのままです。必要に応じて確認・修正してください。','Photo removed. Entered purchase details are unchanged; review and edit as needed.');
+    updateCount();
+  }
   clear.onclick=()=>{
     if(busy)return;
-    screenshotTexts=[];identityConflict=false;photoAlbum.clearReceipts();image.value='';copied.value='';
+    screenshotTexts.clear();identityConflict=false;photoAlbum.clearReceipts();image.value='';copied.value='';
     dimensionFields.forEach((input,i)=>{if(recognizedDimensions[i]!=null&&input.value===String(recognizedDimensions[i]))input.value=initialDimensions[i];});
     recognizedDimensions=[];
     purchaseFlow.beginOnlinePurchase(currentSource());
@@ -3346,16 +3364,18 @@ function mountOnlinePurchase(candidate=null,initialText='',initialFile=null){
   url.oninput=()=>{syncSource();status.textContent='';};
   url.onchange=()=>{if(!candidate&&readIdentity(url.value).conflict){status.textContent=tr('共有テキストと登録欄の型番が異なります。確認してください。','The shared model differs from the entered model. Check it.');}};
   const normIdentity=value=>String(value||'').normalize('NFKC').toUpperCase().replace(/[^A-Z0-9]/g,'');
-  function readIdentity(raw){
+  function readIdentity(raw,fill=true){
     const text=String(raw||'').replace(/https?:\/\/[^\s]+/gi,'');
     const identity=photoCandidates(text);
     if(!candidate&&identity.trusted&&identity.brand&&identity.model){
       const enteredBrand=standardBrand(brandInput.value),enteredModel=form.elements.model.value.trim();
       if((enteredModel&&normIdentity(enteredModel)!==normIdentity(identity.model))||(enteredBrand&&normIdentity(enteredBrand)!==normIdentity(identity.brand)))return {identity,conflict:true};
-      if(!enteredBrand)setBrandChoice(identity.brand);
-      if(!enteredModel)form.elements.model.value=identity.model;
-      if(!$('category').value&&Object.hasOwn(categories,identity.category)){$('category').value=identity.category;$('category').onchange();}
-      updateCatalogReference();
+      if(fill){
+        if(!enteredBrand)setBrandChoice(identity.brand);
+        if(!enteredModel)form.elements.model.value=identity.model;
+        if(!$('category').value&&Object.hasOwn(categories,identity.category)){$('category').value=identity.category;$('category').onchange();}
+        updateCatalogReference();
+      }
     }
     return {identity,conflict:false};
   }
@@ -3393,9 +3413,9 @@ function mountOnlinePurchase(candidate=null,initialText='',initialFile=null){
         if(id!==token)return;
         status.textContent=tr('画像を読み取っています ('+(index+1)+'/'+files.length+')…','Reading screenshot ('+(index+1)+'/'+files.length+')…');
         const {data}=await worker.recognize(file);
-        if(data.text?.trim()){recognized.push(data.text);screenshotTexts[indexes[index]]=data.text;}
+        if(data.text?.trim()){recognized.push(data.text);screenshotTexts.set(indexes[index],data.text);}
       }
-      if(id===token){if(!recognized.length)throw Error('empty OCR');apply([url.value,...screenshotTexts].join('\n'));if(selected.length>files.length)status.textContent+=' '+tr('最大6枚まで読み取ります。','Only the first six screenshots are read.');updateCount();}
+      if(id===token){if(!recognized.length)throw Error('empty OCR');apply([url.value,...screenshotTexts.values()].join('\n'));if(selected.length>files.length)status.textContent+=' '+tr('最大6枚まで読み取ります。','Only the first six screenshots are read.');updateCount();}
     }catch{if(id===token)status.textContent=tr('写真は取り込みましたが、文字を読み取れませんでした。写真は登録時に保存し、以前の読み取り内容も保持します。','Photo imported, but text could not be recognized. The photo will be saved and earlier readings are retained.');}
     finally{try{await worker?.terminate();}catch{}if(id===token)setBusy(false);}
   };

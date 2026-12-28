@@ -515,6 +515,16 @@ try{
  await thirdPhoto.setFiles({name:'front.png',mimeType:'image/png',buffer:bytes});
  await actual.waitForFunction(()=>document.querySelector('#online-screenshot-count').textContent.includes('3 / 6')&&!document.querySelector('#online-screenshot-pick').disabled);
  assert.equal(await actual.locator('#online-screenshot-previews img').count(),3);
+ // Removing a single screenshot preserves manual fields and frees its slot.
+ await actual.locator('#online-screenshot-previews').getByRole('button',{name:'写真 2 を削除'}).click();
+ assert.match(await actual.locator('#online-screenshot-count').textContent(),/2 \/ 6/);
+ assert.equal(await actual.locator('#online-screenshot-previews img').count(),2);
+ assert.equal(await actual.locator('#purchase-shipping').inputValue(),'1200');
+ assert.equal(await actual.locator('#purchase-price').inputValue(),'14850');
+ await actual.evaluate(()=>{window.Tesseract={createWorker:async()=>({setParameters:async()=>{},recognize:async()=>({data:{text:'DENON POA-1001 パワーアンプ\\n送料 1,200円'}}),terminate:async()=>{}})};});
+ await actual.locator('#online-screenshot').setInputFiles({name:'replacement.png',mimeType:'image/png',buffer:bytes});
+ await actual.waitForFunction(()=>document.querySelector('#online-screenshot-count').textContent.includes('3 / 6')&&!document.querySelector('#online-screenshot-pick').disabled);
+ assert.equal(await actual.locator('#online-screenshot-previews img').count(),3);
  assert.equal(await actual.locator('#brand-choice').inputValue(),'DENON');
  assert.equal(await actual.locator('input[name=model]').inputValue(),'POA-1001');
  assert.equal(await actual.locator('#purchase-list-price').inputValue(),'178000');
@@ -551,6 +561,14 @@ try{
  assert.equal(await actual.locator('#equipment-photo-upload').isVisible(),false);
  assert.equal(await actual.locator('#purchase-list-price').inputValue(),'60000');
  assert.equal(await actual.locator('#purchase-release-year').inputValue(),'2014');
+ await actual.locator('#draft-photo-gallery').getByRole('button',{name:'写真 1 を削除'}).click();
+ assert.equal(await actual.locator('#draft-photo-gallery img').count(),0);
+ assert.equal(await actual.locator('input[name=model]').inputValue(),'A-S501');
+ assert.equal(await actual.locator('#purchase-list-price').inputValue(),'60000');
+ await actual.locator('#photo').setInputFiles({name:'replacement-label.png',mimeType:'image/png',buffer:bytes});
+ await actual.waitForFunction(()=>document.querySelector('#draft-photo-gallery img')&&!document.querySelector('#choose-photo').disabled);
+ assert.equal(await actual.locator('#draft-photo-gallery img').count(),1);
+ console.log('Single draft photo removal and replacement passed');
  console.log('Same chooser: ordinary equipment labels remain ordinary registration and auto-fill product catalogue');
  await actual.goto(origin+'/sound-lab/equipment.html?view=my&lang=ja');
  await actual.getByRole('button',{name:/登録済み機材をすべて表示/}).click();

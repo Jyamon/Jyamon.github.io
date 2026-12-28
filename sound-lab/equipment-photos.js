@@ -14,7 +14,7 @@ const equipmentPhotos = (() => {
     const previews = new Map();
     const cards = new Map();
     let generation = 0;
-    let gallery=null, galleryOnline=false;
+    let gallery=null, galleryOnline=false, galleryRemove=null, locked=false;
     const galleryURLs=new Map();
     const draftEntries=()=>[...pending].filter(([,file])=>!!file);
     const draftCount=()=>draftEntries().length;
@@ -40,16 +40,35 @@ const equipmentPhotos = (() => {
           const url=URL.createObjectURL(file),figure=document.createElement('figure'),image=document.createElement('img'),caption=document.createElement('figcaption');
           figure.style.cssText='margin:0;min-width:0';
           image.src=url;image.style.cssText='width:100%;height:92px;object-fit:contain;background:#211b16;border:1px solid #916d49;border-radius:5px';
-          figure.append(image,caption);item={file,url,figure,image,caption};galleryURLs.set(key,item);
+          const remove=document.createElement('button');remove.type='button';remove.className='draft-photo-remove';
+          remove.textContent=tr('写真を削除','Remove photo');
+          remove.style.cssText='display:block;width:100%;min-height:44px;margin-top:4px;padding:4px;font-size:.8em;border-color:#ca9383;color:#ffd4c5';
+          remove.onclick=()=>{
+            if(locked||pending.get(key)!==file)return;
+            pending.delete(key);
+            const card=cards.get(key);
+            if(card){
+              card.file.value='';preview(key,null);card.remove.hidden=true;
+              const id=inherited[key],version=generation;
+              if(id)equipmentPurchase.readTag(id).then(blob=>{
+                if(!blob||version!==generation||pending.has(key))return;
+                preview(key,blob);card.remove.hidden=false;
+              }).catch(()=>{});
+              onClear(key);
+            }
+            updateGallery();galleryRemove?.(key);
+          };
+          figure.append(image,caption,remove);item={file,url,figure,image,caption,remove};galleryURLs.set(key,item);
         }
         item.caption.textContent=tr('写真 '+(index+1),'Photo '+(index+1));item.image.alt=item.caption.textContent;
+        item.remove.disabled=locked;item.remove.setAttribute('aria-label',tr('写真 '+(index+1)+' を削除','Remove photo '+(index+1)));
         grid.append(item.figure);
       }
       gallery.append(title,grid);
     }
-    function attachGallery(root,online=false){
+    function attachGallery(root,online=false,onRemove=null){
       if(gallery&&gallery!==root){gallery.replaceChildren();gallery.hidden=true;}
-      gallery=root;galleryOnline=online;
+      gallery=root;galleryOnline=online;galleryRemove=onRemove;
       updateGallery();
     }
     function preview(key,blob) {
@@ -118,7 +137,7 @@ const equipmentPhotos = (() => {
       updateGallery();
     }
     return {
-      reset, set, attachGallery, draftCount, remainingDraftSlots, hasPhoto:key => pending.has(key)?!!pending.get(key):!!inherited[key], removed:key => pending.get(key) === null,
+      reset, set, attachGallery, setLocked(value){locked=!!value;for(const item of galleryURLs.values())item.remove.disabled=locked;}, draftCount, remainingDraftSlots, hasPhoto:key => pending.has(key)?!!pending.get(key):!!inherited[key], removed:key => pending.get(key) === null,
       selectedCount(){return selectedSlots.filter(([key])=>pending.get(key)||inherited[key]).length;},
       addSelected(file){if(!remainingDraftSlots())return false;const slot=selectedSlots.find(([key])=>!pending.get(key)&&!inherited[key]);if(!slot)return false;pending.set(slot[0],file);updateGallery();return true;},
       setReceipt(index,file){const slot=purchaseSlots[index];if(!slot||!file)throw Error('Invalid purchase screenshot');if(!pending.get(slot[0])&&!remainingDraftSlots())throw Error('Photo limit');pending.set(slot[0],file);updateGallery();},
