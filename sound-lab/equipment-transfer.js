@@ -186,11 +186,12 @@ const equipmentTransfer = (() => {
       ] : columns;
       const header = outputColumns.map(([,ja,en]) => tr(ja,en));
       const types = sheetType ? [[sheetType,categories[sheetType]]] : Object.entries(categories);
+      const canonical=CvalGearBrands.labeler(CvalGearBrands.registered(saved));
       const rows = types.flatMap(([category,names]) => modelsFor(saved,category).map(model => {
         const purchase = model.purchase;
         const events = purchase?.events || [];
         const values = {
-          brand:model.brand, model:model.model, category:tr(...names),
+          brand:canonical(model.brand), model:model.model, category:tr(...names),
           listPrice:purchase?.listPrice ?? model.listPrice, releaseYear:purchase?.releaseYear ?? model.releaseYear,
           basePrice:purchase?.basePrice ?? purchase?.price, shippingCost:purchase?.shippingCost,
           date:purchase?.date, condition:conditions.find(([key]) => key === purchase?.condition)?.slice(1) ?? [],
@@ -237,21 +238,28 @@ const equipmentTransfer = (() => {
       }));
     }
 
+    function manufacturerTemplate(saved={}){
+      const header=exportRows({})[0],used=new Set();
+      return [...CvalGearBrands.unique([...CvalGearBrands.all,...CvalGearBrands.registered(saved)]),'その他メーカー'].map(brand=>({name:CvalGearBrands.sheetName('メーカー_'+brand,used),rows:[header.slice()]}));
+    }
     const legacyNames = new Set(['マイ機材','My Equipment'].map(normalize));
     const legacyRepairNames = new Set(['購入・修理記録','Purchases and Repairs'].map(normalize));
     function inspectTables({tables,excelDate},saved) {
       const seen = new Map(Object.keys(categories).map(category => [category, [...modelsFor(saved,category)]]));
       const legacyWorkbook = tables.some(({name}) => legacyNames.has(normalize(name)));
+      const canonical=CvalGearBrands.labeler(CvalGearBrands.registered(saved));
       return tables.flatMap(({name,rows,firstRow = 0}) => {
         if (legacyWorkbook && legacyRepairNames.has(normalize(name))) return [];
-        return inspectSheet(name,rows,firstRow,seen,excelDate,tables.length === 1);
+        return inspectSheet(name,rows,firstRow,seen,excelDate,tables.length === 1,canonical);
       });
     }
 
-    function inspectSheet(name,rows,firstRow,seen,excelDate,allowLegacySingleSheet) {
+    function inspectSheet(name,rows,firstRow,seen,excelDate,allowLegacySingleSheet,canonical) {
       const headerIndex = rows.findIndex(row => row.some(value => text(value)));
       if (headerIndex < 0) return [];
       const sheetType = categoryAliases.get(normalize(name));
+      const manufacturerSheet=String(name||'').startsWith('メーカー_');
+      const namedBrand=manufacturerSheet?CvalGearBrands.all.find(brand=>CvalGearBrands.identity('メーカー_'+brand)===CvalGearBrands.identity(name)):'';
       const sheetSpecs = excelSpecFields[sheetType] || [];
       const namedHeaders = new Map(sheetSpecs.flatMap(([ja,en]) =>
         [ja,en].map(label => [normalize(label),specKey(ja)])));
@@ -263,7 +271,7 @@ const equipmentTransfer = (() => {
         return namedHeaders.get(label) || (!typedLayout || commonKeys.has(key) ? key : undefined);
       });
       const sheetError = message => [{sheet:name,line:firstRow + headerIndex + 1,details:[],reasons:[message]}];
-      const legacySheet = !name || legacyNames.has(normalize(name)) || (allowLegacySingleSheet && header.includes('category'));
+      const legacySheet = !name || manufacturerSheet || legacyNames.has(normalize(name)) || (allowLegacySingleSheet && header.includes('category'));
       if (!sheetType && !legacySheet) {
         return sheetError(tr('シート名を機器の種類に合わせてください。','Use an equipment type as the worksheet name.'));
       }
@@ -322,7 +330,8 @@ const equipmentTransfer = (() => {
         const unsupported = cells.flatMap((value,column) => text(value) && !header[column]
           ? [text(rows[headerIndex][column]) || tr(`${column + 1}列目`, `column ${column + 1}`)] : []);
         if (unsupported.length) error(tr('対応していない列があります: ', 'Unsupported columns: ') + unsupported.join(' / '));
-        const brand = standardBrand(text(values.brand)), model = text(values.model);
+        const brand = canonical(text(values.brand)||namedBrand||''), model = text(values.model);
+        report.title=[brand,model].filter(Boolean).join(' ');
         const category = sheetType || categoryAliases.get(normalize(values.category));
         if (!brand || brand.length > 80) invalid('brand');
         if (!model || model.length > 100) invalid('model');
@@ -384,7 +393,7 @@ const equipmentTransfer = (() => {
         const hasPurchase = Boolean(id || hasEvents || location || date || shop || notes || comparables ||
           condition !== 'unknown' || basePrice !== null || shippingCost !== null || size.some(Boolean) || available.some(Boolean));
         const existing = seen.get(category);
-        if (existing.some(item => modelKey(standardBrand(item.brand),item.model) === identity &&
+        if (existing.some(item => modelKey(canonical(item.brand),item.model) === identity &&
           (id ? item.purchase?.id === id : !hasPurchase || signature(item.purchase) === signature({
             basePrice,shippingCost,date,condition,shop
           })))) {
@@ -412,7 +421,7 @@ const equipmentTransfer = (() => {
         return [{...report,category,entry}];
       });
     }
-    return {exportTables,inspectTables};
+    return {exportTables,inspectTables,manufacturerTemplate};
   }
 
   function parseDate(value, excelDate) {
@@ -503,13 +512,17 @@ const equipmentTransfer = (() => {
     const words = {
       'gear-transfer-title':['Excel・CSVで一括登録','Import equipment from Excel or CSV'],
       'gear-transfer-help':['Excelは機器の種類に合うシートに記入し、外寸は幅 × 高さ × 奥行（mm）で入力してください。CSVでは「登録する機器の種類」列も入力してください。資料リンクや修理履歴を含めた書き出しにはCSVを使えます。Excel・CSVは写真を含みません。写真付きメモの登録ファイル（.json / .cvalgear）もこの欄から選択できます。','In Excel, use the worksheet for the equipment type. Enter dimensions as width × height × depth in mm. In CSV, also fill in the Equipment type column. Export CSV to include reference links and repair history. Excel and CSV do not include photos. A prepared photo-note file (.json or .cvalgear) can also be selected here.'],
-      'gear-template-xlsx':['Excelテンプレート','Excel template'],
+      'gear-template-xlsx':['Excelテンプレート（機種別）','Excel template (equipment type)'],
       'gear-template-csv':['CSVテンプレート','CSV template'],
       'gear-import-label':readNoteFile?['読み込むファイル（.xlsx / .csv / .json / .cvalgear）','File to import (.xlsx / .csv / .json / .cvalgear)']:['読み込むファイル（.xlsx / .csv）','File to import (.xlsx / .csv)'],
       'gear-import-review-title':['登録前の確認','Review before importing'],
       'export-csv':['CSVで書き出す','Export CSV']
     };
     for (const [id,labels] of Object.entries(words)) $(id).textContent = tr(...labels);
+    const manufacturerButton=document.createElement('button');manufacturerButton.type='button';manufacturerButton.textContent=tr('Excelテンプレート（メーカー別）','Excel template (manufacturer)');
+    $('gear-template-xlsx').before(manufacturerButton);
+    manufacturerButton.onclick=async()=>{manufacturerButton.disabled=true;status.textContent=tr('ファイルを作成しています…','Preparing file…');try{await download(codec.manufacturerTemplate(getSaved()),'xlsx',tr('マイ機材テンプレート_メーカー別','my-equipment-template-by-brand'));status.textContent=tr('メーカー別テンプレートを書き出しました。','Manufacturer template downloaded.');}catch{status.textContent=tr('ファイルを作成できませんでした。','Could not create the file.');}finally{manufacturerButton.disabled=false;}};
+    $('gear-transfer-help').textContent+=tr(' メーカー別テンプレートでは機器の種類も入力してください。メーカー名は大文字・小文字を区別せず、未知のメーカーも登録できます。',' For manufacturer templates, enter the equipment type. Manufacturer names are case-insensitive; new manufacturers are accepted.');
     if(readNoteFile) fileInput.accept='.xlsx,.csv,.json,.cvalgear,application/json,application/octet-stream';
     $('gear-transfer').hidden = false;
     $('export-csv').hidden = false;

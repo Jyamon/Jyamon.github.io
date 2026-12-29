@@ -2,7 +2,14 @@
 (function(){
 'use strict';
 const ownedKey='sound-lab-my-equipment-v1',wantKey='sound-lab-want-list-v1';
-function tables(owned,wanted){
+function normalizeWorkbookBrands(owned,wanted){
+ const all=[...Object.values(owned).flatMap(items=>Array.isArray(items)?items:[]),...wanted];
+ const label=CvalGearBrands.labeler(all.map(item=>item.brand));
+ const copy=item=>({...item,brand:label(item.brand)});
+ return {owned:Object.fromEntries(Object.entries(owned).map(([category,items])=>[category,Array.isArray(items)?items.map(copy):items])),wanted:wanted.map(copy)};
+}
+function tables(owned,wanted,includeBrandSheets=false){
+ ({owned,wanted}=normalizeWorkbookBrands(owned,wanted));
  const base=['機材ID','分類','メーカー','型番','状態'];
  const sheets={ '全機材':[[...base,'個体管理キー','購入日','購入店舗','購入時の状態','購入価格（送料込）','故障・症状','最終修理状態','修理内容','登録済み修理費用','その他費用','未分類費用','登録済み追加費用','記録上の取得総額','売却日','売却価格','手数料','売却送料','売却手取り','記録上の売却収支','備考','関連YouTube動画']], 'WANTS':[[...base,'登録情報']], 'MY GEAR':[[...base,'登録情報']], '発見・価格履歴':[[...base,'発見記録','価格履歴']], '購入':[[...base,'購入日','購入価格','購入情報']], '修理':[[...base,'日付','状態','症状','対処','残存症状']], '試聴':[[...base,'日付','共通試聴ID','曲名','条件','感想','使用機材','解析結果']], '売却':[[...base,'日付','価格','手数料','送料','メモ']], '仕様':[[...base,'仕様・登録情報']], '関連資料':[[...base,'資料リンク','写真参照','動画タイトル','動画URL']] };
  const stages={purchased:'購入済み',repairing:'修理中',repaired:'修理後・確認中',partial:'一部未修復',working:'完動確認済み',unrepaired:'修理不可'};
@@ -33,7 +40,7 @@ function tables(owned,wanted){
  };
  for(const [category,items] of Object.entries(owned))if(Array.isArray(items))for(const item of items)add(item,category,false);
  for(const item of wanted)add(item,item.category||item.type||'',true);
- return Object.entries(sheets).map(([name,rows])=>{
+ const result=Object.entries(sheets).map(([name,rows])=>{
  if(name!=='全機材')return {name,rows};
  const categories={cd:'CDプレーヤー',lp:'レコードプレーヤー',dac:'DAC',preamp:'プリアンプ',power:'パワーアンプ',integrated:'プリメインアンプ',speaker:'スピーカー',compo:'コンポ',opamp:'オペアンプ',other:'その他'};
  const states={OWNED:'所有中',WANT:'購入候補',SOLD:'売却済み'};
@@ -47,6 +54,13 @@ function tables(owned,wanted){
  const order=[...first,...header.filter(k=>!first.includes(k)&&!last.includes(k)),...last].map(k=>header.indexOf(k));
  return {name,rows:rows.map(row=>order.map(i=>row[i]))};
  });
+ if(includeBrandSheets){
+ const all=result.find(sheet=>sheet.name==='全機材').rows,header=all[0],index=header.indexOf('メーカー'),groups=new Map();
+ for(const row of all.slice(1)){const name=row[index]||'不明';if(!groups.has(name))groups.set(name,[header.slice()]);groups.get(name).push(row.slice());}
+ const used=new Set(result.map(sheet=>CvalGearBrands.identity(sheet.name)));
+ for(const [brand,rows] of [...groups].sort((a,b)=>a[0].localeCompare(b[0],'en',{sensitivity:'base'})))result.push({name:CvalGearBrands.sheetName('メーカー_'+brand,used),rows});
+ }
+ return result;
 }
 function mount(){
  if(new URLSearchParams(location.search).get('view')!=='my')return;
@@ -57,7 +71,7 @@ function mount(){
  const owned=JSON.parse(localStorage.getItem(ownedKey)||'{}'),wanted=JSON.parse(localStorage.getItem(wantKey)||'[]');
  if(!owned||Array.isArray(owned)||!Array.isArray(wanted))throw Error('Invalid data');
  const selected=scope.value;const filtered=selected==='all'?owned:Object.fromEntries(Object.entries(owned).map(([k,items])=>[k,items.filter(item=>Boolean(item.gearCard?.events?.some(e=>e.type==='sale'))===(selected==='sold'))]));
- const data=tables(filtered,selected==='all'?wanted:[]);
+ const data=tables(filtered,selected==='all'?wanted:[],true);
  if(data.some(s=>s.rows.some(r=>r.some(v=>typeof v==='string'&&v.length>32767))))throw Error('Excelのセル上限を超える記録があります。');
  await equipmentTransfer.download(data,'xlsx','CVAL-GEAR-'+selected+'-'+new Date().toISOString().slice(0,10));status.textContent='書き出し完了（写真・音源本体は含みません）';
  }catch(e){status.textContent='書き出し失敗：'+e.message;}finally{button.disabled=false;}};
@@ -80,14 +94,14 @@ function fromTables(tables){
  for(const row of rows.slice(1)){if(row.every(v=>v===''||v==null))continue;
  const [id,category,brand,model,status,raw]=cols.map(i=>row[i]);
  const item=JSON.parse(raw);
- if(!item||item.brand!==brand||item.model!==model||typeof category!=='string'||['__proto__','constructor','prototype'].includes(category))throw Error('登録情報と列の内容が一致しません');
+ if(!item||typeof item.brand!=='string'||typeof brand!=='string'||CvalGearBrands.identity(item.brand)!==CvalGearBrands.identity(brand)||item.model!==model||typeof category!=='string'||['__proto__','constructor','prototype'].includes(category))throw Error('登録情報と列の内容が一致しません');
  const expected=item.gearId||(name==='WANTS'?item.id:JSON.stringify(['OWNED',category,item.key]));
  if(id!==expected)throw Error('機材IDが一致しません');
  if(name==='WANTS'){if(status!=='WANT'||(item.category||item.type||'')!==category)throw Error('候補の状態・分類が一致しません');data.wanted.push(item);}
  else{const sold=item.gearCard?.events?.some(e=>e.type==='sale');if(status!==(sold?'SOLD':'OWNED'))throw Error('所有状態が一致しません');(data.owned[category]||=[]).push(item);}
  }
  }
- validate(data);return data;
+ validate(data);return {...data,...normalizeWorkbookBrands(data.owned,data.wanted)};
 }
 
 async function readWorkbook(file){

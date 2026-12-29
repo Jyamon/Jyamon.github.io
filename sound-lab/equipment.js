@@ -137,43 +137,52 @@ function onDraftPhotoRemoved(){
   $('photo-status').textContent=tr('写真を登録予定から削除しました。入力済みの内容はそのままです。必要に応じて確認・修正してください。','Photo removed from this registration. Entered fields are unchanged; review and edit as needed.');
 }
 
-const knownBrands = [
-  'Accuphase','AIYIMA','AKAI','Analog Devices','Audio-Technica','Bose','Cambridge Audio',
-  'DENON','ELAC','Focal','Fosi Audio','JBL','JVC','KEF','KENWOOD','LSA','LUXMAN','Marantz',
-  'McIntosh','NAD','Nisshinbo Micro Devices','ONKYO','Panasonic','Pioneer','Rotel','Sansui',
-  'Sharp','Shure','SMSL','Sony','SOULNOTE','STMicroelectronics','TEAC','Technics',
-  'Texas Instruments','Topping','TRIO','Yamaha'
-];
+const knownBrands = CvalGearBrands.all;
 const manufacturerAliases = new Map([
-  ['ti','Texas Instruments'], ['texasinstrument','Texas Instruments'], ['テキサスインスツルメンツ','Texas Instruments'],
-  ['adi','Analog Devices'], ['アナログデバイセズ','Analog Devices'],
-  ['njr','Nisshinbo Micro Devices'], ['jrc','Nisshinbo Micro Devices'], ['日清紡','Nisshinbo Micro Devices'],
-  ['日清紡マイクロデバイス','Nisshinbo Micro Devices'], ['st','STMicroelectronics'],
-  ['デノン','DENON'], ['デンオン','DENON'], ['マランツ','Marantz'], ['ヤマハ','Yamaha'],
-  ['ソニー','Sony'], ['テクニクス','Technics'], ['ラックスマン','LUXMAN'], ['オンキヨー','ONKYO'],
-  ['パイオニア','Pioneer'], ['アキュフェーズ','Accuphase'], ['ケンウッド','KENWOOD'], ['トリオ','TRIO'], ['オンキョー','ONKYO']
+ ['ti','Texas Instruments'],['adi','Analog Devices'],['njr','Nisshinbo Micro Devices'],['st','STMicroelectronics'],
+ ['オンキヨー','ONKYO'],['オンキョー','ONKYO'],['ケンウッド','KENWOOD'],['トリオ','TRIO'],['タンノイ','TANNOY'],
+ ['デノン','DENON'],['デンオン','DENON'],['マランツ','Marantz'],['ヤマハ','Yamaha'],['ソニー','Sony'],['テクニクス','Technics'],['ラックスマン','LUXMAN'],['パイオニア','Pioneer'],['アキュフェーズ','Accuphase']
 ]);
-const manufacturerKey = value => value.normalize('NFKC').toLowerCase().replace(/[^a-z0-9\u3000-\u9fff]/g,'');
+const manufacturerKey = value => String(value||'').normalize('NFKC').toLowerCase().replace(/[^a-z0-9\u3000-\u9fff]/g,'');
 function standardBrand(value) {
-  const key = manufacturerKey(value);
-  return manufacturerAliases.get(key) || knownBrands.find(brand => manufacturerKey(brand) === key) || value.trim();
+  const name=CvalGearBrands.canonical(value);
+  if(!name||knownBrands.includes(name))return name;
+  const existing=CvalGearBrands.registered(saved).find(brand=>CvalGearBrands.identity(brand)===CvalGearBrands.identity(name));
+  return existing?CvalGearBrands.canonical(existing):name;
 }
 const brandChoice = $('brand-choice');
 const brandInput = form.elements.brand;
 const otherBrand = '__other__';
-brandChoice.replaceChildren(
-  new Option(tr('メーカーを選ぶ','Choose manufacturer'), ''),
-  ...knownBrands.map(brand => new Option(brand, brand)),
-  new Option(tr('その他（手入力）','Other (enter manually)'), otherBrand)
-);
-function setBrandChoice(value) {
-  const standard = standardBrand(value);
-  const option = !standard ? '' : knownBrands.includes(standard) ? standard : otherBrand;
-  brandChoice.value = option;
-  brandInput.value = standard;
-  brandInput.required = option === otherBrand;
-  $('brand-other-control').hidden = option !== otherBrand;
+const showAllBrand='__all__';
+let allRegistrationBrands=false;
+const brandTools=document.createElement('div');brandTools.style.cssText='display:grid;gap:6px';
+const brandSearch=document.createElement('input');brandSearch.type='search';brandSearch.placeholder=tr('共通メーカーリストを検索','Search manufacturer list');brandSearch.hidden=true;brandSearch.setAttribute('aria-label',brandSearch.placeholder);
+const brandExpand=document.createElement('button');brandExpand.type='button';brandExpand.textContent=tr('共通メーカーリストから選択','Choose from manufacturer list');
+brandTools.append(brandExpand,brandSearch);brandChoice.closest('label').after(brandTools);
+function refreshBrandChoices(current=brandChoice.value,requested=brandInput.value){
+  const types=type?[type]:[],base=CvalGearBrands.options(saved,types,false);
+  const related=type?CvalGearBrands.related(type):knownBrands;
+  const all=allRegistrationBrands?CvalGearBrands.unique([...base,...related,...knownBrands,...CvalGearBrands.registered(saved)]):base;
+  const q=brandSearch.value.trim();
+  const key=CvalGearBrands.identity(q);
+  const names=all.filter(name=>!key||CvalGearBrands.identity(name).includes(key)||CvalGearBrands.identity(name)===CvalGearBrands.identity(requested));
+  const selected=standardBrand(requested);
+  if(current!==otherBrand&&selected&&!names.some(x=>CvalGearBrands.identity(x)===CvalGearBrands.identity(selected)))names.push(selected);
+  brandChoice.replaceChildren(new Option(tr('メーカーを選ぶ','Choose manufacturer'),''),...CvalGearBrands.unique(names).map(name=>new Option(name,name)),new Option(tr('その他（手入力）','Other (enter manually)'),otherBrand));
+  if(current===otherBrand){brandChoice.value=otherBrand;brandInput.required=true;$('brand-other-control').hidden=false;return;}
+  const matched=selected&&Array.from(brandChoice.options).find(o=>CvalGearBrands.identity(o.value)===CvalGearBrands.identity(selected));
+  brandChoice.value=matched?.value||'';brandInput.value=matched?.value||'';brandInput.required=false;$('brand-other-control').hidden=true;
 }
+brandExpand.onclick=()=>{allRegistrationBrands=!allRegistrationBrands;brandSearch.hidden=!allRegistrationBrands;brandExpand.textContent=allRegistrationBrands?tr('基本メーカーに戻る','Show basic manufacturers'):tr('共通メーカーリストから選択','Choose from manufacturer list');if(!allRegistrationBrands)brandSearch.value='';refreshBrandChoices();if(allRegistrationBrands)brandSearch.focus();};
+brandSearch.oninput=()=>refreshBrandChoices();
+function setBrandChoice(value) {
+  const standard=standardBrand(value);
+  const registered=CvalGearBrands.registered(saved);
+  const option=standard&&(knownBrands.some(x=>CvalGearBrands.identity(x)===CvalGearBrands.identity(standard))||registered.some(x=>CvalGearBrands.identity(x)===CvalGearBrands.identity(standard)))?standard:standard?otherBrand:'';
+  brandInput.value=standard;
+  refreshBrandChoices(option,standard);
+}
+refreshBrandChoices('', '');
 brandChoice.onchange = () => {
   if (brandChoice.value === otherBrand) {
     brandInput.value = '';
@@ -713,6 +722,7 @@ if (myView) {
   category.value = type;
   category.onchange = () => {
     type = category.value;
+    brandSearch.value='';allRegistrationBrands=false;brandSearch.hidden=true;brandExpand.textContent=tr('共通メーカーリストから選択','Choose from manufacturer list');
     fields = fieldsFor(type);
     personalModels = new Map(Array.isArray(saved[type]) ? saved[type].map(model => [model.key, model]) : []);
     temporaryModels.clear();
@@ -992,9 +1002,9 @@ function showMyOpamps(){
   $('gear-fault-filter').value='';$('gear-repair-filter').value='';$('gear-sort-filter').value='new';
   render();$('model-list').scrollIntoView({block:'start'});
 }
-const gearDefaultBrands=['Accuphase','AIWA','Audio-Technica','B&W','BOSE','DENON','DIATONE','ELAC','Fostex','JBL','JVC','KEF','KENWOOD','LUXMAN','Marantz','McIntosh','ONKYO','Pioneer','Sansui','Sharp','SOULNOTE','Sony','TASCAM','TEAC','Technics','TRIO','Victor','Yamaha'];
+const gearDefaultBrands=CvalGearBrands.basic();
 function gearFilterBrandKey(value){
-  return standardBrand(String(value||'')).normalize('NFKC').trim().toLowerCase();
+  return CvalGearBrands.identity(value);
 }
 function gearBrandOptions(values){
   const names=new Map();
@@ -1009,6 +1019,7 @@ function gearBrandOptions(values){
   return [...names.values()].sort((a,b)=>a.localeCompare(b,'en',{sensitivity:'base'}));
 }
 function render() {
+  refreshBrandChoices();
   const models=myView&&!shopView
     ?Object.entries(saved).flatMap(([category,list])=>Object.hasOwn(categories,category)&&Array.isArray(list)?list.map(model=>({category,model})):[])
     :Array.from(listedModels().values(),model=>({category:type,model}));
@@ -1061,7 +1072,7 @@ function render() {
     const order=document.createElement('label');order.textContent=tr('表示順','Sort order');order.append(sortFilter);$('search').closest('label').after(order);sortFilter.onchange=render;
   }
   const previous=maker.value,previousMakers=Array.from(maker.selectedOptions,option=>option.value).filter(Boolean),previousMakerKeys=new Set(previousMakers.map(gearFilterBrandKey)),previousCategories=new Set(Array.from(categoryFilter?.selectedOptions||[],option=>option.value).filter(key=>Object.hasOwn(categories,key)));
-  const makers=gearBrandOptions([...(categoryFilter?gearDefaultBrands:[]),...models.filter(({category})=>!previousCategories.size||previousCategories.has(category)).map(({model})=>model.brand),...(categoryFilter?previousMakers:[])]);
+  const makers=gearBrandOptions([...(categoryFilter?CvalGearBrands.basic([...previousCategories]):[]),...models.filter(({category})=>!previousCategories.size||previousCategories.has(category)).map(({model})=>model.brand),...(categoryFilter?previousMakers:[])]);
   maker.replaceChildren(new Option(tr('すべてのメーカー','All manufacturers'),''),...makers.map(name=>new Option(name,name)));
   if(categoryFilter){for(const option of maker.options)option.selected=previousMakerKeys.size?previousMakerKeys.has(gearFilterBrandKey(option.value)):option.value==='';}
   else maker.value=makers.find(name=>gearFilterBrandKey(name)===gearFilterBrandKey(previous))||'';
@@ -1110,10 +1121,16 @@ function render() {
            },opt.selected),k,opt.selected);
            b.setAttribute('aria-pressed',String(opt.selected));g.append(b);
          }
+         if(k==='maker')g.append(button(tr('共通メーカーリストから選択','Choose from manufacturer list'),()=>{
+           const search=document.createElement('input');search.type='search';search.placeholder=tr('メーカー名で検索','Search manufacturers');
+           const pick=document.createElement('select');const choices=CvalGearBrands.unique([...CvalGearBrands.all,...CvalGearBrands.registered(saved)]);const refresh=()=>{const q=CvalGearBrands.identity(search.value);pick.replaceChildren(new Option(tr('メーカーを選ぶ','Choose manufacturer'),''),...choices.filter(x=>!q||CvalGearBrands.identity(x).includes(q)).map(x=>new Option(x,x)));};refresh();search.oninput=refresh;
+           const add=button(tr('選択したメーカーを追加','Add selected manufacturer'),()=>{if(!pick.value)return;let match=[...sel.options].find(o=>gearFilterBrandKey(o.value)===gearFilterBrandKey(pick.value));if(!match){match=new Option(pick.value,pick.value);sel.add(match);}sel.options[0].selected=false;match.selected=true;render();});
+           const wrap=document.createElement('div');wrap.style.cssText='display:grid;gap:8px;grid-column:1/-1';wrap.append(search,pick,add);g.append(wrap);search.focus();
+         }));
          if(k==='maker')g.append(button(tr('その他（メーカー名入力）','Other (enter brand)'),()=>{
            const field=document.createElement('input');field.type='text';field.placeholder=tr('メーカー名（英数字）','Brand name');field.autocapitalize='off';field.lang='en';
            const apply=button(tr('追加','Add'),()=>{
-             const name=field.value.trim();if(!name||!/^[\x20-\x7E]+$/.test(name)){field.setCustomValidity(tr('メーカー名を半角英数字で入力してください','Enter a Latin-script brand name'));field.reportValidity();return;}
+             const name=field.value.trim();if(!name||name.length>80){field.setCustomValidity(tr('メーカー名を80文字以内で入力してください','Enter a manufacturer name of up to 80 characters'));field.reportValidity();return;}
              const key=gearFilterBrandKey(name);let match=[...sel.options].find(o=>gearFilterBrandKey(o.value)===key);if(!match){const label=gearBrandOptions([name])[0];if(!label)return;match=new Option(label,label);sel.add(match);}
              sel.options[0].selected=false;match.selected=true;render();
            });
@@ -2153,7 +2170,7 @@ function photoCandidates(text) {
   const found = [], makers = [];
   lines.forEach((line,i) => {
     for (const brand of knownBrands) {
-      const at = line.search(new RegExp('(?:^|[^A-Z0-9])'+brand+'(?:$|[^A-Z0-9])','i'));
+      const at = line.search(new RegExp('(?:^|[^A-Z0-9])'+brand.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?:$|[^A-Z0-9])','i'));
       if (at >= 0) makers.push({brand,i,at});
     }
     for (const [alias,brand] of manufacturerAliases) {

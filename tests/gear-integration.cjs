@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm');
-const ctx=vm.createContext({document:{readyState:'loading',addEventListener(){}}});
-for(const file of ['gear-db.js','gear-workbook.js'])vm.runInContext(fs.readFileSync('sound-lab/'+file,'utf8'),ctx,{filename:file});
+const ctx=vm.createContext({document:{readyState:'loading',getElementById(){return null},addEventListener(){}}});
+for(const file of ['gear-db.js','gear-brands.js','gear-workbook.js'])vm.runInContext(fs.readFileSync('sound-lab/'+file,'utf8'),ctx,{filename:file});
 const owned={amp:[{key:'a',gearId:'unit-a',brand:'Test',model:'A',purchase:{date:'2026-12-01',price:15000,events:[{stage:'repair',action:'parts'}]},gearCard:{events:[{type:'listening',sessionId:'s',analysis:{rows:[['20–60','0.2']]}},{type:'sale',price:25000,fees:3000,shipping:1000}]}},{key:'b',gearId:'unit-b',brand:'Test',model:'A'}]};
 const wanted=[{id:'c',gearId:'unit-c',brand:'Test',model:'A',category:'amp',record:{price:1000}}];
 const sheets=ctx.CvalGearWorkbook.tables(owned,wanted);
@@ -70,3 +70,39 @@ const ja=ctx.CvalGearWorkbook.tables({integrated:[{key:'ja',brand:'Yamaha',model
 for(const [i,label] of [[1,'所有中'],[2,'購入候補']]){assert.equal(ja[i][ja[0].indexOf('分類')],'プリメインアンプ');assert.equal(ja[i][ja[0].indexOf('状態')],label);assert.equal(ja[i][ja[0].indexOf('購入時の状態')],'ジャンク');}
 assert.equal(ja[2][ja[0].indexOf('購入候補・店頭価格')],5500);
 assert.equal(ja[2][ja[0].indexOf('購入価格（送料込）')],'');
+
+const mixed={integrated:[{key:'a',gearId:'a',brand:'Onkyo',model:'A',photos:{front:'ref-a'}},{key:'b',gearId:'b',brand:'ONKYO',model:'B'},{key:'c',gearId:'c',brand:'Kenwood',model:'C'},{key:'d',gearId:'d',brand:'trio',model:'D'},{key:'e',gearId:'e',brand:'B & W',model:'E'},{key:'f',gearId:'f',brand:'SMS L',model:'F'},{key:'g',gearId:'g',brand:'New Maker',model:'G'}]};
+const mixedBefore=JSON.stringify(mixed),mixedSheets=ctx.CvalGearWorkbook.tables(mixed,[],true);
+assert.equal(mixedSheets.find(s=>s.name==='メーカー_ONKYO').rows.length,3);
+for(const name of ['KENWOOD','TRIO','B&W','SMSL','New Maker'])assert.ok(mixedSheets.find(s=>s.name==='メーカー_'+name));
+const mixedRestored=JSON.parse(JSON.stringify(ctx.CvalGearWorkbook.fromTables(mixedSheets).owned));
+assert.deepEqual(mixedRestored.integrated.map(x=>x.brand),['ONKYO','ONKYO','KENWOOD','TRIO','B&W','SMSL','New Maker']);
+assert.deepEqual(mixedRestored.integrated.map(x=>x.key),mixed.integrated.map(x=>x.key));
+assert.deepEqual(mixedRestored.integrated[0].photos,mixed.integrated[0].photos);
+assert.equal(JSON.stringify(mixed),mixedBefore);
+assert.ok(ctx.CvalGearBrands.options(mixedRestored,['integrated']).includes('New Maker'));
+assert.ok(!ctx.CvalGearBrands.options(mixedRestored,['opamp']).includes('New Maker'));
+assert.ok(ctx.CvalGearBrands.options({},['opamp']).includes('Sparkos Labs'));
+assert.ok(ctx.CvalGearBrands.related('speaker').includes('TANNOY'));
+console.log('Manufacturer normalization, worksheets, restored selection and preserved identities passed');
+
+vm.runInContext(fs.readFileSync('sound-lab/equipment-transfer.js','utf8'),ctx,{filename:'equipment-transfer.js'});
+const codec=vm.runInContext("equipmentTransfer.createCodec({tr:(ja)=>ja,categories:{integrated:['プリメインアンプ','Integrated'],speaker:['スピーカー','Speaker'],opamp:['オペアンプ','Opamp']},fieldsFor:()=>[],referenceFields:[],conditions:[['unknown','未確認','Unknown']],stages:[],standardBrand:CvalGearBrands.canonical,modelKey:(a,b)=>JSON.stringify([a.toLowerCase(),b.toLowerCase()]),safeReference:()=>''})",ctx);
+const template=codec.manufacturerTemplate();
+const h=template.find(x=>x.name==='メーカー_ONKYO').rows[0];const makeRow=(brand,model,cat)=>h.map(k=>k==='メーカー'?brand:k==='型番'?model:k==='登録する機器の種類'?cat:'');
+const reports=codec.inspectTables({tables:[{name:'メーカー_ONKYO',rows:[h,makeRow('onkyo','A','プリメインアンプ'),makeRow('ONKYO','B','プリメインアンプ')]},{name:'メーカー_その他メーカー',rows:[h,makeRow('Unknown Audio','C','スピーカー'),makeRow('unknown audio','D','スピーカー')]}]},{});
+assert.equal(reports.filter(x=>x.entry).length,4);
+assert.deepEqual(Array.from(reports,x=>x.entry.brand),['ONKYO','ONKYO','Unknown Audio','Unknown Audio']);
+assert.ok(ctx.CvalGearBrands.options({speaker:reports.slice(2).map(x=>x.entry)},['speaker']).includes('Unknown Audio'));
+console.log('Manufacturer template case-insensitive import, unknown brand and next registration passed');
+
+class FakeElement{constructor(){this.value='';this.hidden=false;this.options=[];this.children=[];this.style={};}replaceChildren(...x){this.options=x;this.value=x[0]?.value||''}append(...x){this.children.push(...x)}closest(){return this}after(){}setAttribute(){}focus(){}}
+class FakeOption{constructor(text,value){this.textContent=text;this.value=value}}
+const choice=new FakeElement(),input=new FakeElement(),control=new FakeElement();const formCtx=vm.createContext({Option:FakeOption,document:{createElement:()=>new FakeElement()},$:(id)=>id==='brand-choice'?choice:control,form:{elements:{brand:input}},tr:ja=>ja,updateCatalogReference(){},saved:{speaker:[{brand:'Unknown Speaker'},{brand:'b & w'}]},type:'speaker',assert,console});
+vm.runInContext(fs.readFileSync('sound-lab/gear-brands.js','utf8'),formCtx);
+const app=fs.readFileSync('sound-lab/equipment.js','utf8');vm.runInContext(app.slice(app.indexOf('const knownBrands ='),app.indexOf('const publicModels')),formCtx);
+vm.runInContext(`assert.ok(brandChoice.options.some(x=>x.value==='Unknown Speaker'));assert.ok(brandChoice.options.some(x=>x.value==='B&W'));assert.ok(!brandChoice.options.some(x=>x.value==='Sparkos Labs'));
+type='opamp';refreshBrandChoices();assert.ok(brandChoice.options.some(x=>x.value==='Sparkos Labs'));assert.ok(!brandChoice.options.some(x=>x.value==='Unknown Speaker'));
+type='speaker';refreshBrandChoices();brandExpand.onclick();assert.ok(brandChoice.options.some(x=>x.value==='TANNOY'));brandChoice.value='TANNOY';brandChoice.onchange();assert.equal(brandInput.value,'TANNOY');
+brandChoice.value='__other__';brandChoice.onchange();brandInput.value='My New Brand';refreshBrandChoices();assert.equal(brandInput.value,'My New Brand');assert.equal(brandChoice.value,'__other__');
+saved.speaker.push({brand:'My New Brand'});refreshBrandChoices('', '');assert.ok(brandChoice.options.some(x=>x.value==='My New Brand'));console.log('Registration dropdown and custom brand path passed');`,formCtx);
