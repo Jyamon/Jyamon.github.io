@@ -324,6 +324,7 @@
   @media(max-width:640px){.site-hero img{aspect-ratio:1016/941;}}
 
   /* Main navigation, immediately below the unchanged hero artwork. */
+  .main-menu-guide{margin:0;padding:7px 12px;background:#16120f;color:#ddccaf;text-align:center;font-size:.78rem;line-height:1.65;border-top:1px solid #483625}.main-menu-guide strong{color:#f4ca82;font-weight:600}.main-menu-guide strong::before{content:"↓";margin-right:6px}html:not([lang="en"]) .main-menu-guide [lang="en"],html[lang="en"] .main-menu-guide [lang="ja"]{display:none}@media(max-width:640px){.main-menu-guide{text-align:left;padding:7px 4%;font-size:.75rem}}
   .library-nav{background:#211913;border-bottom:1px solid #4a3627;padding:12px clamp(10px,3vw,30px);position:sticky;top:0;z-index:20}
   .library-tabs{max-width:1100px;margin:auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
   .library-tabs :is(button,.shop-check-direct){font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:76px;padding:9px 4px;border:1px solid #53402e;border-radius:7px;color:#e9c391;background:linear-gradient(180deg,#30241a,#231a14);cursor:pointer;transition:background .15s,border-color .15s}
@@ -553,7 +554,7 @@ header.has-room .hero-tools{top:8px;bottom:auto!important}
 header.has-room .hero-tools button{min-height:32px}
 .library-tabs .lit{outline:1px solid #e5b15f;outline-offset:-2px}
 </style>
-<script src="listening-room/room.js?v=25" defer></script>
+<script src="listening-room/room.js?v=26" defer></script>
 <style>
 .cval-use-notice{max-width:760px;margin:15px auto 20px;text-align:left;background:var(--bg-panel);border:1px solid var(--border);border-radius:9px;color:var(--text-dim);font-size:.85rem}
 .cval-use-notice summary{padding:12px 15px;cursor:pointer;color:var(--text);font-weight:600;list-style:revert}
@@ -621,6 +622,7 @@ html[lang=en] .cval-use-notice div.use-en{display:block}
 </script>
 
 <div class="channel-entry"><div class="construction-note">作成中 <span lang="en">UNDER CONSTRUCTION</span></div><a href="https://www.youtube.com/channel/UCtiFADFOIigfYPlEWlqKv_Q" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 32 24" width="24" height="18" aria-hidden="true"><rect x="0" y="0" width="32" height="24" rx="6" fill="#ff0033"/><path d="M13 6.5L23 12L13 17.5Z" fill="#fff"/></svg><span id="top-youtube-label">コロ助のYouTubeチャンネル</span></a><div class="site-like-wrap"><button type="button" id="site-like" aria-pressed="false" disabled><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.8 8.6c0 4.6-8.8 10-8.8 10s-8.8-5.4-8.8-10a4.8 4.8 0 0 1 8.8-2.6 4.8 4.8 0 0 1 8.8 2.6Z"/></svg><span id="site-like-label">ありがとう</span><span id="site-like-count" aria-label="累計ありがとう数">–</span></button><small id="site-like-status" role="status" aria-live="polite"></small></div><div class="site-like-wrap"><button type="button" class="site-follow-button" id="site-follow"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 20v-3a6 6 0 0 1 12 0v3M19 8v6m-3-3h6"/></svg><span id="site-follow-label">お気に入り</span><span id="site-follow-count" hidden>–</span></button><small id="site-follow-status" role="status" aria-live="polite"></small></div><details id="cval-install-guide"><summary id="cval-install-summary">ホーム画面に追加する方法</summary><p id="cval-install-text">iPhone：Safariの共有ボタン →「ホーム画面に追加」。Android：Chromeのメニュー →「ホーム画面に追加」。ブックマークに登録する場合は、ブラウザのブックマークメニューを使ってください。</p></details></div>
+<p class="main-menu-guide"><span lang="ja"><strong>下のボタンがメインメニューです</strong>　全曲一覧は「MUSIC」から。</span><span lang="en"><strong>The buttons below are the main menu.</strong> Choose MUSIC for all tracks.</span></p>
 <nav class="library-nav" aria-label="ライブラリーメニュー">
   <div class="library-tabs" role="tablist" aria-label="コンテンツ">
     <button type="button" id="tab-news" role="tab" aria-controls="news" aria-describedby="news-border-note" aria-selected="false" tabindex="0" data-panel="news"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4z M8 9h8 M8 13h8 M8 16h5"/></svg><span class="tab-en">NEWS</span><span class="tab-ja">お知らせ</span></button>
