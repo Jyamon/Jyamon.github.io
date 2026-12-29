@@ -139,10 +139,10 @@ function onDraftPhotoRemoved(){
 
 const knownBrands = [
   'Accuphase','AIYIMA','AKAI','Analog Devices','Audio-Technica','Bose','Cambridge Audio',
-  'DENON','ELAC','Focal','Fosi Audio','JBL','JVC','KEF','Kenwood','LSA','LUXMAN','Marantz',
-  'McIntosh','NAD','Nisshinbo Micro Devices','Onkyo','Panasonic','Pioneer','Rotel','Sansui',
+  'DENON','ELAC','Focal','Fosi Audio','JBL','JVC','KEF','KENWOOD','LSA','LUXMAN','Marantz',
+  'McIntosh','NAD','Nisshinbo Micro Devices','ONKYO','Panasonic','Pioneer','Rotel','Sansui',
   'Sharp','Shure','SMSL','Sony','SOULNOTE','STMicroelectronics','TEAC','Technics',
-  'Texas Instruments','Topping','Yamaha'
+  'Texas Instruments','Topping','TRIO','Yamaha'
 ];
 const manufacturerAliases = new Map([
   ['ti','Texas Instruments'], ['texasinstrument','Texas Instruments'], ['テキサスインスツルメンツ','Texas Instruments'],
@@ -150,8 +150,8 @@ const manufacturerAliases = new Map([
   ['njr','Nisshinbo Micro Devices'], ['jrc','Nisshinbo Micro Devices'], ['日清紡','Nisshinbo Micro Devices'],
   ['日清紡マイクロデバイス','Nisshinbo Micro Devices'], ['st','STMicroelectronics'],
   ['デノン','DENON'], ['デンオン','DENON'], ['マランツ','Marantz'], ['ヤマハ','Yamaha'],
-  ['ソニー','Sony'], ['テクニクス','Technics'], ['ラックスマン','LUXMAN'], ['オンキヨー','Onkyo'],
-  ['パイオニア','Pioneer'], ['アキュフェーズ','Accuphase']
+  ['ソニー','Sony'], ['テクニクス','Technics'], ['ラックスマン','LUXMAN'], ['オンキヨー','ONKYO'],
+  ['パイオニア','Pioneer'], ['アキュフェーズ','Accuphase'], ['ケンウッド','KENWOOD'], ['トリオ','TRIO'], ['オンキョー','ONKYO']
 ]);
 const manufacturerKey = value => value.normalize('NFKC').toLowerCase().replace(/[^a-z0-9\u3000-\u9fff]/g,'');
 function standardBrand(value) {
@@ -992,9 +992,21 @@ function showMyOpamps(){
   $('gear-fault-filter').value='';$('gear-repair-filter').value='';$('gear-sort-filter').value='new';
   render();$('model-list').scrollIntoView({block:'start'});
 }
+const gearDefaultBrands=['Accuphase','AIWA','Audio-Technica','B&W','BOSE','DENON','DIATONE','ELAC','Fostex','JBL','JVC','KEF','KENWOOD','LUXMAN','Marantz','McIntosh','ONKYO','Pioneer','Sansui','Sharp','SOULNOTE','Sony','TASCAM','TEAC','Technics','TRIO','Victor','Yamaha'];
 function gearFilterBrandKey(value){
-  const key=manufacturerKey(standardBrand(String(value||'')));
-  return ['trio','kenwood','triokenwood','トリオ','ケンウッド'].includes(key)?'kenwood':key;
+  return standardBrand(String(value||'')).normalize('NFKC').trim().toLowerCase();
+}
+function gearBrandOptions(values){
+  const names=new Map();
+  for(const value of values){
+    const name=String(value||'').trim();
+    const key=gearFilterBrandKey(name);
+    if(key&&!names.has(key)){
+      const preferred=gearDefaultBrands.find(brand=>gearFilterBrandKey(brand)===key);
+      names.set(key,preferred||standardBrand(name));
+    }
+  }
+  return [...names.values()].sort((a,b)=>a.localeCompare(b,'en',{sensitivity:'base'}));
 }
 function render() {
   const models=myView&&!shopView
@@ -1012,7 +1024,7 @@ function render() {
       const identity=JSON.stringify([category,model.gearId??null,model.key]);
       const row=document.createElement('details');row.className='recent-gear-item';
       if(recentSavedGearIds.has(model.gearId||model.key))row.classList.add('recent-gear-new');
-      const summary=document.createElement('summary');summary.textContent=model.brand+' '+model.model;
+      const summary=document.createElement('summary');summary.textContent=standardBrand(String(model.brand||''))+' '+model.model;
       appendOwnedGearPrice(summary,model);appendGearRepairStatus(summary,model);if(category==='opamp')addGearOpampAppearance(row,summary,model);
       const body=document.createElement('div');body.className='recent-gear-content';row.append(summary,body);
       row.addEventListener('toggle',()=>{
@@ -1048,11 +1060,11 @@ function render() {
     sortFilter=document.createElement('select');sortFilter.id='gear-sort-filter';sortFilter.append(new Option(tr('登録が新しい順','Newest registration'), 'new'),new Option(tr('登録が古い順','Oldest registration'),'old'),new Option(tr('メーカー・型番のアルファベット順','Manufacturer / model A–Z'),'az'));
     const order=document.createElement('label');order.textContent=tr('表示順','Sort order');order.append(sortFilter);$('search').closest('label').after(order);sortFilter.onchange=render;
   }
-  const previous=maker.value,previousMakers=Array.from(maker.selectedOptions,option=>option.value).filter(Boolean),previousCategories=new Set(Array.from(categoryFilter?.selectedOptions||[],option=>option.value).filter(key=>Object.hasOwn(categories,key)));
-  const makers=[...new Set([...(categoryFilter?['Accuphase','AIWA','Audio-Technica','B&W','BOSE','DENON','DIATONE','ELAC','Fostex','JBL','JVC','KEF','KENWOOD','LUXMAN','Marantz','McIntosh','ONKYO','Pioneer','Sansui','Sharp','SOULNOTE','Sony','TASCAM','TEAC','Technics','Victor','Yamaha']:[]),...models.filter(({category})=>!previousCategories.size||previousCategories.has(category)).map(({model})=>model.brand),...(categoryFilter?previousMakers:[])])].sort((a,b)=>a.localeCompare(b,'en',{sensitivity:'base'}));
+  const previous=maker.value,previousMakers=Array.from(maker.selectedOptions,option=>option.value).filter(Boolean),previousMakerKeys=new Set(previousMakers.map(gearFilterBrandKey)),previousCategories=new Set(Array.from(categoryFilter?.selectedOptions||[],option=>option.value).filter(key=>Object.hasOwn(categories,key)));
+  const makers=gearBrandOptions([...(categoryFilter?gearDefaultBrands:[]),...models.filter(({category})=>!previousCategories.size||previousCategories.has(category)).map(({model})=>model.brand),...(categoryFilter?previousMakers:[])]);
   maker.replaceChildren(new Option(tr('すべてのメーカー','All manufacturers'),''),...makers.map(name=>new Option(name,name)));
-  if(categoryFilter){for(const option of maker.options)option.selected=previousMakers.length?previousMakers.includes(option.value):option.value==='';}
-  else maker.value=makers.includes(previous)?previous:'';
+  if(categoryFilter){for(const option of maker.options)option.selected=previousMakerKeys.size?previousMakerKeys.has(gearFilterBrandKey(option.value)):option.value==='';}
+  else maker.value=makers.find(name=>gearFilterBrandKey(name)===gearFilterBrandKey(previous))||'';
   if(categoryFilter){
     categoryFilter.replaceChildren(new Option(tr('すべての機材','All equipment'),''),...Object.entries(categories).map(([key,words])=>new Option(tr(...words),key)));
     for(const option of categoryFilter.options)option.selected=previousCategories.size?previousCategories.has(option.value):option.value==='';
@@ -1102,7 +1114,7 @@ function render() {
            const field=document.createElement('input');field.type='text';field.placeholder=tr('メーカー名（英数字）','Brand name');field.autocapitalize='off';field.lang='en';
            const apply=button(tr('追加','Add'),()=>{
              const name=field.value.trim();if(!name||!/^[\x20-\x7E]+$/.test(name)){field.setCustomValidity(tr('メーカー名を半角英数字で入力してください','Enter a Latin-script brand name'));field.reportValidity();return;}
-             let match=[...sel.options].find(o=>o.value.toLowerCase()===name.toLowerCase());if(!match){match=new Option(name,name);sel.add(match);}
+             const key=gearFilterBrandKey(name);let match=[...sel.options].find(o=>gearFilterBrandKey(o.value)===key);if(!match){const label=gearBrandOptions([name])[0];if(!label)return;match=new Option(label,label);sel.add(match);}
              sel.options[0].selected=false;match.selected=true;render();
            });
            field.oninput=()=>field.setCustomValidity('');const row=document.createElement('div');row.style.cssText='display:grid;gap:8px;grid-column:1/-1';row.append(field,apply);g.append(row);field.focus();
@@ -1132,7 +1144,7 @@ function render() {
     $('model-list-intro').style.display='none';for(const id of ['selected','spec-step-link','model-list-status']){const el=$(id);if(el)el.style.display='none';}
     let print=$('gear-print');if(!print){print=document.createElement('button');print.id='gear-print';print.type='button';print.textContent=tr('検索結果を印刷・PDF保存','Print / save results as PDF');$('my-exports').querySelector('.row').append(print);print.onclick=()=>{const style=document.createElement('style');style.textContent='@media print{body *{visibility:hidden}#models,#models *{visibility:visible}#models{position:absolute;left:0;top:0;width:100%;color:#000;background:#fff}#models button{display:none}}';document.head.append(style);window.print();style.remove();};}
   }
-  const visible = models.filter(({model,category}) => (!previousCategories.size||previousCategories.has(category)) && (!myView||shopView||!$('gear-repair-filter')?.value||CvalGearRepairStatus.value(model)===$('gear-repair-filter').value) && (!faultFilter?.value || (model.purchase?.faultIds||model.discoveryRecord?.faultIds||[]).includes(faultFilter.value)) && (categoryFilter?(!previousMakers.length||previousMakers.some(name=>gearFilterBrandKey(name)===gearFilterBrandKey(model.brand))):(!maker.value||maker.value.toLowerCase()===model.brand.toLowerCase())) && (model.brand + ' ' + model.model).toLowerCase().includes(query));
+  const visible = models.filter(({model,category}) => (!previousCategories.size||previousCategories.has(category)) && (!myView||shopView||!$('gear-repair-filter')?.value||CvalGearRepairStatus.value(model)===$('gear-repair-filter').value) && (!faultFilter?.value || (model.purchase?.faultIds||model.discoveryRecord?.faultIds||[]).includes(faultFilter.value)) && (categoryFilter?(!previousMakers.length||previousMakers.some(name=>gearFilterBrandKey(name)===gearFilterBrandKey(model.brand))):(!maker.value||gearFilterBrandKey(maker.value)===gearFilterBrandKey(model.brand))) && (model.brand + ' ' + model.model).toLowerCase().includes(query));
   if(sortFilter){const stamp=model=>String(model.registeredAt||model.purchase?.date||'');if(sortFilter.value==='old')visible.sort((a,b)=>stamp(a.model).localeCompare(stamp(b.model)));if(sortFilter.value.startsWith('year-')){const year=m=>Number(m.purchase?.releaseYear||m.releaseYear)||0;visible.sort((a,b)=>!year(a.model)?(!year(b.model)?0:1):!year(b.model)?-1:(sortFilter.value==='year-new'?year(b.model)-year(a.model):year(a.model)-year(b.model)));}if(sortFilter.value==='az')visible.sort((a,b)=>(a.model.brand+' '+a.model.model).localeCompare(b.model.brand+' '+b.model.model,'en',{numeric:true,sensitivity:'base'}));}
   $('models').replaceChildren();
   if(myView&&!shopView){const heading=document.createElement('h2');heading.textContent=tr('検索結果','Search results')+'：'+visible.length+tr('台',' items');$('models').append(heading);if(!visible.length&&models.length){const empty=document.createElement('p');empty.textContent=tr('選択した条件に一致する機材がありません。登録データは保持されています。','No equipment matches the selected filters. Your registered records are unchanged.');const reset=document.createElement('button');reset.type='button';reset.textContent=tr('登録済み機材をすべて表示','Show all registered equipment');reset.onclick=()=>{categoryFilter.value='';maker.value='';$('search').value='';$('gear-repair-filter').value='';$('gear-fault-filter').value='';render();};$('models').append(empty,reset);}
@@ -1167,7 +1179,7 @@ function render() {
     const entry = document.createElement('div');
     entry.className = 'model-entry';
     const title = document.createElement('strong');
-    title.textContent = model.brand+' '+model.model;
+    title.textContent = standardBrand(String(model.brand||''))+' '+model.model;
     if(myView&&!shopView){entry.style.cssText='border:1px solid #638db5;border-radius:12px;padding:14px;margin:10px 0';title.style.cssText='display:block;font-size:1.25rem;margin-bottom:10px';}
     if(myView&&!shopView){appendOwnedGearPrice(title,model);appendGearRepairStatus(title,model);appendGearSaleStatus(title,ownedGearSale(model));}
     if(fromRecent)title.hidden=true;
