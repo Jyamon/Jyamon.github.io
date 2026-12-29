@@ -269,7 +269,7 @@ const corners=[
 const bar=document.createElement('nav');bar.id='nine';bar.setAttribute('aria-label','C-VAL メインメニュー')
 $('#actions').querySelectorAll('a').forEach(e=>e.remove())
 main.append(bar)
-bar.insertAdjacentHTML('beforebegin','<aside id="roomHelp"><div><b>写真の光はショートカット</b>　レコード棚を押すと、すぐに選曲できます。</div><div><b>下のボタンがメインメニューです</b>　全曲一覧は「MUSIC」から。</div></aside>')
+bar.insertAdjacentHTML('beforebegin','<aside id="roomHelp"><div><b>写真の光はショートカット</b>　レコード棚を押すと、すぐに選曲できます。</div></aside>')
 const base='https://jyamon.github.io/'
 function element(target){
  let el=document.createElement(target==='shelf'?'button':'a')
@@ -390,7 +390,6 @@ function setRoomLanguage(){
  const english=document.documentElement.lang==='en'
  const hints=root.querySelectorAll('#roomHelp div')
  hints[0].innerHTML=english?'<b>Light points are shortcuts.</b>':'<b>写真の光はショートカット</b>'
- hints[1].innerHTML=english?'<b>The buttons below are the main menu.</b> Choose MUSIC for all tracks.':'<b>下のボタンがメインメニューです</b>　全曲一覧は「MUSIC」から。'
  root.querySelectorAll('.point[data-num]').forEach((a,i)=>{a.querySelector('span').textContent=corners[i][english?0:1]})
  $('#shelf').textContent=english?'Record shelf':'レコード棚'
  $('#sleeve').title=english?'Open record shelf':'レコード棚を開く';if(!hasSelection){$('#sleeve strong').textContent=english?'Choose from record shelf':'レコード棚から曲を選ぶ';$('#status').textContent=''}
