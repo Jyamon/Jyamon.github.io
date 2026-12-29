@@ -155,39 +155,47 @@ const brandInput = form.elements.brand;
 const otherBrand = '__other__';
 const showAllBrand='__all__';
 let allRegistrationBrands=false;
-const brandTools=document.createElement('div');brandTools.style.cssText='display:grid;gap:6px';
-const brandSearch=document.createElement('input');brandSearch.type='search';brandSearch.placeholder=tr('共通メーカーリストを検索','Search manufacturer list');brandSearch.hidden=true;brandSearch.setAttribute('aria-label',brandSearch.placeholder);
-const brandExpand=document.createElement('button');brandExpand.type='button';brandExpand.textContent=tr('共通メーカーリストから選択','Choose from manufacturer list');
-brandTools.append(brandExpand,brandSearch);brandChoice.closest('label').after(brandTools);
+const brandTools=document.createElement('div');brandTools.style.cssText='display:none;gap:6px';
+const brandSearch=document.createElement('input');brandSearch.type='search';brandSearch.placeholder=tr('共通メーカーリストを検索（任意）','Search manufacturer list (optional)');brandSearch.setAttribute('aria-label',brandSearch.placeholder);
+const brandExpand=document.createElement('button');brandExpand.type='button';brandExpand.textContent=tr('基本メーカーに戻る','Return to basic manufacturers');
+brandTools.append(brandSearch,brandExpand);brandChoice.closest('label').after(brandTools);
 function refreshBrandChoices(current=brandChoice.value,requested=brandInput.value){
+  const manual=current===otherBrand;
+  const expanded=allRegistrationBrands||manual;
   const types=type?[type]:[],base=CvalGearBrands.options(saved,types,false);
   const related=type?CvalGearBrands.related(type):knownBrands;
-  const all=allRegistrationBrands?CvalGearBrands.unique([...base,...related,...knownBrands,...CvalGearBrands.registered(saved)]):base;
-  const q=brandSearch.value.trim();
+  const all=expanded?CvalGearBrands.unique([...base,...related,...knownBrands,...CvalGearBrands.registered(saved)]):base;
+  const q=allRegistrationBrands&&!manual?brandSearch.value.trim():'';
   const key=CvalGearBrands.identity(q);
   const names=all.filter(name=>!key||CvalGearBrands.identity(name).includes(key)||CvalGearBrands.identity(name)===CvalGearBrands.identity(requested));
   const selected=standardBrand(requested);
-  if(current!==otherBrand&&selected&&!names.some(x=>CvalGearBrands.identity(x)===CvalGearBrands.identity(selected)))names.push(selected);
-  brandChoice.replaceChildren(new Option(tr('メーカーを選ぶ','Choose manufacturer'),''),...CvalGearBrands.unique(names).map(name=>new Option(name,name)),new Option(tr('その他（手入力）','Other (enter manually)'),otherBrand));
-  if(current===otherBrand){brandChoice.value=otherBrand;brandInput.required=true;$('brand-other-control').hidden=false;return;}
+  if(!manual&&selected&&!names.some(x=>CvalGearBrands.identity(x)===CvalGearBrands.identity(selected)))names.push(selected);
+  const placeholder=expanded?tr('共通メーカーから選ぶ','Choose a manufacturer from the full list'):tr('メーカーを選ぶ','Choose manufacturer');
+  const nextOption=expanded?new Option(tr('リストにないメーカー（手入力）','Manufacturer not listed (manual entry)'),otherBrand):new Option(tr('その他（共通リストから選択）','Other (choose from full list)'),showAllBrand);
+  brandChoice.replaceChildren(new Option(placeholder,''),...CvalGearBrands.unique(names).map(name=>new Option(name,name)),nextOption);
+  brandTools.style.display=allRegistrationBrands&&!manual?'grid':'none';
+  if(manual){brandChoice.value=otherBrand;brandInput.required=true;$('brand-other-control').hidden=false;return;}
   const matched=selected&&Array.from(brandChoice.options).find(o=>CvalGearBrands.identity(o.value)===CvalGearBrands.identity(selected));
   brandChoice.value=matched?.value||'';brandInput.value=matched?.value||'';brandInput.required=false;$('brand-other-control').hidden=true;
 }
-brandExpand.onclick=()=>{allRegistrationBrands=!allRegistrationBrands;brandSearch.hidden=!allRegistrationBrands;brandExpand.textContent=allRegistrationBrands?tr('基本メーカーに戻る','Show basic manufacturers'):tr('共通メーカーリストから選択','Choose from manufacturer list');if(!allRegistrationBrands)brandSearch.value='';refreshBrandChoices();if(allRegistrationBrands)brandSearch.focus();};
+brandExpand.onclick=()=>{allRegistrationBrands=false;brandSearch.value='';refreshBrandChoices('', '');};
 brandSearch.oninput=()=>refreshBrandChoices();
 function setBrandChoice(value) {
   const standard=standardBrand(value);
   const registered=CvalGearBrands.registered(saved);
   const option=standard&&(knownBrands.some(x=>CvalGearBrands.identity(x)===CvalGearBrands.identity(standard))||registered.some(x=>CvalGearBrands.identity(x)===CvalGearBrands.identity(standard)))?standard:standard?otherBrand:'';
+  allRegistrationBrands=false;brandSearch.value='';
   brandInput.value=standard;
   refreshBrandChoices(option,standard);
 }
 refreshBrandChoices('', '');
 brandChoice.onchange = () => {
-  if (brandChoice.value === otherBrand) {
-    brandInput.value = '';
-    brandInput.required = true;
-    $('brand-other-control').hidden = false;
+  if (brandChoice.value === showAllBrand) {
+    allRegistrationBrands=true;brandSearch.value='';brandInput.value='';
+    refreshBrandChoices('', '');
+  } else if (brandChoice.value === otherBrand) {
+    brandInput.value='';
+    refreshBrandChoices(otherBrand,'');
     brandInput.focus();
   } else {
     setBrandChoice(brandChoice.value);
@@ -722,7 +730,7 @@ if (myView) {
   category.value = type;
   category.onchange = () => {
     type = category.value;
-    brandSearch.value='';allRegistrationBrands=false;brandSearch.hidden=true;brandExpand.textContent=tr('共通メーカーリストから選択','Choose from manufacturer list');
+    brandSearch.value='';allRegistrationBrands=false;
     fields = fieldsFor(type);
     personalModels = new Map(Array.isArray(saved[type]) ? saved[type].map(model => [model.key, model]) : []);
     temporaryModels.clear();
