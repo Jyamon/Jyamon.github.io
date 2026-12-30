@@ -782,7 +782,7 @@ const equipmentPurchase = (() => {
       label('market-ai-search',by('market-ai-help')?'中古市場をAIで一括検索 ↗':'状態込みで購入目安をAI検索 ↗',by('market-ai-help')?'AI search across used markets ↗':'AI search for buying limit ↗');
       if(by('market-ai-help')){
         by('market-ai-help').querySelector('small').textContent=tr('Perplexityにログイン済みの方は、複数サイトの中古相場・状態・購入目安をAIでまとめて調べられます。アカウント登録・基本検索は無料です（2026年12月現在）。取得できない情報もあります。','Signed-in Perplexity users can ask AI to compare used prices, condition and buying limits across sites. Account registration and basic search are free (as of December 2026). Some information may be unavailable.');
-        by('market-individual-help').querySelector('small').textContent=tr('未登録・未ログインの方、AIで確認できない場合は、各サイトで直接ご確認ください。ショップを開く際に型番をコピーします。移動先の検索欄に貼り付けてください。コピーできない場合は下のボタンをお試しください。','If you are not signed in, or AI cannot verify a price, check each site directly. Opening a shop attempts to copy the model number. Paste it into the destination search box. If copying fails, use the button below.');
+        by('market-individual-help').querySelector('small').textContent=tr('型番をコピーして専門店の公式サイトを開き、移動先の検索欄に貼り付けてください。','Copy the model number, open a specialist shop, and paste it into the search box on the official website.');
       }
       if(by('market-mercari-search')){
         marketShopLabel('market-hifido-search','ハイファイ堂','HiFi-Do','名古屋・大須ほか','Osu, Nagoya +');
@@ -914,7 +914,7 @@ const equipmentPurchase = (() => {
     function evaluate() {
       renderMarket();
       if(shopView&&by('market-avac-search')){
-        if(!by('purchase-sold-search').querySelector('.market-place'))marketShopLabel('purchase-sold-search',by('market-group-offmall')?'オフモール（ハードオフ公式）':'ハードオフ公式',by('market-group-offmall')?'Off Mall (Hard Off)':'Hard Off store','全国','Nationwide');
+        if(!by('purchase-sold-search').querySelector('.market-place'))marketShopLabel('purchase-sold-search',by('market-offmall-direct')?'オフモール（ハードオフ公式）':'ハードオフ公式',by('market-offmall-direct')?'Off Mall (Hard Off)':'Hard Off store','全国','Nationwide');
       }else label('purchase-sold-search',shopView?'ハードオフ公式 ↗':'ハードオフ公式通販 ↗',shopView?'Hard Off store ↗':'Hard Off official store ↗');
       if(shopView)by('purchase-sold-search').title=tr('ハードオフ公式通販（オフモール）','Hard Off official online store');
       const market = by('purchase-price-result');
@@ -1180,7 +1180,6 @@ const equipmentPurchase = (() => {
       const device = [brand.value.trim(),model.value.trim()].filter(Boolean).join(' ');
       const kind = (tagMode ? {junk:'ジャンク',used:'中古',new:'新品'}[condition.value] : null) || '中古';
       if (!useAI) {
-        if(shopView&&by('market-copy-model'))copyMarketModel();
         window.open('https://netmall.hardoff.co.jp/search/?q='+encodeURIComponent(device)+'&s=7','_blank','noopener,noreferrer');
         return;
       }
@@ -1228,14 +1227,16 @@ const equipmentPurchase = (() => {
         yahoo: 'https://auctions.yahoo.co.jp/search/search/'+query+'/0',
         yahooClosed: 'https://auctions.yahoo.co.jp/closedsearch/closedsearch/'+query+'/0'
       };
-      if(by('market-copy-model'))copyMarketModel();
+      if(by('market-copy-model')&&!['mercari','yahoo','yahooClosed'].includes(source))copyMarketModel();
       window.open(urls[source],'_blank','noopener,noreferrer');
     }
     if(shopView && by('market-mercari-search')){
       const copyButton=by('market-copy-model');
       if(copyButton){copyButton.textContent=tr('STEP 1　型番をコピー','STEP 1 · Copy model number');copyButton.onclick=copyMarketModel;}
       label('market-step2','STEP 2　検索先を選ぶ','STEP 2 · Choose a search site');
-      label('market-group-offmall','全国の中古在庫','Nationwide used inventory');
+      label('market-specialist-title','オーディオ専門店で探す','Search audio specialist shops');
+      label('market-offmall-auto','メーカー・型番を指定して自動検索（コピー不要）','Automatic brand and model search (no copying needed)');
+      label('market-auction-auto','メーカー・型番を指定して自動検索（コピー不要）','Automatic brand and model search (no copying needed)');
       label('market-group-auctions','フリマ・オークション','Marketplaces and auctions');
       label('market-group-used','中古中心の専門店','Used-focused audio shops');
       label('market-group-mixed','新品・中古を扱う専門店（五十音順）','New and used audio shops (Japanese alphabetical order)');

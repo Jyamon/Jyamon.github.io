@@ -58,18 +58,22 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 #market-check #market-ai-search{width:100%;min-height:44px;white-space:normal;overflow-wrap:anywhere;box-sizing:border-box;background:#315879;border-color:#668fb4;color:#fff;font-weight:700}
 #market-check #market-ai-help,#market-check #market-individual-help{margin:8px 0}
 #market-copy-model{width:100%;min-height:48px;box-sizing:border-box;background:#315879;color:#fff;border-color:#668fb4;font-weight:700}
-#market-direct-steps{min-width:0;margin-top:10px}
+#market-direct-steps{min-width:0;margin-top:14px;border:1px solid #916d49;border-radius:10px;padding:10px;background:#2b2119}
+#market-offmall-direct{margin:10px 0 0}
+#market-auction-direct{border-top:1px solid #73583e;margin-top:14px;padding-top:12px;min-width:0}
+#market-check .market-specialist-title{font-size:1rem;font-weight:700;color:#ffe0b8;margin:0 0 6px;line-height:1.4}
+#market-check .market-auto-info{grid-column:1/-1;font-size:.8rem;color:#d5bb9f;text-align:center;margin:0 0 6px;line-height:1.4}
 .market-step-arrow{position:relative;height:28px;width:32px;margin:5px auto 6px;color:#8bb6da}
 .market-step-arrow::before{content:'';position:absolute;top:0;left:50%;height:19px;border-left:2px solid currentColor;transform:translateX(-50%)}
 .market-step-arrow::after{content:'';position:absolute;left:50%;bottom:5px;width:11px;height:11px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateX(-50%) rotate(45deg)}
 #market-direct-steps .market-step-title{margin:0 0 10px;text-align:center;color:#d6e8f8;font-weight:700;font-size:1rem}
 #market-direct-steps .market-group-title{grid-column:1/-1;font-size:.84rem;color:#e0c4a5;margin:12px 0 1px;padding-top:8px;border-top:1px solid #73583e;line-height:1.4;font-weight:600}
 #market-direct-steps .market-group-title:first-child{border:0;padding-top:0;margin-top:0}
-#market-direct-steps #purchase-sold-search,#market-direct-steps #market-uaudio-search{grid-column:1/-1}
-#market-direct-steps #purchase-sold-search{background:#3b2d20;border-color:#c69f71}
-#market-direct-steps #market-yahoo-closed-search{min-height:44px}
+#market-offmall-direct #purchase-sold-search,#market-direct-steps #market-uaudio-search{grid-column:1/-1}
+#market-offmall-direct #purchase-sold-search{background:#3b2d20;border-color:#c69f71}
+#market-auction-direct #market-yahoo-closed-search{min-height:44px}
 #market-copy-status{overflow-wrap:anywhere;color:#ffe0b8}
-.purchase-handoff #market-direct-steps{display:none!important}
+.purchase-handoff :is(#market-direct-steps,#market-offmall-direct,#market-auction-direct){display:none!important}
 #purchase-price-result[data-compared]{color:#ffe0b8;font-weight:700}
 .shop-view :is(#my-options,#model-list,#remember,#spec-compare-panel,.equipment-only,#add-title,#photo-architecture){display:none!important}
 #shop-intro{display:none}
@@ -267,18 +271,17 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
         <h3 id="market-title"></h3>
         <p id="market-ai-help"><small></small></p>
         <button id="market-ai-search" type="button"></button>
-        <p id="market-individual-help"><small></small></p>
+        <div id="market-offmall-direct" class="row market-actions">
+          <button id="purchase-sold-search" type="button"></button>
+          <p id="market-offmall-auto" class="market-auto-info">メーカー・型番を指定して自動検索（コピー不要）</p>
+        </div>
         <div id="market-direct-steps">
+          <h4 id="market-specialist-title" class="market-specialist-title">オーディオ専門店で探す</h4>
+          <p id="market-individual-help"><small></small></p>
           <div id="market-copy-controls"><button id="market-copy-model" type="button">STEP 1　型番をコピー</button><p id="market-copy-status" role="status" hidden></p></div>
           <div class="market-step-arrow" aria-hidden="true"></div>
           <h4 id="market-step2" class="market-step-title">STEP 2　検索先を選ぶ</h4>
           <div class="row market-actions">
-            <h4 id="market-group-offmall" class="market-group-title">全国の中古在庫</h4>
-            <button id="purchase-sold-search" type="button"></button>
-            <h4 id="market-group-auctions" class="market-group-title">フリマ・オークション</h4>
-            <button id="market-mercari-search" type="button"></button>
-            <button id="market-yahoo-search" type="button"></button>
-            <button id="market-yahoo-closed-search" type="button"></button>
             <h4 id="market-group-used" class="market-group-title">中古中心の専門店</h4>
             <button id="market-hifido-search" type="button"></button>
             <button id="market-afro-search" type="button"></button>
@@ -290,6 +293,15 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
             <button id="market-otai-search" type="button"></button>
             <button id="market-kloss-search" type="button"></button>
             <button id="market-tereon-search" type="button"></button>
+          </div>
+        </div>
+        <div id="market-auction-direct">
+          <h4 id="market-group-auctions" class="market-specialist-title">フリマ・オークション</h4>
+          <p id="market-auction-auto" class="market-auto-info">メーカー・型番を指定して自動検索（コピー不要）</p>
+          <div class="row market-actions">
+            <button id="market-mercari-search" type="button"></button>
+            <button id="market-yahoo-search" type="button"></button>
+            <button id="market-yahoo-closed-search" type="button"></button>
           </div>
         </div>
         <p id="market-hint"><small id="market-hint-text"></small></p>
@@ -364,7 +376,7 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
   <div id="compare"></div>
 </section>
 <script src="opamp-data.js?v=45" defer></script>
-<script src="equipment-purchase.js?v=market-steps-20261230" defer></script>
+<script src="equipment-purchase.js?v=market-direct-separation-20261230" defer></script>
 <script src="equipment-photos.js?v=photo-gallery-counter-20261226" defer></script>
 <script src="gear-brands.js?v=20261230" defer></script>
 <script src="equipment-transfer.js?v=manufacturer-20261230" defer></script>
