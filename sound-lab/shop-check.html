@@ -48,7 +48,10 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 #market-check h3{margin:0 0 6px;color:#ffe0b8}
 #market-check .market-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;align-items:stretch}
 #market-check .market-actions button{min-height:44px;line-height:1.25;padding:6px 4px;min-width:0;width:100%;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;font-size:clamp(.75rem,3.4vw,1rem)}
-#market-check .market-actions :is(#purchase-sold-search,#market-hifido-search,#market-afro-search,#market-uaudio-search,#market-mercari-search,#market-yahoo-search,#market-yahoo-closed-search){white-space:nowrap;overflow-wrap:normal}
+#market-check .market-actions button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:58px;white-space:nowrap;overflow-wrap:normal}
+#market-check .market-actions button .market-name{font-size:clamp(.72rem,3.1vw,1rem);line-height:1.2;white-space:nowrap}
+#market-check .market-actions button .market-place{font-size:.72rem;line-height:1.15;color:#d5bb9f;white-space:normal;overflow-wrap:anywhere}
+#market-check #market-audiounion-search .market-name{font-size:clamp(.7rem,3vw,.95rem)}
 @media(max-width:350px){#market-check .market-actions{grid-template-columns:minmax(0,1fr)}}
 #market-check #market-yahoo-closed-search{grid-column:1 / -1;font-size:clamp(.75rem,3.4vw,1rem)}
 #market-check #market-afro-search{font-size:clamp(.72rem,3.1vw,.95rem)}
@@ -257,6 +260,12 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
           <button id="market-hifido-search" type="button"></button>
           <button id="market-afro-search" type="button"></button>
           <button id="market-uaudio-search" type="button"></button>
+          <button id="market-avac-search" type="button"></button>
+          <button id="market-audiounion-search" type="button"></button>
+          <button id="market-ippinkan-search" type="button"></button>
+          <button id="market-tereon-search" type="button"></button>
+          <button id="market-otai-search" type="button"></button>
+          <button id="market-kloss-search" type="button"></button>
           <button id="market-mercari-search" type="button"></button>
           <button id="market-yahoo-search" type="button"></button>
           <button id="market-yahoo-closed-search" type="button"></button>
@@ -333,11 +342,11 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
   <div id="compare"></div>
 </section>
 <script src="opamp-data.js?v=45" defer></script>
-<script src="equipment-purchase.js?v=market-specialists-20261230" defer></script>
+<script src="equipment-purchase.js?v=market-regions-20261230" defer></script>
 <script src="equipment-photos.js?v=photo-gallery-counter-20261226" defer></script>
 <script src="gear-brands.js?v=20261230" defer></script>
 <script src="equipment-transfer.js?v=manufacturer-20261230" defer></script>
-<script src="equipment.js?v=manufacturer-flow-20261230" defer></script>
+<script src="equipment.js?v=market-regions-20261230" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded',()=>{
  const group=document.getElementById('want-list-group'), heading=document.getElementById('heading');

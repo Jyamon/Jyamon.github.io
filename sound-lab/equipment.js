@@ -422,9 +422,15 @@ function deleteButton(name,remove,wantOnly=false){
 }
 const wantSourceKey = 'sound-lab-want-sources-v1';
 const wantExtraSources = [
-  ['hifido','ハイファイ堂','HiFi-Do','https://www.hifido.co.jp/'],
-  ['afro','アフロオーディオ','Afro Audio','https://www.afroaudio.jp/'],
-  ['uaudio','U-AUDIO','U-AUDIO','https://www.u-audio.com/'],
+  ['hifido','ハイファイ堂（名古屋・大須ほか）','HiFi-Do (Osu, Nagoya +)','https://www.hifido.co.jp/'],
+  ['afro','アフロオーディオ（横浜・通販拠点）','Afro Audio (Yokohama, online base)','https://www.afroaudio.jp/'],
+  ['uaudio','U-AUDIO（東京・神保町）','U-AUDIO (Jimbocho, Tokyo)','https://www.u-audio.com/'],
+  ['avac','アバック（神奈川・横浜ほか）','AVAC (Yokohama +)','https://www.avac.co.jp/buy/used/'],
+  ['audiounion','オーディオユニオン（東京・御茶ノ水ほか）','Audio Union (Ochanomizu, Tokyo +)','https://www.audiounion.jp/'],
+  ['ippinkan','逸品館（大阪・日本橋）','Ippinkan (Nipponbashi, Osaka)','https://e.ippinkan.com/'],
+  ['tereon','テレオン（東京・秋葉原）','Tereon (Akihabara, Tokyo)','https://www.tereon-tsuhan.com/'],
+  ['otai','オタイオーディオ（愛知・北名古屋）','OTAI AUDIO (Kitanagoya, Aichi)','https://www.otaiweb.com/audio/shop-category-used.html'],
+  ['kloss','クロスオーディオ（静岡・磐田）','Kloss Audio (Iwata, Shizuoka)','https://www.kloss.co.jp/'],
   ['yahooauctions','Yahoo!オークション','Yahoo! Auctions','https://auctions.yahoo.co.jp/'],
   ['mercari','メルカリ','Mercari','https://jp.mercari.com/']
 ];
@@ -440,7 +446,8 @@ function wantSearchTargets(items){
     if(!query)return [];
     const targets=sources.filter(([key])=>key==='offmall'||item.monitoringSources?.[key]===true).map(([key,ja,en,home])=>{
       const viaGoogle=!direct[key];
-      const url=viaGoogle?'https://www.google.com/search?q='+encodeURIComponent('site:'+new URL(home).hostname+' '+query):direct[key](query);
+      const site=key==='otai'?'otaiweb.com/audio':new URL(home).hostname;
+      const url=viaGoogle?'https://www.google.com/search?q='+encodeURIComponent('site:'+site+' '+query):direct[key](query);
       const label=key==='yahooauctions'?tr('Yahoo!オークション（開催中）','Yahoo! Auctions (active)'):
         key==='mercari'?tr('メルカリ（販売中）','Mercari (on sale)'):tr(ja,en);
       return {query,label,url,viaGoogle};

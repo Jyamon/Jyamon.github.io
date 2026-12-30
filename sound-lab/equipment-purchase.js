@@ -770,6 +770,13 @@ const equipmentPurchase = (() => {
         if (options) options.open = true;
       }, true);
     }
+    function marketShopLabel(id,ja,en,placeJa,placeEn){
+      const button=by(id);if(!button)return;
+      const name=document.createElement('span'),place=document.createElement('span');
+      name.className='market-name';name.textContent=tr(ja,en)+' ↗';
+      place.className='market-place';place.textContent=tr('（'+placeJa+'）','('+placeEn+')');
+      button.replaceChildren(name,place);
+    }
     if(shopView){
       label('purchase-notes-label','状態・故障内容（編集・保存用）','Condition and faults (edit and save)');
       label('market-ai-search',by('market-ai-help')?'中古市場をAIで一括検索 ↗':'状態込みで購入目安をAI検索 ↗',by('market-ai-help')?'AI search across used markets ↗':'AI search for buying limit ↗');
@@ -778,15 +785,21 @@ const equipmentPurchase = (() => {
         by('market-individual-help').querySelector('small').textContent=tr('未登録・未ログインの方、AIで確認できない場合は、各サイトで直接ご確認ください。','If you are not registered or signed in, or AI cannot verify a price, check each site directly.');
       }
       if(by('market-mercari-search')){
-        label('market-hifido-search','ハイファイ堂 ↗','HiFi-Do ↗');
-        label('market-afro-search','アフロオーディオ ↗','Afro Audio ↗');
-        label('market-uaudio-search','U-AUDIO ↗','U-AUDIO ↗');
+        marketShopLabel('market-hifido-search','ハイファイ堂','HiFi-Do','名古屋・大須ほか','Osu, Nagoya +');
+        marketShopLabel('market-afro-search','アフロオーディオ','Afro Audio','横浜・通販拠点','Yokohama, online base');
+        marketShopLabel('market-uaudio-search','U-AUDIO','U-AUDIO','東京・神保町','Jimbocho, Tokyo');
+        marketShopLabel('market-avac-search','アバック','AVAC','神奈川・横浜ほか','Yokohama +');
+        marketShopLabel('market-audiounion-search','オーディオユニオン','Audio Union','東京・御茶ノ水ほか','Ochanomizu, Tokyo +');
+        marketShopLabel('market-ippinkan-search','逸品館','Ippinkan','大阪・日本橋','Nipponbashi, Osaka');
+        marketShopLabel('market-tereon-search','テレオン','Tereon','東京・秋葉原','Akihabara, Tokyo');
+        marketShopLabel('market-otai-search','オタイオーディオ','OTAI AUDIO','愛知・北名古屋','Kitanagoya, Aichi');
+        marketShopLabel('market-kloss-search','クロスオーディオ','Kloss Audio','静岡・磐田','Iwata, Shizuoka');
         label('market-mercari-search','メルカリで検索 ↗','Search Mercari ↗');
         label('market-yahoo-search','ヤフオクで検索 ↗','Search Yahoo! Auctions ↗');
         label('market-yahoo-closed-search',by('market-ai-help')?'ヤフオク落札相場 ↗':'ヤフオクの落札相場 ↗',by('market-ai-help')?'Yahoo! sold prices ↗':'Yahoo! Auctions sold prices ↗');
       }
       label('market-hint-text','AI検索はPerplexityで開きます。型番・状態・故障内容・値札価格を渡します。購入目安の計算は、同程度の状態の成約価格（送料込み）を2件以上入力して確認してください。','AI search opens in Perplexity with the model, condition, faults and tag price. Enter at least two equivalent completed-sale totals to calculate a buying limit.');
-      if(by('market-mercari-search')) label('market-hint-text','検索結果は各サイトの検索機能に依存します。メーカー名・型番を正しく指定しても類似機種が表示される場合があります。商品ページで型番を確認してください。ハイファイ堂・アフロオーディオ・U-AUDIOはGoogle経由で検索するため、販売済みの商品も表示される場合があります。メルカリは販売中を指定します（解除されていたら「販売中のみ表示」を選択）。ヤフオクは開催中と落札相場を別々に確認できます。出品価格と成約価格は別物です。購入目安の手動計算には同程度の状態の成約価格（送料込み）を2件以上入力してください。','Search results depend on each website’s search engine. Similar models may appear even with the correct brand and model; verify the exact model on the listing. HiFi-Do, Afro Audio and U-AUDIO searches use Google, which may show sold items. Mercari requests on-sale listings (select the on-sale filter if cleared). Yahoo! Auctions has separate active and completed listings. Asking prices differ from completed prices. For manual calculation, enter at least two comparable completed-sale totals including shipping.');
+      if(by('market-mercari-search')) label('market-hint-text','検索結果は各サイトの検索機能に依存します。メーカー名・型番を正しく指定しても類似機種が表示される場合があります。商品ページで型番を確認してください。括弧内は代表的な店舗の所在地・通販拠点です。アフロオーディオは横浜の通販拠点で、来社は予約制です。専門店の検索はGoogle経由のため、販売済みの商品も表示される場合があります。メルカリは販売中を指定します（解除されていたら「販売中のみ表示」を選択）。ヤフオクは開催中と落札相場を別々に確認できます。出品価格と成約価格は別物です。購入目安の手動計算には同程度の状態の成約価格（送料込み）を2件以上入力してください。','Search results depend on each website’s search engine. Similar models may appear even with the correct brand and model; verify the exact model on the listing. Locations refer to representative stores or online-sales bases. Afro Audio is an online sales base in Yokohama; visits require an appointment. Specialist store searches use Google, which may show sold items. Mercari requests on-sale listings (select the on-sale filter if cleared). Yahoo! Auctions has separate active and completed listings. Asking prices differ from completed prices. For manual calculation, enter at least two comparable completed-sale totals including shipping.');
       label('purchase-comps-confirmed-label','同じ型番・同程度の故障や状態の成約価格（送料込み）を入力した','These are completed sales of the same model and comparable condition, including shipping');
       label('purchase-comps-label','成約価格（送料込み・円、1行1件）','Completed sale totals (JPY, one per line)');
     }
@@ -900,7 +913,9 @@ const equipmentPurchase = (() => {
     const inputs = [price,shipping,...dimensions,...available,comparables].filter(Boolean);
     function evaluate() {
       renderMarket();
-      label('purchase-sold-search',shopView?'ハードオフ公式 ↗':'ハードオフ公式通販 ↗',shopView?'Hard Off store ↗':'Hard Off official store ↗');
+      if(shopView&&by('market-avac-search')){
+        if(!by('purchase-sold-search').querySelector('.market-place'))marketShopLabel('purchase-sold-search','ハードオフ公式','Hard Off store','全国','Nationwide');
+      }else label('purchase-sold-search',shopView?'ハードオフ公式 ↗':'ハードオフ公式通販 ↗',shopView?'Hard Off store ↗':'Hard Off official store ↗');
       if(shopView)by('purchase-sold-search').title=tr('ハードオフ公式通販（オフモール）','Hard Off official online store');
       const market = by('purchase-price-result');
       const prices = by('purchase-comps').value.normalize('NFKC').split(/\n|、/).map(value =>
@@ -1160,7 +1175,7 @@ const equipmentPurchase = (() => {
         '日本で「'+device+'」の'+kind+'価格をウェブ検索してください。ハードオフ（オフモール）などで同じ型番・状態を確認し、販売中と成約済みを分けて価格を円で示してください。定価（発売当時の価格・円）と発売年も調べてください。結果は表形式で示してください（列：価格／状態・備考／出典）。定価と発売年も表に含め、各行に出典URLを添え、確認できない情報は推測しないでください。',
         'Search the web for Japanese prices for "'+device+'" ('+kind+'). Check Hard Off and other listings for the exact model and condition. Show prices in JPY, separate asking prices from completed sales, find the original list price and release year, and present the results in a table with columns Price / Condition and notes / Source. Include the original list price and release year in the table, cite the URL for every row, and omit unverified information.'
       );
-      const marketSites=tr('ハードオフ公式通販（オフモール）、ハイファイ堂（HiFi-Do）、アフロオーディオ（Afro Audio）、U-AUDIO、メルカリ（販売中）、Yahoo!オークション（開催中・落札済み）を個別に確認し、サイトごとに価格・送料（不明なら不明）・状態・商品URLを一覧にしてください。完全一致する型番だけを対象にし、類似機種は除外してください。取得できないサイトは未確認と明記し、価格を推測しないでください。','Check Hard Off (Off Mall), HiFi-Do, Afro Audio, U-AUDIO, Mercari (on sale), and Yahoo! Auctions (active and completed) separately. List prices, shipping (unknown if unavailable), condition and item URLs by site. Include only exact model matches and exclude similar models. Mark unavailable sources as unverified; do not guess prices.');
+      const marketSites=tr('ハードオフ公式通販（オフモール）、ハイファイ堂（HiFi-Do）、アフロオーディオ（Afro Audio）、U-AUDIO、アバック、オーディオユニオン、逸品館、テレオン、オタイオーディオ、クロスオーディオ、メルカリ（販売中）、Yahoo!オークション（開催中・落札済み）を個別に確認し、サイトごとに価格・送料（不明なら不明）・状態・商品URLを一覧にしてください。完全一致する型番だけを対象にし、類似機種は除外してください。取得できないサイトは未確認と明記し、価格を推測しないでください。','Check Hard Off (Off Mall), HiFi-Do, Afro Audio, U-AUDIO, AVAC, Audio Union, Ippinkan, Tereon, OTAI AUDIO, Kloss Audio, Mercari (on sale), and Yahoo! Auctions (active and completed) separately. List prices, shipping (unknown if unavailable), condition and item URLs by site. Include only exact model matches and exclude similar models. Mark unavailable sources as unverified; do not guess prices.');
       const buyingPrompt=shopView?prompt+'\n'+marketSites+'\n'+tr(
         '見ている商品の状態区分：'+shopCondition+'。タグのOCR・確認済みではない備考：'+(notes.value.trim()||'不明')+'。値札・送料込み合計：'+(priceParts().total??'不明')+'円。店頭商品と同じ状態の成約例を優先し、送料込みのおすすめ購入上限（円）と理由を示してください。中古完動品・新品・ジャンク品の価格を混同せず、故障がある場合に限り修理費や未確認のリスクも示してください。状態が未確認の場合や根拠となる成約例が不足する場合は上限を断定せず、不足と明記してください。',
         'Condition: '+shopCondition+'. Unverified OCR / notes: '+(notes.value.trim()||'unknown')+'. Total including shipping: '+(priceParts().total??'unknown')+' JPY. Prioritize completed sales matching the condition of the store item and suggest a conservative buying limit including shipping. Separate working used, new and junk items; discuss repair costs and risks only when faults apply. If condition is unknown or comparable evidence is insufficient, do not assert a buying limit.'):prompt;
@@ -1184,6 +1199,12 @@ const equipmentPurchase = (() => {
         hifido: siteSearch('www.hifido.co.jp'),
         afro: siteSearch('www.afroaudio.jp'),
         uaudio: siteSearch('www.u-audio.com'),
+        avac: siteSearch('www.avac.co.jp'),
+        audiounion: siteSearch('www.audiounion.jp'),
+        ippinkan: siteSearch('e.ippinkan.com'),
+        tereon: siteSearch('www.tereon-tsuhan.com'),
+        otai: siteSearch('otaiweb.com/audio'),
+        kloss: siteSearch('kloss.co.jp'),
         mercari: 'https://jp.mercari.com/search?keyword='+query+'&status=on_sale',
         yahoo: 'https://auctions.yahoo.co.jp/search/search/'+query+'/0',
         yahooClosed: 'https://auctions.yahoo.co.jp/closedsearch/closedsearch/'+query+'/0'
@@ -1191,7 +1212,7 @@ const equipmentPurchase = (() => {
       window.open(urls[source],'_blank','noopener,noreferrer');
     }
     if(shopView && by('market-mercari-search')){
-      for(const source of ['hifido','afro','uaudio']){
+      for(const source of ["hifido","afro","uaudio","avac","audiounion","ippinkan","tereon","otai","kloss"]){
         const button=by('market-'+source+'-search');
         if(button)button.onclick=()=>searchMarketplace(source);
       }
