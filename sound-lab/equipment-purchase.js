@@ -782,7 +782,7 @@ const equipmentPurchase = (() => {
       label('market-ai-search',by('market-ai-help')?'中古市場をAIで一括検索 ↗':'状態込みで購入目安をAI検索 ↗',by('market-ai-help')?'AI search across used markets ↗':'AI search for buying limit ↗');
       if(by('market-ai-help')){
         by('market-ai-help').querySelector('small').textContent=tr('Perplexityにログイン済みの方は、複数サイトの中古相場・状態・購入目安をAIでまとめて調べられます。アカウント登録・基本検索は無料です（2026年12月現在）。取得できない情報もあります。','Signed-in Perplexity users can ask AI to compare used prices, condition and buying limits across sites. Account registration and basic search are free (as of December 2026). Some information may be unavailable.');
-        by('market-individual-help').querySelector('small').textContent=tr('未登録・未ログインの方、AIで確認できない場合は、各サイトで直接ご確認ください。','If you are not registered or signed in, or AI cannot verify a price, check each site directly.');
+        by('market-individual-help').querySelector('small').textContent=tr('未登録・未ログインの方、AIで確認できない場合は、各サイトで直接ご確認ください。ショップを開く際に型番をコピーします。移動先の検索欄に貼り付けてください。コピーできない場合は下のボタンをお試しください。','If you are not signed in, or AI cannot verify a price, check each site directly. Opening a shop attempts to copy the model number. Paste it into the destination search box. If copying fails, use the button below.');
       }
       if(by('market-mercari-search')){
         marketShopLabel('market-hifido-search','ハイファイ堂','HiFi-Do','名古屋・大須ほか','Osu, Nagoya +');
@@ -799,7 +799,7 @@ const equipmentPurchase = (() => {
         label('market-yahoo-closed-search',by('market-ai-help')?'ヤフオク落札相場 ↗':'ヤフオクの落札相場 ↗',by('market-ai-help')?'Yahoo! sold prices ↗':'Yahoo! Auctions sold prices ↗');
       }
       label('market-hint-text','AI検索はPerplexityで開きます。型番・状態・故障内容・値札価格を渡します。購入目安の計算は、同程度の状態の成約価格（送料込み）を2件以上入力して確認してください。','AI search opens in Perplexity with the model, condition, faults and tag price. Enter at least two equivalent completed-sale totals to calculate a buying limit.');
-      if(by('market-mercari-search')) label('market-hint-text','検索結果は各サイトの検索機能に依存します。メーカー名・型番を正しく指定しても類似機種が表示される場合があります。商品ページで型番を確認してください。括弧内は代表的な店舗の所在地・通販拠点です。アフロオーディオは横浜の通販拠点で、来社は予約制です。専門店の検索はGoogle経由のため、販売済みの商品も表示される場合があります。メルカリは販売中を指定します（解除されていたら「販売中のみ表示」を選択）。ヤフオクは開催中と落札相場を別々に確認できます。出品価格と成約価格は別物です。購入目安の手動計算には同程度の状態の成約価格（送料込み）を2件以上入力してください。','Search results depend on each website’s search engine. Similar models may appear even with the correct brand and model; verify the exact model on the listing. Locations refer to representative stores or online-sales bases. Afro Audio is an online sales base in Yokohama; visits require an appointment. Specialist store searches use Google, which may show sold items. Mercari requests on-sale listings (select the on-sale filter if cleared). Yahoo! Auctions has separate active and completed listings. Asking prices differ from completed prices. For manual calculation, enter at least two comparable completed-sale totals including shipping.');
+      if(by('market-mercari-search')) label('market-hint-text','検索結果は各サイトの検索機能に依存します。メーカー名・型番を正しく指定しても類似機種が表示される場合があります。商品ページで型番を確認してください。括弧内は代表的な店舗の所在地・通販拠点です。アフロオーディオは横浜の通販拠点で、来社は予約制です。専門店は公式サイトを開きます。検索欄や中古品一覧で型番をご確認ください。メルカリは販売中を指定します（解除されていたら「販売中のみ表示」を選択）。ヤフオクは開催中と落札相場を別々に確認できます。出品価格と成約価格は別物です。購入目安の手動計算には同程度の状態の成約価格（送料込み）を2件以上入力してください。','Search results depend on each website’s search engine. Similar models may appear even with the correct brand and model; verify the exact model on the listing. Locations refer to representative stores or online-sales bases. Afro Audio is an online sales base in Yokohama; visits require an appointment. Specialist shop links open the official websites. Check the model in their search box or used listings. Mercari requests on-sale listings (select the on-sale filter if cleared). Yahoo! Auctions has separate active and completed listings. Asking prices differ from completed prices. For manual calculation, enter at least two comparable completed-sale totals including shipping.');
       label('purchase-comps-confirmed-label','同じ型番・同程度の故障や状態の成約価格（送料込み）を入力した','These are completed sales of the same model and comparable condition, including shipping');
       label('purchase-comps-label','成約価格（送料込み・円、1行1件）','Completed sale totals (JPY, one per line)');
     }
@@ -1150,6 +1150,25 @@ const equipmentPurchase = (() => {
       const query = [form.elements.brand.value,form.elements.model.value,suffix].filter(Boolean).join(' ');
       window.open('https://www.google.com/search?q='+encodeURIComponent(query),'_blank','noopener,noreferrer');
     }
+    function copyMarketModel(){
+      const model=form.elements.model, value=model.value.trim(), status=by('market-copy-status');
+      if(!status)return;
+      const report=(message)=>{status.textContent=message;status.hidden=false;};
+      if(!value){report(tr('型番を入力してからコピーしてください。','Enter a model number before copying.'));model.focus();return;}
+      const success=()=>report(tr('型番「'+value+'」をコピーしました。移動先の検索欄に貼り付けてください。','Model "'+value+'" copied. Paste it into the destination search box.'));
+      const failure=()=>report(tr('自動コピーできませんでした。「型番をコピー」を押すか、型番欄から手動でコピーしてください。','Copy failed. Use Copy model or copy the model field manually.'));
+      let copied=false;
+      const field=document.createElement('textarea'), active=document.activeElement;
+      field.value=value;field.readOnly=true;
+      field.style.cssText='position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none;font-size:16px;';
+      document.body.appendChild(field);
+      try{field.focus({preventScroll:true});field.select();field.setSelectionRange(0,value.length);copied=document.execCommand('copy');}
+      catch{}finally{field.remove();if(active&&typeof active.focus==='function')active.focus({preventScroll:true});}
+      if(copied){success();return;}
+      if(navigator.clipboard?.writeText){
+        try{navigator.clipboard.writeText(value).then(success,failure);}catch{failure();}
+      }else failure();
+    }
     function searchMarket(useAI) {
       const model = form.elements.model;
       const brand = form.elements.brand;
@@ -1161,6 +1180,7 @@ const equipmentPurchase = (() => {
       const device = [brand.value.trim(),model.value.trim()].filter(Boolean).join(' ');
       const kind = (tagMode ? {junk:'ジャンク',used:'中古',new:'新品'}[condition.value] : null) || '中古';
       if (!useAI) {
+        if(shopView&&by('market-copy-model'))copyMarketModel();
         window.open('https://netmall.hardoff.co.jp/search/?q='+encodeURIComponent(device)+'&s=7','_blank','noopener,noreferrer');
         return;
       }
@@ -1194,24 +1214,26 @@ const equipmentPurchase = (() => {
       status.textContent = '';
       const device = [form.elements.brand.value.trim(),model.value.trim()].filter(Boolean).join(' ');
       const query = encodeURIComponent(device);
-      const siteSearch=host=>'https://www.google.com/search?q='+encodeURIComponent('site:'+host+' '+device);
       const urls = {
-        hifido: siteSearch('www.hifido.co.jp'),
-        afro: siteSearch('www.afroaudio.jp'),
-        uaudio: siteSearch('www.u-audio.com'),
-        avac: siteSearch('www.avac.co.jp'),
-        audiounion: siteSearch('www.audiounion.jp'),
-        ippinkan: siteSearch('e.ippinkan.com'),
-        tereon: siteSearch('www.tereon-tsuhan.com'),
-        otai: siteSearch('otaiweb.com/audio'),
-        kloss: siteSearch('kloss.co.jp'),
+        hifido: 'https://www.hifido.co.jp/',
+        afro: 'https://www.afroaudio.jp/',
+        uaudio: 'https://www.u-audio.com/',
+        avac: 'https://www.avac.co.jp/used/',
+        audiounion: 'https://www.audiounion.jp/',
+        ippinkan: 'https://e.ippinkan.com/',
+        tereon: 'https://www.tereon-tsuhan.com/',
+        otai: 'https://www.otaiweb.com/audio/shop-category-used.html',
+        kloss: 'https://www.kloss.co.jp/',
         mercari: 'https://jp.mercari.com/search?keyword='+query+'&status=on_sale',
         yahoo: 'https://auctions.yahoo.co.jp/search/search/'+query+'/0',
         yahooClosed: 'https://auctions.yahoo.co.jp/closedsearch/closedsearch/'+query+'/0'
       };
+      if(by('market-copy-model'))copyMarketModel();
       window.open(urls[source],'_blank','noopener,noreferrer');
     }
     if(shopView && by('market-mercari-search')){
+      const copyButton=by('market-copy-model');
+      if(copyButton){copyButton.textContent=tr('型番をコピー','Copy model number');copyButton.onclick=copyMarketModel;}
       for(const source of ["hifido","afro","uaudio","avac","audiounion","ippinkan","tereon","otai","kloss"]){
         const button=by('market-'+source+'-search');
         if(button)button.onclick=()=>searchMarketplace(source);
@@ -1220,6 +1242,7 @@ const equipmentPurchase = (() => {
       by('market-yahoo-search').onclick = () => searchMarketplace('yahoo');
       by('market-yahoo-closed-search').onclick = () => searchMarketplace('yahooClosed');
       form.elements.model.addEventListener('input',()=>{
+        const copyStatus=by('market-copy-status');if(copyStatus){copyStatus.hidden=true;copyStatus.textContent='';}
         if(form.elements.model.value.trim()){
           by('market-search-status').hidden=true;
           by('market-search-status').textContent='';

@@ -57,6 +57,9 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 #market-check #market-afro-search{font-size:clamp(.72rem,3.1vw,.95rem)}
 #market-check #market-ai-search{width:100%;min-height:44px;white-space:normal;overflow-wrap:anywhere;box-sizing:border-box;background:#315879;border-color:#668fb4;color:#fff;font-weight:700}
 #market-check #market-ai-help,#market-check #market-individual-help{margin:8px 0}
+#market-copy-model{width:100%;min-height:44px;box-sizing:border-box}
+#market-copy-status{overflow-wrap:anywhere;color:#ffe0b8}
+.purchase-handoff #market-copy-controls{display:none!important}
 #purchase-price-result[data-compared]{color:#ffe0b8;font-weight:700}
 .shop-view :is(#my-options,#model-list,#remember,#spec-compare-panel,.equipment-only,#add-title,#photo-architecture){display:none!important}
 #shop-intro{display:none}
@@ -255,6 +258,7 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
         <p id="market-ai-help"><small></small></p>
         <button id="market-ai-search" type="button"></button>
         <p id="market-individual-help"><small></small></p>
+        <div id="market-copy-controls"><button id="market-copy-model" type="button">型番をコピー</button><p id="market-copy-status" role="status" hidden></p></div>
         <div class="row market-actions">
           <button id="purchase-sold-search" type="button"></button>
           <button id="market-hifido-search" type="button"></button>
@@ -342,7 +346,7 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
   <div id="compare"></div>
 </section>
 <script src="opamp-data.js?v=45" defer></script>
-<script src="equipment-purchase.js?v=market-shop-order-20261230" defer></script>
+<script src="equipment-purchase.js?v=market-copy-model-20261230" defer></script>
 <script src="equipment-photos.js?v=photo-gallery-counter-20261226" defer></script>
 <script src="gear-brands.js?v=20261230" defer></script>
 <script src="equipment-transfer.js?v=manufacturer-20261230" defer></script>
