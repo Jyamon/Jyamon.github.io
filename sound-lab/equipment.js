@@ -426,11 +426,11 @@ const wantExtraSources = [
   ['afro','アフロオーディオ（横浜・通販拠点）','Afro Audio (Yokohama, online base)','https://www.afroaudio.jp/'],
   ['uaudio','U-AUDIO（東京・神保町）','U-AUDIO (Jimbocho, Tokyo)','https://www.u-audio.com/'],
   ['avac','アバック（神奈川・横浜ほか）','AVAC (Yokohama +)','https://www.avac.co.jp/buy/used/'],
-  ['audiounion','オーディオユニオン（東京・御茶ノ水ほか）','Audio Union (Ochanomizu, Tokyo +)','https://www.audiounion.jp/'],
   ['ippinkan','逸品館（大阪・日本橋）','Ippinkan (Nipponbashi, Osaka)','https://e.ippinkan.com/'],
-  ['tereon','テレオン（東京・秋葉原）','Tereon (Akihabara, Tokyo)','https://www.tereon-tsuhan.com/'],
+  ['audiounion','オーディオユニオン（東京・御茶ノ水ほか）','Audio Union (Ochanomizu, Tokyo +)','https://www.audiounion.jp/'],
   ['otai','オタイオーディオ（愛知・北名古屋）','OTAI AUDIO (Kitanagoya, Aichi)','https://www.otaiweb.com/audio/shop-category-used.html'],
   ['kloss','クロスオーディオ（静岡・磐田）','Kloss Audio (Iwata, Shizuoka)','https://www.kloss.co.jp/'],
+  ['tereon','テレオン（東京・秋葉原）','Tereon (Akihabara, Tokyo)','https://www.tereon-tsuhan.com/'],
   ['yahooauctions','Yahoo!オークション','Yahoo! Auctions','https://auctions.yahoo.co.jp/'],
   ['mercari','メルカリ','Mercari','https://jp.mercari.com/']
 ];
