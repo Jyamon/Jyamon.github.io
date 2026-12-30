@@ -754,6 +754,13 @@ const equipmentPurchase = (() => {
       marketSearch.hidden = false;
       label('my-basic-hint','メーカー・型番・機器の種類で登録できます。','Choose the manufacturer and equipment type, and enter the model to register.');
       by('my-basic-hint').hidden = false;
+      // One canonical price field: visible before the collapsed optional purchase details.
+      const quickPrice=price.closest('label');
+      quickPrice.style.gridColumn='1/-1';
+      form.elements.model.closest('label').after(quickPrice);
+      label('purchase-price-label','購入価格（任意・円）','Purchase price (optional, JPY)');
+      price.placeholder=tr('実際に支払った金額','Amount actually paid');
+      const priceHelp=document.createElement('small');priceHelp.textContent=tr('値札から読み取った価格は、実際に支払った金額か確認してください。','If read from a price tag, verify that it matches the amount actually paid.');quickPrice.append(priceHelp);
       label('my-product-info-title','製品情報（定価・発売年）','Product information (list price / release year)');
       productOptions.append(by('product-details'));
       productOptions.hidden = false;
@@ -964,7 +971,7 @@ const equipmentPurchase = (() => {
         `${axis[index]} ${gap < 0 ? tr('不足','short by') : tr('余り','remaining')} ${formatNumber(Math.abs(gap))} mm`).filter(Boolean).join(' / ');
     }
     function fill(priceHint = null) {
-      if (!tagMode) return;
+      if (!tagMode && !(myGearView && priceHint !== null)) return;
       if (!price.value) price.value = priceHint ?? tagPrice(text) ?? '';
       tagDimensions(text).forEach((number,index) => {
         if (number && !dimensions[index].value) dimensions[index].value = number;

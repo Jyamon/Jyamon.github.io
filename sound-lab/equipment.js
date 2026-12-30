@@ -2887,6 +2887,19 @@ async function canvasToOcrImage(canvas){
   try{image.src=url;await image.decode();return {blob,image};}
   finally{URL.revokeObjectURL(url);}
 }
+// Recognize a store sale tag even when it was selected via normal MY GEAR photo entry.
+function looksLikeStorePriceTag(raw,image){
+  const t=String(raw||'').normalize('NFKC').replace(/\s/g,'');
+  const tax=/税込|本体価格|税抜|税別/.test(t);
+  const store=/HARD[・.\-]?OFF|ハードオフ|ジ[ャヤ][ンソ][クケ]品|JUNK品/i.test(t);
+  if((tax&&(store||/¥\d|\d円/.test(t)))||(store&&/¥\d|\d円/.test(t)))return true;
+  if(!image?.naturalWidth)return false;
+  try{
+    const small=rotatedLabelCanvas(image,0,480),ctx=small.getContext('2d');
+    const ranked=tagOrientationScores(ctx.getImageData(0,0,small.width,small.height).data,small.width,small.height);
+    return ranked[0].score>=.002&&ranked[0].score>ranked[1].score*1.3;
+  }catch{return false;}
+}
 async function scanPhoto(event, role = 'label', autoPurchase = false) {
   const input = event.target;
   const file = input.files[0];
@@ -2946,6 +2959,11 @@ async function scanPhoto(event, role = 'label', autoPurchase = false) {
       document.body.classList.add('purchase-handoff');purchaseFlow.selectMode(true);mountOnlinePurchase(activeWanted||null,scan.text,file);return;
     }
     keepLabelPhoto();
+    // Keep the original photo in its existing album slot; promote only its OCR pipeline.
+    if(myView&&!shopView&&role==='label'&&looksLikeStorePriceTag(scan.text,thumbnail)){
+      role='tag';
+      if(decoded)turn=preferredTagTurn(thumbnail);
+    }
     // Retry alternate cardinal orientations only if the initial read is weak.
     if(role==='tag'&&decoded){
       const first=photoCandidates(scan.text||'');
@@ -3137,7 +3155,11 @@ async function scanPhoto(event, role = 'label', autoPurchase = false) {
     const modelDigits=Number(result.model?.match(/\d+$/)?.[0]);
     const textualPrice=!priceDiagnostics.hasColoredHeader&&!priceDiagnostics.hasRedPrice
       ? textPrices.find(value=>value!==modelDigits&&textPrices.filter(other=>other===value).length>=2) : undefined;
-    purchaseFlow.setText(scan.text, role==='tag' ? (priceHint ?? textualPrice ?? '') : null, conditionText, hardOffTag, conditionPrimary);
+    // In MY GEAR, two explicitly tax-inclusive OCR readings may rescue a failed red-price OCR.
+    // Never infer a price from a standalone model number or from the original MSRP.
+    const explicitTaxPrices=myView&&!shopView&&role==='tag'?texts.filter(t=>/税込/.test(t.normalize('NFKC').replace(/\s/g,''))).map(t=>equipmentPurchase.tagPrice(t)).filter(v=>v!==null&&v!==modelDigits):[];
+    const confirmedTaxPrice=explicitTaxPrices.length>=2&&explicitTaxPrices.every(v=>v===explicitTaxPrices[0])?explicitTaxPrices[0]:undefined;
+    purchaseFlow.setText(scan.text, role==='tag' ? (priceHint ?? confirmedTaxPrice ?? textualPrice ?? '') : null, conditionText, hardOffTag, conditionPrimary);
     detectedArchitecture = result.architecture;
     $('photo-architecture').hidden = !detectedArchitecture;
     $('photo-architecture').textContent = tr('読み取った入力方式：','Detected input architecture: ') + detectedArchitecture;
