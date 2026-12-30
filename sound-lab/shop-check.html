@@ -48,9 +48,10 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 #market-check h3{margin:0 0 6px;color:#ffe0b8}
 #market-check .market-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;align-items:stretch}
 #market-check .market-actions button{min-height:44px;line-height:1.25;padding:6px 4px;min-width:0;width:100%;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;font-size:clamp(.75rem,3.4vw,1rem)}
-#market-check .market-actions :is(#purchase-sold-search,#market-mercari-search,#market-yahoo-search,#market-yahoo-closed-search){white-space:nowrap;overflow-wrap:normal}
+#market-check .market-actions :is(#purchase-sold-search,#market-hifido-search,#market-afro-search,#market-uaudio-search,#market-mercari-search,#market-yahoo-search,#market-yahoo-closed-search){white-space:nowrap;overflow-wrap:normal}
 @media(max-width:350px){#market-check .market-actions{grid-template-columns:minmax(0,1fr)}}
-#market-check #market-yahoo-closed-search{font-size:clamp(.72rem,3.1vw,.95rem)}
+#market-check #market-yahoo-closed-search{grid-column:1 / -1;font-size:clamp(.75rem,3.4vw,1rem)}
+#market-check #market-afro-search{font-size:clamp(.72rem,3.1vw,.95rem)}
 #market-check #market-ai-search{width:100%;min-height:44px;white-space:normal;overflow-wrap:anywhere;box-sizing:border-box;background:#315879;border-color:#668fb4;color:#fff;font-weight:700}
 #market-check #market-ai-help,#market-check #market-individual-help{margin:8px 0}
 #purchase-price-result[data-compared]{color:#ffe0b8;font-weight:700}
@@ -253,6 +254,9 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
         <p id="market-individual-help"><small></small></p>
         <div class="row market-actions">
           <button id="purchase-sold-search" type="button"></button>
+          <button id="market-hifido-search" type="button"></button>
+          <button id="market-afro-search" type="button"></button>
+          <button id="market-uaudio-search" type="button"></button>
           <button id="market-mercari-search" type="button"></button>
           <button id="market-yahoo-search" type="button"></button>
           <button id="market-yahoo-closed-search" type="button"></button>
@@ -329,7 +333,7 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
   <div id="compare"></div>
 </section>
 <script src="opamp-data.js?v=45" defer></script>
-<script src="equipment-purchase.js?v=market-ai-guide-20261230" defer></script>
+<script src="equipment-purchase.js?v=market-specialists-20261230" defer></script>
 <script src="equipment-photos.js?v=photo-gallery-counter-20261226" defer></script>
 <script src="gear-brands.js?v=20261230" defer></script>
 <script src="equipment-transfer.js?v=manufacturer-20261230" defer></script>

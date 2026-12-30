@@ -778,12 +778,15 @@ const equipmentPurchase = (() => {
         by('market-individual-help').querySelector('small').textContent=tr('未登録・未ログインの方、AIで確認できない場合は、各サイトで直接ご確認ください。','If you are not registered or signed in, or AI cannot verify a price, check each site directly.');
       }
       if(by('market-mercari-search')){
+        label('market-hifido-search','ハイファイ堂 ↗','HiFi-Do ↗');
+        label('market-afro-search','アフロオーディオ ↗','Afro Audio ↗');
+        label('market-uaudio-search','U-AUDIO ↗','U-AUDIO ↗');
         label('market-mercari-search','メルカリで検索 ↗','Search Mercari ↗');
         label('market-yahoo-search','ヤフオクで検索 ↗','Search Yahoo! Auctions ↗');
         label('market-yahoo-closed-search',by('market-ai-help')?'ヤフオク落札相場 ↗':'ヤフオクの落札相場 ↗',by('market-ai-help')?'Yahoo! sold prices ↗':'Yahoo! Auctions sold prices ↗');
       }
       label('market-hint-text','AI検索はPerplexityで開きます。型番・状態・故障内容・値札価格を渡します。購入目安の計算は、同程度の状態の成約価格（送料込み）を2件以上入力して確認してください。','AI search opens in Perplexity with the model, condition, faults and tag price. Enter at least two equivalent completed-sale totals to calculate a buying limit.');
-      if(by('market-mercari-search')) label('market-hint-text','検索結果は各サイトの検索機能に依存します。メーカー名・型番を正しく指定しても類似機種が表示される場合があります。商品ページで型番を確認してください。メルカリは販売中を指定します（解除されていたら「販売中のみ表示」を選択）。ヤフオクは開催中と落札相場を別々に確認できます。出品価格と成約価格は別物です。購入目安の手動計算には同程度の状態の成約価格（送料込み）を2件以上入力してください。','Search results depend on each website’s search engine. Similar models may appear even with the correct brand and model; verify the exact model on the listing. Mercari requests on-sale listings (select the on-sale filter if cleared). Yahoo! Auctions has separate active and completed listings. Asking prices differ from completed prices. For manual calculation, enter at least two comparable completed-sale totals including shipping.');
+      if(by('market-mercari-search')) label('market-hint-text','検索結果は各サイトの検索機能に依存します。メーカー名・型番を正しく指定しても類似機種が表示される場合があります。商品ページで型番を確認してください。ハイファイ堂・アフロオーディオ・U-AUDIOはGoogle経由で検索するため、販売済みの商品も表示される場合があります。メルカリは販売中を指定します（解除されていたら「販売中のみ表示」を選択）。ヤフオクは開催中と落札相場を別々に確認できます。出品価格と成約価格は別物です。購入目安の手動計算には同程度の状態の成約価格（送料込み）を2件以上入力してください。','Search results depend on each website’s search engine. Similar models may appear even with the correct brand and model; verify the exact model on the listing. HiFi-Do, Afro Audio and U-AUDIO searches use Google, which may show sold items. Mercari requests on-sale listings (select the on-sale filter if cleared). Yahoo! Auctions has separate active and completed listings. Asking prices differ from completed prices. For manual calculation, enter at least two comparable completed-sale totals including shipping.');
       label('purchase-comps-confirmed-label','同じ型番・同程度の故障や状態の成約価格（送料込み）を入力した','These are completed sales of the same model and comparable condition, including shipping');
       label('purchase-comps-label','成約価格（送料込み・円、1行1件）','Completed sale totals (JPY, one per line)');
     }
@@ -1146,17 +1149,21 @@ const equipmentPurchase = (() => {
         window.open('https://netmall.hardoff.co.jp/search/?q='+encodeURIComponent(device)+'&s=7','_blank','noopener,noreferrer');
         return;
       }
-      const prompt = myGearView ? tr(
+      const shopCondition=({junk:tr('ジャンク','Junk'),used:tr('中古','Used'),new:tr('新品','New')})[condition.value]||tr('未確認','Unknown');
+      const prompt = shopView ? tr(
+        '日本で「'+device+'」の中古品・完動品・ジャンク品・新品の現在の相場をウェブ検索してください。機器の状態ごとに分け、販売中と成約済み、価格・送料・状態・出典URLを区別してください。定価（発売当時の価格）と発売年も確認できれば示してください。',
+        'Find current Japanese market prices for "'+device+'", including working used items, junk or faulty items, and new items. Separate conditions, active listings and completed sales; show prices, shipping, condition and source URLs. Include original list price and release year if verified.'
+      ) : myGearView ? tr(
         '日本で「'+device+'」の現在の中古相場を調べてください。同じ型番の販売中と成約済みを分け、価格（円）・状態・出典URLを表形式で示してください。確認できない情報は推測しないでください。',
         'Find current used prices in Japan for "'+device+'". Match the exact model and separate current listings from completed sales. Present prices in JPY, condition, and source URLs in a table. Omit unverified information.'
       ) : tr(
         '日本で「'+device+'」の'+kind+'価格をウェブ検索してください。ハードオフ（オフモール）などで同じ型番・状態を確認し、販売中と成約済みを分けて価格を円で示してください。定価（発売当時の価格・円）と発売年も調べてください。結果は表形式で示してください（列：価格／状態・備考／出典）。定価と発売年も表に含め、各行に出典URLを添え、確認できない情報は推測しないでください。',
         'Search the web for Japanese prices for "'+device+'" ('+kind+'). Check Hard Off and other listings for the exact model and condition. Show prices in JPY, separate asking prices from completed sales, find the original list price and release year, and present the results in a table with columns Price / Condition and notes / Source. Include the original list price and release year in the table, cite the URL for every row, and omit unverified information.'
       );
-      const marketSites=tr('ハードオフ公式通販（オフモール）、メルカリ（販売中）、Yahoo!オークション（開催中・落札済み）を個別に確認し、サイトごとに価格・送料（不明なら不明）・状態・商品URLを一覧にしてください。完全一致する型番だけを対象にし、類似機種は除外してください。取得できないサイトは未確認と明記し、価格を推測しないでください。','Check Hard Off (Off Mall), Mercari (on sale), and Yahoo! Auctions (active and completed) separately. List prices, shipping (unknown if unavailable), condition and item URLs by site. Include only exact model matches and exclude similar models. Mark unavailable sources as unverified; do not guess prices.');
+      const marketSites=tr('ハードオフ公式通販（オフモール）、ハイファイ堂（HiFi-Do）、アフロオーディオ（Afro Audio）、U-AUDIO、メルカリ（販売中）、Yahoo!オークション（開催中・落札済み）を個別に確認し、サイトごとに価格・送料（不明なら不明）・状態・商品URLを一覧にしてください。完全一致する型番だけを対象にし、類似機種は除外してください。取得できないサイトは未確認と明記し、価格を推測しないでください。','Check Hard Off (Off Mall), HiFi-Do, Afro Audio, U-AUDIO, Mercari (on sale), and Yahoo! Auctions (active and completed) separately. List prices, shipping (unknown if unavailable), condition and item URLs by site. Include only exact model matches and exclude similar models. Mark unavailable sources as unverified; do not guess prices.');
       const buyingPrompt=shopView?prompt+'\n'+marketSites+'\n'+tr(
-        '見ている商品の状態区分：'+kind+'。タグのOCR・確認済みではない備考：'+(notes.value.trim()||'不明')+'。値札・送料込み合計：'+(priceParts().total??'不明')+'円。故障内容が同程度の成約例を優先し、送料込みのおすすめ購入上限（円）と理由、修理費・未確認のリスクを示してください。完動品相場とジャンク相場は混同しないでください。根拠となる成約例が不足する場合は上限を断定せず、不足と明記してください。',
-        'Condition: '+kind+'. Unverified OCR / notes: '+(notes.value.trim()||'unknown')+'. Total including shipping: '+(priceParts().total??'unknown')+' JPY. Prioritize comparable completed sales, suggest a conservative buying limit including shipping and explain repair risks. Do not mix working and faulty units. If evidence is insufficient, state that rather than invent a price.'):prompt;
+        '見ている商品の状態区分：'+shopCondition+'。タグのOCR・確認済みではない備考：'+(notes.value.trim()||'不明')+'。値札・送料込み合計：'+(priceParts().total??'不明')+'円。店頭商品と同じ状態の成約例を優先し、送料込みのおすすめ購入上限（円）と理由を示してください。中古完動品・新品・ジャンク品の価格を混同せず、故障がある場合に限り修理費や未確認のリスクも示してください。状態が未確認の場合や根拠となる成約例が不足する場合は上限を断定せず、不足と明記してください。',
+        'Condition: '+shopCondition+'. Unverified OCR / notes: '+(notes.value.trim()||'unknown')+'. Total including shipping: '+(priceParts().total??'unknown')+' JPY. Prioritize completed sales matching the condition of the store item and suggest a conservative buying limit including shipping. Separate working used, new and junk items; discuss repair costs and risks only when faults apply. If condition is unknown or comparable evidence is insufficient, do not assert a buying limit.'):prompt;
       window.open('https://www.perplexity.ai/search?q='+encodeURIComponent(buyingPrompt),'_blank','noopener,noreferrer');
     }
     function searchMarketplace(source) {
@@ -1170,8 +1177,13 @@ const equipmentPurchase = (() => {
       }
       status.hidden = true;
       status.textContent = '';
-      const query = encodeURIComponent([form.elements.brand.value.trim(),model.value.trim()].filter(Boolean).join(' '));
+      const device = [form.elements.brand.value.trim(),model.value.trim()].filter(Boolean).join(' ');
+      const query = encodeURIComponent(device);
+      const siteSearch=host=>'https://www.google.com/search?q='+encodeURIComponent('site:'+host+' '+device);
       const urls = {
+        hifido: siteSearch('www.hifido.co.jp'),
+        afro: siteSearch('www.afroaudio.jp'),
+        uaudio: siteSearch('www.u-audio.com'),
         mercari: 'https://jp.mercari.com/search?keyword='+query+'&status=on_sale',
         yahoo: 'https://auctions.yahoo.co.jp/search/search/'+query+'/0',
         yahooClosed: 'https://auctions.yahoo.co.jp/closedsearch/closedsearch/'+query+'/0'
@@ -1179,6 +1191,10 @@ const equipmentPurchase = (() => {
       window.open(urls[source],'_blank','noopener,noreferrer');
     }
     if(shopView && by('market-mercari-search')){
+      for(const source of ['hifido','afro','uaudio']){
+        const button=by('market-'+source+'-search');
+        if(button)button.onclick=()=>searchMarketplace(source);
+      }
       by('market-mercari-search').onclick = () => searchMarketplace('mercari');
       by('market-yahoo-search').onclick = () => searchMarketplace('yahoo');
       by('market-yahoo-closed-search').onclick = () => searchMarketplace('yahooClosed');
