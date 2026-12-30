@@ -252,7 +252,7 @@ $('#guide').onclick=()=>{
  room.classList.toggle('guide',guideMode===1)
  $('#guide').textContent='目印 · '+['ほのか','明るめ','なし'][guideMode]
 }
-let light=0;$('#light').onclick=()=>{light=(light+1)%3;main.dataset.light=light;$('#light').textContent='照明 · '+['自動','明るめ','深夜'][light]}
+let light=0;$('#light').onclick=()=>{light=(light+1)%3;main.dataset.light=light;main.dataset.lightStarted='true';$('#light').textContent='照明 · '+['自動','明るめ','深夜'][light]}
 $('#shelf').onclick=()=>$('#collection').showModal()
 root.querySelectorAll('#albums button').forEach((el,i)=>el.onclick=()=>{$('#collection').close();if(on)toggle();setSide(i);tracks[i].currentTime=0;toggle()})
 const corners=[
@@ -292,7 +292,20 @@ corners.forEach(([en,ja,x,y,mx,my,target],i)=>{
 })
 for(let [name,x,y,mx,my,target] of [['照明',36,31,17,43,'#light'],['ジャケット',8,93,9,87,'#disc']]){
  let a=document.createElement('button');a.innerHTML='<span>'+name+'</span>';a.onclick=()=>$(target).click();pin(a,x,y,mx,my)
+ if(target==='#light'){
+  a.id='lightStartPoint';a.setAttribute('aria-label','ライトを点灯・調整');
+  const arrow=document.createElement('strong');arrow.id='lightStartArrow';arrow.textContent='←';arrow.setAttribute('aria-hidden','true');a.append(arrow);
+ }
 }
+const lightStartHint=document.createElement('div');lightStartHint.id='lightStartHint';lightStartHint.textContent='まずはライトをタップ！';room.append(lightStartHint);
+const lightStartStyle=document.createElement('style');lightStartStyle.textContent=`
+ #room #lightStartHint{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:5;pointer-events:none;white-space:nowrap;font:600 clamp(12px,3vw,15px)/1.4 system-ui,sans-serif;color:#fff1d0;text-shadow:0 1px 4px #000;background:#1b130dcc;border:1px solid #c29a58;border-radius:7px;padding:5px 10px}
+ #room #lightStartPoint{z-index:4}
+ #room #lightStartArrow{position:absolute;left:calc(50% + 9px);top:50%;transform:translateY(-50%);pointer-events:none;color:#ffe19a;font:900 clamp(24px,5.5vw,38px)/1 system-ui,sans-serif;text-shadow:0 1px 4px #000,0 0 8px #ffa62b;animation:light-start-pulse 1.65s ease-in-out infinite;white-space:nowrap}
+ @keyframes light-start-pulse{0%,100%{opacity:1}50%{opacity:.28}}
+ main[data-light-started] :is(#lightStartHint,#lightStartArrow),:host([data-immersive]) :is(#lightStartHint,#lightStartArrow){display:none!important}
+ @media(prefers-reduced-motion:reduce){#room #lightStartArrow{animation:none}}
+`;root.append(lightStartStyle);
 let more=element('#music');more.textContent='MUSIC　全曲一覧を開く ↗';$('#collection form').before(more)
 more.onclick=e=>{e.preventDefault();$('#collection').close();document.getElementById('tab-music').click()}
 document.addEventListener('play',e=>{if(on&&e.target instanceof HTMLMediaElement)toggle()},true)
@@ -388,6 +401,8 @@ updateCover();listSongs()
 function setRoomLanguage(){
  bgLabel()
  const english=document.documentElement.lang==='en'
+ lightStartHint.textContent=english?'First, tap the lamp!':'まずはライトをタップ！';
+ $('#lightStartPoint').setAttribute('aria-label',english?'Turn on or adjust the lamp':'ライトを点灯・調整');
  const hints=root.querySelectorAll('#roomHelp div')
  hints[0].innerHTML=english?'<b>Light points are shortcuts.</b>':'<b>写真の光はショートカット</b>'
  root.querySelectorAll('.point[data-num]').forEach((a,i)=>{a.querySelector('span').textContent=corners[i][english?0:1]})
