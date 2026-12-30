@@ -376,7 +376,7 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
   <div id="compare"></div>
 </section>
 <script src="opamp-data.js?v=45" defer></script>
-<script src="equipment-purchase.js?v=market-direct-separation-20261230" defer></script>
+<script src="equipment-purchase.js?v=shop-check-simple-20261230" defer></script>
 <script src="equipment-photos.js?v=photo-gallery-counter-20261226" defer></script>
 <script src="gear-brands.js?v=20261230" defer></script>
 <script src="equipment-transfer.js?v=manufacturer-20261230" defer></script>
@@ -387,9 +387,9 @@ document.addEventListener('DOMContentLoaded',()=>{
  if(group&&heading){heading.after(document.getElementById('want-save-confirmation'),group);if(location.hash==='#candidate-panel')group.open=true;}
  const save=document.getElementById('keep-candidate'),notice=document.getElementById('notice'),market=document.getElementById('market-check');
  if(save&&market){
-   const options=market.closest('details'), bottom=document.getElementById('keep-candidate-bottom');
+   const options=document.getElementById('purchase-recommendation'), bottom=document.getElementById('keep-candidate-bottom');
    if(options){
-     const actions=document.createElement('div');actions.className='row';
+     const actions=document.createElement('div');actions.className='row';actions.style.gridColumn='1/-1';
      actions.append(save,notice);options.before(actions);save.textContent='WANT LISTに登録';
      if(bottom){
        bottom.textContent=save.textContent;

@@ -832,7 +832,7 @@ const equipmentPurchase = (() => {
         history.append(line);
       }
     }
-    if(shopView){
+    if(shopView&&!by('market-offmall-direct')){
       const section=document.createElement('div');
       section.style.cssText='display:grid;gap:8px;border-top:1px solid #916d49;margin-top:12px;padding-top:12px';
       const heading=document.createElement('strong');heading.textContent=tr('オフモール掲載価格の記録','Off Mall listing price records');
