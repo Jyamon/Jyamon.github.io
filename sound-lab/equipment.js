@@ -637,11 +637,15 @@ async function openWanted(candidate) {
   if (form.dataset.saving) return;
   revealRegistrationForm();
   activeWanted = candidate;
+  photoReference?.setSavedPhotos([],candidate.id);
   if(myView&&!shopView)document.body.classList.add('purchase-handoff');
   resetPhotoPreview();
   photoAlbum.inherit(candidate.photos);
   photoReference?.refresh();
-  $('photo-text').hidden = true;
+  $('read-text').value = typeof candidate.record.ocrText==='string' ? candidate.record.ocrText : String(candidate.record.faultOCR||'');
+  $('photo-text').hidden = !$('read-text').value.trim();
+  $('photo-text').open = false;
+  if($('ocr-correction-status'))$('ocr-correction-status').hidden=true;
   $('photo-candidates').replaceChildren();
   $('photo-candidates').hidden = true;
   $('photo-status').textContent = '';
@@ -656,16 +660,24 @@ async function openWanted(candidate) {
   updateCatalogReference();
   $('add-panel').open = true;
   $('add-panel').scrollIntoView({block:'start'});
-  if (!candidate.record.tag) return;
-  const original = activeWanted;
-  try {
-    const photo = await equipmentPurchase.readTag(candidate.record.tag);
-    if (photo && activeWanted === original && !previewURL) {
-      purchaseFlow.setPhoto(photo,true);
-      showPhotoPreview(photo);
-    }
-  } catch {
-    $('notice').textContent = tr('保存した値札写真を開けませんでした。','Could not open the saved tag photo.');
+  // Saved photos are references only: do not add them to the draft or resave them.
+  const original = activeWanted, tagId=candidate.record.tag;
+  const refs=Object.entries(candidate.photos||{}).filter(([,id])=>id&&id!==tagId);
+  if(tagId)refs.push(['tag',tagId]);
+  const unique=new Map(refs.map(([key,id])=>[id,key]));
+  const loaded=await Promise.all([...unique].map(async ([id,key])=>{
+    try {const file=await equipmentPurchase.readTag(id);return file?{key,id,file}:null;}
+    catch{return null;}
+  }));
+  if(activeWanted!==original)return;
+  const photos=loaded.filter(Boolean);
+  photoReference?.setSavedPhotos(photos,candidate.id);
+  const tag=photos.find(item=>item.id===tagId);
+  if(tag&&!previewURL&&!photoAlbum.removed('tag')){
+    purchaseFlow.setPhoto(tag.file,true);
+    showPhotoPreview(tag.file);
+  }else if(tagId&&!tag){
+    $('notice').textContent=tr('保存した値札写真を開けませんでした。','Could not open the saved tag photo.');
   }
 }
 function purchaseRegistrationURL(id){
@@ -689,6 +701,8 @@ async function saveStoreCheck() {
     album = await photoAlbum.save(previous?.photos);
     await purchaseFlow.updateProductReference(true);
     record = await purchaseFlow.record(true,album.refs.tag);
+    // Keep the editable OCR working text, separately from the original fault OCR.
+    record.ocrText=$('read-text').value;
     if (!record.tag && !photoAlbum.removed('tag') && previous?.record.tag) record.tag = previous.record.tag;
     const references = referenceValues(new FormData(form));
     const candidate = {id:previous?.id || record.id,gearId:previous?.gearId || previous?.id || record.id,category:$('category').value,brand,model,record,references,monitoringEnabled:previous?.monitoringEnabled===true,monitoringSources:previous?.monitoringSources||{},photos:album.refs,...(previous?.specifications?{specifications:previous.specifications}:{})};
@@ -2760,7 +2774,7 @@ function mountPhotoReference(){
     // Do not blur the active input when changing images or zoom during dictation.
     b.addEventListener('pointerdown',e=>e.preventDefault());b.onclick=fn;bar.append(b);return b;
   };
-  let latest=null,active=null,url='',zoom=1,dismissed=false,frame=0;
+  let latest=null,active=null,url='',zoom=1,dismissed=false,frame=0,savedPhotos=[],savedOwner=null;
   const prev=control('‹',tr('前の写真','Previous photo'),()=>step(-1));
   const counter=document.createElement('span');counter.id='ocr-reference-counter';bar.append(counter);
   const next=control('›',tr('次の写真','Next photo'),()=>step(1));
@@ -2771,7 +2785,10 @@ function mountPhotoReference(){
   const image=document.createElement('img');image.id='ocr-reference-image';image.alt=tr('参照写真','Reference photo');image.draggable=false;
   imageWindow.append(image);panel.append(bar,imageWindow);document.body.append(panel);
   function sources(){
-    const photos=photoAlbum.referencePhotos().map(x=>x.file);
+    const drafts=photoAlbum.referencePhotos();
+    const draftKeys=new Set(drafts.map(x=>x.key));
+    const inherited=savedOwner&&activeWanted?.id===savedOwner?savedPhotos.filter(x=>!photoAlbum.removed(x.key)&&!draftKeys.has(x.key)):[];
+    const photos=[...new Set([...inherited,...drafts].map(x=>x.file))];
     if(latest&&!photos.includes(latest))photos.push(latest);
     return photos;
   }
@@ -2816,9 +2833,9 @@ function mountPhotoReference(){
   }
   draftPhotoGallery.addEventListener('click',chooseFromGallery);draftPhotoGallery.addEventListener('keydown',chooseFromGallery);
   form.addEventListener('focusin',e=>{if(editable(e.target)&&sources().length&&!dismissed){if(!panel.hidden)layout(true);else if(window.innerWidth<=840)show(latest||sources().at(-1));}});
-  form.addEventListener('reset',()=>{close(false);latest=null;dismissed=false;queueMicrotask(updateToggle);});
+  form.addEventListener('reset',()=>{close(false);latest=null;savedPhotos=[];savedOwner=null;dismissed=false;queueMicrotask(updateToggle);});
   window.addEventListener('resize',()=>layout(true));window.visualViewport?.addEventListener('resize',()=>layout(true));window.visualViewport?.addEventListener('scroll',()=>layout(false));
-  return {setLatest(file){latest=file;dismissed=false;close(false);updateToggle();},refresh(){updateToggle();if(!panel.hidden)show(active);}};
+  return {setLatest(file){latest=file;dismissed=false;close(false);updateToggle();},setSavedPhotos(entries,owner){savedPhotos=entries;savedOwner=owner;updateToggle();if(!panel.hidden)show(active);},refresh(){updateToggle();if(!panel.hidden)show(active);}};
 }
 function enableOcrCorrection(){
   const edit=$('read-text'),details=$('photo-text'),hint=$('photo-hint');
