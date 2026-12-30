@@ -914,7 +914,7 @@ const equipmentPurchase = (() => {
     function evaluate() {
       renderMarket();
       if(shopView&&by('market-avac-search')){
-        if(!by('purchase-sold-search').querySelector('.market-place'))marketShopLabel('purchase-sold-search','ハードオフ公式','Hard Off store','全国','Nationwide');
+        if(!by('purchase-sold-search').querySelector('.market-place'))marketShopLabel('purchase-sold-search',by('market-group-offmall')?'オフモール（ハードオフ公式）':'ハードオフ公式',by('market-group-offmall')?'Off Mall (Hard Off)':'Hard Off store','全国','Nationwide');
       }else label('purchase-sold-search',shopView?'ハードオフ公式 ↗':'ハードオフ公式通販 ↗',shopView?'Hard Off store ↗':'Hard Off official store ↗');
       if(shopView)by('purchase-sold-search').title=tr('ハードオフ公式通販（オフモール）','Hard Off official online store');
       const market = by('purchase-price-result');
@@ -1233,7 +1233,12 @@ const equipmentPurchase = (() => {
     }
     if(shopView && by('market-mercari-search')){
       const copyButton=by('market-copy-model');
-      if(copyButton){copyButton.textContent=tr('型番をコピー','Copy model number');copyButton.onclick=copyMarketModel;}
+      if(copyButton){copyButton.textContent=tr('STEP 1　型番をコピー','STEP 1 · Copy model number');copyButton.onclick=copyMarketModel;}
+      label('market-step2','STEP 2　検索先を選ぶ','STEP 2 · Choose a search site');
+      label('market-group-offmall','全国の中古在庫','Nationwide used inventory');
+      label('market-group-auctions','フリマ・オークション','Marketplaces and auctions');
+      label('market-group-used','中古中心の専門店','Used-focused audio shops');
+      label('market-group-mixed','新品・中古を扱う専門店（五十音順）','New and used audio shops (Japanese alphabetical order)');
       for(const source of ["hifido","afro","uaudio","avac","audiounion","ippinkan","tereon","otai","kloss"]){
         const button=by('market-'+source+'-search');
         if(button)button.onclick=()=>searchMarketplace(source);
