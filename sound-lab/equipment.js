@@ -121,11 +121,15 @@ if(shopView){
 const form = $('add');
 const purchaseFlow = equipmentPurchase.mount(form,tr,enabled => {
   $('keep-candidate').hidden = !shopView;
-  $('take-photo').textContent = enabled ? tr('販売タグを撮る','Photograph the sale tag') : tr('ラベルを撮る','Take photo');
+  $('take-photo').textContent = enabled ? tr('販売タグを撮る','Photograph the sale tag') : myView&&!shopView ? tr('写真を撮る','Take photo') : tr('ラベルを撮る','Take photo');
   if (myView) $('remember').textContent = enabled
     ? tr('購入した機材として登録','Save as purchased equipment')
     : tr('保存して次の機材へ','Save and register another');
 });
+if(myView&&!shopView){
+  const autoOcrHint=document.createElement('small');autoOcrHint.textContent=tr('本体・型番ラベル・値札の写真を追加するたびに自動で文字認識します。','Each equipment, model label or price tag photo is automatically scanned.');
+  $('photo-session').before(autoOcrHint);
+}
 if(shopView)$('purchase-shop-label').textContent=tr('店舗名・支店名や住所','Store, branch, or address');
 const photoAlbum = equipmentPhotos.mount($('equipment-photos'),tr,
   input => scanPhoto({target:input},'tag'), input => scanPhoto({target:input},'label'),
@@ -140,7 +144,7 @@ function onDraftPhotoRemoved(){
 const knownBrands = CvalGearBrands.all;
 const manufacturerAliases = new Map([
  ['ti','Texas Instruments'],['adi','Analog Devices'],['njr','Nisshinbo Micro Devices'],['st','STMicroelectronics'],
- ['オンキヨー','ONKYO'],['オンキョー','ONKYO'],['ケンウッド','KENWOOD'],['トリオ','TRIO'],['タンノイ','TANNOY'],
+ ['ローディー','Lo-D'],['ローディ','Lo-D'],['オンキヨー','ONKYO'],['オンキョー','ONKYO'],['ケンウッド','KENWOOD'],['トリオ','TRIO'],['タンノイ','TANNOY'],
  ['デノン','DENON'],['デンオン','DENON'],['マランツ','Marantz'],['ヤマハ','Yamaha'],['ソニー','Sony'],['テクニクス','Technics'],['ラックスマン','LUXMAN'],['パイオニア','Pioneer'],['アキュフェーズ','Accuphase']
 ]);
 const manufacturerKey = value => String(value||'').normalize('NFKC').toLowerCase().replace(/[^a-z0-9\u3000-\u9fff]/g,'');
@@ -2257,7 +2261,7 @@ function categoryForKnownModel(brand,model) {
   return String(brand||'').toUpperCase()==='ONKYO'&&/^(?:(?:FR|X)-UN[79](?:-?D|\(D\))?|FR-N9|X-N[79])$/.test(key)?'compo':'';
 }
 function photoCandidates(text) {
-  const normalized = text.normalize('NFKC').replace(/[‐‑‒–—−ー]/g, '-').replace(/\bY[ \t]+AMAHA\b/gi,'YAMAHA').replace(/\bY[ \t]*A[ \t]*M[ \t]*A[ \t]*H[ \t]*A\b/gi,'YAMAHA');
+  const normalized = text.normalize('NFKC').replace(/[‐‑‒–—−ー]/g, '-').replace(/\bLO\s*[-–]?\s*D\b/gi,'Lo-D').replace(/\bY[ \t]+AMAHA\b/gi,'YAMAHA').replace(/\bY[ \t]*A[ \t]*M[ \t]*A[ \t]*H[ \t]*A\b/gi,'YAMAHA');
   const uppercase = normalized.toUpperCase();
   const lines = uppercase.split('\n').map(line => line.trim()).filter(Boolean);
   const makerLine = normalized.match(/^(?:MANUFACTURER|BRAND|メーカー(?:名)?)[ \t]*:[ \t]*([^\n]+)$/im);
@@ -2791,7 +2795,7 @@ function showPhotoPreview(file) {
 }
 // Determine tag orientation before *all* OCR passes, including the price and condition crops.
 // The large green heading should be horizontal, with a band of red price digits below it.
-function tagOrientationScores(pixels,w,h){
+function tagOrientationScores(pixels,w,h,allowBlue=false){
   const scores=[];
   for(let turn=0;turn<4;turn++){
     const W=turn%2?h:w,H=turn%2?w:h;
@@ -2801,7 +2805,7 @@ function tagOrientationScores(pixels,w,h){
       const X=turn===0?x:turn===1?h-1-y:turn===2?w-1-x:y;
       const Y=turn===0?y:turn===1?x:turn===2?h-1-y:w-1-x;
       const n=Y*W+X;
-      if(g>50&&g-r>22&&g-b>6&&g>r*1.2){green[n]=1;rows[Y]++;}
+      if((g>50&&g-r>22&&g-b>6&&g>r*1.2)||(allowBlue&&b>65&&b-r>25&&b-g>12&&b>r*1.2)){green[n]=1;rows[Y]++;}
       if(r>75&&r-g>25&&r-b>22&&r>g*1.25&&r>b*1.18)red[n]=1;
     }
     let best=0,start=-1,last=-1;
@@ -2853,7 +2857,7 @@ function rotatedLabelCanvas(image,turn,maxSize=1900){
 }
 function preferredTagTurn(image){
   const small=rotatedLabelCanvas(image,0,480),ctx=small.getContext('2d');
-  const ranked=tagOrientationScores(ctx.getImageData(0,0,small.width,small.height).data,small.width,small.height);
+  const ranked=tagOrientationScores(ctx.getImageData(0,0,small.width,small.height).data,small.width,small.height,myView&&!shopView);
   return ranked[0].score>=.002&&ranked[0].score>ranked[1].score*1.3?ranked[0].turn:0;
 }
 function orientationReadScore(scan){
@@ -2863,9 +2867,9 @@ function orientationReadScore(scan){
   return (result.trusted?15:0)+(result.brand?9:0)+(result.category?6:0)+(result.model?2:0)+tagWords*5+(scan.confidence||0)/12;
 }
 // Locate the largest filled green header and estimate the slope of its top edge.
-function greenHeaderGeometry(pixels,w,h){
+function greenHeaderGeometry(pixels,w,h,blue=false){
   const mask=new Uint8Array(w*h),queue=new Int32Array(w*h);
-  for(let i=0;i<mask.length;i++){const r=pixels[i*4],g=pixels[i*4+1],b=pixels[i*4+2];if(g>50&&g-r>22&&g-b>5&&g>r*1.18)mask[i]=1;}
+  for(let i=0;i<mask.length;i++){const r=pixels[i*4],g=pixels[i*4+1],b=pixels[i*4+2];if(blue?(b>65&&b-r>25&&b-g>12&&b>r*1.2):(g>50&&g-r>22&&g-b>5&&g>r*1.18))mask[i]=1;}
   let best=null;
   for(let n=0;n<mask.length;n++){
     if(!mask[n])continue;
@@ -2903,7 +2907,10 @@ function headerOnCanvas(canvas){
   const small=document.createElement('canvas');
   small.width=Math.max(1,Math.round(canvas.width*scale));small.height=Math.max(1,Math.round(canvas.height*scale));
   const ctx=small.getContext('2d',{willReadFrequently:true});ctx.drawImage(canvas,0,0,small.width,small.height);
-  const r=greenHeaderGeometry(ctx.getImageData(0,0,small.width,small.height).data,small.width,small.height);
+  const pixels=ctx.getImageData(0,0,small.width,small.height).data;
+  const green=greenHeaderGeometry(pixels,small.width,small.height);
+  const blue=myView&&!shopView?greenHeaderGeometry(pixels,small.width,small.height,true):null;
+  const r=green||blue;
   return r?{...r,left:r.left/scale,right:r.right/scale,top:r.top/scale,bottom:r.bottom/scale,width:r.width/scale,height:r.height/scale,corners:r.corners.map(p=>p.map(v=>v/scale))}:null;
 }
 // Estimate the tag's plane from the rectangular green header. The perspective
@@ -2974,12 +2981,14 @@ async function canvasToOcrImage(canvas){
 function looksLikeStorePriceTag(raw,image){
   const t=String(raw||'').normalize('NFKC').replace(/\s/g,'');
   const tax=/税込|本体価格|税抜|税別/.test(t);
-  const store=/HARD[・.\-]?OFF|ハードオフ|ジ[ャヤ][ンソ][クケ]品|JUNK品/i.test(t);
-  if((tax&&(store||/¥\d|\d円/.test(t)))||(store&&/¥\d|\d円/.test(t)))return true;
+  const store=/HARD[・.\-]?OFF|ハードオフ|ジ[ャヤ][ンソ][クケ]品|JUNK品|中古品|販売価格|店頭価格/i.test(t);
+  const currency=/¥\d|\d円/.test(t);
+  const msrp=/メーカー希望小売価格|標準小売価格|定価/.test(t);
+  if((tax&&(store||currency)&&(!msrp||store))||(store&&currency))return true;
   if(!image?.naturalWidth)return false;
   try{
     const small=rotatedLabelCanvas(image,0,480),ctx=small.getContext('2d');
-    const ranked=tagOrientationScores(ctx.getImageData(0,0,small.width,small.height).data,small.width,small.height);
+    const ranked=tagOrientationScores(ctx.getImageData(0,0,small.width,small.height).data,small.width,small.height,true);
     return ranked[0].score>=.002&&ranked[0].score>ranked[1].score*1.3;
   }catch{return false;}
 }
@@ -2989,6 +2998,8 @@ async function scanPhoto(event, role = 'label', autoPurchase = false) {
   if (!file) return;
   const appendTag=myView&&!shopView&&role==='tag'&&['camera','photo'].includes(input.id)&&photoAlbum.hasPhoto('tag');
   const appendPhoto=myView&&!shopView&&(role==='label'||appendTag);
+  const isMyRegistration=myView&&!shopView;
+  const previousText=isMyRegistration&&photoAlbum.draftCount()?$('read-text').value.trim():'';
   if(myView&&!shopView&&(!photoAlbum.remainingDraftSlots()||(appendPhoto&&photoAlbum.selectedCount()>=6))){$('photo-status').textContent=tr('機材写真は6枚までです。登録してから次の機材を追加してください。','Up to six equipment photos. Save before adding another item.');input.value='';return;}
   photoButtons.forEach(button => { button.disabled = true; });
   photoAlbum.setLocked(true);
@@ -3042,8 +3053,25 @@ async function scanPhoto(event, role = 'label', autoPurchase = false) {
       document.body.classList.add('purchase-handoff');purchaseFlow.selectMode(true);mountOnlinePurchase(activeWanted||null,scan.text,file);return;
     }
     keepLabelPhoto();
+    // A small tag on the body can be missed by whole-image OCR. Retry its colored header area.
+    const initialPhotoReads=[scan.text||''];
+    if(isMyRegistration&&role==='label'&&decoded&&!looksLikeStorePriceTag(scan.text,thumbnail)){
+      try{
+        const source=rotatedLabelCanvas(thumbnail,0,2300),header=headerOnCanvas(source);
+        if(header){
+          const crop=prepareUprightTag(source);
+          if(crop){
+            $('photo-status').textContent=tr('値札・ラベルの部分を拡大して読み取っています…','Reading enlarged tag or label area…');
+            const focused=await canvasToOcrImage(crop);
+            const {data:read}=await initialWorker.recognize(focused.blob);
+            if(read.text?.trim())initialPhotoReads.push(read.text);
+            if(orientationReadScore(read)>orientationReadScore(scan))scan=read;
+          }
+        }
+      }catch(error){console.warn('Focused label retry failed',error);}
+    }
     // Keep the original photo in its existing album slot; promote only its OCR pipeline.
-    if(myView&&!shopView&&role==='label'&&looksLikeStorePriceTag(scan.text,thumbnail)){
+    if(myView&&!shopView&&role==='label'&&looksLikeStorePriceTag(initialPhotoReads.join('\n'),thumbnail)){
       role='tag';
       if(decoded)turn=preferredTagTurn(thumbnail);
     }
@@ -3110,6 +3138,7 @@ async function scanPhoto(event, role = 'label', autoPurchase = false) {
         if (next.model===result.model) result.architecture ||= next.architecture;
       }
     };
+    if(isMyRegistration)for(const read of new Set(initialPhotoReads))if(read&&read!==scan.text)consider(read);
     if(role==='tag' || !result.trusted || !result.brand || (result.opamp && !result.architecture)){
       try{
         const worker=await getEnglish();
@@ -3121,6 +3150,7 @@ async function scanPhoto(event, role = 'label', autoPurchase = false) {
           await worker.setParameters({tessedit_pageseg_mode:'11'});
           consider(await readLabelCrop(worker,scanImage,0,.6));
           if(!result.trusted)consider(await readLabelCrop(worker,scanImage,.15,.7));
+          if(isMyRegistration&&role==='label'&&(!result.trusted||!result.brand))consider(await readLabelCrop(worker,scanImage,.45,1));
         }
       }catch(error){console.warn('Additional label OCR failed',error);}
     }
@@ -3232,7 +3262,7 @@ async function scanPhoto(event, role = 'label', autoPurchase = false) {
     scan.text=texts.map(text=>text.trim()).filter(Boolean).join('\n\n');
     if(conditionText)scan.text+='\n\n'+tr('状態欄の読み取り：','Condition area OCR:')+'\n'+conditionText;
     if(priceHint) scan.text += '\n'+tr('赤字価格の読み取り：¥','Detected red price: ¥')+priceHint.toLocaleString('en-US');
-    $('read-text').value = scan.text.trim();
+    $('read-text').value = [previousText,scan.text.trim()].filter(Boolean).join('\n\n');
     // Do not let a failed red-price read fall back to a model number or a single uncertain text scan.
     const textPrices=texts.map(text=>equipmentPurchase.tagPrice(text)).filter(value=>value!==null);
     const modelDigits=Number(result.model?.match(/\d+$/)?.[0]);
@@ -3258,8 +3288,10 @@ async function scanPhoto(event, role = 'label', autoPurchase = false) {
     }
     applyPhotoArchitecture();
     if (result.brand && !brandChoice.value) setBrandChoice(result.brand);
-    if(result.modelConflict)form.elements.model.value='';
-    else if (!form.elements.model.value || result.modelConfirmed) form.elements.model.value = result.trusted || result.modelConfirmed || (result.model && result.candidates.length<=1) ? result.model : (result.candidates.length === 1 ? result.candidates[0] : '');
+    const keepExistingModel=isMyRegistration&&Boolean(form.elements.model.value.trim());
+    const differentModel=keepExistingModel&&result.model&&result.trusted&&form.elements.model.value.trim().toUpperCase()!==result.model.toUpperCase();
+    if(result.modelConflict&&!keepExistingModel)form.elements.model.value='';
+    else if (!form.elements.model.value || (result.modelConfirmed&&!keepExistingModel)) form.elements.model.value = result.trusted || result.modelConfirmed || (result.model && result.candidates.length<=1) ? result.model : (result.candidates.length === 1 ? result.candidates[0] : '');
     const alternatives = result.candidates.filter(candidate => candidate !== form.elements.model.value);
     for (const candidate of alternatives) {
       const button = document.createElement('button');
@@ -3288,9 +3320,9 @@ async function scanPhoto(event, role = 'label', autoPurchase = false) {
     if(role==='tag'&&!$('category').value)missing.push(tr('機器の種類','Equipment type'));
     if(role==='tag'&&$('purchase-condition').value==='unknown')missing.push(tr('状態','Condition'));
     if(role==='tag'&&$('purchase-condition').value==='junk'&&!$('purchase-notes').value.trim())missing.push(tr('故障内容','Fault description'));
-    const detected=(orientationCorrected?tr('写真の向きを自動補正しました。','Photo orientation corrected. '):'')+(result.brandInferred?tr('メーカーは型番から推定しました。','Manufacturer inferred from the model. '):'');
-    $('photo-status').textContent = result.modelConflict
-      ? detected+tr('型番の読み取り結果に違いがあります。型番欄は空欄にしています。正しい候補をタップしてください。','Model readings differ. Check the photo and choose the correct candidate.')
+    const detected=(isMyRegistration?tr('OCR完了：','OCR complete: '):'')+(orientationCorrected?tr('写真の向きを自動補正しました。','Photo orientation corrected. '):'')+(result.brandInferred?tr('メーカーは型番から推定しました。','Manufacturer inferred from the model. '):'');
+    $('photo-status').textContent = result.modelConflict||differentModel
+      ? detected+(keepExistingModel?tr('型番の読み取り結果に違いがあります。入力済みの型番を保持しています。候補を確認してください。','Model readings differ. The existing model is retained; review the candidates.'):tr('型番の読み取り結果に違いがあります。型番欄は空欄にしています。正しい候補をタップしてください。','Model readings differ. Check the photo and choose the correct candidate.'))
       : missing.length ? detected+tr('未認識：'+missing.join('・')+'。写真を見ながら入力してください。','Not recognized: '+missing.join(', ')+'. Check the photo and enter these fields.')
       : detected+tr('写真と照らし合わせて、メーカー・型番・価格・状態を確認してください。','Check the manufacturer, model, price and condition against the photo.');
   } catch {
@@ -3299,7 +3331,8 @@ async function scanPhoto(event, role = 'label', autoPurchase = false) {
     ocrWorker = undefined;
     try { await englishWorker?.terminate(); } catch {}
     englishWorker = undefined;
-    $('photo-status').textContent = tr('読み取れませんでした。ラベルを撮り直すか、メーカーと型番を入力してください。','Could not read the label. Try another photo or enter the manufacturer and model.');
+    if(previousText){$('read-text').value=previousText;$('photo-text').hidden=false;}
+    $('photo-status').textContent = isMyRegistration?tr('OCRを実行しましたが、この写真は読み取れませんでした。ラベルや値札を近くから撮り直してください。','OCR was attempted but this photo could not be read. Try a close-up of the label or price tag.'):tr('読み取れませんでした。ラベルを撮り直すか、メーカーと型番を入力してください。','Could not read the label. Try another photo or enter the manufacturer and model.');
   } finally {
     photoButtons.forEach(button => { button.disabled = false; });
     photoAlbum.setLocked(false);
