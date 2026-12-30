@@ -297,11 +297,11 @@ for(let [name,x,y,mx,my,target] of [['照明',36,31,17,43,'#light'],['ジャケ�
   const arrow=document.createElement('strong');arrow.id='lightStartArrow';arrow.textContent='←';arrow.setAttribute('aria-hidden','true');a.append(arrow);
  }
 }
-const lightStartHint=document.createElement('div');lightStartHint.id='lightStartHint';lightStartHint.textContent='まずはライトをタップ！';room.append(lightStartHint);
+const lightStartHint=document.createElement('div');lightStartHint.id='lightStartHint';lightStartHint.textContent='まずはライトをタップ';room.append(lightStartHint);
 const lightStartStyle=document.createElement('style');lightStartStyle.textContent=`
- #room #lightStartHint{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:5;pointer-events:none;white-space:nowrap;font:600 clamp(12px,3vw,15px)/1.4 system-ui,sans-serif;color:#fff1d0;text-shadow:0 1px 4px #000;background:#1b130dcc;border:1px solid #c29a58;border-radius:7px;padding:5px 10px}
+ #room #lightStartHint{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:5;pointer-events:none;white-space:nowrap;font:700 clamp(13px,3.2vw,16px)/1.4 system-ui,sans-serif;color:#ff4545;text-shadow:0 1px 3px #000,0 0 5px #000;background:none;border:0;padding:0}
  #room #lightStartPoint{z-index:4}
- #room #lightStartArrow{position:absolute;left:calc(50% + 9px);top:50%;transform:translateY(-50%);pointer-events:none;color:#ffe19a;font:900 clamp(24px,5.5vw,38px)/1 system-ui,sans-serif;text-shadow:0 1px 4px #000,0 0 8px #ffa62b;animation:light-start-pulse 1.65s ease-in-out infinite;white-space:nowrap}
+ #room #lightStartArrow{position:absolute;left:calc(50% + 9px);top:50%;transform:translateY(-50%);pointer-events:none;color:#ff4545;font:900 clamp(24px,5.5vw,38px)/1 system-ui,sans-serif;text-shadow:0 1px 4px #000,0 0 5px #000;animation:light-start-pulse 1.65s ease-in-out infinite;white-space:nowrap}
  @keyframes light-start-pulse{0%,100%{opacity:1}50%{opacity:.28}}
  main[data-light-started] :is(#lightStartHint,#lightStartArrow),:host([data-immersive]) :is(#lightStartHint,#lightStartArrow){display:none!important}
  @media(prefers-reduced-motion:reduce){#room #lightStartArrow{animation:none}}
@@ -401,7 +401,7 @@ updateCover();listSongs()
 function setRoomLanguage(){
  bgLabel()
  const english=document.documentElement.lang==='en'
- lightStartHint.textContent=english?'First, tap the lamp!':'まずはライトをタップ！';
+ lightStartHint.textContent=english?'First, tap the lamp!':'まずはライトをタップ';
  $('#lightStartPoint').setAttribute('aria-label',english?'Turn on or adjust the lamp':'ライトを点灯・調整');
  const hints=root.querySelectorAll('#roomHelp div')
  hints[0].innerHTML=english?'<b>Light points are shortcuts.</b>':'<b>写真の光はショートカット</b>'
