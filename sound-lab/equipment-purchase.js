@@ -209,6 +209,12 @@ const equipmentPurchase = (() => {
     const combined=[...originals,...recognized.filter(line=>!covered.has(line)&&!originals.some(other=>similar(other,line)))];
     return {kind,notes:combined.join('\n')};
   }
+  // Use the focused condition read for editing; the alternate OCR passes remain
+  // available as evidence, but must not flood the saved notes with repetitions.
+  function conditionDraft(text, detail='', primary='') {
+    const focused=primary ? tagCondition(primary,'',primary).notes : '';
+    return (focused || tagCondition(text,detail,primary).notes).trim().slice(0,1200);
+  }
   function suggestedCeiling(prices,condition,confirmed) {
     const values=prices.filter(n=>Number.isFinite(n)&&n>0).sort((a,b)=>a-b);
     if(!confirmed||condition==='unknown'||values.length<2)return null;
@@ -544,7 +550,7 @@ const equipmentPurchase = (() => {
     const condition = by('purchase-condition');
     const dimensions = ['purchase-width','purchase-height','purchase-depth'].map(by);
     const available = ['available-width','available-height','available-depth'].map(by);
-    let photoFile, text = '', conditionText='', conditionPrimary='', autoNotes='', autoCondition='', locationPin, locationRequest=0;
+    let photoFile, text = '', conditionText='', conditionPrimary='', autoNotes='', notesEdited=false, autoCondition='', locationPin, locationRequest=0;
     const label = (id,ja,en) => { const element=by(id); if(element)element.textContent=tr(ja,en); };
     const priceLabel = shopView ? tr('値札価格','Tag price') : myGearView ? tr('自分の購入価格','Your purchase price') : tr('購入価格','Purchase price');
     by('purchase-price-label').textContent = priceLabel;
@@ -593,7 +599,7 @@ const equipmentPurchase = (() => {
     ];
     const faultBox=document.createElement('div');faultBox.style.gridColumn='1/-1';
     const faultTitle=document.createElement('strong');faultTitle.textContent=tr('故障チェック（自動候補を確認・修正）','Fault checklist (review suggestions)');faultBox.append(faultTitle);
-    const raw=document.createElement('details'),rawTitle=document.createElement('summary'),rawText=document.createElement('p');rawTitle.textContent=tr('OCR原文','Original OCR');rawText.style.whiteSpace='pre-wrap';raw.append(rawTitle,rawText);faultBox.append(raw);
+    const raw=document.createElement('details'),rawTitle=document.createElement('summary'),rawText=document.createElement('p');rawTitle.textContent=tr('OCR原文','Original OCR');rawText.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere';raw.append(rawTitle,rawText);faultBox.append(raw);
     const cropBox=document.createElement('div'),cropTitle=document.createElement('strong');cropTitle.textContent=tr('症状の写真（範囲を調整）','Fault photo (adjust crop)');cropBox.append(cropTitle);cropBox.hidden=true;faultBox.prepend(cropBox);
     const cropImage=document.createElement('img');cropImage.style.cssText='width:100%;max-height:360px;object-fit:contain';cropImage.hidden=true;
     const cropControls=document.createElement('details'),adjustTitle=document.createElement('summary');adjustTitle.textContent=tr('微調整・回転','Fine adjustment / rotation');cropControls.append(adjustTitle);cropBox.append(cropControls);
@@ -611,9 +617,24 @@ const equipmentPurchase = (() => {
     cropCanvas.ondblclick=()=>{const win=window.open('','_blank');if(win){const img=win.document.createElement('img');img.src=cropCanvas.toDataURL();img.style.width='100%';win.document.body.append(img);}};
     function cropPhoto(file,keep=false){if(cropURL)URL.revokeObjectURL(cropURL);cropURL='';cropBox.hidden=!file;if(!keep){cropRegion=[0,0,100,100];cropRotation=0;}sliders.forEach((input,i)=>input.value=cropRegion[i]);if(file){cropURL=URL.createObjectURL(file);cropImage.onload=drawCrop;cropImage.src=cropURL;}else{cropImage.removeAttribute('src');cropCanvas.width=1;cropCanvas.height=1;}}
     const faultInputs=new Map();for(const [id,ja,en] of faultDefs){const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.style.width='20px';l.style.display='flex';l.style.alignItems='center';l.style.gap='8px';l.append(c,document.createTextNode(tr(ja,en)));faultBox.append(l);faultInputs.set(id,c);c.onchange=()=>{if(id==='junk'){if(c.checked)condition.value='junk';else if(condition.value==='junk')condition.value='unknown';condition.dispatchEvent(new Event('change'));}if(c.checked&&id==='remote')faultInputs.get('remote_present').checked=false;if(c.checked&&id==='remote_present')faultInputs.get('remote').checked=false;};}
-    notes.closest('label').before(faultBox);
+    const notesLabel=notes.closest('label');
+    notesLabel.before(faultBox);
+    if(shopView){
+      // Keep the actual saved textarea directly beneath the photographed tag.
+      // Do not introduce a second field that could disagree with record.notes.
+      faultBox.insertBefore(notesLabel,faultTitle);
+      notesLabel.style.margin='10px 0';
+      notes.style.minHeight='6em';
+      notes.placeholder=tr('値札の状態・故障内容を入力／修正','Enter or edit the tag condition and faults');
+      const hint=document.createElement('small');
+      hint.textContent=tr('読み取った状態をここで修正・削除してください。この欄の内容が登録されます。故障チェックも必要に応じて修正してください。','Edit or delete the OCR draft here. This field is saved. Review the fault checklist separately.');
+      notesLabel.insertBefore(hint,notes);
+      rawTitle.textContent=tr('OCR原文（参考・編集不可）','Original OCR (reference only)');
+      faultBox.append(raw);
+      raw.hidden=true;
+    }
     condition.addEventListener('change',()=>{faultInputs.get('junk').checked=condition.value==='junk';});
-    function setFaults(ids=[],original=''){for(const [id,c] of faultInputs)c.checked=ids.includes(id);rawText.textContent=original;raw.open=false;}
+    function setFaults(ids=[],original=''){for(const [id,c] of faultInputs)c.checked=ids.includes(id);rawText.textContent=original;raw.open=false;if(shopView)raw.hidden=!original;}
     function suggestFaults(original){const normalized=original.replace(/\s+/g,'');const ids=faultDefs.filter(([id,ja,en,re])=>re.test(normalized)).map(x=>x[0]);if(ids.includes('remote')&&ids.includes('remote_present')){ids.splice(ids.indexOf('remote'),1);ids.splice(ids.indexOf('remote_present'),1);}setFaults(ids,original);if(condition.value==='junk')faultInputs.get('junk').checked=true;if(ids.includes('junk'))condition.value='junk';}
 
     // Grow the editable field to show every OCR line, including wrapping on phones.
@@ -623,7 +644,7 @@ const equipmentPurchase = (() => {
       notes.style.height=Math.ceil(notes.scrollHeight+notes.offsetHeight-notes.clientHeight+2)+'px';
     }
     notes.style.overflowY='hidden';
-    notes.addEventListener('input',resizeNotes);
+    notes.addEventListener('input',()=>{notesEdited=true;resizeNotes();});
     window.addEventListener('resize',resizeNotes);
     if(typeof ResizeObserver!=='undefined'){
       let width=0;
@@ -750,7 +771,7 @@ const equipmentPurchase = (() => {
       }, true);
     }
     if(shopView){
-      label('purchase-notes-label','その他の備考（チェック項目以外・自由入力）','Condition and faults (review against photo)');
+      label('purchase-notes-label','状態・故障内容（編集・保存用）','Condition and faults (edit and save)');
       label('market-ai-search','状態込みで購入目安をAI検索 ↗','AI search for buying limit ↗');
       if(by('market-mercari-search')){
         label('market-mercari-search','メルカリで検索 ↗','Search Mercari ↗');
@@ -928,9 +949,12 @@ const equipmentPurchase = (() => {
       const detected=tagCondition(text,conditionText,conditionPrimary);
       if(condition.value==='unknown'&&detected.kind!=='unknown'){condition.value=detected.kind;autoCondition=detected.kind;}
       if(shopView&&text){
-        if(detected.notes){autoNotes='';}
-        if(rawCondition){rawCondition.textContent=conditionText||tr('状態欄を分離できませんでした。元の写真を確認してください。','Condition area could not be isolated. Check the original photo.');}
-        if(conditionReview)conditionReview.hidden=false;
+        if(!notesEdited && (!notes.value || notes.value===autoNotes)){
+          const draft=conditionDraft(text,conditionText,conditionPrimary);
+          notes.value=draft;autoNotes=draft;
+        }
+        // A single collapsed full-OCR reference is already shown by setFaults.
+        if(conditionReview)conditionReview.hidden=true;
       }
       resizeNotes();
       requestAnimationFrame(resizeNotes);
@@ -1174,7 +1198,8 @@ const equipmentPurchase = (() => {
         setFaults();photoFile = file;text='';conditionText='';conditionPrimary='';
         if(autoShop&&shop.value===autoShop)shop.value='';
         autoShop='';if(shopMessage)shopMessage.textContent='';
-        if(notes.value===autoNotes)notes.value='';
+        if(!notesEdited&&notes.value===autoNotes)notes.value='';
+        notesEdited=Boolean(notes.value);
         if(autoCondition&&condition.value===autoCondition)condition.value='unknown';
         autoNotes='';autoCondition='';
         if(conditionReview)conditionReview.hidden=true;
@@ -1186,7 +1211,7 @@ const equipmentPurchase = (() => {
       beginOnlinePurchase(source) {
         // The original store observation stays on the WANT record. Do not
         // carry its price, shop, date, coordinates or condition into this purchase.
-        resetPhotoGPS();locationRequest++;setLocation(undefined);autoShop='';autoNotes='';autoCondition='';
+        resetPhotoGPS();locationRequest++;setLocation(undefined);autoShop='';autoNotes='';notesEdited=false;autoCondition='';
         price.value='';shipping.value='';date.value='';condition.value='unknown';notes.value='';shop.value=source;
         setFaults();if(confirmedComps)confirmedComps.checked=false;evaluate();
       },
@@ -1201,12 +1226,12 @@ const equipmentPurchase = (() => {
         if(data.notes)notes.value=data.notes;
         evaluate();resizeNotes();
       },
-      reset(keepMode) { cropPhoto(null);setFaults();resetMarket(); resetPhotoGPS();clearTimeout(lookupTimer);lookupVersion++;lookupTask=null;lookupDone=false;productKey='';autoPrice='';autoYear='';autoWeight='';autoDims=[];autoLink='';weight.value='';autoShop='';productSources={};yearApprox=false;productDimensions=null;resultImport.open=false;resultImport.querySelector('textarea').value='';if(productMessage)productMessage.textContent='';if(productSource)productSource.hidden=true;if(shopMessage)shopMessage.textContent='';photoFile = null;text='';conditionText='';conditionPrimary='';autoNotes='';autoCondition='';if(conditionReview)conditionReview.hidden=true;if(confirmedComps)confirmedComps.checked=false;locationRequest++;setLocation(undefined);selectMode(keepMode);evaluate(); },
+      reset(keepMode) { cropPhoto(null);setFaults();resetMarket(); resetPhotoGPS();clearTimeout(lookupTimer);lookupVersion++;lookupTask=null;lookupDone=false;productKey='';autoPrice='';autoYear='';autoWeight='';autoDims=[];autoLink='';weight.value='';autoShop='';productSources={};yearApprox=false;productDimensions=null;resultImport.open=false;resultImport.querySelector('textarea').value='';if(productMessage)productMessage.textContent='';if(productSource)productSource.hidden=true;if(shopMessage)shopMessage.textContent='';photoFile = null;text='';conditionText='';conditionPrimary='';autoNotes='';notesEdited=false;autoCondition='';if(conditionReview)conditionReview.hidden=true;if(confirmedComps)confirmedComps.checked=false;locationRequest++;setLocation(undefined);selectMode(keepMode);evaluate(); },
       restore(record) {
         cropPhoto(null);if(Array.isArray(record.faultCrop?.region)&&record.faultCrop.region.length===4){cropRegion=record.faultCrop.region.slice();cropRotation=record.faultCrop.rotation||0;}setFaults(record.faultIds||[],record.faultOCR||'');resetMarket(); marketListings=Array.isArray(record.marketListings)?record.marketListings.slice():[]; observations=Array.isArray(record.observations)?record.observations.slice():[]; if(!observations.length&&record.date)observations.push({date:record.date,shop:record.shop,condition:record.condition,basePrice:record.basePrice??record.price,shippingCost:record.shippingCost,total:record.price,notes:record.notes}); renderMarket();
         resetPhotoGPS();locationRequest++;
         autoPrice='';autoYear='';autoShop='';productKey='';if(shopMessage)shopMessage.textContent='';
-        text='';conditionText='';conditionPrimary='';autoNotes='';autoCondition='';if(conditionReview)conditionReview.hidden=true;if(confirmedComps)confirmedComps.checked=false;
+        text='';conditionText='';conditionPrimary='';autoNotes='';notesEdited=true;autoCondition='';if(conditionReview)conditionReview.hidden=true;if(confirmedComps)confirmedComps.checked=false;
         selectMode(true);
         date.value = isoToday();
         by('purchase-shop').value = record.shop || '';
@@ -1362,5 +1387,5 @@ const equipmentPurchase = (() => {
     box.append(form);
     return box;
   }
-  return {mount,renderHistory,findProduct,lookupProduct,productIdentity:productKeyFor,productValues,fillProduct,withProduct,productSearch,productImportControls,productURL,parseProductText,savePhoto,readTag,deleteTag,offMallPrice,offMallTextDetails,offMallURL,tagPrice,tagDimensions,tagCondition,suggestedCeiling,nearbyHardOff,stages,conditions};
+  return {mount,renderHistory,findProduct,lookupProduct,productIdentity:productKeyFor,productValues,fillProduct,withProduct,productSearch,productImportControls,productURL,parseProductText,savePhoto,readTag,deleteTag,offMallPrice,offMallTextDetails,offMallURL,tagPrice,tagDimensions,tagCondition,conditionDraft,suggestedCeiling,nearbyHardOff,stages,conditions};
 })();
