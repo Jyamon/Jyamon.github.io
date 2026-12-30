@@ -779,7 +779,7 @@ const equipmentPurchase = (() => {
         label('market-yahoo-closed-search','ヤフオクの落札相場 ↗','Yahoo! Auctions sold prices ↗');
       }
       label('market-hint-text','AI検索はPerplexityで開きます。型番・状態・故障内容・値札価格を渡します。購入目安の計算は、同程度の状態の成約価格（送料込み）を2件以上入力して確認してください。','AI search opens in Perplexity with the model, condition, faults and tag price. Enter at least two equivalent completed-sale totals to calculate a buying limit.');
-      if(by('market-mercari-search')) label('market-hint-text','メルカリは販売中を指定します（解除されていたら「販売中のみ表示」を選択）。ヤフオクは開催中と落札相場を別々に確認できます。出品価格と成約価格は別物です。AI検索はPerplexityで開きます。購入目安には同程度の状態の成約価格（送料込み）を2件以上入力してください。','Mercari requests on-sale listings (select the on-sale filter if cleared). Yahoo! Auctions has separate active and completed listings. Asking prices differ from completed prices. AI search opens Perplexity. Enter at least two comparable completed-sale totals including shipping.');
+      if(by('market-mercari-search')) label('market-hint-text','検索結果は各サイトの検索機能に依存します。メーカー名・型番を正しく指定しても類似機種が表示される場合があります。商品ページで型番を確認してください。メルカリは販売中を指定します（解除されていたら「販売中のみ表示」を選択）。ヤフオクは開催中と落札相場を別々に確認できます。出品価格と成約価格は別物です。AI検索はPerplexityで開きます。購入目安には同程度の状態の成約価格（送料込み）を2件以上入力してください。','Search results depend on each website’s search engine. Similar models may appear even with the correct brand and model; verify the exact model on the listing. Mercari requests on-sale listings (select the on-sale filter if cleared). Yahoo! Auctions has separate active and completed listings. Asking prices differ from completed prices. AI search opens Perplexity. Enter at least two comparable completed-sale totals including shipping.');
       label('purchase-comps-confirmed-label','同じ型番・同程度の故障や状態の成約価格（送料込み）を入力した','These are completed sales of the same model and comparable condition, including shipping');
       label('purchase-comps-label','成約価格（送料込み・円、1行1件）','Completed sale totals (JPY, one per line)');
     }
@@ -893,7 +893,8 @@ const equipmentPurchase = (() => {
     const inputs = [price,shipping,...dimensions,...available,comparables].filter(Boolean);
     function evaluate() {
       renderMarket();
-      label('purchase-sold-search','ハードオフ公式通販 ↗','Hard Off official store ↗');
+      label('purchase-sold-search',shopView?'ハードオフ公式 ↗':'ハードオフ公式通販 ↗',shopView?'Hard Off store ↗':'Hard Off official store ↗');
+      if(shopView)by('purchase-sold-search').title=tr('ハードオフ公式通販（オフモール）','Hard Off official online store');
       const market = by('purchase-price-result');
       const prices = by('purchase-comps').value.normalize('NFKC').split(/\n|、/).map(value =>
         positive(value.trim().replace(/^[¥￥]\s*/, '').replace(/\s*円$/, '').replaceAll(',',''))

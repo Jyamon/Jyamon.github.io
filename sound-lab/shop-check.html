@@ -46,9 +46,10 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 .saved-sale-tag{max-width:min(100%,340px);max-height:360px;object-fit:contain}
 #market-check{border:1px solid #916d49;border-radius:8px;padding:10px;margin:10px 0;background:#2d2118}
 #market-check h3{margin:0 0 6px;color:#ffe0b8}
-#market-check .market-actions{align-items:end}
-#market-check .market-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-#market-check .market-actions button{min-height:44px;line-height:1.25;padding:6px;min-width:0;width:100%;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere}
+#market-check .market-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;align-items:stretch}
+#market-check .market-actions button{min-height:44px;line-height:1.25;padding:6px 4px;min-width:0;width:100%;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;font-size:clamp(.75rem,3.4vw,1rem)}
+#market-check .market-actions :is(#purchase-sold-search,#market-mercari-search,#market-yahoo-search,#market-yahoo-closed-search){white-space:nowrap;overflow-wrap:normal}
+@media(max-width:350px){#market-check .market-actions{grid-template-columns:minmax(0,1fr)}}
 #market-check #market-yahoo-closed-search{grid-column:1 / -1}
 #purchase-price-result[data-compared]{color:#ffe0b8;font-weight:700}
 .shop-view :is(#my-options,#model-list,#remember,#spec-compare-panel,.equipment-only,#add-title,#photo-architecture){display:none!important}
@@ -324,7 +325,7 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
   <div id="compare"></div>
 </section>
 <script src="opamp-data.js?v=45" defer></script>
-<script src="equipment-purchase.js?v=editable-condition-20261230" defer></script>
+<script src="equipment-purchase.js?v=market-layout-20261230" defer></script>
 <script src="equipment-photos.js?v=photo-gallery-counter-20261226" defer></script>
 <script src="gear-brands.js?v=20261230" defer></script>
 <script src="equipment-transfer.js?v=manufacturer-20261230" defer></script>
