@@ -50,7 +50,9 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 #market-check .market-actions button{min-height:44px;line-height:1.25;padding:6px 4px;min-width:0;width:100%;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;font-size:clamp(.75rem,3.4vw,1rem)}
 #market-check .market-actions :is(#purchase-sold-search,#market-mercari-search,#market-yahoo-search,#market-yahoo-closed-search){white-space:nowrap;overflow-wrap:normal}
 @media(max-width:350px){#market-check .market-actions{grid-template-columns:minmax(0,1fr)}}
-#market-check #market-yahoo-closed-search{grid-column:1 / -1}
+#market-check #market-yahoo-closed-search{font-size:clamp(.72rem,3.1vw,.95rem)}
+#market-check #market-ai-search{width:100%;min-height:44px;white-space:normal;overflow-wrap:anywhere;box-sizing:border-box;background:#315879;border-color:#668fb4;color:#fff;font-weight:700}
+#market-check #market-ai-help,#market-check #market-individual-help{margin:8px 0}
 #purchase-price-result[data-compared]{color:#ffe0b8;font-weight:700}
 .shop-view :is(#my-options,#model-list,#remember,#spec-compare-panel,.equipment-only,#add-title,#photo-architecture){display:none!important}
 #shop-intro{display:none}
@@ -62,7 +64,7 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
 #shop-map{height:clamp(300px,50vh,500px);border-radius:8px;margin-top:8px;z-index:0}
 .shop-map-marker{background:#34271c;color:#fff;border:2px solid #e8b57d;border-radius:7px;display:grid;place-items:center;overflow:hidden}
 .shop-map-marker img{width:100%;height:100%;object-fit:cover}
-.purchase-handoff :is(#my-market-search,.market-actions,#market-hint,#purchase-shop-map,#purchase-size-search,#lookup){display:none!important}
+.purchase-handoff :is(#my-market-search,.market-actions,#market-ai-search,#market-ai-help,#market-individual-help,#market-hint,#purchase-shop-map,#purchase-size-search,#lookup){display:none!important}
 #spec-compare-panel #compare{overflow:visible}
 #spec-candidate-steps{margin:0;padding-inline-start:1.6em}
 #spec-paste-label,#spec-candidate-edit{grid-column:1 / -1}
@@ -246,11 +248,13 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
       <div id="shop-location" hidden><button id="shop-use-location" type="button"></button><p id="shop-location-status" role="status"></p></div>
       <details class="extra-specs"><summary>通販価格・相場比較（任意） / Market prices</summary><div id="market-check">
         <h3 id="market-title"></h3>
+        <p id="market-ai-help"><small></small></p>
+        <button id="market-ai-search" type="button"></button>
+        <p id="market-individual-help"><small></small></p>
         <div class="row market-actions">
           <button id="purchase-sold-search" type="button"></button>
           <button id="market-mercari-search" type="button"></button>
           <button id="market-yahoo-search" type="button"></button>
-          <button id="market-ai-search" type="button"></button>
           <button id="market-yahoo-closed-search" type="button"></button>
         </div>
         <p id="market-hint"><small id="market-hint-text"></small></p>
@@ -325,7 +329,7 @@ small,#notice,#photo-status,#photo-session{color:#d5bb9f}
   <div id="compare"></div>
 </section>
 <script src="opamp-data.js?v=45" defer></script>
-<script src="equipment-purchase.js?v=market-layout-20261230" defer></script>
+<script src="equipment-purchase.js?v=market-ai-guide-20261230" defer></script>
 <script src="equipment-photos.js?v=photo-gallery-counter-20261226" defer></script>
 <script src="gear-brands.js?v=20261230" defer></script>
 <script src="equipment-transfer.js?v=manufacturer-20261230" defer></script>

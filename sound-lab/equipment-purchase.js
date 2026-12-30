@@ -772,14 +772,18 @@ const equipmentPurchase = (() => {
     }
     if(shopView){
       label('purchase-notes-label','状態・故障内容（編集・保存用）','Condition and faults (edit and save)');
-      label('market-ai-search','状態込みで購入目安をAI検索 ↗','AI search for buying limit ↗');
+      label('market-ai-search',by('market-ai-help')?'中古市場をAIで一括検索 ↗':'状態込みで購入目安をAI検索 ↗',by('market-ai-help')?'AI search across used markets ↗':'AI search for buying limit ↗');
+      if(by('market-ai-help')){
+        by('market-ai-help').querySelector('small').textContent=tr('Perplexityにログイン済みの方は、複数サイトの中古相場・状態・購入目安をAIでまとめて調べられます。アカウント登録・基本検索は無料です（2026年12月現在）。取得できない情報もあります。','Signed-in Perplexity users can ask AI to compare used prices, condition and buying limits across sites. Account registration and basic search are free (as of December 2026). Some information may be unavailable.');
+        by('market-individual-help').querySelector('small').textContent=tr('未登録・未ログインの方、AIで確認できない場合は、各サイトで直接ご確認ください。','If you are not registered or signed in, or AI cannot verify a price, check each site directly.');
+      }
       if(by('market-mercari-search')){
         label('market-mercari-search','メルカリで検索 ↗','Search Mercari ↗');
         label('market-yahoo-search','ヤフオクで検索 ↗','Search Yahoo! Auctions ↗');
-        label('market-yahoo-closed-search','ヤフオクの落札相場 ↗','Yahoo! Auctions sold prices ↗');
+        label('market-yahoo-closed-search',by('market-ai-help')?'ヤフオク落札相場 ↗':'ヤフオクの落札相場 ↗',by('market-ai-help')?'Yahoo! sold prices ↗':'Yahoo! Auctions sold prices ↗');
       }
       label('market-hint-text','AI検索はPerplexityで開きます。型番・状態・故障内容・値札価格を渡します。購入目安の計算は、同程度の状態の成約価格（送料込み）を2件以上入力して確認してください。','AI search opens in Perplexity with the model, condition, faults and tag price. Enter at least two equivalent completed-sale totals to calculate a buying limit.');
-      if(by('market-mercari-search')) label('market-hint-text','検索結果は各サイトの検索機能に依存します。メーカー名・型番を正しく指定しても類似機種が表示される場合があります。商品ページで型番を確認してください。メルカリは販売中を指定します（解除されていたら「販売中のみ表示」を選択）。ヤフオクは開催中と落札相場を別々に確認できます。出品価格と成約価格は別物です。AI検索はPerplexityで開きます。購入目安には同程度の状態の成約価格（送料込み）を2件以上入力してください。','Search results depend on each website’s search engine. Similar models may appear even with the correct brand and model; verify the exact model on the listing. Mercari requests on-sale listings (select the on-sale filter if cleared). Yahoo! Auctions has separate active and completed listings. Asking prices differ from completed prices. AI search opens Perplexity. Enter at least two comparable completed-sale totals including shipping.');
+      if(by('market-mercari-search')) label('market-hint-text','検索結果は各サイトの検索機能に依存します。メーカー名・型番を正しく指定しても類似機種が表示される場合があります。商品ページで型番を確認してください。メルカリは販売中を指定します（解除されていたら「販売中のみ表示」を選択）。ヤフオクは開催中と落札相場を別々に確認できます。出品価格と成約価格は別物です。購入目安の手動計算には同程度の状態の成約価格（送料込み）を2件以上入力してください。','Search results depend on each website’s search engine. Similar models may appear even with the correct brand and model; verify the exact model on the listing. Mercari requests on-sale listings (select the on-sale filter if cleared). Yahoo! Auctions has separate active and completed listings. Asking prices differ from completed prices. For manual calculation, enter at least two comparable completed-sale totals including shipping.');
       label('purchase-comps-confirmed-label','同じ型番・同程度の故障や状態の成約価格（送料込み）を入力した','These are completed sales of the same model and comparable condition, including shipping');
       label('purchase-comps-label','成約価格（送料込み・円、1行1件）','Completed sale totals (JPY, one per line)');
     }
@@ -1149,7 +1153,8 @@ const equipmentPurchase = (() => {
         '日本で「'+device+'」の'+kind+'価格をウェブ検索してください。ハードオフ（オフモール）などで同じ型番・状態を確認し、販売中と成約済みを分けて価格を円で示してください。定価（発売当時の価格・円）と発売年も調べてください。結果は表形式で示してください（列：価格／状態・備考／出典）。定価と発売年も表に含め、各行に出典URLを添え、確認できない情報は推測しないでください。',
         'Search the web for Japanese prices for "'+device+'" ('+kind+'). Check Hard Off and other listings for the exact model and condition. Show prices in JPY, separate asking prices from completed sales, find the original list price and release year, and present the results in a table with columns Price / Condition and notes / Source. Include the original list price and release year in the table, cite the URL for every row, and omit unverified information.'
       );
-      const buyingPrompt=shopView?prompt+'\n'+tr(
+      const marketSites=tr('ハードオフ公式通販（オフモール）、メルカリ（販売中）、Yahoo!オークション（開催中・落札済み）を個別に確認し、サイトごとに価格・送料（不明なら不明）・状態・商品URLを一覧にしてください。完全一致する型番だけを対象にし、類似機種は除外してください。取得できないサイトは未確認と明記し、価格を推測しないでください。','Check Hard Off (Off Mall), Mercari (on sale), and Yahoo! Auctions (active and completed) separately. List prices, shipping (unknown if unavailable), condition and item URLs by site. Include only exact model matches and exclude similar models. Mark unavailable sources as unverified; do not guess prices.');
+      const buyingPrompt=shopView?prompt+'\n'+marketSites+'\n'+tr(
         '見ている商品の状態区分：'+kind+'。タグのOCR・確認済みではない備考：'+(notes.value.trim()||'不明')+'。値札・送料込み合計：'+(priceParts().total??'不明')+'円。故障内容が同程度の成約例を優先し、送料込みのおすすめ購入上限（円）と理由、修理費・未確認のリスクを示してください。完動品相場とジャンク相場は混同しないでください。根拠となる成約例が不足する場合は上限を断定せず、不足と明記してください。',
         'Condition: '+kind+'. Unverified OCR / notes: '+(notes.value.trim()||'unknown')+'. Total including shipping: '+(priceParts().total??'unknown')+' JPY. Prioritize comparable completed sales, suggest a conservative buying limit including shipping and explain repair risks. Do not mix working and faulty units. If evidence is insufficient, state that rather than invent a price.'):prompt;
       window.open('https://www.perplexity.ai/search?q='+encodeURIComponent(buyingPrompt),'_blank','noopener,noreferrer');
