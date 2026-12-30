@@ -752,7 +752,13 @@ const equipmentPurchase = (() => {
     if(shopView){
       label('purchase-notes-label','その他の備考（チェック項目以外・自由入力）','Condition and faults (review against photo)');
       label('market-ai-search','状態込みで購入目安をAI検索 ↗','AI search for buying limit ↗');
+      if(by('market-mercari-search')){
+        label('market-mercari-search','メルカリで検索 ↗','Search Mercari ↗');
+        label('market-yahoo-search','ヤフオクで検索 ↗','Search Yahoo! Auctions ↗');
+        label('market-yahoo-closed-search','ヤフオクの落札相場 ↗','Yahoo! Auctions sold prices ↗');
+      }
       label('market-hint-text','AI検索はPerplexityで開きます。型番・状態・故障内容・値札価格を渡します。購入目安の計算は、同程度の状態の成約価格（送料込み）を2件以上入力して確認してください。','AI search opens in Perplexity with the model, condition, faults and tag price. Enter at least two equivalent completed-sale totals to calculate a buying limit.');
+      if(by('market-mercari-search')) label('market-hint-text','メルカリは販売中を指定します（解除されていたら「販売中のみ表示」を選択）。ヤフオクは開催中と落札相場を別々に確認できます。出品価格と成約価格は別物です。AI検索はPerplexityで開きます。購入目安には同程度の状態の成約価格（送料込み）を2件以上入力してください。','Mercari requests on-sale listings (select the on-sale filter if cleared). Yahoo! Auctions has separate active and completed listings. Asking prices differ from completed prices. AI search opens Perplexity. Enter at least two comparable completed-sale totals including shipping.');
       label('purchase-comps-confirmed-label','同じ型番・同程度の故障や状態の成約価格（送料込み）を入力した','These are completed sales of the same model and comparable condition, including shipping');
       label('purchase-comps-label','成約価格（送料込み・円、1行1件）','Completed sale totals (JPY, one per line)');
     }
@@ -1122,6 +1128,36 @@ const equipmentPurchase = (() => {
         '見ている商品の状態区分：'+kind+'。タグのOCR・確認済みではない備考：'+(notes.value.trim()||'不明')+'。値札・送料込み合計：'+(priceParts().total??'不明')+'円。故障内容が同程度の成約例を優先し、送料込みのおすすめ購入上限（円）と理由、修理費・未確認のリスクを示してください。完動品相場とジャンク相場は混同しないでください。根拠となる成約例が不足する場合は上限を断定せず、不足と明記してください。',
         'Condition: '+kind+'. Unverified OCR / notes: '+(notes.value.trim()||'unknown')+'. Total including shipping: '+(priceParts().total??'unknown')+' JPY. Prioritize comparable completed sales, suggest a conservative buying limit including shipping and explain repair risks. Do not mix working and faulty units. If evidence is insufficient, state that rather than invent a price.'):prompt;
       window.open('https://www.perplexity.ai/search?q='+encodeURIComponent(buyingPrompt),'_blank','noopener,noreferrer');
+    }
+    function searchMarketplace(source) {
+      const model = form.elements.model;
+      const status = by('market-search-status');
+      if (!model.value.trim()) {
+        status.textContent = tr('型番を入力してから検索してください。','Enter a model number before searching.');
+        status.hidden = false;
+        model.focus();
+        return;
+      }
+      status.hidden = true;
+      status.textContent = '';
+      const query = encodeURIComponent([form.elements.brand.value.trim(),model.value.trim()].filter(Boolean).join(' '));
+      const urls = {
+        mercari: 'https://jp.mercari.com/search?keyword='+query+'&status=on_sale',
+        yahoo: 'https://auctions.yahoo.co.jp/search/search/'+query+'/0',
+        yahooClosed: 'https://auctions.yahoo.co.jp/closedsearch/closedsearch/'+query+'/0'
+      };
+      window.open(urls[source],'_blank','noopener,noreferrer');
+    }
+    if(shopView && by('market-mercari-search')){
+      by('market-mercari-search').onclick = () => searchMarketplace('mercari');
+      by('market-yahoo-search').onclick = () => searchMarketplace('yahoo');
+      by('market-yahoo-closed-search').onclick = () => searchMarketplace('yahooClosed');
+      form.elements.model.addEventListener('input',()=>{
+        if(form.elements.model.value.trim()){
+          by('market-search-status').hidden=true;
+          by('market-search-status').textContent='';
+        }
+      });
     }
     by('purchase-sold-search').onclick = () => searchMarket(false);
     if (aiSearch) aiSearch.onclick = () => searchMarket(true);
