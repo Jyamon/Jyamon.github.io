@@ -54,7 +54,7 @@ if(shopView){
 }
 function revealRegistrationForm(){
   document.body.classList.remove('shop-start','my-gear-start');
-  if(shopView)clearWantConfirmation();
+  if(shopView){clearWantConfirmation();$('shop-purchase-confirmation')?.remove();}
 }
 let type = Object.hasOwn(categories, params.get('type')) ? params.get('type') : myView ? '' : 'other';
 const modelKey = (brand, model) => JSON.stringify([brand.trim().toLowerCase(), model.trim().toLowerCase()]);
@@ -114,7 +114,7 @@ if(shopView){
   $('candidate-title').textContent=tr('保存した店頭チェック','Saved store checks');
   if($('shop-to-equipment')){
     $('shop-to-equipment').hidden=false;
-    $('shop-to-equipment').textContent=tr('購入したのでマイ機材へ →','Purchased: open My Equipment →');
+    $('shop-to-equipment').textContent=tr('購入した機材をMY GEARに登録','Register purchased equipment in MY GEAR');
     $('shop-location').hidden=false;
   }
 }
@@ -664,7 +664,7 @@ async function openWanted(candidate) {
 function purchaseRegistrationURL(id){
   return 'equipment.html?view=my&lang='+tr('ja','en')+'&candidate='+encodeURIComponent(id)+'#add-panel';
 }
-async function saveStoreCheck(goToEquipment=false) {
+async function saveStoreCheck() {
   if (form.dataset.saving) return;
   const brand = standardBrand(brandInput.value);
   const model = form.elements.model.value.trim();
@@ -672,11 +672,6 @@ async function saveStoreCheck(goToEquipment=false) {
   if (!brand || !model) {
     status.textContent = tr('メーカーと型番を確認してください。','Check the manufacturer and model.');
     (!brand ? brandChoice.value === otherBrand ? brandInput : brandChoice : form.elements.model).focus();
-    return;
-  }
-  if(goToEquipment&&!Object.hasOwn(categories,$('category').value)){
-    status.textContent=tr('登録する機器の種類を選んでください。','Choose the equipment type before continuing.');
-    $('category').focus();
     return;
   }
   form.dataset.saving = 'true';
@@ -692,7 +687,6 @@ async function saveStoreCheck(goToEquipment=false) {
     const candidate = {id:previous?.id || record.id,gearId:previous?.gearId || previous?.id || record.id,category:$('category').value,brand,model,record,references,monitoringEnabled:previous?.monitoringEnabled===true,monitoringSources:previous?.monitoringSources||{},photos:album.refs,...(previous?.specifications?{specifications:previous.specifications}:{})};
     saveWanted([candidate,...wanted.filter(item => item.id !== candidate.id)]);
     if (previous?.record.tag && previous.record.tag !== record.tag) deleteUnusedPhotos(previous);
-    if(goToEquipment){location.href=purchaseRegistrationURL(candidate.id);return;}
     activeWanted = undefined;
     form.reset();
     purchaseFlow.reset(true);
@@ -718,7 +712,96 @@ async function saveStoreCheck(goToEquipment=false) {
   }
  }
 $('keep-candidate').onclick=()=>saveStoreCheck();
-if($('shop-to-equipment'))$('shop-to-equipment').onclick=()=>saveStoreCheck(true);
+if($('shop-to-equipment'))$('shop-to-equipment').onclick=()=>saveShopPurchase();
+function showShopPurchaseConfirmation(entry,category,wantRetained){
+  $('shop-purchase-confirmation')?.remove();
+  clearWantConfirmation();
+  const panel=document.createElement('section');panel.id='shop-purchase-confirmation';
+  panel.setAttribute('role','status');panel.setAttribute('aria-live','polite');
+  const title=document.createElement('h2');
+  title.textContent=tr(entry.brand+' '+entry.model+' を保有機材に登録しました','Registered '+entry.brand+' '+entry.model+' in MY GEAR');
+  const detail=document.createElement('p'),purchase=entry.purchase;
+  const condition=equipmentPurchase.conditions.find(item=>item[0]===purchase.condition);
+  detail.textContent=[tr(...categories[category]),purchase.price!=null?tr('購入価格 '+purchase.price.toLocaleString('ja-JP')+' 円','Purchase price ¥'+purchase.price.toLocaleString('en-US')):tr('購入価格 未入力','Purchase price not entered'),condition?tr(condition[1],condition[2]):'',purchase.shop,purchase.date].filter(Boolean).join(' ・ ');
+  panel.append(title,detail);
+  const values=[];
+  if(purchase.releaseYear)values.push(tr('発売年 '+purchase.releaseYear+' 年','Release year '+purchase.releaseYear));
+  if(purchase.listPrice)values.push(tr('定価 '+purchase.listPrice.toLocaleString('ja-JP')+' 円','Original list price ¥'+purchase.listPrice.toLocaleString('en-US')));
+  if(Object.values(entry.photos||{}).some(Boolean)||purchase.tag)values.push(tr('写真保存済み','Photo saved'));
+  if(values.length){const line=document.createElement('p');line.textContent=values.join(' ・ ');panel.append(line);}
+  if(wantRetained){const line=document.createElement('p');line.textContent=tr('MY GEARへの登録は完了しましたが、元のWANT LIST候補が残っています。','MY GEAR saved, but the original WANT LIST item remains.');panel.append(line);}
+  const link=document.createElement('a');link.href='equipment.html?view=my&lang='+tr('ja','en')+'#recent-gear';link.textContent=tr('MY GEARで登録した機材を見る →','View registered equipment in MY GEAR →');panel.append(link);
+  $('heading').after(panel);
+  if(form.contains(document.activeElement))document.activeElement.blur();
+  window.scrollTo({top:0,left:0,behavior:'auto'});
+  requestAnimationFrame(()=>window.scrollTo({top:0,left:0,behavior:'auto'}));
+}
+async function saveShopPurchase(){
+  if(form.dataset.saving)return;
+  const brand=standardBrand(brandInput.value),model=form.elements.model.value.trim(),category=$('category').value;
+  const status=$('notice'),button=$('shop-to-equipment');
+  button.parentElement.after(status);
+  if(!brand||!model){gearSaveError(tr('メーカーと型番を確認してください。','Check the manufacturer and model.'));(!brand?brandChoice.value===otherBrand?brandInput:brandChoice:form.elements.model).focus();return;}
+  if(!Object.hasOwn(categories,category)){gearSaveError(tr('登録する機器の種類を選んでください。','Choose the equipment type.'));$('category').focus();return;}
+  if(!form.reportValidity())return;
+  form.dataset.saving='true';photoButtons.forEach(b=>b.disabled=true);photoAlbum.setLocked(true);
+  status.textContent=tr('機材と写真を保存しています… この画面のままお待ちください。','Saving equipment and photos… Please keep this screen open.');
+  const previous=activeWanted;
+  let album,record,entry,written=false,verified=false,wantRetained=false;
+  try{
+    readOwnedForRegistration();
+    await purchaseFlow.updateProductReference(true);
+    album=await photoAlbum.save(previous?.photos);
+    // The already-entered tag price, condition, OCR, notes and lookup details become
+    // both the discovery record and the first purchase event, without a WANT detour.
+    record=await purchaseFlow.record(true,album.refs.tag);
+    if(!record)throw Error('Missing purchase record');
+    if(!record.tag&&!photoAlbum.removed('tag')&&previous?.record.tag)record.tag=previous.record.tag;
+    const purchase={...record,events:[{date:record.date,stage:'purchased',symptoms:record.notes||'',action:'',remaining:''}]};
+    const data=new FormData(form),references=referenceValues(data);
+    const inferred=knownRepairLinks({brand,model,...references});for(const k of ['audioHeritageUrl','schematicUrl'])references[k] ||= inferred[k];
+    const gearId=previous?.gearId||previous?.id||record.id,key=JSON.stringify([modelKey(brand,model),purchase.id]);
+    entry={key,registeredAt:new Date().toISOString(),gearId,brand,model,...references,purchase,discoveryRecord:record,discoveryReferences:references,photos:album.refs,
+      ...(previous?.specifications?{specifications:previous.specifications,specSources:previous.specSources}:{}),
+      specs:fieldsFor(category).map((_,i)=>String(data.get('spec'+i)||'').trim())};
+    const enriched=equipmentPurchase.fillProduct(entry,equipmentPurchase.findProduct(brand,model));if(enriched)entry=equipmentPurchase.withProduct(entry,enriched);
+    // Read just before the write, keeping every existing category and individual.
+    const current=readOwnedForRegistration();
+    if(Object.values(current).flat().some(item=>item.gearId===gearId||item.key===key))throw Error('Gear already registered');
+    localStorage.setItem(storageKey,JSON.stringify({...current,[category]:[...(current[category]||[]),entry]}));
+    written=true;
+    const check=readOwnedForRegistration();
+    if(!check[category]?.some(item=>item.key===key&&item.gearId===gearId))throw Error('Saved gear could not be read back');
+    verified=true;saved=check;
+    // Only a previously saved candidate is removed, and only after MY GEAR is verified.
+    if(previous){
+      try{
+        const latest=JSON.parse(localStorage.getItem(wantStorageKey)||'[]');
+        if(!Array.isArray(latest))throw Error('Invalid WANT data');
+        saveWanted(latest.filter(item=>item.id!==previous.id));
+      }catch{wantRetained=true;}
+    }
+    activeWanted=undefined;form.reset();purchaseFlow.reset(true);photoAlbum.reset();setBrandChoice('');$('category').value=type;
+    resetPhotoPreview();$('photo-text').hidden=true;$('photo-candidates').replaceChildren();$('photo-candidates').hidden=true;$('photo-status').textContent='';$('photo-session').textContent='';updateCatalogReference();
+    status.textContent='';
+    document.body.classList.add('shop-start');$('add-panel').open=true;
+    showShopPurchaseConfirmation(entry,category,wantRetained);
+  }catch(error){
+    console.error('Direct shop purchase registration failed',error);
+    if(!written){
+      equipmentPhotos.discard(album?.created);
+      if(record?.tag&&record.tag!==previous?.record.tag&&record.tag!==album?.refs.tag)equipmentPurchase.deleteTag(record.tag).catch(()=>{});
+      gearSaveError(tr('保有機材に登録できませんでした。入力内容を保持しています。','Could not register equipment. Your inputs are preserved.'));
+    }else if(verified){
+      showShopPurchaseConfirmation(entry,category,wantRetained);
+    }else{
+      gearSaveError(tr('保存結果を確認できませんでした。重複を避けるため、再登録する前にMY GEARをご確認ください。','Could not verify the save. Check MY GEAR before retrying to avoid duplicates.'));
+      return;
+    }
+  }finally{
+    delete form.dataset.saving;photoAlbum.setLocked(false);photoButtons.forEach(b=>b.disabled=false);
+  }
+}
 if (myView) {
   $('my-options').hidden = true;
   $('my-exports').hidden = shopView;
