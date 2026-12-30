@@ -61,6 +61,8 @@ const equipmentPhotos = (() => {
           figure.append(image,caption,remove);item={file,url,figure,image,caption,remove};galleryURLs.set(key,item);
         }
         item.caption.textContent=tr('写真 '+(index+1),'Photo '+(index+1));item.image.alt=item.caption.textContent;
+        if(gallery.id==='draft-photo-gallery'){item.image.tabIndex=0;item.image.setAttribute('role','button');item.image.setAttribute('aria-label',tr('写真 '+(index+1)+' を見ながら入力','Refer to photo '+(index+1)+' while editing'));item.image.style.cursor='zoom-in';}
+        else{item.image.removeAttribute('tabindex');item.image.removeAttribute('role');item.image.removeAttribute('aria-label');item.image.style.cursor='';}
         item.remove.disabled=locked;item.remove.setAttribute('aria-label',tr('写真 '+(index+1)+' を削除','Remove photo '+(index+1)));
         grid.append(item.figure);
       }
@@ -137,7 +139,7 @@ const equipmentPhotos = (() => {
       updateGallery();
     }
     return {
-      reset, set, attachGallery, setLocked(value){locked=!!value;for(const item of galleryURLs.values())item.remove.disabled=locked;}, draftCount, remainingDraftSlots, hasPhoto:key => pending.has(key)?!!pending.get(key):!!inherited[key], removed:key => pending.get(key) === null,
+      reset, set, attachGallery, referencePhotos(){return draftEntries().map(([key,file])=>({key,file}));}, setLocked(value){locked=!!value;for(const item of galleryURLs.values())item.remove.disabled=locked;}, draftCount, remainingDraftSlots, hasPhoto:key => pending.has(key)?!!pending.get(key):!!inherited[key], removed:key => pending.get(key) === null,
       selectedCount(){return selectedSlots.filter(([key])=>pending.get(key)||inherited[key]).length;},
       addSelected(file){if(!remainingDraftSlots())return false;const slot=selectedSlots.find(([key])=>!pending.get(key)&&!inherited[key]);if(!slot)return false;pending.set(slot[0],file);updateGallery();return true;},
       setReceipt(index,file){const slot=purchaseSlots[index];if(!slot||!file)throw Error('Invalid purchase screenshot');if(!pending.get(slot[0])&&!remainingDraftSlots())throw Error('Photo limit');pending.set(slot[0],file);updateGallery();},

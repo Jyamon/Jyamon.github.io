@@ -761,6 +761,12 @@ const equipmentPurchase = (() => {
       label('purchase-price-label','購入価格（任意・円）','Purchase price (optional, JPY)');
       price.placeholder=tr('実際に支払った金額','Amount actually paid');
       const priceHelp=document.createElement('small');priceHelp.textContent=tr('値札から読み取った価格は、実際に支払った金額か確認してください。','If read from a price tag, verify that it matches the amount actually paid.');quickPrice.append(priceHelp);
+      // Use the same saved fields, not duplicate copies hidden in the purchase options.
+      const quickCondition=condition.closest('label');quickCondition.style.gridColumn='1/-1';
+      quickPrice.after(quickCondition);quickCondition.after(notesLabel);notesLabel.style.gridColumn='1/-1';
+      label('purchase-notes-label','状態・故障内容（編集・保存用）','Condition and faults (edit and save)');
+      notes.placeholder=tr('読み取った状態・故障内容を修正、または音声入力','Edit the detected condition or dictate');
+      notes.style.minHeight='4em';
       label('my-product-info-title','製品情報（定価・発売年）','Product information (list price / release year)');
       productOptions.append(by('product-details'));
       productOptions.hidden = false;
@@ -978,10 +984,11 @@ const equipmentPurchase = (() => {
       });
       const detected=tagCondition(text,conditionText,conditionPrimary);
       if(condition.value==='unknown'&&detected.kind!=='unknown'){condition.value=detected.kind;autoCondition=detected.kind;}
-      if(shopView&&text){
+      if((shopView||myGearView)&&text){
         if(!notesEdited && (!notes.value || notes.value===autoNotes)){
           const draft=conditionDraft(text,conditionText,conditionPrimary);
-          notes.value=draft;autoNotes=draft;
+          if(shopView){notes.value=draft;autoNotes=draft;}
+          else if(draft){notes.value=[...new Set([notes.value,draft].flatMap(x=>x.split('\n')).map(x=>x.trim()).filter(Boolean))].join('\n').slice(0,1200);autoNotes=notes.value;}
         }
         // A single collapsed full-OCR reference is already shown by setFaults.
         if(conditionReview)conditionReview.hidden=true;

@@ -136,8 +136,10 @@ const photoAlbum = equipmentPhotos.mount($('equipment-photos'),tr,
   key => { if (key === 'tag') purchaseFlow.setPhoto(null); });
 const draftPhotoGallery=document.createElement('div');draftPhotoGallery.id='draft-photo-gallery';draftPhotoGallery.hidden=true;
 if(myView&&!shopView){$('photo-session').after(draftPhotoGallery);photoAlbum.attachGallery(draftPhotoGallery,false,onDraftPhotoRemoved);}
+const photoReference=myView?mountPhotoReference():null;
+if(myView)enableOcrCorrection();
 function onDraftPhotoRemoved(){
-  resetPhotoPreview();$('photo-text').hidden=true;$('photo-candidates').replaceChildren();$('photo-candidates').hidden=true;
+  resetPhotoPreview();$('photo-text').hidden=!$('read-text').value.trim()||!photoAlbum.draftCount();$('photo-candidates').replaceChildren();$('photo-candidates').hidden=true;
   $('photo-status').textContent=tr('写真を登録予定から削除しました。入力済みの内容はそのままです。必要に応じて確認・修正してください。','Photo removed from this registration. Entered fields are unchanged; review and edit as needed.');
 }
 
@@ -638,6 +640,7 @@ async function openWanted(candidate) {
   if(myView&&!shopView)document.body.classList.add('purchase-handoff');
   resetPhotoPreview();
   photoAlbum.inherit(candidate.photos);
+  photoReference?.refresh();
   $('photo-text').hidden = true;
   $('photo-candidates').replaceChildren();
   $('photo-candidates').hidden = true;
@@ -2728,6 +2731,122 @@ function applyPhotoArchitecture() {
   const field = form.elements.spec0;
   if (type === 'opamp' && field && !field.value && detectedArchitecture) field.value = detectedArchitecture;
 }
+
+/* Temporary reference viewer: reads unsaved draft photos without changing their
+   contents, crop settings or storage. Stay in the same form while dictating. */
+function mountPhotoReference(){
+  const style=document.createElement('style');
+  style.textContent=`
+    #ocr-reference-toggle{width:100%;border-color:#e4b689;background:#49331f;color:#ffe2c0;font-weight:700}
+    #ocr-reference-panel{position:fixed;z-index:10000;box-sizing:border-box;display:grid;gap:5px;padding:7px;background:#211912;border:1px solid #d8a775;border-radius:10px;box-shadow:0 5px 20px #0009;transform:translateX(-50%);max-width:420px}
+    #ocr-reference-toolbar{display:flex;gap:4px;align-items:center;justify-content:space-between}
+    #ocr-reference-toolbar button{min-width:38px;min-height:40px;padding:4px 7px;font-size:16px;flex:none}
+    #ocr-reference-counter{font-size:14px;white-space:nowrap;color:#f5d4ad}
+    #ocr-reference-image-window{overflow:auto;overscroll-behavior:contain;touch-action:pan-x pan-y;background:#130f0d;border-radius:5px}
+    #ocr-reference-image{display:block;max-width:none;object-fit:contain;user-select:none;-webkit-user-drag:none}
+    #read-text{width:100%;min-height:6em;font-size:16px;resize:vertical}
+    #ocr-apply{width:100%;margin-top:5px}
+    #ocr-correction-status{margin:6px 0 0}
+  `;
+  document.head.append(style);
+  const toggle=document.createElement('button');toggle.id='ocr-reference-toggle';toggle.type='button';toggle.hidden=true;
+  toggle.textContent=tr('写真を見ながら入力','Edit while viewing photo');
+  form.querySelector('.photo-review').after(toggle);
+  const panel=document.createElement('aside');panel.id='ocr-reference-panel';panel.hidden=true;
+  panel.setAttribute('aria-label',tr('入力中の参照写真','Photo reference while editing'));
+  const bar=document.createElement('div');bar.id='ocr-reference-toolbar';
+  const control=(label,aria,fn)=>{
+    const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-label',aria);
+    // Do not blur the active input when changing images or zoom during dictation.
+    b.addEventListener('pointerdown',e=>e.preventDefault());b.onclick=fn;bar.append(b);return b;
+  };
+  let latest=null,active=null,url='',zoom=1,dismissed=false,frame=0;
+  const prev=control('‹',tr('前の写真','Previous photo'),()=>step(-1));
+  const counter=document.createElement('span');counter.id='ocr-reference-counter';bar.append(counter);
+  const next=control('›',tr('次の写真','Next photo'),()=>step(1));
+  const minus=control('−',tr('写真を縮小','Zoom out'),()=>setZoom(zoom-.5));
+  const plus=control('＋',tr('写真を拡大','Zoom in'),()=>setZoom(zoom+.5));
+  control('×',tr('写真を閉じる','Close photo'),()=>close(true));
+  const imageWindow=document.createElement('div');imageWindow.id='ocr-reference-image-window';
+  const image=document.createElement('img');image.id='ocr-reference-image';image.alt=tr('参照写真','Reference photo');image.draggable=false;
+  imageWindow.append(image);panel.append(bar,imageWindow);document.body.append(panel);
+  function sources(){
+    const photos=photoAlbum.referencePhotos().map(x=>x.file);
+    if(latest&&!photos.includes(latest))photos.push(latest);
+    return photos;
+  }
+  function updateToggle(){toggle.hidden=!sources().length;}
+  function updateSize(){
+    if(panel.hidden)return;
+    const v=window.visualViewport,w=v?.width||window.innerWidth,h=v?.height||window.innerHeight;
+    panel.style.left=((v?.offsetLeft||0)+w/2)+'px';
+    panel.style.top=((v?.offsetTop||0)+5)+'px';
+    panel.style.width=Math.min(420,w-16)+'px';
+    imageWindow.style.height=Math.max(72,Math.min(200,h*.34))+'px';
+    image.style.width=(zoom*100)+'%';image.style.height=(zoom*parseFloat(imageWindow.style.height))+'px';
+  }
+  function editable(el){return el&&form.contains(el)&&el.matches('textarea:not([readonly]),input:not([type=hidden]):not([type=file]):not([type=checkbox]):not([type=radio]):not([type=button]):not([type=range]):not([readonly])')&&!el.disabled;}
+  function layout(adjust=false){
+    updateSize();if(!adjust||panel.hidden||frame)return;
+    frame=requestAnimationFrame(()=>{
+      frame=0;const target=document.activeElement;if(!editable(target)||panel.hidden)return;
+      const r=target.getBoundingClientRect(),p=panel.getBoundingClientRect(),bottom=(window.visualViewport?.offsetTop||0)+(window.visualViewport?.height||window.innerHeight)-8;
+      if(r.top<p.bottom+8)window.scrollBy(0,r.top-p.bottom-8);
+      else if(r.bottom>bottom&&r.height<bottom-p.bottom-16)window.scrollBy(0,r.bottom-bottom);
+    });
+  }
+  function setZoom(n){zoom=Math.min(4,Math.max(1,n));minus.disabled=zoom===1;plus.disabled=zoom===4;updateSize();}
+  function show(file){
+    const photos=sources();if(!photos.length){close(false);return;}
+    if(!photos.includes(file))file=photos.at(-1);
+    if(active!==file){if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(file);image.src=url;active=file;zoom=1;imageWindow.scrollTop=0;imageWindow.scrollLeft=0;}
+    const index=photos.indexOf(file);counter.textContent=(index+1)+' / '+photos.length;
+    prev.disabled=index===0;next.disabled=index===photos.length-1;
+    panel.hidden=false;toggle.setAttribute('aria-expanded','true');setZoom(zoom);layout(true);
+  }
+  function step(direction){const photos=sources(),i=photos.indexOf(active);show(photos[Math.max(0,Math.min(photos.length-1,i+direction))]);}
+  function close(manual){if(manual)dismissed=true;panel.hidden=true;toggle.setAttribute('aria-expanded','false');image.removeAttribute('src');if(url)URL.revokeObjectURL(url);url='';active=null;}
+  toggle.setAttribute('aria-controls',panel.id);toggle.setAttribute('aria-expanded','false');
+  toggle.onclick=()=>{if(!panel.hidden){close(true);return;}dismissed=false;show(latest||sources().at(-1));};
+  function chooseFromGallery(event){
+    const img=event.target.closest?.('img');if(!img||!draftPhotoGallery.contains(img))return;
+    if(event.type==='keydown'&&!['Enter',' '].includes(event.key))return;
+    event.preventDefault();const index=[...draftPhotoGallery.querySelectorAll('img')].indexOf(img);
+    const file=photoAlbum.referencePhotos()[index]?.file;if(file){dismissed=false;latest=file;show(file);}
+  }
+  draftPhotoGallery.addEventListener('click',chooseFromGallery);draftPhotoGallery.addEventListener('keydown',chooseFromGallery);
+  form.addEventListener('focusin',e=>{if(editable(e.target)&&sources().length&&!dismissed){if(!panel.hidden)layout(true);else if(window.innerWidth<=840)show(latest||sources().at(-1));}});
+  form.addEventListener('reset',()=>{close(false);latest=null;dismissed=false;queueMicrotask(updateToggle);});
+  window.addEventListener('resize',()=>layout(true));window.visualViewport?.addEventListener('resize',()=>layout(true));window.visualViewport?.addEventListener('scroll',()=>layout(false));
+  return {setLatest(file){latest=file;dismissed=false;close(false);updateToggle();},refresh(){updateToggle();if(!panel.hidden)show(active);}};
+}
+function enableOcrCorrection(){
+  const edit=$('read-text'),details=$('photo-text'),hint=$('photo-hint');
+  edit.readOnly=false;edit.rows=5;
+  $('photo-result-label').textContent=tr('OCR読み取り内容（修正可能）','OCR text (editable)');
+  hint.textContent=tr('誤認識を修正して反映するか、メーカー・型番・価格・状態・故障内容の各登録欄を直接編集してください。iPhoneではキーボードのマイクで音声入力できます。','Correct the OCR text and apply it, or edit the registration fields directly. Use the iPhone keyboard microphone to dictate.');
+  const apply=document.createElement('button');apply.type='button';apply.id='ocr-apply';
+  apply.textContent=tr('OCR修正内容を登録欄に反映','Apply corrected OCR to registration');
+  const status=document.createElement('p');status.id='ocr-correction-status';status.setAttribute('role','status');status.hidden=true;
+  details.append(apply,status);edit.addEventListener('input',()=>{status.hidden=true;});
+  apply.onclick=()=>{
+    if(form.dataset.saving||$('take-photo').disabled)return;
+    const value=edit.value.trim();if(!value)return;
+    const r=photoCandidates(value),changed=[];
+    if(r.brand){setBrandChoice(r.brand);changed.push(tr('メーカー','Manufacturer'));}
+    if(r.model&&(r.trusted||r.labeled||r.candidates.length===1)){form.elements.model.value=r.model;form.elements.model.dispatchEvent(new Event('input',{bubbles:true}));changed.push(tr('型番','Model'));}
+    if(r.category&&Object.hasOwn(categories,r.category)){$('category').value=r.category;$('category').onchange();changed.push(tr('機器の種類','Equipment type'));}
+    const salePrice=(!/メーカー希望小売価格|標準小売価格|定価/.test(value)||/販売価格|店頭価格|値札価格/.test(value))?equipmentPurchase.tagPrice(value):null;
+    if(salePrice!=null){$('purchase-price').value=salePrice;$('purchase-price').dispatchEvent(new Event('input',{bubbles:true}));changed.push(tr('価格','Price'));}
+    const kind=equipmentPurchase.tagCondition(value).kind;
+    if(kind&&kind!=='unknown'){$('purchase-condition').value=kind;$('purchase-condition').dispatchEvent(new Event('change',{bubbles:true}));changed.push(tr('状態','Condition'));}
+    const note=equipmentPurchase.conditionDraft(value);
+    if(note){$('purchase-notes').value=note;$('purchase-notes').dispatchEvent(new Event('input',{bubbles:true}));changed.push(tr('故障内容','Fault description'));}
+    updateCatalogReference();status.hidden=false;status.textContent=changed.length?tr(changed.join('・')+' に反映しました。登録欄を確認してください。','Applied to '+changed.join(', ')+'. Review the registration fields.'):tr('反映できる項目が見つかりません。登録欄を直接修正してください。','No recognized fields to apply. Edit the registration fields directly.');
+  };
+  form.addEventListener('reset',()=>{edit.value='';status.hidden=true;details.open=false;});
+}
+
 let previewURL;
 function resetPhotoPreview() {
   const thumbnail = $('photo-preview');
@@ -2737,6 +2856,7 @@ function resetPhotoPreview() {
   thumbnail.hidden = true;
   detectedArchitecture = '';
   $('photo-architecture').hidden = true;
+  photoReference?.setLatest(null);
 }
 let ocrWorker;
 let englishWorker;
@@ -2791,6 +2911,7 @@ function showPhotoPreview(file) {
   thumbnail.alt = tr('読み取りに使った写真','Photo used for recognition');
   thumbnail.src = previewURL;
   thumbnail.hidden = false;
+  photoReference?.setLatest(file);
   return thumbnail;
 }
 // Determine tag orientation before *all* OCR passes, including the price and condition crops.
@@ -3313,6 +3434,7 @@ async function scanPhoto(event, role = 'label', autoPurchase = false) {
     updateCatalogReference();
     hints.hidden = !alternatives.length;
     $('photo-text').hidden = !$('read-text').value;
+    photoReference?.refresh();
     const missing=[];
     if(!brandInput.value.trim())missing.push(tr('メーカー','Manufacturer'));
     if(!form.elements.model.value.trim())missing.push(tr('型番','Model'));
