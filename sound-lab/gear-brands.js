@@ -27,7 +27,7 @@ const unique=values=>{const m=new Map();for(const v of values){const name=canoni
 const all=unique([...known.values()]);
 const registered=(saved,types=[])=>Object.entries(saved||{}).flatMap(([category,list])=>(!types.length||types.includes(category))&&Array.isArray(list)?list.map(x=>x?.brand):[]);
 const basic=(types=[])=>unique(types.length?types.flatMap(t=>defaults[t]||[]):[...defaults.integrated,...defaults.speaker,...defaults.dac,...defaults.compo]);
-const related=type=>unique(type==='opamp'?opamp:type==='speaker'?speaker:['integrated','power','preamp'].includes(type)?[...amplifier,...digital]:['cd','dac','compo'].includes(type)?[...digital,...amplifier]:[...amplifier,...speaker,...digital,...other]);
+const related=type=>unique(type==='opamp'?opamp:type==='speaker'?speaker:['integrated','power','preamp'].includes(type)?[...amplifier,...digital]:['cd','dvd','dac','compo'].includes(type)?[...digital,...amplifier]:[...amplifier,...speaker,...digital,...other]);
 const options=(saved,types=[],expanded=false)=>unique([...basic(types),...registered(saved,types),...(expanded?(types.length?types.flatMap(related):all):[])]);
 const labeler=values=>{const m=new Map();for(const v of values||[]){const name=canonical(v),k=identity(name);if(k&&!m.has(k))m.set(k,name);}return v=>{const name=canonical(v),k=identity(name);if(!k)return '';if(!m.has(k))m.set(k,name);return m.get(k);};};
 function sheetName(label,used){const base=String(label).replace(/[\\/\?\*\[\]:]/g,'_').replace(/^'+|'+$/g,'').trim()||'メーカー';let n=2,result=base.slice(0,31);while(used.has(key(result))){const suffix='_'+n++;result=base.slice(0,31-suffix.length)+suffix;}used.add(key(result));return result;}

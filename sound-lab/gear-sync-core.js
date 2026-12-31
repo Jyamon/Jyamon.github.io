@@ -1,6 +1,6 @@
 'use strict';
 const CvalSyncCore=(()=>{
- const categories=new Set(['cd','lp','dac','preamp','power','integrated','speaker','compo','opamp','other']);
+ const categories=new Set(['cd','dvd','lp','dac','preamp','power','integrated','speaker','compo','opamp','other']);
  const canonical=x=>Array.isArray(x)?'['+x.map(canonical).join(',')+']':x&&typeof x==='object'?'{'+Object.keys(x).sort().filter(k=>x[k]!==undefined).map(k=>JSON.stringify(k)+':'+canonical(x[k])).join(',')+'}':JSON.stringify(x);
  const hash=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',typeof x==='string'?new TextEncoder().encode(x):x)),n=>n.toString(16).padStart(2,'0')).join('');
  const identity=(category,item)=>item.gearId||JSON.stringify(['OWNED',category,item.key]);

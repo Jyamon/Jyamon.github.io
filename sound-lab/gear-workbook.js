@@ -42,14 +42,14 @@ function tables(owned,wanted,includeBrandSheets=false){
  for(const item of wanted)add(item,item.category||item.type||'',true);
  const result=Object.entries(sheets).map(([name,rows])=>{
  if(name!=='全機材')return {name,rows};
- const categories={cd:'CDプレーヤー',lp:'レコードプレーヤー',dac:'DAC',preamp:'プリアンプ',power:'パワーアンプ',integrated:'プリメインアンプ',speaker:'スピーカー',compo:'コンポ',opamp:'オペアンプ',other:'その他'};
+ const categories={cd:'CDプレーヤー',dvd:'DVD・Blu-rayプレーヤー',lp:'レコードプレーヤー',dac:'DAC',preamp:'プリアンプ',power:'パワーアンプ',integrated:'プリメインアンプ',speaker:'スピーカー',compo:'コンポ',opamp:'オペアンプ',other:'その他'};
  const states={OWNED:'所有中',WANT:'購入候補',SOLD:'売却済み'};
  const conditions={junk:'ジャンク',unknown:'未確認',used:'中古',new:'新品',working:'動作確認の表示あり'};
- rows[0].push('購入候補・店頭価格','購入金額（本体）','購入送料','定価','発売年','修理状況');
+ rows[0].push('購入候補・店頭価格','購入金額（本体）','購入送料','定価','発売年','修理状況','SACD対応');
  const lookup=new Map();for(const [cat,items] of Object.entries(owned))for(const item of items)lookup.set(item.gearId||JSON.stringify(['OWNED',cat,item.key]),item);
  const numeric=v=>v!=null&&v!==''&&Number.isSafeInteger(Number(v))&&Number(v)>=0?Number(v):'';
- for(let i=1;i<rows.length;i++){const row=rows[i];const candidate=row[4]==='WANT'?wanted.find(w=>(w.gearId||w.id)===row[0]):null;const price=candidate?.record?.price;row.push(price!=null&&price!==''&&Number.isSafeInteger(Number(price))&&Number(price)>=0?Number(price):'');const gear=lookup.get(row[0]);row.push(numeric(gear?.purchase?.basePrice),numeric(gear?.purchase?.shippingCost),numeric(gear?.purchase?.listPrice??gear?.listPrice),numeric(gear?.purchase?.releaseYear??gear?.releaseYear));const repairValue=gear?.repairStatus?.value??gear?.repairStatus;row.push(row[4]==='WANT'?'':({repaired:'修理済み',unrepaired:'未修理',repairing:'修理途中',unnecessary:'修理不要',unknown:'不明'}[repairValue]||'不明'));row[1]=categories[row[1]]||row[1];row[4]=states[row[4]]||row[4];row[8]=conditions[row[8]]||row[8];}
- const header=rows[0],first=['メーカー','型番','分類','状態','購入日','購入店舗','購入時の状態','購入価格（送料込）','購入候補・店頭価格','修理状況','最終修理状態'];
+ for(let i=1;i<rows.length;i++){const row=rows[i];const candidate=row[4]==='WANT'?wanted.find(w=>(w.gearId||w.id)===row[0]):null;const price=candidate?.record?.price;row.push(price!=null&&price!==''&&Number.isSafeInteger(Number(price))&&Number(price)>=0?Number(price):'');const gear=lookup.get(row[0]);row.push(numeric(gear?.purchase?.basePrice),numeric(gear?.purchase?.shippingCost),numeric(gear?.purchase?.listPrice??gear?.listPrice),numeric(gear?.purchase?.releaseYear??gear?.releaseYear));const repairValue=gear?.repairStatus?.value??gear?.repairStatus;row.push(row[4]==='WANT'?'':({repaired:'修理済み',unrepaired:'未修理',repairing:'修理途中',unnecessary:'修理不要',unknown:'不明'}[repairValue]||'不明'));const player=candidate||gear;row.push(['cd','dvd'].includes(row[1])?({yes:'対応',no:'非対応',unknown:'未確認'}[player?.sacdSupport]||'未確認'):'');row[1]=categories[row[1]]||row[1];row[4]=states[row[4]]||row[4];row[8]=conditions[row[8]]||row[8];}
+ const header=rows[0],first=['メーカー','型番','分類','SACD対応','状態','購入日','購入店舗','購入時の状態','購入価格（送料込）','購入候補・店頭価格','修理状況','最終修理状態'];
  const last=['機材ID','個体管理キー'];
  const order=[...first,...header.filter(k=>!first.includes(k)&&!last.includes(k)),...last].map(k=>header.indexOf(k));
  return {name,rows:rows.map(row=>order.map(i=>row[i]))};
@@ -529,7 +529,7 @@ function mountBackup(){
 }
 if(document.readyState!=='complete'&&!document.getElementById('my-gear-register'))document.addEventListener('DOMContentLoaded',mountBackup,{once:true});else mountBackup();
 // Add a prepared Apple Notes file without replacing any existing gear or WANT LIST.
-const noteImportCategories=new Set(['cd','lp','dac','preamp','power','integrated','speaker','compo','opamp','other']);
+const noteImportCategories=new Set(['cd','dvd','lp','dac','preamp','power','integrated','speaker','compo','opamp','other']);
 function validateNoteImport(data,archive=null){
  const count=validate(data);
  if(data.importKind!=='apple-notes'||data.wanted.length||count<1||count>1000||!Array.isArray(archive?archive.meta.images:data.images))throw Error('メモ一括登録用ファイルではありません');

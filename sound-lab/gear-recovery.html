@@ -9,7 +9,7 @@
 <script>
 'use strict';
 const OWNED='sound-lab-my-equipment-v1',WANTED='sound-lab-want-list-v1';
-const cats=new Set(['cd','lp','dac','preamp','power','integrated','speaker','compo','opamp','other']);
+const cats=new Set(['cd','dvd','lp','dac','preamp','power','integrated','speaker','compo','opamp','other']);
 const count=x=>Object.values(x).reduce((s,a)=>s+a.length,0);
 function checked(x){
  if(!x||typeof x!=='object'||Array.isArray(x))throw Error('機材データの形式が不正です');

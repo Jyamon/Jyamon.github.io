@@ -19,6 +19,7 @@ const equipmentTransfer = (() => {
       ['デジタル出力（光・同軸）','Digital outputs (optical / coaxial)','デジタル出力'],
       ['対応ディスク','Supported discs']
     ],
+    dvd:[['対応ディスク','Supported discs'],['出力端子','Outputs'],['周波数特性','Frequency response','周波数特性・測定条件','Frequency response and test conditions']],
     lp:[
       ['回転数','Speeds'],
       ['回転数偏差','Speed deviation'],
@@ -82,7 +83,7 @@ const equipmentTransfer = (() => {
     ['listPrice','定価','Original list price (JPY)'], ['releaseYear','発売年','Release year'],
     ['basePrice','自分の購入価格','Purchase price before shipping (JPY)'], ['shippingCost','送料','Shipping (JPY)'],
     ['date','購入日','Purchase date'], ['condition','購入時の区分','Condition at purchase'],
-    ['shop','店舗名','Store and branch'], ['size','外寸','Dimensions (W × H × D in mm)'], ['notes','備考','Notes']
+    ['shop','店舗名','Store and branch'], ['size','外寸','Dimensions (W × H × D in mm)'], ['notes','備考','Notes'], ['sacdSupport','SACD対応','SACD support']
   ];
   const text = value => String(value ?? '').trim();
   const normalize = value => text(value).normalize('NFKC').toLowerCase().replace(/\s+/g, '');
@@ -153,6 +154,7 @@ const equipmentTransfer = (() => {
       ['brand','メーカー','Manufacturer','ブランド','Brand'],
       ['model','型番','Model','機種名'],
       ['category','登録する機器の種類','Equipment type','機器の種類','種類'],
+      ['sacdSupport','SACD対応','SACD support','SACD再生（SACD層）','SACD playback (SACD layer)'],
       ['listPrice','定価（円）','Original list price (JPY)','定価','定価（発売当時の価格・円）'],
       ['releaseYear','発売年','Release year'],
       ['basePrice','購入価格（本体・円）','Purchase price before shipping (JPY)','購入価格','自分の購入価格','購入価格（円）'],
@@ -172,7 +174,7 @@ const equipmentTransfer = (() => {
     const commonKeys = new Set(excelCommonColumns.map(([key]) => key));
     const categoryAliases = new Map(Object.entries(categories).flatMap(([key,names]) =>
       [key,...names].map(name => [normalize(name),key])));
-    for (const [key, labels] of Object.entries({lp:['LPプレーヤー','レコードプレーヤー'],power:['メインアンプ'],speaker:['スピーカ','Speaker'],opamp:['OP AMP','オペアンプIC']})) {
+    for (const [key, labels] of Object.entries({dvd:['DVDプレーヤー','Blu-rayプレーヤー','ブルーレイプレーヤー','DVD player','Blu-ray player'],lp:['LPプレーヤー','レコードプレーヤー'],power:['メインアンプ'],speaker:['スピーカ','Speaker'],opamp:['OP AMP','オペアンプIC']})) {
       labels.forEach(label => categoryAliases.set(normalize(label),key));
     }
     const conditionAliases = new Map(conditions.flatMap(([key,...labels]) =>
@@ -180,7 +182,7 @@ const equipmentTransfer = (() => {
     const isObject = value => value && typeof value === 'object' && !Array.isArray(value);
 
     function exportRows(saved,sheetType) {
-      const sheetSpecs = sheetType ? excelSpecFields[sheetType] : [];
+      const sheetSpecs = sheetType ? (excelSpecFields[sheetType]||[]) : [];
       const outputColumns = sheetType ? [
         ...excelCommonColumns,...sheetSpecs.map(([ja,en]) => [specKey(ja),ja,en])
       ] : columns;
@@ -192,6 +194,7 @@ const equipmentTransfer = (() => {
         const events = purchase?.events || [];
         const values = {
           brand:canonical(model.brand), model:model.model, category:tr(...names),
+          sacdSupport:['cd','dvd'].includes(category)?({yes:tr('対応','Supported'),no:tr('非対応','Not supported'),unknown:tr('未確認','Not verified')}[model.sacdSupport]||''):'',
           listPrice:purchase?.listPrice ?? model.listPrice, releaseYear:purchase?.releaseYear ?? model.releaseYear,
           basePrice:purchase?.basePrice ?? purchase?.price, shippingCost:purchase?.shippingCost,
           date:purchase?.date, condition:conditions.find(([key]) => key === purchase?.condition)?.slice(1) ?? [],
@@ -337,6 +340,8 @@ const equipmentTransfer = (() => {
         if (!model || model.length > 100) invalid('model');
         if (!category) invalid('category');
         else report.type = tr(...categories[category]);
+        const sacdRaw=normalize(values.sacdSupport);const sacdMap={'対応':'yes','supported':'yes','yes':'yes','非対応':'no','notsupported':'no','no':'no','未確認':'unknown','notverified':'unknown','unknown':'unknown'};const sacdStatus=Object.hasOwn(sacdMap,sacdRaw)?sacdMap[sacdRaw]:undefined;
+        if(sacdRaw&&!sacdStatus)invalid('sacdSupport');
         const listPrice = number('listPrice',1), releaseYear = number('releaseYear',1,9999);
         const basePrice = number('basePrice',1), shippingCost = number('shippingCost',0);
         const price = basePrice === null ? null : basePrice + (shippingCost ?? 0);
@@ -404,6 +409,7 @@ const equipmentTransfer = (() => {
         const entry = {
           key:hasPurchase ? JSON.stringify([identity,purchaseId]) : identity,
           brand,model,...references,
+          ...(sacdStatus?{sacdSupport:sacdStatus}:{}),
           specs:fieldsFor(category).map(([ja]) => text(values['spec:'+ja])),
           ...(Object.keys(specifications).length ? {specifications} : {}),
           ...(Object.keys(sources).length ? {specSources:sources} : {})

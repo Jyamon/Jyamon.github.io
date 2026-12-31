@@ -17,11 +17,36 @@ try {
 const tr = (ja, en) => lang === 'en' ? en : ja;
 document.documentElement.lang = tr('ja', 'en');
 const categories = {
-  cd: ['CDプレーヤー', 'CD players'], lp: ['アナログ（LP）プレーヤー', 'Turntables'],
+  cd: ['CDプレーヤー', 'CD players'], dvd: ['DVD・Blu-rayプレーヤー', 'DVD & Blu-ray players'], lp: ['アナログ（LP）プレーヤー', 'Turntables'],
   dac: ['DAC', 'DACs'], preamp: ['プリアンプ', 'Preamplifiers'],
   power: ['パワーアンプ', 'Power amplifiers'], integrated: ['プリメインアンプ', 'Integrated amplifiers'],
   speaker: ['スピーカー', 'Speakers'], compo: ['コンポ', 'Mini / component systems'], opamp: ['オペアンプ', 'Op amps'], other: ['その他', 'Other']
 };
+const isDiscPlayer=category=>category==='cd'||category==='dvd';
+const sacdLabels={unknown:['未確認','Not verified'],yes:['対応','Supported'],no:['非対応','Not supported']};
+const sacdSpecNames=['SACD再生（SACD層）','SACD playback (SACD layer)','SACD対応','SACD support'];
+function sacdValue(model){
+  if(typeof model?.sacdSupport==='string'&&Object.hasOwn(sacdLabels,model.sacdSupport))return model.sacdSupport;
+  // Only recognize unambiguous previously recorded answers, not CD compatibility or DSD alone.
+  for(const key of sacdSpecNames){
+    const raw=String(model?.specifications?.[key]??'').normalize('NFKC').trim().toLowerCase();
+    if(['対応','対応あり','yes','supported','true','可','○','〇'].includes(raw))return 'yes';
+    if(['非対応','対応なし','no','not supported','false','不可','×'].includes(raw))return 'no';
+  }
+  return 'unknown';
+}
+const sacdLabel=model=>tr(...sacdLabels[sacdValue(model)]);
+function sacdSelect(value='unknown',filter=false){
+  const select=document.createElement('select');select.setAttribute('aria-label',tr('SACD対応','SACD support'));
+  if(filter)select.append(new Option(tr('すべて','All'),''));
+  for(const [key,words] of Object.entries(sacdLabels))select.append(new Option(tr(...words),key));
+  select.value=value;return select;
+}
+function registrationSacdFields(category,previous){
+  const control=$('gear-sacd-support');
+  return isDiscPlayer(category)&&control?{sacdSupport:control.value}:previous?.sacdSupport?{sacdSupport:previous.sacdSupport}:{};
+}
+let gearSacdFilter='';
 const myView = params.get('view') === 'my';
 const specOnly=!myView&&(params.get('view')==='compare'||location.hash===comparisonAnchor||location.hash.startsWith(handoffPrefix));
 if(specOnly)document.body.classList.add('spec-only');
@@ -62,6 +87,7 @@ const fieldsByType = {
   opamp: [['入力方式','Input architecture'], ['回路数','Channels'], ['電源電圧','Supply voltage'],
     ['パッケージ','Package'], ['スルーレート（V/µs）','Slew rate (V/µs)'], ['ゲイン帯域幅（MHz）','Gain bandwidth (MHz)']],
   cd: [['出力端子','Outputs'],['対応ディスク','Supported discs']],
+  dvd: [['出力端子','Outputs'],['対応ディスク','Supported discs']],
   lp: [['駆動方式','Drive type'],['回転数','Speeds']],
   dac: [['対応サンプリング周波数','Supported sample rates'],['入力端子','Inputs'],['出力端子','Outputs']],
   preamp: [['ゲイン（dB）','Gain (dB)'],['入力端子','Inputs'],['出力端子','Outputs']],
@@ -580,7 +606,7 @@ function renderWanted() {
     const compare=document.createElement('a');
     compare.textContent=tr('比較に入れる','Add to comparison');
     const card=document.createElement('details'),summary=document.createElement('summary');
-    card.className='want-item';card.classList.toggle('want-item--recent',candidate.id===recentWantId);card.dataset.wantId=candidate.id;card.open=expanded.has(candidate.id);summary.append(name,detail);card.append(summary,entry);
+    card.className='want-item';card.classList.toggle('want-item--recent',candidate.id===recentWantId);card.dataset.wantId=candidate.id;card.open=expanded.has(candidate.id);summary.append(name,detail);if(isDiscPlayer(candidate.category))appendGearCategoryLabel(summary,candidate.category,candidate);card.append(summary,entry);
     purchased.style.cssText='display:block;width:100%;box-sizing:border-box;text-align:center;padding:14px 10px;background:#365b80;color:white;border-radius:8px;font-weight:bold;text-decoration:none';entry.append(purchased);
     const onlinePurchase=document.createElement('a');onlinePurchase.textContent=tr('ヤフオク・メルカリから購入情報を取り込む','Import Yahoo! Auctions / Mercari purchase');onlinePurchase.href=purchaseRegistrationURL(candidate.id);
     const onlineURL=new URL(onlinePurchase.href,location.href);onlineURL.searchParams.set('online','1');onlinePurchase.href=onlineURL.href;
@@ -653,6 +679,7 @@ async function openWanted(candidate) {
   form.elements.model.value = candidate.model;
   $('category').value = Object.hasOwn(categories,candidate.category) ? candidate.category : '';
   $('category').onchange();
+  if($('gear-sacd-support'))$('gear-sacd-support').value=sacdValue(candidate);
   const savedRefs = candidate.references || {};
   for (const [name] of referenceFields) form.elements[name].value = savedRefs[name] || '';
   purchaseFlow.reset(true);
@@ -705,7 +732,7 @@ async function saveStoreCheck() {
     record.ocrText=$('read-text').value;
     if (!record.tag && !photoAlbum.removed('tag') && previous?.record.tag) record.tag = previous.record.tag;
     const references = referenceValues(new FormData(form));
-    const candidate = {id:previous?.id || record.id,gearId:previous?.gearId || previous?.id || record.id,category:$('category').value,brand,model,record,references,monitoringEnabled:previous?.monitoringEnabled===true,monitoringSources:previous?.monitoringSources||{},photos:album.refs,...(previous?.specifications?{specifications:previous.specifications}:{})};
+    const candidate = {id:previous?.id || record.id,gearId:previous?.gearId || previous?.id || record.id,category:$('category').value,brand,model,...registrationSacdFields($('category').value,previous),record,references,monitoringEnabled:previous?.monitoringEnabled===true,monitoringSources:previous?.monitoringSources||{},photos:album.refs,...(previous?.specifications?{specifications:previous.specifications}:{})};
     saveWanted([candidate,...wanted.filter(item => item.id !== candidate.id)]);
     if (previous?.record.tag && previous.record.tag !== record.tag) deleteUnusedPhotos(previous);
     activeWanted = undefined;
@@ -782,7 +809,7 @@ async function saveShopPurchase(){
     const data=new FormData(form),references=referenceValues(data);
     const inferred=knownRepairLinks({brand,model,...references});for(const k of ['audioHeritageUrl','schematicUrl'])references[k] ||= inferred[k];
     const gearId=previous?.gearId||previous?.id||record.id,key=JSON.stringify([modelKey(brand,model),purchase.id]);
-    entry={key,registeredAt:new Date().toISOString(),gearId,brand,model,...references,purchase,discoveryRecord:record,discoveryReferences:references,photos:album.refs,
+    entry={key,registeredAt:new Date().toISOString(),gearId,brand,model,...registrationSacdFields(category,previous),...references,purchase,discoveryRecord:record,discoveryReferences:references,photos:album.refs,
       ...(previous?.specifications?{specifications:previous.specifications,specSources:previous.specSources}:{}),
       specs:fieldsFor(category).map((_,i)=>String(data.get('spec'+i)||'').trim())};
     const enriched=equipmentPurchase.fillProduct(entry,equipmentPurchase.findProduct(brand,model));if(enriched)entry=equipmentPurchase.withProduct(entry,enriched);
@@ -833,14 +860,19 @@ if (myView) {
   $('my-options').before($('add-panel'));
   $('temporary').hidden = true;
   purchaseFlow.selectMode(shopView);
-  const order = ['cd','lp','dac','preamp','power','integrated','opamp','speaker','compo','other'];
+  const order = ['cd','dvd','lp','dac','preamp','power','integrated','opamp','speaker','compo','other'];
   $('category-control').hidden = false;
   const category = $('category');
   category.required = !shopView;
   category.replaceChildren(new Option(tr('機器の種類を選ぶ','Choose equipment type'), ''), ...order.map(key => new Option(tr(...categories[key]), key)));
   category.value = type;
+  const sacdField=document.createElement('label');sacdField.textContent=tr('SACD対応（SACD層の再生）','SACD support (actual SACD layer)');
+  const sacdControl=sacdSelect();sacdControl.id='gear-sacd-support';sacdField.append(sacdControl);$('category-control').after(sacdField);
+  const refreshSacdField=()=>{sacdField.hidden=!isDiscPlayer(category.value);};
+  refreshSacdField();
   category.onchange = () => {
     type = category.value;
+    refreshSacdField();
     brandSearch.value='';allRegistrationBrands=false;
     fields = fieldsFor(type);
     personalModels = new Map(Array.isArray(saved[type]) ? saved[type].map(model => [model.key, model]) : []);
@@ -914,14 +946,14 @@ const gearOtherType=model=>typeof model.otherType==='string'?model.otherType.tri
 const gearOtherKey=model=>gearOtherType(model).normalize('NFKC').toLowerCase();
 function gearCategoryLabel(category,model){
   const label=tr(...categories[category]);
-  return category==='other'?label+' / '+(gearOtherType(model)||tr('未分類','Unclassified')):label;
+  return category==='other'?label+' / '+(gearOtherType(model)||tr('未分類','Unclassified')):isDiscPlayer(category)?label+' / SACD：'+sacdLabel(model):label;
 }
 function appendGearCategoryLabel(element,category,model){
   const label=document.createElement('span');label.className='gear-category-label';
   label.style.cssText='display:block;font-size:.76em;font-weight:500;color:#bad8f3;margin:6px 0 2px;overflow-wrap:anywhere';
   label.textContent=tr('分類：','Category: ')+gearCategoryLabel(category,model);element.append(label);
 }
-function planGearCategoryChange(current,category,personal,target,otherType){
+function planGearCategoryChange(current,category,personal,target,otherType,sacdSupport=sacdValue(personal)){
   if(!Object.hasOwn(categories,category)||!Object.hasOwn(categories,target))throw Error(tr('分類を選んでください','Select a category'));
   if(otherType.length>80)throw Error(tr('細分類は80文字以内で入力してください','Use up to 80 characters for the subtype'));
   const list=current[category]||[];
@@ -929,6 +961,8 @@ function planGearCategoryChange(current,category,personal,target,otherType){
   const matches=list.filter(same);
   if(matches.length!==1)throw Error(tr('対象機材が変更されました。再読み込みしてください。','Equipment changed. Reload the page.'));
   const item=matches[0],updated={...item};
+  if(sacdValue(item)!==sacdValue(personal))throw Error(tr('SACD対応情報が変更されました。再読み込みしてください。','SACD support changed. Reload the page.'));
+  if(isDiscPlayer(target)){if(!Object.hasOwn(sacdLabels,sacdSupport))throw Error(tr('SACD対応を選択してください','Select SACD support'));updated.sacdSupport=sacdSupport;}
   if(gearOtherType(item)!==gearOtherType(personal))throw Error(tr('分類が変更されています。再読み込みしてください。','Category changed. Reload the page.'));
   if(target==='other'){if(otherType)updated.otherType=otherType;else delete updated.otherType;}
   else delete updated.otherType;
@@ -968,16 +1002,17 @@ function editGearCategory(personal,category){
   suggestions.append(new Option(tr('候補から選ぶ','Choose a suggestion'),''),...options.map(name=>new Option(name,name)));
   suggestions.onchange=()=>{if(suggestions.value)input.value=suggestions.value;};
   subtype.append(suggestions);
-  const refresh=()=>{subtype.hidden=select.value!=='other';};select.onchange=refresh;refresh();
+  const sacdField=document.createElement('label');sacdField.textContent=tr('SACD対応（SACD層の再生）','SACD support (actual SACD layer)');const sacdControl=sacdSelect(sacdValue(personal));sacdField.append(sacdControl);
+  const refresh=()=>{subtype.hidden=select.value!=='other';sacdField.hidden=!isDiscPlayer(select.value);};select.onchange=refresh;refresh();
   const button=document.createElement('button');button.type='button';button.textContent=tr('分類を保存','Save category');
   const status=document.createElement('p');status.setAttribute('role','status');
   if(typeof sourceTitle==='string'&&sourceTitle.trim()){const source=document.createElement('p');source.textContent=tr('元メモの名前：','Original note title: ')+sourceTitle;source.style.overflowWrap='anywhere';details.append(summary,source);}else details.append(summary);
-  details.append(label,subtype,button,status);
+  details.append(label,subtype,sacdField,button,status);
   button.onclick=()=>{
     try{
       const target=select.value,name=target==='other'?input.value.trim():'';
-      if(target===category&&name===gearOtherType(personal)){status.textContent=tr('変更はありません。','No changes.');return;}
-      const {next,updated}=planGearCategoryChange(readOwnedForRegistration(),category,personal,target,name);
+      if(target===category&&name===gearOtherType(personal)&&(!isDiscPlayer(target)||sacdControl.value===sacdValue(personal))){status.textContent=tr('変更はありません。','No changes.');return;}
+      const {next,updated}=planGearCategoryChange(readOwnedForRegistration(),category,personal,target,name,sacdControl.value);
       const oldIdentity=JSON.stringify([category,personal.gearId??null,personal.key]);
       if(openRecentGearIdentity===oldIdentity)openRecentGearIdentity=JSON.stringify([target,updated.gearId??null,updated.key]);
       // Save the entire revised map once; photos, original note and history remain on the same record.
@@ -1276,6 +1311,8 @@ function render() {
   const previous=maker.value,previousMakers=Array.from(maker.selectedOptions,option=>option.value).filter(Boolean),previousMakerKeys=new Set(previousMakers.map(gearFilterBrandKey)),previousCategories=new Set(Array.from(categoryFilter?.selectedOptions||[],option=>option.value).filter(key=>Object.hasOwn(categories,key)));
   const otherSubtypes=new Map(models.filter(({category})=>category==='other').map(({model})=>['other-sub:'+gearOtherKey(model),gearOtherType(model)||tr('未分類','Unclassified')]));
   const previousSubtypes=new Set(Array.from(categoryFilter?.selectedOptions||[],option=>option.value).filter(key=>otherSubtypes.has(key)));
+  const hasDiscFilter=[...previousCategories].some(isDiscPlayer);
+  if(!hasDiscFilter)gearSacdFilter='';
   const matchesCategory=({category,model})=>!previousCategories.size&&!previousSubtypes.size||previousCategories.has(category)||(category==='other'&&previousSubtypes.has('other-sub:'+gearOtherKey(model)));
   const makers=gearBrandOptions([...(categoryFilter?CvalGearBrands.basic([...previousCategories,...(previousSubtypes.size?['other']:[])]):[]),...models.filter(matchesCategory).map(({model})=>model.brand),...(categoryFilter?previousMakers:[])]);
   maker.replaceChildren(new Option(tr('すべてのメーカー','All manufacturers'),''),...makers.map(name=>new Option(name,name)));
@@ -1347,6 +1384,7 @@ function render() {
       if(stage===1)options(first,2);else nav.append(tint(button('✓ '+selectedNames(first)+'  ▾',()=>{nav.dataset.stage='1';render();},true),first,true));
       if(stage>=2){const h=document.createElement('strong');h.textContent=title(second);nav.append(h);if(stage===2)options(second,3);else nav.append(tint(button('✓ '+selectedNames(second)+'  ▾',()=>{nav.dataset.stage='2';render();},true),second,true));}
       if(stage>=3){const h=document.createElement('strong');h.textContent=tr('表示順','Sort order');nav.append(h);if(nav.dataset.sortChosen==='yes'){nav.append(button('✓ '+sortFilter.selectedOptions[0].textContent+'  ▾',()=>{nav.dataset.sortChosen='';render();},true));}else{const g=grid();for(const opt of sortFilter.options)g.append(button(opt.textContent,()=>{sortFilter.value=opt.value;nav.dataset.sortChosen='yes';render();},sortFilter.value===opt.value));}}
+      if(hasDiscFilter){const field=document.createElement('label');field.textContent=tr('SACD対応で絞り込む','Filter by SACD support');const picker=sacdSelect(gearSacdFilter,true);picker.onchange=()=>{gearSacdFilter=picker.value;render();};field.append(picker);nav.append(field);}
       nav.append(button(tr('絞り込みをリセット','Reset filters'),()=>{categoryFilter.value='';maker.value='';sortFilter.value='new';nav.dataset.first='';nav.dataset.stage='0';nav.dataset.sortChosen='';$('search').value='';if($('gear-fault-filter'))$('gear-fault-filter').value='';if($('gear-repair-filter'))$('gear-repair-filter').value='';render();}));
     }
   }
@@ -1366,7 +1404,7 @@ function render() {
     $('model-list-intro').style.display='none';for(const id of ['selected','spec-step-link','model-list-status']){const el=$(id);if(el)el.style.display='none';}
     let print=$('gear-print');if(!print){print=document.createElement('button');print.id='gear-print';print.type='button';print.textContent=tr('検索結果を印刷・PDF保存','Print / save results as PDF');$('my-exports').querySelector('.row').append(print);print.onclick=()=>{const style=document.createElement('style');style.textContent='@media print{body *{visibility:hidden}#models,#models *{visibility:visible}#models{position:absolute;left:0;top:0;width:100%;color:#000;background:#fff}#models button{display:none}}';document.head.append(style);window.print();style.remove();};}
   }
-  const visible = models.filter(({model,category}) => matchesCategory({category,model}) && (!myView||shopView||!$('gear-repair-filter')?.value||CvalGearRepairStatus.value(model)===$('gear-repair-filter').value) && (!faultFilter?.value || (model.purchase?.faultIds||model.discoveryRecord?.faultIds||[]).includes(faultFilter.value)) && (categoryFilter?(!previousMakers.length||previousMakers.some(name=>gearFilterBrandKey(name)===gearFilterBrandKey(model.brand))):(!maker.value||gearFilterBrandKey(maker.value)===gearFilterBrandKey(model.brand))) && (model.brand + ' ' + model.model).toLowerCase().includes(query));
+  const visible = models.filter(({model,category}) => matchesCategory({category,model}) && (!gearSacdFilter||(isDiscPlayer(category)&&sacdValue(model)===gearSacdFilter)) && (!myView||shopView||!$('gear-repair-filter')?.value||CvalGearRepairStatus.value(model)===$('gear-repair-filter').value) && (!faultFilter?.value || (model.purchase?.faultIds||model.discoveryRecord?.faultIds||[]).includes(faultFilter.value)) && (categoryFilter?(!previousMakers.length||previousMakers.some(name=>gearFilterBrandKey(name)===gearFilterBrandKey(model.brand))):(!maker.value||gearFilterBrandKey(maker.value)===gearFilterBrandKey(model.brand))) && (model.brand + ' ' + model.model).toLowerCase().includes(query));
   if(sortFilter){const stamp=model=>String(model.registeredAt||model.purchase?.date||'');if(sortFilter.value==='old')visible.sort((a,b)=>stamp(a.model).localeCompare(stamp(b.model)));if(sortFilter.value.startsWith('year-')){const year=m=>Number(m.purchase?.releaseYear||m.releaseYear)||0;visible.sort((a,b)=>!year(a.model)?(!year(b.model)?0:1):!year(b.model)?-1:(sortFilter.value==='year-new'?year(b.model)-year(a.model):year(a.model)-year(b.model)));}if(sortFilter.value==='az')visible.sort((a,b)=>(a.model.brand+' '+a.model.model).localeCompare(b.model.brand+' '+b.model.model,'en',{numeric:true,sensitivity:'base'}));}
   $('models').replaceChildren();
   if(myView&&!shopView){const heading=document.createElement('h2');heading.textContent=tr('検索結果','Search results')+'：'+visible.length+tr('台',' items');$('models').append(heading);if(!visible.length&&models.length){const empty=document.createElement('p');empty.textContent=tr('選択した条件に一致する機材がありません。登録データは保持されています。','No equipment matches the selected filters. Your registered records are unchanged.');const reset=document.createElement('button');reset.type='button';reset.textContent=tr('登録済み機材をすべて表示','Show all registered equipment');reset.onclick=()=>{categoryFilter.value='';maker.value='';$('search').value='';$('gear-repair-filter').value='';$('gear-fault-filter').value='';render();};$('models').append(empty,reset);}
@@ -1666,7 +1704,9 @@ function specRows(left,right){
   }
   [left,right].forEach((entry,side)=>{
     storedFields.forEach((label,i)=>add(tr(...label),entry.model.specs?.[i],side,'field:'+i));
+    if(isDiscPlayer(entry.category))add(tr(...sacdSpecNames.slice(0,2)),sacdLabel(entry.model),side);
     for(const [label,value] of Object.entries(entry.model.specifications||{})){
+      if(isDiscPlayer(entry.category)&&sacdSpecNames.includes(label)){if(sacdValue({specifications:{[label]:value}})==='unknown'&&String(value).trim()&&!['未確認','unknown','not verified','不明'].includes(String(value).trim().toLowerCase()))add(tr('SACD仕様（既存記録）','SACD specifications (existing record)'),value,side);continue;}
       if(!comparisonIdentityKey(label)&&!comparisonCommonFields.slice(0,3).some(names=>names.includes(label)))add(label,value,side);
     }
   });
@@ -1866,6 +1906,7 @@ function renderSpecComparison(){
 }
 const extraComparisonFields={
   cd:[['USB入力（PC接続・USB DAC）','USB input (PC / USB DAC)'],['USBメモリ再生','USB flash drive playback'],['SACD再生（SACD層）','SACD playback (SACD layer)']],
+  dvd:[['SACD再生（SACD層）','SACD playback (SACD layer)']],
   lp:[['対応カートリッジ','Compatible cartridges'],['ワウ・フラッター','Wow and flutter']],
   dac:[['対応PCM・DSD','Supported PCM and DSD formats'],['アナログ出力レベル','Analog output level']],
   preamp:[['フォノ入力（MM／MC）','Phono input (MM / MC)']],
@@ -2034,7 +2075,7 @@ function initSpecCandidates(){
     const name=[candidateForm.elements.brand.value.trim(),candidateForm.elements.model.value.trim()].filter(Boolean).join(' ');
     if(!candidateForm.elements.model.value.trim()){candidateForm.elements.model.focus();return;}
     const labels=[...comparisonCommonFields.slice(0,3),...comparisonFields(specCategory)].map(labels=>tr(...labels));
-    const cdNote=specCategory==='cd'?tr('USB入力はPC接続とUSBメモリ再生を区別し、SACDはSACD層の再生可否を示してください。','Distinguish PC USB audio, USB flash drive playback, and actual SACD layer playback. '):'';
+    const cdNote=isDiscPlayer(specCategory)?tr('USB入力はPC接続とUSBメモリ再生を区別し、SACDはSACD層の再生可否を示してください。','Distinguish PC USB audio, USB flash drive playback, and actual SACD layer playback. '):'';
     const prompt=specCategory==='opamp'?tr('「'+name+'」の定価（発売当時・円）、発売年、外寸（幅×高さ×奥行、mm）、主な仕様を表形式で示してください。メーカー公式資料を優先し、出典URLを各行に示し、不明な値は推測しないでください。',
       'For '+name+', show the original list price in JPY, release year, dimensions (W × H × D, mm), and main specifications in a table. Prefer manufacturer documents, cite a source URL for each row, and do not guess.'):tr(
       '「'+name+'」の仕様を調べ、Markdown表だけを出力してください。列は「項目｜値｜出典URL」です。項目名は以下の表記を使い、定価は発売時の円、外寸は幅×高さ×奥行の順にmm、重量は単位付きで示してください。メーカー公式資料を優先し、各行に完全な出典URLを付け、不明な値は「確認できず」と表示してください。出力や感度は測定条件も併記してください。',
@@ -2282,6 +2323,7 @@ async function submitGear(event) {
   const productDetails = myView && !purchase ? purchaseFlow.productDetails?.() : undefined;
   let entry = {...existing,key, ...(myView?{registeredAt:existing?.registeredAt||new Date().toISOString(),gearId,...(previousWant?{discoveryRecord:previousWant.record,discoveryReferences:previousWant.references||{}}: {})}:{}), brand, model, ...references, ...(purchase ? {purchase} : productDetails), ...(album ? {photos:album.refs} : {}),
     ...(previousWant?.specifications?{specifications:previousWant.specifications,specSources:previousWant.specSources}:{}),
+    ...registrationSacdFields(type,previousWant||existing),
     specs:fields.map((_, i) => data.get('spec'+i).trim() || existing?.specs?.[i] || '')};
   if(myView){
     const enriched=equipmentPurchase.fillProduct(entry,equipmentPurchase.findProduct(brand,model));
@@ -2423,6 +2465,7 @@ function photoCandidates(text) {
     ['compo',/(?:ミニ|システム|ステレオ|CD|MD|DVD|マイクロ)?コン[ポボ](?![ジシ]ット|ーネント)|MINI\s*(?:COMPONENT|SYSTEM)|(?:CD|MD|DVD)[\s/・＋+]*MD[\s/・＋+]*(?:チューナー?アンプ|TUNER\s*AMP)|(?:DVD|CD)\s*\/\s*MD\s*チューナー?アンプ/i],
     ['integrated',/プリメイ[ンソ]ア[ンソ]プ|INTEGRATED\s*AMP/i],
     ['power',/パワー\s*アンプ|POWER\s+AMP/i],['preamp',/プリアンプ|PRE[- ]?AMP/i],
+    ['dvd',/(?:DVD|BLU[\s-]*RAY|ブルー?レイ|BD)\s*(?:ディスク\s*)?(?:プレ[ーイ][ヤイア][ーァ]?|プレ[ヤイ]ー?|PLAYER)/i],
     ['cd',/CD\s*(?:プレ[ーイ][ヤイア][ーァ]?|プレ[ヤイ]ー?|PLAYER)|CD\s+PLAYER/i],['lp',/レコード\s*(?:プレ[ーイ][ヤイア][ーァ]?|プレ[ヤイ]ー?)|ターンテーブル|TURNTABLE/i],
     ['speaker',/スピーカー(?!との|の接続|端子|出力|付属|なし|無し|欠品|別売)|LOUDSPEAKER/i],['dac',/D\/?A\s*コンバータ|DIGITAL[- ]TO[- ]ANALOG/i]
   ];
