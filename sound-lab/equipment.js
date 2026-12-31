@@ -908,6 +908,89 @@ function appendGearRepairStatus(element,model){
   if(model.repairStatus?.evidence)status.title=model.repairStatus.evidence;
   element.append(status);
 }
+// Keep the existing storage categories compatible with backup and sync.
+const gearOtherTypes=()=>tr('イコライザー|チューナー|カセットデッキ|MDデッキ|レコーダー|ヘッドホン|ヘッドホンアンプ|電源機器|セレクター|測定機器|アクセサリー','Equalizer|Tuner|Cassette deck|MD deck|Recorder|Headphones|Headphone amplifier|Power equipment|Selector|Measurement equipment|Accessories').split('|');
+const gearOtherType=model=>typeof model.otherType==='string'?model.otherType.trim():'';
+const gearOtherKey=model=>gearOtherType(model).normalize('NFKC').toLowerCase();
+function gearCategoryLabel(category,model){
+  const label=tr(...categories[category]);
+  return category==='other'?label+' / '+(gearOtherType(model)||tr('未分類','Unclassified')):label;
+}
+function appendGearCategoryLabel(element,category,model){
+  const label=document.createElement('span');label.className='gear-category-label';
+  label.style.cssText='display:block;font-size:.76em;font-weight:500;color:#bad8f3;margin:6px 0 2px;overflow-wrap:anywhere';
+  label.textContent=tr('分類：','Category: ')+gearCategoryLabel(category,model);element.append(label);
+}
+function planGearCategoryChange(current,category,personal,target,otherType){
+  if(!Object.hasOwn(categories,category)||!Object.hasOwn(categories,target))throw Error(tr('分類を選んでください','Select a category'));
+  if(otherType.length>80)throw Error(tr('細分類は80文字以内で入力してください','Use up to 80 characters for the subtype'));
+  const list=current[category]||[];
+  const same=item=>item.key===personal.key&&item.gearId===personal.gearId;
+  const matches=list.filter(same);
+  if(matches.length!==1)throw Error(tr('対象機材が変更されました。再読み込みしてください。','Equipment changed. Reload the page.'));
+  const item=matches[0],updated={...item};
+  if(gearOtherType(item)!==gearOtherType(personal))throw Error(tr('分類が変更されています。再読み込みしてください。','Category changed. Reload the page.'));
+  if(target==='other'){if(otherType)updated.otherType=otherType;else delete updated.otherType;}
+  else delete updated.otherType;
+  if(target===category)return {next:{...current,[category]:list.map(x=>same(x)?updated:x)},updated};
+  // Preserve the fallback identity for legacy records, and never overwrite another individual.
+  updated.gearId=item.gearId||JSON.stringify(['OWNED',category,item.key]);
+  if(Object.entries(current).some(([key,items])=>items.some(x=>!(key===category&&same(x))&&(x.gearId===updated.gearId||(key===target&&x.key===item.key)))))throw Error(tr('移動先に同じ個体キーがあります。変更を中止しました。','Duplicate individual key in destination. No changes made.'));
+  // Category-specific positional specs cannot be reinterpreted as a different schema.
+  if(Array.isArray(item.specs)){
+    const oldFields=fieldsFor(category),newFields=fieldsFor(target),named={...item.specifications};
+    updated.specs=newFields.map(([ja])=>{const index=oldFields.findIndex(([name])=>name===ja);return index<0?'':item.specs[index]??'';});
+    item.specs.forEach((value,index)=>{
+      if(value==null||String(value).trim()==='')return;
+      const name=oldFields[index]?.[0];
+      if(name&&newFields.some(([label])=>label===name))return;
+      const base=name||'旧分類の仕様 '+(index+1);
+      let key=base,n=2;while(Object.hasOwn(named,key)&&named[key]!==value)key=base+' ('+(n++)+')';
+      named[key]=value;
+    });
+    if(Object.keys(named).length)updated.specifications=named;
+  }
+  const next={...current,[category]:list.filter(x=>!same(x)),[target]:[...(current[target]||[]),updated]};
+  return {next,updated};
+}
+function editGearCategory(personal,category){
+  const details=document.createElement('details');details.className='gear-category-editor';
+  const summary=document.createElement('summary');summary.textContent=tr('機材の分類を変更','Change equipment category');
+  const sourceTitle=personal.noteImport?.sourceTitle;
+  const select=document.createElement('select');select.setAttribute('aria-label',tr('新しい分類','New category'));
+  select.append(...Object.entries(categories).map(([key,words])=>new Option(tr(...words),key)));select.value=category;
+  const label=document.createElement('label');label.textContent=tr('分類','Category');label.append(select);
+  const subtype=document.createElement('label');subtype.textContent=tr('その他の細分類（選択・自由入力）','Other subtype (choose or type)');
+  const input=document.createElement('input');input.type='text';input.maxLength=80;input.value=gearOtherType(personal);
+  input.placeholder=tr('例：イコライザー','e.g. Equalizer');subtype.append(input);
+  const suggestions=document.createElement('select');suggestions.setAttribute('aria-label',tr('細分類の候補','Subtype suggestions'));
+  const options=[...new Set([...gearOtherTypes(),...(saved.other||[]).map(gearOtherType).filter(Boolean)])];
+  suggestions.append(new Option(tr('候補から選ぶ','Choose a suggestion'),''),...options.map(name=>new Option(name,name)));
+  suggestions.onchange=()=>{if(suggestions.value)input.value=suggestions.value;};
+  subtype.append(suggestions);
+  const refresh=()=>{subtype.hidden=select.value!=='other';};select.onchange=refresh;refresh();
+  const button=document.createElement('button');button.type='button';button.textContent=tr('分類を保存','Save category');
+  const status=document.createElement('p');status.setAttribute('role','status');
+  if(typeof sourceTitle==='string'&&sourceTitle.trim()){const source=document.createElement('p');source.textContent=tr('元メモの名前：','Original note title: ')+sourceTitle;source.style.overflowWrap='anywhere';details.append(summary,source);}else details.append(summary);
+  details.append(label,subtype,button,status);
+  button.onclick=()=>{
+    try{
+      const target=select.value,name=target==='other'?input.value.trim():'';
+      if(target===category&&name===gearOtherType(personal)){status.textContent=tr('変更はありません。','No changes.');return;}
+      const {next,updated}=planGearCategoryChange(readOwnedForRegistration(),category,personal,target,name);
+      const oldIdentity=JSON.stringify([category,personal.gearId??null,personal.key]);
+      if(openRecentGearIdentity===oldIdentity)openRecentGearIdentity=JSON.stringify([target,updated.gearId??null,updated.key]);
+      // Save the entire revised map once; photos, original note and history remain on the same record.
+      saveRepairStatusData(next);
+      let feedback=$('gear-category-feedback');
+      if(!feedback){feedback=document.createElement('p');feedback.id='gear-category-feedback';feedback.setAttribute('role','status');feedback.style.cssText='padding:10px;color:#a5ebbd;border:1px solid #79b890;border-radius:7px;overflow-wrap:anywhere';$('my-gear-intro').after(feedback);}
+      feedback.textContent=updated.brand+' '+updated.model+' '+tr('を「','moved to “')+gearCategoryLabel(target,updated)+tr('」に保存しました。写真・購入・修理記録は保持しています。','”. Photos, purchase and repair records are kept.');
+      feedback.scrollIntoView({block:'nearest'});
+    }catch(e){status.textContent=tr('保存できませんでした：','Could not save: ')+e.message;}
+  };
+  return details;
+}
+
 function editGearRepairStatus(personal,category){
   const details=document.createElement('details');details.className='gear-repair-editor';
   const summary=document.createElement('summary');summary.textContent=tr('修理状況を変更','Edit repair status');
@@ -1155,7 +1238,7 @@ function render() {
       const row=document.createElement('details');row.className='recent-gear-item';
       if(recentSavedGearIds.has(model.gearId||model.key))row.classList.add('recent-gear-new');
       const summary=document.createElement('summary');summary.textContent=standardBrand(String(model.brand||''))+' '+model.model;
-      appendOwnedGearPrice(summary,model);appendGearRepairStatus(summary,model);if(category==='opamp')addGearOpampAppearance(row,summary,model);
+      appendOwnedGearPrice(summary,model);appendGearRepairStatus(summary,model);appendGearCategoryLabel(summary,category,model);if(category==='opamp')addGearOpampAppearance(row,summary,model);
       const body=document.createElement('div');body.className='recent-gear-content';row.append(summary,body);
       row.addEventListener('toggle',()=>{
         if(!row.isConnected)return;
@@ -1191,13 +1274,16 @@ function render() {
     const order=document.createElement('label');order.textContent=tr('表示順','Sort order');order.append(sortFilter);$('search').closest('label').after(order);sortFilter.onchange=render;
   }
   const previous=maker.value,previousMakers=Array.from(maker.selectedOptions,option=>option.value).filter(Boolean),previousMakerKeys=new Set(previousMakers.map(gearFilterBrandKey)),previousCategories=new Set(Array.from(categoryFilter?.selectedOptions||[],option=>option.value).filter(key=>Object.hasOwn(categories,key)));
-  const makers=gearBrandOptions([...(categoryFilter?CvalGearBrands.basic([...previousCategories]):[]),...models.filter(({category})=>!previousCategories.size||previousCategories.has(category)).map(({model})=>model.brand),...(categoryFilter?previousMakers:[])]);
+  const otherSubtypes=new Map(models.filter(({category})=>category==='other').map(({model})=>['other-sub:'+gearOtherKey(model),gearOtherType(model)||tr('未分類','Unclassified')]));
+  const previousSubtypes=new Set(Array.from(categoryFilter?.selectedOptions||[],option=>option.value).filter(key=>otherSubtypes.has(key)));
+  const matchesCategory=({category,model})=>!previousCategories.size&&!previousSubtypes.size||previousCategories.has(category)||(category==='other'&&previousSubtypes.has('other-sub:'+gearOtherKey(model)));
+  const makers=gearBrandOptions([...(categoryFilter?CvalGearBrands.basic([...previousCategories,...(previousSubtypes.size?['other']:[])]):[]),...models.filter(matchesCategory).map(({model})=>model.brand),...(categoryFilter?previousMakers:[])]);
   maker.replaceChildren(new Option(tr('すべてのメーカー','All manufacturers'),''),...makers.map(name=>new Option(name,name)));
   if(categoryFilter){for(const option of maker.options)option.selected=previousMakerKeys.size?previousMakerKeys.has(gearFilterBrandKey(option.value)):option.value==='';}
   else maker.value=makers.find(name=>gearFilterBrandKey(name)===gearFilterBrandKey(previous))||'';
   if(categoryFilter){
-    categoryFilter.replaceChildren(new Option(tr('すべての機材','All equipment'),''),...Object.entries(categories).map(([key,words])=>new Option(tr(...words),key)));
-    for(const option of categoryFilter.options)option.selected=previousCategories.size?previousCategories.has(option.value):option.value==='';
+    categoryFilter.replaceChildren(new Option(tr('すべての機材','All equipment'),''),...Object.entries(categories).map(([key,words])=>new Option(tr(...words),key)),...Array.from(otherSubtypes,([key,name])=>new Option(tr('その他：','Other: ')+name,key)));
+    for(const option of categoryFilter.options)option.selected=previousCategories.size||previousSubtypes.size?previousCategories.has(option.value)||previousSubtypes.has(option.value):option.value==='';
   }
   if(categoryFilter&&sortFilter){
     let nav=$('gear-search-nav');
@@ -1280,7 +1366,7 @@ function render() {
     $('model-list-intro').style.display='none';for(const id of ['selected','spec-step-link','model-list-status']){const el=$(id);if(el)el.style.display='none';}
     let print=$('gear-print');if(!print){print=document.createElement('button');print.id='gear-print';print.type='button';print.textContent=tr('検索結果を印刷・PDF保存','Print / save results as PDF');$('my-exports').querySelector('.row').append(print);print.onclick=()=>{const style=document.createElement('style');style.textContent='@media print{body *{visibility:hidden}#models,#models *{visibility:visible}#models{position:absolute;left:0;top:0;width:100%;color:#000;background:#fff}#models button{display:none}}';document.head.append(style);window.print();style.remove();};}
   }
-  const visible = models.filter(({model,category}) => (!previousCategories.size||previousCategories.has(category)) && (!myView||shopView||!$('gear-repair-filter')?.value||CvalGearRepairStatus.value(model)===$('gear-repair-filter').value) && (!faultFilter?.value || (model.purchase?.faultIds||model.discoveryRecord?.faultIds||[]).includes(faultFilter.value)) && (categoryFilter?(!previousMakers.length||previousMakers.some(name=>gearFilterBrandKey(name)===gearFilterBrandKey(model.brand))):(!maker.value||gearFilterBrandKey(maker.value)===gearFilterBrandKey(model.brand))) && (model.brand + ' ' + model.model).toLowerCase().includes(query));
+  const visible = models.filter(({model,category}) => matchesCategory({category,model}) && (!myView||shopView||!$('gear-repair-filter')?.value||CvalGearRepairStatus.value(model)===$('gear-repair-filter').value) && (!faultFilter?.value || (model.purchase?.faultIds||model.discoveryRecord?.faultIds||[]).includes(faultFilter.value)) && (categoryFilter?(!previousMakers.length||previousMakers.some(name=>gearFilterBrandKey(name)===gearFilterBrandKey(model.brand))):(!maker.value||gearFilterBrandKey(maker.value)===gearFilterBrandKey(model.brand))) && (model.brand + ' ' + model.model).toLowerCase().includes(query));
   if(sortFilter){const stamp=model=>String(model.registeredAt||model.purchase?.date||'');if(sortFilter.value==='old')visible.sort((a,b)=>stamp(a.model).localeCompare(stamp(b.model)));if(sortFilter.value.startsWith('year-')){const year=m=>Number(m.purchase?.releaseYear||m.releaseYear)||0;visible.sort((a,b)=>!year(a.model)?(!year(b.model)?0:1):!year(b.model)?-1:(sortFilter.value==='year-new'?year(b.model)-year(a.model):year(a.model)-year(b.model)));}if(sortFilter.value==='az')visible.sort((a,b)=>(a.model.brand+' '+a.model.model).localeCompare(b.model.brand+' '+b.model.model,'en',{numeric:true,sensitivity:'base'}));}
   $('models').replaceChildren();
   if(myView&&!shopView){const heading=document.createElement('h2');heading.textContent=tr('検索結果','Search results')+'：'+visible.length+tr('台',' items');$('models').append(heading);if(!visible.length&&models.length){const empty=document.createElement('p');empty.textContent=tr('選択した条件に一致する機材がありません。登録データは保持されています。','No equipment matches the selected filters. Your registered records are unchanged.');const reset=document.createElement('button');reset.type='button';reset.textContent=tr('登録済み機材をすべて表示','Show all registered equipment');reset.onclick=()=>{categoryFilter.value='';maker.value='';$('search').value='';$('gear-repair-filter').value='';$('gear-fault-filter').value='';render();};$('models').append(empty,reset);}
@@ -1320,6 +1406,14 @@ function render() {
     if(myView&&!shopView){appendOwnedGearPrice(title,model);appendGearRepairStatus(title,model);appendGearSaleStatus(title,ownedGearSale(model));}
     if(fromRecent)title.hidden=true;
     entry.append(title);
+    if(myView&&!shopView){
+      const info=document.createElement('div');info.className='gear-classification';appendGearCategoryLabel(info,category,model);
+      if(typeof model.noteImport?.sourceTitle==='string'&&model.noteImport.sourceTitle.trim()){
+        const source=document.createElement('small');source.style.cssText='display:block;color:#d8c7b6;overflow-wrap:anywhere';
+        source.textContent=tr('元メモ：','Original note: ')+model.noteImport.sourceTitle;info.append(source);
+      }
+      info.append(editGearCategory(model,category));entry.append(info);
+    }
     if(myView&&!shopView&&category==='opamp'){
       const record=addGearOpampAppearance(entry,title,model);
       if(record){
@@ -1379,7 +1473,7 @@ function render() {
       if(!ownedGearSale(personal)){const sell=document.createElement('button');sell.type='button';sell.textContent=tr('売却を登録','Record sale');sell.onclick=()=>{card.open=true;const kind=card.querySelector('form select');if(kind){kind.value='sale';kind.dispatchEvent(new Event('change'));}card.querySelector('form')?.scrollIntoView({block:'start'});};entry.append(sell);}
       entry.append(card);}
       const cover=equipmentPhotos.representative(personal.photos||{},personal.photoPresentation,tr);
-      if(cover)title.after(cover);
+      if(cover){const classification=entry.querySelector(':scope > .gear-classification');(classification||title).after(cover);}
       const album=equipmentPhotos.renderClassified(personal.photos||{},personal.photoPresentation,tr,presentation=>{
         const current=readOwnedForRegistration(),list=current[category]||[];
         const same=item=>item.key===personal.key&&item.gearId===personal.gearId;
