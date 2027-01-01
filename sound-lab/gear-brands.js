@@ -2,20 +2,20 @@
 (function(){
 'use strict';
 const amplifier=['Accuphase','A&D','AIWA','AKAI','Anthem','Arcam','Audio Research','Aurex','Cambridge Audio','Carver','Cayin','Chord','Classé','Creek','DENON','Douk Audio','EAR','Electrocompaniet','Esoteric','Exposure','Fosi Audio','Harman Kardon','Hegel','Jadis','JVC','KENWOOD','Krell','LEAK','Leben','Line Magnetic','Linn','Lo-D','LUXMAN','Marantz','Mark Levinson','McIntosh','Musical Fidelity','NAD','Naim','Nakamichi','NEC','ONKYO','OPTONICA','OTTO','Panasonic','Pioneer','PS Audio','QUAD','Rega','Rotel','Sansui','SANYO','Sharp','Sony','SOULNOTE','SUNVALLEY','TEAC','Technics','TRIO','TRIODE','Unison Research','Victor','Vincent','Willsenton','Yamaha','YAQIN','YBA','AIR TIGHT','ELEKIT','Phasemation','山本音響工芸'];
-const speaker=['Acoustic Energy','Acoustic Research','Altec Lansing','ATC','Avantgarde Acoustic','B&W','Bang & Olufsen','BOSE','Boston Acoustics','Canton','Celestion','DALI','DIATONE','Dynaudio','Edifier','ELAC','Focal','Fostex','FYNE AUDIO','Harbeth','HECO','HiVi','Infinity','JBL','KEF','Klipsch','Magnat','MartinLogan','Mission','Monitor Audio','Paradigm','Polk Audio','Q Acoustics','QUAD','Spendor','SVS','TAD','TANNOY','Thiel','Triangle','Wharfedale','Wilson Audio','Victor','Yamaha','ONKYO','KENWOOD','Pioneer','DENON','Sony','Technics','Sansui','LUXMAN','Marantz','Sharp','AIWA'];
+const speaker=['Acoustic Energy','Acoustic Research','Altec Lansing','ATC','Avantgarde Acoustic','B&W','Bang & Olufsen','BOSE','Boston Acoustics','Canton','Celestion','DALI','DIATONE','Dynaudio','Edifier','ELAC','Focal','Fostex','FYNE AUDIO','Harbeth','HECO','HiVi','Infinity','JBL','KEF','Klipsch','Magnat','MartinLogan','Mission','Monitor Audio','Paradigm','Polk Audio','Q Acoustics','QUAD','Spendor','SVS','TAD','TANNOY','Thiel','Triangle','Lo-D','Wharfedale','Wilson Audio','Victor','Yamaha','ONKYO','KENWOOD','Pioneer','DENON','Sony','Technics','Sansui','LUXMAN','Marantz','Sharp','AIWA'];
 const digital=['AIYIMA','Aune','Auralic','Cambridge Audio','Chord','Denafrips','DENON','Esoteric','FiiO','Fosi Audio','Gustard','HIFIMAN','iFi audio','Matrix Audio','NAD','OPPO','Sabaj','Shanling','SMSL','Topping','xDuoo','Accuphase','ELAC','JVC','KENWOOD','LUXMAN','Marantz','ONKYO','Panasonic','Pioneer','Sony','SOULNOTE','TASCAM','TEAC','Technics','Victor','Yamaha'];
 const opamp=['Analog Devices','BURSON Audio','JRC','Linear Technology','Maxim Integrated','Microchip','MUSES','National Semiconductor','Nisshinbo Micro Devices','onsemi','ROHM','Sonic Imagery Labs','Sparkos Labs','STMicroelectronics','Texas Instruments','Toshiba','NEC'];
 const other=['Audio-Technica','GRADO','LSA','Focal','Mogami','Ortofon','Shure','STAX','Sanken','不明'];
 const defaults={
- integrated:['Accuphase','DENON','KENWOOD','LUXMAN','Marantz','ONKYO','Pioneer','Sansui','Sony','SOULNOTE','Technics','TRIO','Victor','Willsenton','Yamaha'],
- power:['Accuphase','DENON','KENWOOD','LUXMAN','Marantz','McIntosh','ONKYO','Pioneer','Sansui','Sony','SOULNOTE','TRIO','Yamaha'],
- preamp:['Accuphase','Audio Research','DENON','KENWOOD','LUXMAN','Marantz','McIntosh','ONKYO','Pioneer','Sansui','Sony','SOULNOTE','TRIO','Yamaha'],
- speaker:['B&W','BOSE','DALI','DIATONE','ELAC','Focal','Fostex','JBL','KEF','TANNOY','Wharfedale','Yamaha'],
- cd:['DENON','Esoteric','KENWOOD','LUXMAN','Marantz','ONKYO','Pioneer','Sony','SOULNOTE','TASCAM','TEAC','Technics','TRIO','Victor','Yamaha'],
- lp:['Audio-Technica','DENON','KENWOOD','LUXMAN','Marantz','ONKYO','Pioneer','Sansui','Sony','Technics','TRIO','Victor','Yamaha'],
+ integrated:['Accuphase','DENON','KENWOOD','LUXMAN','Marantz','ONKYO','Pioneer','Sansui','Sony','SOULNOTE','Technics','TRIO','Victor','Willsenton','Yamaha','Lo-D'],
+ power:['Accuphase','DENON','KENWOOD','LUXMAN','Marantz','McIntosh','ONKYO','Pioneer','Sansui','Sony','SOULNOTE','TRIO','Yamaha','Lo-D'],
+ preamp:['Accuphase','Audio Research','DENON','KENWOOD','LUXMAN','Marantz','McIntosh','ONKYO','Pioneer','Sansui','Sony','SOULNOTE','TRIO','Yamaha','Lo-D'],
+ speaker:['B&W','BOSE','DALI','DIATONE','ELAC','Focal','Fostex','JBL','KEF','TANNOY','Wharfedale','Yamaha','Lo-D'],
+ cd:['DENON','Esoteric','KENWOOD','LUXMAN','Marantz','ONKYO','Pioneer','Sony','SOULNOTE','TASCAM','TEAC','Technics','TRIO','Victor','Yamaha','Lo-D'],
+ lp:['Audio-Technica','DENON','KENWOOD','LUXMAN','Marantz','ONKYO','Pioneer','Sansui','Sony','Technics','TRIO','Victor','Yamaha','Lo-D'],
  dac:['Accuphase','DENON','FiiO','Gustard','LUXMAN','Marantz','SMSL','Sony','SOULNOTE','Topping','Yamaha'],
- compo:['AIWA','DENON','JVC','KENWOOD','ONKYO','Panasonic','Pioneer','Sharp','Sony','Technics','TRIO','Victor','Yamaha'],
- opamp,other:['Audio-Technica','Fostex','Shure','STAX','TASCAM','不明']
+ compo:['AIWA','DENON','JVC','KENWOOD','ONKYO','Panasonic','Pioneer','Sharp','Sony','Technics','TRIO','Victor','Yamaha','Lo-D'],
+ opamp,other:['Audio-Technica','Fostex','Lo-D','Shure','STAX','TASCAM','不明']
 };
 const raw=v=>String(v??'').normalize('NFKC').trim();
 const key=v=>{const n=raw(v).toLowerCase(),compact=n.replace(/[\s.]/g,'');if(compact==='smsl')return 'smsl';if(['b&w','bowers&wilkins','bowersandwilkins'].includes(compact))return 'b&w';return n;};
