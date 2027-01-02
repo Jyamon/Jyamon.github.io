@@ -12,7 +12,7 @@
 </style></head><body>
 <a href="./">← 歪み率測定のトップへ</a>
 <h1>アンプの出力と歪み率</h1>
-<p>シグナルジェネレーターの音をアンプに入れ、ボリュームを1目盛りずつ上げて測ります。テスターで読んだ電圧を入力するだけで、歪み率と出力のグラフを作れます。</p>
+<p>シグナルジェネレーターの音をアンプに入れ、ボリュームを1目盛りずつ上げて測ります。周波数はアプリが自動判定。テスターで読んだ電圧を入力するだけで、歪み率と出力のグラフを作れます。</p>
 <p><span class="tag">試作版：実機での精度確認・校正は未完成</span></p>
 <section class="panel">
 <h2>接続方法</h2>
@@ -23,9 +23,7 @@
 <section class="panel">
 <h2>1. 測定の準備</h2>
 <p class="sub">シグナルジェネレーターを正弦波に設定し、アンプの入力に接続します。このアプリから音は出しません。</p>
-<label for="freq">シグナルジェネレーターの周波数</label>
-<div class="buttons"><button data-f="100">100 Hz<span class="freq-caption">低い音</span></button><button data-f="1000" aria-pressed="true">1 kHz<span class="freq-caption">最初はこれ</span></button><button data-f="10000">10 kHz<span class="freq-caption">高い音</span></button></div>
-<input id="freq" type="number" min="20" max="20000" step="any" value="1000" inputmode="decimal">
+<div class="power-preview" style="margin:12px 0"><small>シグナルジェネレーターの周波数（自動判定）</small><strong id="detectedFreq">— Hz</strong><p id="freqStatus" class="sub" role="status">電気信号を取り込むと自動で判定します。</p></div>
 <label for="load">ダミーロードの抵抗値</label><select id="load"><option value="8">8 Ω</option><option value="16">16 Ω</option><option value="4">4 Ω</option><option value="6">6 Ω</option></select>
 <p class="sub">同じ負荷・入力機器・チャンネルで一組の測定を行います。変更する場合は表をコピーし、記録を消去してから変更してください。</p>
 <label for="device">入力機器（ライン入力）</label><select id="device"><option value="">システム既定の入力</option></select>
@@ -36,21 +34,22 @@
 <p id="session" class="status" role="status" aria-live="polite">準備完了。入力は停止中です。</p></section>
 <section class="panel">
 <h2>2. 1目盛りずつ測る</h2>
-<ol class="steps"><li>アンプのボリュームを最小から1目盛りずつ調整。</li><li>テスターの交流電圧（V）を読む。</li><li>その値を下に入力し「測定してグラフに追加」を押す。</li></ol>
-<p class="sub">測定中はボリュームを動かさず、測定完了を待ってから次の目盛りへ。テスターの値が安定していることを確認してください。</p>
+<ol class="steps"><li>アンプのボリュームを最小から1目盛りずつ調整。</li><li>テスターの交流電圧（V）を読む。</li><li>左端の入力欄にその電圧を入力する。入力が終わると自動で測定・記録します。</li></ol>
+<p class="sub">入力が約2秒止まると自動で測定を開始します。測定完了まではボリュームを変えないでください。</p>
 <div class="log-heading"><strong>測定記録表</strong><span id="logCount">0点測定済み</span></div>
-<p class="sub">左端にテスターの電圧を入力するだけ。出力Wと選択した周波数の歪み率が自動で入ります。同じ電圧で別の周波数を測ると同じ行に追加。異なる電圧は別の行になります。</p>
+<p class="sub">左端にテスターの電圧を入力するだけ。出力Wと自動判定した周波数の歪み率が自動で入ります。同じ電圧で別の周波数を測ると同じ行に追加。異なる電圧は別の行になります。</p>
 <div class="measurement-log" id="logScroll">
 <table id="matrixTable" aria-label="測定記録表">
 <thead><tr><th rowspan="2" class="v-col" style="width:22%">交流電圧<br>(V)</th><th rowspan="2" class="w-col" style="width:19%">出力<br>(W)</th><th colspan="3" id="matrixSpan">歪み率（%）</th></tr><tr id="matrixHead"><th class="f100">100 Hz</th><th class="f1000 active-head">1 kHz</th><th class="f10000">10 kHz</th></tr></thead>
 <tbody id="quickResults"></tbody><tbody><tr id="matrixEntry" class="entry-row"><td class="v-col"><input id="voltage" aria-label="テスターの電圧（V）" type="number" inputmode="decimal" min="0.000001" step="any" placeholder="入力"></td><td class="w-col"><output id="power">—</output></td><td id="pendingF100" class="f100 muted">—</td><td id="pendingF1000" class="f1000 waiting">入力待ち</td><td id="pendingF10000" class="f10000 muted">—</td></tr></tbody>
 </table></div>
-<p class="sub">※ は入力帯域内の倍音だけの参考値。選んだ周波数の列が強調されます。同じ電圧・周波数の再測定はそのセルを更新します。</p>
+<p class="sub">※ は入力帯域内の倍音だけの参考値。自動判定した周波数の列が強調されます。同じ電圧・周波数の再測定はそのセルを更新します。</p>
 <div class="row"><span>入力レベル</span><strong id="peak">— dBFS</strong><span class="sub">RMS <span id="rms">—</span></span></div>
 <div class="meter" role="meter" aria-label="入力レベル" aria-valuemin="-60" aria-valuemax="0" aria-valuenow="-60" id="meter"><div id="meterFill"></div></div>
 <p id="clip" class="status sub">取り込みを開始してください。</p>
-<button class="primary wide" id="measure" disabled>測定してグラフに追加（約3秒）</button>
-<p id="measurement" class="status" role="status" aria-live="polite">テスターの値を入力して測定してください。</p>
+<button class="primary wide" id="measure" disabled hidden>測定</button>
+<p id="measurement" class="status" role="status" aria-live="polite">電圧を入力すると自動で測定します。</p>
+<button id="undo" disabled class="wide" style="min-height:38px;font-size:13px">直前の測定を取り消す</button>
 <div class="result"><div id="resultLabel">歪み率 THD（2〜5次）</div><div class="large" id="thd">— %</div><div id="resultDetail" class="sub">測ると結果が出ます。</div></div>
 <details class="guide-more"><summary>歪みの内訳</summary><div class="harmonics"><div>基本波<strong id="h1">—</strong></div><div>2次<strong id="h2">—</strong></div><div>3次<strong id="h3">—</strong></div><div>4次<strong id="h4">—</strong></div><div>5次<strong id="h5">—</strong></div></div></details>
 </section>
@@ -64,7 +63,7 @@
 <p id="copyStatus" class="sub" role="status"></p><textarea id="copyArea" hidden readonly aria-label="コピー用測定結果"></textarea>
 <details class="guide-more"><summary>詳しい測定データ（全項目の表）</summary><div class="scroll"><table><thead><tr><th>周波数 (Hz)</th><th>負荷 (Ω)</th><th>電圧 (Vrms)</th><th>出力 (W)</th><th>THD (%)</th><th>測定次数</th><th>2次 (%)</th><th>3次 (%)</th><th>4次 (%)</th><th>5次 (%)</th><th>入力ピーク (dBFS)</th><th>Fs (Hz)</th><th>入力</th><th>状態</th></tr></thead><tbody id="results"><tr><td colspan="14">まだ測定結果はありません。</td></tr></tbody></table></div></details>
 </section>
-<section class="panel"><details><summary>詳しい測定方式・制限</summary><p>32,768点FFT、4項Blackman–Harris窓、3フレーム平均電力で2〜5次の歪みを算出。THD+N（雑音を含む測定）ではありません。入力処理OFFは要求しますが端末によって確認できない場合があります。</p><p>10 kHzを48 kHzで取り込む場合は2次倍音だけの参考値です。測定系の残留歪み、実効帯域・電圧計の周波数特性・負荷の精度を確認してください。アンプのボリューム目盛り自体はWを表しません。測定中の実効電圧を手入力する必要があります。</p><p>未完成：iPhone・X8等の実機精度検証と校正。記録はページ内に保持されます。閉じる前に表をコピーしてください。入力信号は出力にもサーバーにも送信しません。</p></details></section>
+<section class="panel"><details><summary>詳しい測定方式・制限</summary><p>32,768点FFT、4項Blackman–Harris窓、3フレーム平均電力で2〜5次の歪みを算出。THD+N（雑音を含む測定）ではありません。自動判定はスペクトルの優勢な正弦波を検出し、測定中の周波数が変化した場合は記録しません。100・1000・10000 Hzの±1%は各標準列に分類します。入力処理OFFは要求しますが端末によって確認できない場合があります。</p><p>10 kHzを48 kHzで取り込む場合は2次倍音だけの参考値です。測定系の残留歪み、実効帯域・電圧計の周波数特性・負荷の精度を確認してください。アンプのボリューム目盛り自体はWを表しません。測定中の実効電圧を手入力する必要があります。</p><p>未完成：iPhone・X8等の実機精度検証と校正。記録はページ内に保持されます。閉じる前に表をコピーしてください。入力信号は出力にもサーバーにも送信しません。</p></details></section>
 <script>
 "use strict";
 const N=32768,frames=3,clipLevel=.995;
@@ -80,8 +79,8 @@ function fftPower(samples){
 }
 function db(v){return 20*Math.log10(Math.max(1e-12,v))}
 function levels(samples){let peak=0,sum=0;for(const s of samples){peak=Math.max(peak,Math.abs(s));sum+=s*s}return {peak,rms:Math.sqrt(sum/samples.length)}}
-function analyze(samples,rate,target,bandlimit=rate/2){
- const p=fftPower(samples),bin=rate/N,bound=Math.min(rate/2,bandlimit),center=target/bin;
+function analyze(samples,rate,target,bandlimit=rate/2,spectrum=null){
+ const p=spectrum||fftPower(samples),bin=rate/N,bound=Math.min(rate/2,bandlimit),center=target/bin;
  const radius=Math.max(2,Math.ceil(center*.01)),lo=Math.max(2,Math.floor(center-radius)),hi=Math.min(p.length-2,Math.ceil(center+radius));let k=lo;
  for(let i=lo;i<=hi;i++)if(p[i]>p[k])k=i;
  const log=i=>Math.log(Math.max(1e-30,p[i])),den=log(k-1)-2*log(k)+log(k+1),delta=den?Math.max(-.5,Math.min(.5,.5*(log(k-1)-log(k+1))/den)):0,f=(k+delta)*bin;
@@ -92,6 +91,25 @@ function analyze(samples,rate,target,bandlimit=rate/2){
  if(power[1]===null)throw Error("音が高すぎて、歪みを測定できません。低い音を選んでください。");
  return {power,f}
 }
+// Detect a dominant, measurable tone. Reject low or ambiguous signals rather than assign a false frequency.
+function detectFundamental(samples,rate,bandlimit=rate/2){
+ const p=fftPower(samples),bin=rate/N,bound=Math.min(rate/2,bandlimit);
+ const lo=Math.max(6,Math.ceil(20/bin)),hi=Math.min(p.length-7,Math.floor(20000/bin),Math.floor(bound/bin)-7);
+ if(hi<=lo)throw Error("入力帯域が不足しています。");
+ let k=lo,total=0;
+ for(let i=1;i<p.length;i++){total+=p[i];if(i>=lo&&i<=hi&&p[i]>p[k])k=i}
+ if(!total)throw Error("テスト音を検出できません。");
+ let strength=0;for(let i=k-5;i<=k+5;i++)strength+=p[i];
+ if(db(Math.sqrt(2*strength/(N*winEnergy)))< -55||strength/total<.5)throw Error("安定した正弦波を検出できません。");
+ const ln=i=>Math.log(Math.max(1e-30,p[i])),den=ln(k-1)-2*ln(k)+ln(k+1),delta=den?Math.max(-.5,Math.min(.5,.5*(ln(k-1)-ln(k+1))/den)):0;
+ const f=(k+delta)*bin;if(f<20||f>20000||f+6*bin>=bound)throw Error("周波数が入力帯域外です。");
+ return {f,p}
+}
+function canonicalFreq(actual,known=[]){
+ for(const nominal of [100,1000,10000])if(Math.abs(actual-nominal)<=nominal*.01)return nominal;
+ const nearest=known.filter(f=>![100,1000,10000].includes(f)&&Math.abs(actual-f)<=Math.max(.5,f*.0005)).sort((a,b)=>Math.abs(a-actual)-Math.abs(b-actual))[0];
+ return nearest??Math.round(actual*10)/10
+}
 function combine(results){
  const power=results[0].power.map((v,i)=>results.some(r=>r.power[i]===null)?null:results.reduce((s,r)=>s+r.power[i],0)/results.length);
  const harmonics=power.map(v=>v===null?null:100*Math.sqrt(v/power[0]));
@@ -100,22 +118,34 @@ function combine(results){
 }
 </script>
 <script>
-const $=id=>document.getElementById(id),ui={freq:$("freq"),load:$("load"),voltage:$("voltage"),device:$("device"),channel:$("channel"),start:$("start"),stop:$("stop"),measure:$("measure")};
-let ctx=null,stream=null,analyser=null,buf=null,raf=0,sessionId=0,busy=false,starting=false,active=false,results=[],bandlimit=0,inputName="",processingVerified=false,clipLatch=false,measureClip=false;
+const $=id=>document.getElementById(id),ui={load:$("load"),voltage:$("voltage"),device:$("device"),channel:$("channel"),start:$("start"),stop:$("stop"),measure:$("measure")};
+let ctx=null,stream=null,analyser=null,buf=null,raf=0,sessionId=0,busy=false,starting=false,active=false,results=[],bandlimit=0,inputName="",processingVerified=false,clipLatch=false,measureClip=false,detected=null,actualDetected=null,lastDetect=0,commitTimer=null,lastUndo=null;
 const text=(id,s)=>$(id).textContent=s;
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const powerW=(v,r)=>v*v/r;
-function validFreq(){const f=Number(ui.freq.value);if(!Number.isFinite(f)||f<20||f>20000)throw Error("周波数は20〜20,000 Hzで指定してください。");if(active&&f>=bandlimit)throw Error("周波数が入力帯域外です。");return f}
+function cancelCommit(){if(commitTimer!==null){clearTimeout(commitTimer);commitTimer=null}}
+function scheduleCommit(){
+ cancelCommit();if(busy)return;
+ if(!active){if(ui.voltage.value)text("measurement","先に電気信号の取り込みを開始してください。");return}
+ try{readVoltage()}catch(e){if(ui.voltage.value)text("measurement","正しい交流電圧を入力してください。");return}
+ text("measurement","入力待ち：数字の入力が止まると自動で測定します（約2秒）。");
+ commitTimer=setTimeout(()=>{commitTimer=null;if(active&&!busy&&ui.voltage.value)ui.measure.click()},2000);
+}
+function publishFrequency(actual){
+ const f=actual===null?null:canonicalFreq(actual,[...results.map(r=>r.target),detected].filter(v=>v!==null));
+ const changed=f!==detected;detected=f;actualDetected=actual;
+ text("detectedFreq",actual===null?"— Hz":actual.toFixed(1)+" Hz");
+ text("freqStatus",actual===null?(active?"正弦波を確認中。信号源と接続を確認してください。":"電気信号を取り込むと自動で判定します。"):f+" Hz の列へ自動記録");
+ if(changed){renderMatrix();setControls()}else updatePending();
+}
 function readVoltage(){const v=Number(ui.voltage.value);if(!Number.isFinite(v)||v<0.000001||v>1000||!Number.isFinite(powerW(v,Number(ui.load.value)))||powerW(v,Number(ui.load.value))<=0)throw Error("テスターで測った交流実効電圧（正の値）を入力してください。");return v}
 function showPower(){try{text("power",String(Number(powerW(readVoltage(),Number(ui.load.value)).toPrecision(5))))}catch{text("power","—")}}
-function setControls(){ui.start.disabled=active||starting;ui.stop.disabled=!active&&!starting;ui.measure.disabled=!active||busy||!ui.voltage.value;ui.device.disabled=active||starting||results.length>0;ui.channel.disabled=active||starting||results.length>0;ui.load.disabled=active||starting||results.length>0;ui.freq.disabled=busy||starting;ui.voltage.disabled=busy;document.querySelectorAll("[data-f]").forEach(b=>b.disabled=busy||starting);$("clear").disabled=busy||!results.length;updatePending();text("logCount",results.length+"点測定済み")}
-ui.voltage.oninput=()=>{showPower();setControls()};ui.voltage.addEventListener("keydown",e=>{if(e.key==="Enter"&&!ui.measure.disabled){e.preventDefault();ui.measure.click()}});ui.load.onchange=showPower;
-function updateFreq(){try{const f=validFreq();document.querySelectorAll("[data-f]").forEach(b=>b.setAttribute("aria-pressed",String(Number(b.dataset.f)===f)));text("session",active?"取り込み中："+f+" Hz（外部音源の周波数を合わせてください）":"準備完了。入力は停止中です。")}catch(e){text("session",e.message)}renderMatrix();setControls()}
-ui.freq.onchange=updateFreq;document.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{ui.freq.value=b.dataset.f;updateFreq()});
+function setControls(){ui.start.disabled=active||starting;ui.stop.disabled=!active&&!starting;ui.measure.disabled=!active||busy||!ui.voltage.value;ui.device.disabled=active||starting||results.length>0;ui.channel.disabled=active||starting||results.length>0;ui.load.disabled=active||starting||results.length>0;ui.voltage.disabled=busy;$("clear").disabled=busy||!results.length;$("undo").disabled=busy||lastUndo===null;updatePending();text("logCount",results.length+"点測定済み")}
+ui.voltage.oninput=()=>{showPower();setControls();scheduleCommit()};ui.voltage.addEventListener("keydown",e=>{if(e.key==="Enter"&&!ui.measure.disabled){e.preventDefault();cancelCommit();ui.measure.click()}});ui.load.onchange=showPower;
 async function listInputs(){try{const devices=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="audioinput"),sel=ui.device,prev=sel.value;sel.replaceChildren(new Option("システム既定の入力",""));for(const [i,d] of devices.entries()){if(d.deviceId)sel.add(new Option(d.label||"入力 "+(i+1),d.deviceId))}if([...sel.options].some(o=>o.value===prev))sel.value=prev}catch{}}
-function shutdown(message="停止しました。測定記録は保持されています。"){sessionId++;starting=false;active=false;busy=false;cancelAnimationFrame(raf);if(stream)stream.getTracks().forEach(t=>t.stop());if(ctx)ctx.close().catch(()=>{});ctx=null;stream=null;analyser=null;buf=null;clipLatch=false;measureClip=false;setControls();text("session",message);text("processing","入力未接続");text("peak","— dBFS");text("rms","—");text("clip","入力停止中");$("clip").className="status sub";$("meterFill").style.width="0%";$("meter").setAttribute("aria-valuenow","-60")}
+function shutdown(message="停止しました。測定記録は保持されています。"){sessionId++;starting=false;active=false;busy=false;cancelCommit();cancelAnimationFrame(raf);if(stream)stream.getTracks().forEach(t=>t.stop());if(ctx)ctx.close().catch(()=>{});ctx=null;stream=null;analyser=null;buf=null;clipLatch=false;measureClip=false;lastDetect=0;publishFrequency(null);setControls();text("session",message);text("processing","入力未接続");text("peak","— dBFS");text("rms","—");text("clip","入力停止中");$("clip").className="status sub";$("meterFill").style.width="0%";$("meter").setAttribute("aria-valuenow","-60")}
 ui.stop.onclick=()=>{shutdown();text("measurement","停止しました。再開して測定できます。")};
-ui.start.onclick=async()=>{if(starting||active)return;try{validFreq()}catch(e){text("session",e.message);return}
+ui.start.onclick=async()=>{if(starting||active)return;
  if(!navigator.mediaDevices?.getUserMedia||!(window.AudioContext||window.webkitAudioContext)){text("session","このブラウザは音声入力に対応していません。");return}
  const token=++sessionId;starting=true;setControls();text("session","入力の使用許可を待っています…");let localCtx,localStream;
  try{
@@ -123,32 +153,34 @@ ui.start.onclick=async()=>{if(starting||active)return;try{validFreq()}catch(e){t
  const opts={echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:{ideal:Number(ui.channel.value)+1}};if(ui.device.value)opts.deviceId={exact:ui.device.value};
  localStream=await navigator.mediaDevices.getUserMedia({audio:opts,video:false});if(token!==sessionId){localStream.getTracks().forEach(t=>t.stop());return}stream=localStream;await ctx.resume();if(token!==sessionId)return;
  const track=stream.getAudioTracks()[0],s=track.getSettings(),ch=Number(ui.channel.value);if(ch===1&&(!s.channelCount||s.channelCount<2))throw Error("2/Rを確認できません。1/Lを選ぶかステレオ入力を接続してください。");
- bandlimit=Math.min(ctx.sampleRate,s.sampleRate||ctx.sampleRate)/2;const f=validFreq();if(f>=bandlimit)throw Error("周波数が入力帯域外です。");
+ bandlimit=Math.min(ctx.sampleRate,s.sampleRate||ctx.sampleRate)/2;
  const flags=["echoCancellation","noiseSuppression","autoGainControl"];processingVerified=flags.every(k=>s[k]===false);text("processing","Fs "+ctx.sampleRate+" Hz / 入力 "+(s.sampleRate||"不明")+" Hz ／ "+flags.map((k,i)=>["エコー","ノイズ抑制","自動ゲイン"][i]+": "+(s[k]===false?"OFF":s[k]===true?"ON":"不明")).join("／"));
  inputName=(track.label||"既定入力")+" / "+(ch===0?"1/L":"2/R");track.addEventListener("ended",()=>{if(token===sessionId)shutdown("入力が切断されました。")});
  const input=ctx.createMediaStreamSource(stream),split=ctx.createChannelSplitter(2);analyser=ctx.createAnalyser();analyser.fftSize=N;input.connect(split);split.connect(analyser,ch);buf=new Float32Array(N);const mute=ctx.createGain();mute.gain.value=0;analyser.connect(mute);mute.connect(ctx.destination);
- starting=false;active=true;setControls();text("session","取り込み中："+f+" Hz"+(processingVerified?"":"（音声補正OFF未確認）"));listInputs();tick(token);
+ starting=false;active=true;setControls();text("session","取り込み中：周波数を自動判定します。"+(processingVerified?"":"（音声補正OFF未確認）"));listInputs();tick(token);if(ui.voltage.value)scheduleCommit();
  }catch(e){if(token===sessionId)shutdown("開始できません："+(e.message||e.name));else{if(localStream)localStream.getTracks().forEach(t=>t.stop());if(localCtx&&localCtx.state!=="closed")localCtx.close().catch(()=>{})}}
 };
 function tick(token){if(token!==sessionId||!analyser)return;analyser.getFloatTimeDomainData(buf);const l=levels(buf),d=db(l.peak),v=Math.max(-60,Math.min(0,d));text("peak",d.toFixed(1)+" dBFS");text("rms",db(l.rms).toFixed(1)+" dBFS");$("meterFill").style.width=((v+60)/60*100)+"%";$("meter").setAttribute("aria-valuenow",v.toFixed(1));
- if(l.peak>=clipLevel){clipLatch=true;if(busy)measureClip=true}if(clipLatch){text("clip","⚠ 入力がクリップしています。測定経路の入力レベルを確認してください。");$("clip").className="status danger"}else if(d<-40){text("clip","入力が小さめです。測定経路のレベルと減衰器を確認してください。");$("clip").className="status warning"}else if(d>-3){text("clip","入力が大きめです。クリップに注意してください。");$("clip").className="status warning"}else{text("clip","入力レベル正常");$("clip").className="status sub"}if(l.peak<.88&&!busy&&clipLatch)clipLatch=false;raf=requestAnimationFrame(()=>tick(token))}
+ if(l.peak>=clipLevel){clipLatch=true;if(busy)measureClip=true}if(clipLatch){text("clip","⚠ 入力がクリップしています。測定経路の入力レベルを確認してください。");$("clip").className="status danger"}else if(d<-40){text("clip","入力が小さめです。測定経路のレベルと減衰器を確認してください。");$("clip").className="status warning"}else if(d>-3){text("clip","入力が大きめです。クリップに注意してください。");$("clip").className="status warning"}else{text("clip","入力レベル正常");$("clip").className="status sub"}if(l.peak<.88&&!busy&&clipLatch)clipLatch=false;
+ if(!busy&&performance.now()-lastDetect>750){lastDetect=performance.now();try{const a=detectFundamental(buf,ctx.sampleRate,bandlimit);publishFrequency(a.f)}catch{publishFrequency(null)}}
+ raf=requestAnimationFrame(()=>tick(token))}
 const fmt=v=>v===null?"—":v.toFixed(4),num=v=>Number(v.toPrecision(6));
-ui.measure.onclick=async()=>{if(!active||busy)return;let f,v;try{f=validFreq();v=readVoltage()}catch(e){text("measurement",e.message);return}
+ui.measure.onclick=async()=>{if(!active||busy)return;cancelCommit();let v;try{v=readVoltage()}catch(e){text("measurement",e.message);return}
  const resistance=Number(ui.load.value),watts=powerW(v,resistance),token=sessionId,rate=ctx.sampleRate,duration=N/rate*1000;busy=true;measureClip=false;setControls();text("thd","測定中");text("resultDetail","");for(let h=1;h<=5;h++)text("h"+h,"—");
- try{if(2*f+6*rate/N>=bandlimit)throw Error("2次倍音が帯域外です。低い周波数を選んでください。");const data=[];let peak=0;
- for(let i=0;i<frames;i++){text("measurement","測定中 "+(i+1)+" / "+frames+"（ボリュームを動かさないでください）");await wait(duration+100);if(token!==sessionId)return;analyser.getFloatTimeDomainData(buf);const l=levels(buf);peak=Math.max(peak,l.peak);if(measureClip||peak>=clipLevel)throw Error("入力クリップを検出しました。測定経路を確認して再測定してください。");data.push(analyze(buf,rate,f,bandlimit))}
- if(measureClip)throw Error("入力クリップを検出しました。");const r=combine(data),partial=r.last<5,notes=[partial?"帯域内のみ":"2〜5次",processingVerified?"":"音声補正OFF未確認"].filter(Boolean).join("／");
- results=results.filter(p=>!(p.target===f&&p.v===v&&p.resistance===resistance));results.push({...r,target:f,v,resistance,watts,peak:db(peak),rate,input:inputName,notes});text("resultLabel",partial?"歪み率の参考値（2〜"+r.last+"次）":"歪み率 THD（2〜5次）");text("thd",fmt(r.thd)+" %");text("resultDetail",num(watts)+" W ／ "+v+" V ／ "+resistance+" Ω ／ "+f+" Hz ／ "+notes);
+ try{const data=[];let peak=0,firstFreq=null;
+ for(let i=0;i<frames;i++){text("measurement","測定中 "+(i+1)+" / "+frames+"（ボリュームを動かさないでください）");await wait(duration+100);if(token!==sessionId)return;analyser.getFloatTimeDomainData(buf);const l=levels(buf);peak=Math.max(peak,l.peak);if(measureClip||peak>=clipLevel)throw Error("入力クリップを検出しました。測定経路を確認して再測定してください。");const a=detectFundamental(buf,rate,bandlimit);if(firstFreq===null){firstFreq=a.f;publishFrequency(a.f)}else if(Math.abs(a.f-firstFreq)>Math.max(2*rate/N,firstFreq*.005))throw Error("測定中に周波数が変化しました。信号が安定してから電圧を再入力してください。");if(2*a.f+6*rate/N>=bandlimit)throw Error("この周波数では2次倍音が帯域外です。");data.push(analyze(buf,rate,a.f,bandlimit,a.p))}
+ if(measureClip)throw Error("入力クリップを検出しました。");const r=combine(data),f=canonicalFreq(r.f,[...results.map(p=>p.target),detected].filter(x=>x!==null)),partial=r.last<5,notes=[partial?"帯域内のみ":"2〜5次",processingVerified?"":"音声補正OFF未確認"].filter(Boolean).join("／");
+ lastUndo=results.slice();results=results.filter(p=>!(p.target===f&&p.v===v&&p.resistance===resistance));results.push({...r,target:f,v,resistance,watts,peak:db(peak),rate,input:inputName,notes});text("resultLabel",partial?"歪み率の参考値（2〜"+r.last+"次）":"歪み率 THD（2〜5次）");text("thd",fmt(r.thd)+" %");text("resultDetail",num(watts)+" W ／ "+v+" V ／ "+resistance+" Ω ／ "+f+" Hz（実測 "+r.f.toFixed(2)+" Hz） ／ "+notes);
  for(let h=1;h<=5;h++)text("h"+h,r.harmonics[h-1]===null?"帯域外":fmt(r.harmonics[h-1])+" %");text("measurement","グラフに追加しました："+num(watts)+" W。次の目盛りの電圧を入力してください。");ui.voltage.value="";showPower();renderResults();
- }catch(e){if(token===sessionId){text("thd","— %");text("resultDetail","測定できません");text("measurement",e.message)}}finally{if(token===sessionId){busy=false;setControls()}}};
+ }catch(e){if(token===sessionId){text("thd","— %");text("resultDetail","測定できません");text("measurement",e.message+" 電圧を修正または再入力して再測定できます。")}}finally{if(token===sessionId){busy=false;setControls()}}};
 const headers=["周波数 (Hz)","負荷 (Ω)","電圧 (Vrms)","出力 (W)","THD (%)","測定次数","2次 (%)","3次 (%)","4次 (%)","5次 (%)","入力ピーク (dBFS)","Fs (Hz)","入力","状態"];
 const cells=r=>[r.target,r.resistance,r.v,num(r.watts),fmt(r.thd),"2〜"+r.last,...r.harmonics.slice(1).map(fmt),r.peak.toFixed(1),r.rate,r.input,r.notes];
-function matrixFreqs(){const extra=[...new Set([...results.map(r=>r.target),Number(ui.freq.value)].filter(f=>Number.isFinite(f)&&f>=20&&f<=20000&&![100,1000,10000].includes(f)))].sort((a,b)=>a-b);return [100,1000,10000,...extra]}
+function matrixFreqs(){const extra=[...new Set([...results.map(r=>r.target),detected].filter(f=>Number.isFinite(f)&&f>=20&&f<=20000&&![100,1000,10000].includes(f)))].sort((a,b)=>a-b);return [100,1000,10000,...extra]}
 function fClass(f){return f===100?"f100":f===1000?"f1000":f===10000?"f10000":"f-other"}
 function fLabel(f){return f===1000?"1 kHz":f===10000?"10 kHz":f+" Hz"}
-function updatePending(){const chosen=Number(ui.freq.value);for(const f of matrixFreqs()){const cell=$("pendingF"+f);if(cell){cell.className=fClass(f)+(f===chosen?" waiting":" muted");cell.textContent=f===chosen?(busy?"測定中":ui.voltage.value?"測定待ち":"入力待ち"):"—"}const head=$("matrixF"+f);if(head)head.className=fClass(f)+(f===chosen?" active-head":"")}}
+function updatePending(){const chosen=detected;for(const f of matrixFreqs()){const cell=$("pendingF"+f);if(cell){cell.className=fClass(f)+(f===chosen?" waiting":" muted");cell.textContent=f===chosen?(busy?"測定中":ui.voltage.value?"測定待ち":"入力待ち"):"—"}const head=$("matrixF"+f);if(head)head.className=fClass(f)+(f===chosen?" active-head":"")}}
 function renderMatrix(){
- const freqs=matrixFreqs(),chosen=Number(ui.freq.value),head=$("matrixHead"),entry=$("matrixEntry"),quick=$("quickResults");
+ const freqs=matrixFreqs(),chosen=detected,head=$("matrixHead"),entry=$("matrixEntry"),quick=$("quickResults");
  $("matrixSpan").colSpan=freqs.length;$("matrixTable").style.minWidth=freqs.length>3?(300+(freqs.length-3)*65)+"px":"0";
  head.replaceChildren();while(entry.cells.length>2)entry.deleteCell(-1);
  for(const f of freqs){const th=document.createElement("th");th.id="matrixF"+f;th.textContent=fLabel(f);th.className=fClass(f)+(f===chosen?" active-head":"");head.appendChild(th);const td=entry.insertCell();td.id="pendingF"+f;td.className=fClass(f)}
@@ -158,7 +190,8 @@ function renderMatrix(){
 }
 function renderResults(){renderMatrix();const tbody=$("results");tbody.replaceChildren();if(!results.length){const td=tbody.insertRow().insertCell();td.colSpan=headers.length;td.textContent="まだ測定結果はありません。"}else for(const r of results){const tr=tbody.insertRow();for(const value of cells(r))tr.insertCell().textContent=value} $("copy").disabled=!results.length;setControls();text("count",results.length+"件");$("copyArea").hidden=true;text("copyStatus","");draw()}
 $("copy").onclick=async()=>{const t=[headers,...results.map(cells)].map(row=>row.map(v=>String(v).replace(/[\t\r\n]/g," ")).join("\t")).join("\n");try{await navigator.clipboard.writeText(t);text("copyStatus","コピーしました。Excelなどに貼り付けできます。")}catch{$("copyArea").hidden=false;$("copyArea").value=t;$("copyArea").focus();$("copyArea").select();text("copyStatus","全選択してコピーしてください。")}};
-$("clear").onclick=()=>{if(!busy&&confirm("測定記録をすべて消去しますか？")){results=[];renderResults()}};
+$("clear").onclick=()=>{if(!busy&&confirm("測定記録をすべて消去しますか？")){results=[];lastUndo=null;renderResults()}};
+$("undo").onclick=()=>{if(!busy&&lastUndo!==null){cancelCommit();results=lastUndo;lastUndo=null;renderResults();text("thd","— %");text("resultDetail","直前の測定を取り消しました。");text("measurement","直前の記録を取り消しました。")}};
 const color=f=>f===100?"#e786cb":f===1000?"#79b4ff":f===10000?"#82d78e":"#ffbd73";
 function draw(){
  const canvas=$("graph"),dpr=window.devicePixelRatio||1,w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);const c=canvas.getContext("2d");c.scale(dpr,dpr);
