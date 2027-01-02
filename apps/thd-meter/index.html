@@ -9,63 +9,76 @@
 <style>
 :root{color-scheme:dark;--bg:#0b0e11;--panel:#151a1f;--line:#344047;--text:#e8ecee;--sub:#a8b5bb;--accent:#53d9c9;--warn:#ffbd73;--red:#ff8585}
 *{box-sizing:border-box}body{margin:0 auto;max-width:880px;padding:14px 12px 36px;background:var(--bg);color:var(--text);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif}a{color:var(--accent)}h1{font-size:clamp(24px,5.8vw,36px);margin:9px 0 0}h2{font-size:18px;margin:0 0 12px}p{margin:8px 0}.sub,small{color:var(--sub);font-size:13px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:15px;margin:12px 0;min-width:0}.warning{color:var(--warn)}.danger{color:var(--red)}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{min-width:0}.buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}button,input,select,textarea{font:inherit;color:var(--text);background:#101519;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:8px 12px}button{font-weight:700;cursor:pointer;touch-action:manipulation}button:disabled{opacity:.42;cursor:default}button.primary{background:#087c70;border-color:#20a897;color:white}button.stop{background:#482328;border-color:#a64a52}button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:#16312f}label{display:block;font-weight:650;margin:10px 0 5px}input[type=number],select{width:100%;min-width:0}input[type=range]{width:100%;padding:0;accent-color:var(--accent)}output{font-variant-numeric:tabular-nums}.meter{height:15px;border:1px solid var(--line);background:#0a0d10;border-radius:5px;overflow:hidden;margin:8px 0}.meter>div{height:100%;width:0;background:linear-gradient(90deg,#1dba92 0%,#e2b34a 83%,#ff5959 100%);transition:width .09s linear}.large{font-size:clamp(40px,10vw,64px);font-weight:750;line-height:1.2;color:var(--accent);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.result{background:#0b1113;border:1px solid #345653;border-radius:10px;text-align:center;padding:18px 8px;margin:10px 0}.harmonics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;text-align:center;font-size:12px}.harmonics div{background:#101519;padding:8px 2px;border-radius:6px;overflow-wrap:anywhere}.harmonics strong{display:block;color:var(--text);font-size:13px}.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.wide{width:100%}canvas{display:block;width:100%;height:260px;background:#101519;border:1px solid var(--line);border-radius:8px}.scroll{overflow:auto;max-width:100%;margin-top:10px}table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:9px 7px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}th{color:var(--sub)}details summary{cursor:pointer;color:var(--accent)}#copyArea{width:100%;min-height:110px;margin-top:8px}.status{min-height:1.5em;overflow-wrap:anywhere}.tag{font-size:12px;color:var(--warn);border:1px solid #80623e;border-radius:4px;padding:2px 6px;display:inline-block}.legend{font-size:12px;color:var(--sub);margin:8px 0}.legend span{color:var(--accent)}.legend b{color:var(--warn)}@media(max-width:520px){.grid{grid-template-columns:1fr}.panel{padding:12px}.harmonics{font-size:11px}.harmonics strong{font-size:12px}canvas{height:240px}.buttons button{padding:8px 3px}} 
+.guide-steps{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:10px}.guide-steps li{display:grid;grid-template-columns:27px minmax(0,1fr);align-items:start;gap:8px}.step-no{display:grid;place-items:center;width:25px;height:25px;border-radius:50%;background:#163b36;color:var(--accent);font-weight:800;font-size:13px}.guide-steps strong{display:block;font-size:15px}.guide-steps small{display:block;font-size:13px;margin-top:2px}.signal-flow{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px 7px;padding:10px 5px;background:#101519;border:1px solid var(--line);border-radius:8px;font-size:12px;text-align:center}.signal-flow b{color:var(--accent);font-size:15px}.guide-note{margin:12px 0 4px;padding:9px 10px;border-left:3px solid var(--warn);font-size:13px}.guide-more{padding-top:10px;border-top:1px solid var(--line);margin-top:10px;font-size:13px}.freq-caption{display:block;font-weight:400;font-size:11px;color:var(--sub)}.buttons button[aria-pressed=true] .freq-caption{color:var(--accent)}.gain-markers{display:flex;justify-content:space-between;color:var(--sub);font-size:12px;margin-top:-4px}.meter-help{font-size:13px;color:var(--sub);margin-top:4px}.help-angle{color:var(--accent)}@media(max-width:520px){.guide-steps{gap:9px}.guide-steps strong{font-size:14px}.guide-steps small{font-size:13px}.signal-flow{font-size:11px;gap:5px}.buttons button{font-size:15px}}
 </style>
 </head>
 <body>
 <a href="/#audio-apps">← C-VAL 測定ツールへ</a>
 <h1>歪み率測定 <span style="font-size:.58em;color:var(--accent)">THD METER</span></h1>
-<p class="sub">アンプ・スピーカー・録音系の高調波歪みを、正弦波とFFTで測定します。</p>
-<p><span class="tag">実機精度検証・校正：未完成</span></p>
+<p>アンプやスピーカーが音を出すときに、元の音にはない余分な音がどのくらい混じるか（歪み率）を測ります。スマホのマイクでも試せます。</p>
+<p><span class="tag">試作版：実機での精度確認・校正は未完成</span></p>
 <section class="panel">
-<h2>接続と測り方</h2>
-<p>① ブラウザの音声出力をアンプへ接続　② マイクまたはオーディオインターフェースのライン入力で取り込む　③ 周波数を選び、開始後に入力レベルを調整　④ 「測定・記録」を押す</p>
-<p class="warning"><strong>接続注意：</strong> スピーカー出力をマイク・ライン入力へ直接接続しないでください。電圧・接地方式に適合する測定用減衰器や負荷を使用し、アンプの音量を最小から上げてください。特に10 kHzの連続音は小音量で。</p>
-<p class="sub">マイク測定はスピーカー、部屋、マイクの歪みも含みます。入力はスピーカーに再生されません。</p>
+<h2>初めての方へ：スマホで測る方法</h2>
+<p class="sub">まずはスマホからアンプに音を送り、スピーカーから出た音をスマホのマイクで拾ってみましょう。</p>
+<div class="signal-flow" aria-label="スマホからアンプへ送り、スピーカーから出た音をスマホのマイクで拾う"><span>スマホ<br>音を出す</span><b aria-hidden="true">→</b><span>アンプ</span><b aria-hidden="true">→</b><span>スピーカー</span><b aria-hidden="true">→</b><span>スマホ<br>マイクで拾う</span></div>
+<ol class="guide-steps">
+<li><span class="step-no" aria-hidden="true">1</span><div><strong>スマホとアンプをつなぐ</strong><small>普段スマホで音楽を聴くときと同じように、Bluetoothや音声ケーブルなどでつなぎます。アンプの音量は最小から。</small></div></li>
+<li><span class="step-no" aria-hidden="true">2</span><div><strong>スマホをスピーカーの前に置く</strong><small>スマホのマイクで音を拾います。入力は「システム既定の入力」のままでOK。Bluetooth機器の種類によっては外部マイクに切り替わる場合があります。</small></div></li>
+<li><span class="step-no" aria-hidden="true">3</span><div><strong>1 kHzを選んで「テスト音を出す」を押す</strong><small>マイクの使用を聞かれたら「許可」を選びます。「ピー」という音が出ます。</small></div></li>
+<li><span class="step-no" aria-hidden="true">4</span><div><strong>音量を少しずつ上げて「測定・記録」を押す</strong><small>下の入力メーターを見て「ちょうどよい音量」になるように調整。測定が終わると歪み率が表示されます。終わったら「停止」を押します。</small></div></li>
+</ol>
+<p class="sub">アンプがなくても、内蔵スピーカーとマイクが同時に使えるスマホなら、そのまま操作を試せます。</p>
+<p class="guide-note warning"><strong>音量に注意：</strong> 大きな音を出さないよう、最初は小さな音で。特に10 kHzの高い音は小音量で短時間にしてください。</p>
+<details class="guide-more"><summary>アンプだけの歪みを測りたい方（ライン入力）</summary>
+<p>マイクで測ると、アンプだけでなくスピーカーやマイクの歪み、部屋の影響も含まれます。アンプ単体を測るなら、専用の測定機材でアンプの電気信号を取り込みます。</p>
+<p class="warning"><strong>スピーカー端子をスマホやPCのマイク・ライン入力に直接つながないでください。</strong> 電圧が高く、機器が壊れる恐れがあります。アンプの電圧・接地方式に適合した測定用減衰器や負荷が必要です。</p>
+<p>外部のオーディオインターフェースを使う場合は、接続してから入力機器を選択します。接続方法がわからない場合はマイク測定から始めてください。</p>
+</details>
 </section>
 <section class="panel">
-<h2>1. 正弦波・入力設定</h2>
+<h2>1. テスト音を出す</h2>
 <div class="grid">
 <div>
-<label for="freq">出力周波数 (Hz)</label>
-<div class="buttons"><button data-f="100">100 Hz</button><button data-f="1000" aria-pressed="true">1 kHz</button><button data-f="10000">10 kHz</button></div>
+<label for="freq">音の高さ（周波数）</label>
+<div class="buttons"><button data-f="100">100 Hz<span class="freq-caption">低い音</span></button><button data-f="1000" aria-pressed="true">1 kHz<span class="freq-caption">最初はこれ</span></button><button data-f="10000">10 kHz<span class="freq-caption">高い音</span></button></div>
 <input id="freq" type="number" min="20" max="20000" step="any" value="1000" inputmode="decimal">
-<p class="sub">任意入力：20〜20,000 Hz（入力帯域によって制限）</p>
-<label for="gain">出力レベル <output id="gainValue">−40 dBFS</output></label>
+<p class="sub">好きな周波数を数字で入れることもできます（20〜20,000 Hz）。高い音では一部の歪みを測れない場合があります。</p>
+<label for="gain">テスト音の大きさ <output id="gainValue">−40 dBFS</output></label>
 <input id="gain" type="range" min="-60" max="-3" step="1" value="-40">
-<p class="sub">デジタル信号のピーク値。実際のアンプ出力電圧とは異なります。</p>
+<div class="gain-markers"><span>小さい</span><span>大きい</span></div><p class="sub">最初はそのまま（−40 dBFS）で。音が小さすぎるときだけ、少しずつ右へ動かしてください。</p>
 </div>
 <div>
-<label for="device">入力デバイス（マイク／ライン）</label>
+<label for="device">音を拾う機器（マイク／ライン入力）</label>
 <select id="device"><option value="">システム既定の入力</option></select>
 <label for="channel">入力チャンネル</label><select id="channel"><option value="0">1 / L（モノラル）</option><option value="1">2 / R</option></select>
-<p class="sub">外部入力を接続してから開始。スマホではOSの入力選択に従う場合があります。</p>
-<p id="processing" class="sub">入力未接続</p>
+<p class="sub">普通は初期設定のままでOKです。外部マイクや測定機器を使うときだけ選びます。</p>
+<details class="guide-more"><summary>マイクの詳しい設定・状態</summary><p class="sub">スマホやPCが自動で音を補正すると、正確に測れない場合があります。</p><p id="processing" class="sub">入力未接続</p></details>
 </div>
 </div>
-<div class="actions"><button class="primary" id="start">入力・正弦波を開始</button><button class="stop" id="stop" disabled>停止</button></div>
+<div class="actions"><button class="primary" id="start">テスト音を出す</button><button class="stop" id="stop" disabled>停止</button></div>
 <p id="session" class="status" role="status" aria-live="polite">準備完了。出力は停止中です。</p>
 </section>
 <section class="panel">
-<h2>2. 入力レベル・歪み率</h2>
-<div class="row"><span>入力ピーク</span><strong id="peak">— dBFS</strong><span class="sub">RMS <span id="rms">—</span></span></div>
+<h2>2. 音量を確認して測定する</h2>
+<p class="meter-help">マイクが拾っている音の大きさです。下のメッセージに従って音量を調整してください。</p><div class="row"><span>入力音量（ピーク）</span><strong id="peak">— dBFS</strong><span class="sub">RMS <span id="rms">—</span></span></div>
 <div class="meter" role="meter" aria-label="入力レベル" aria-valuemin="-60" aria-valuemax="0" aria-valuenow="-60" id="meter"><div id="meterFill"></div></div>
 <p id="clip" class="status sub">入力を開始してください。</p>
-<div class="result"><div id="resultLabel">THD（2〜5次）</div><div class="large" id="thd">— %</div><div id="resultDetail" class="sub">測定・記録を押すと表示されます。</div></div>
-<div class="harmonics" aria-label="高調波の基本波に対する割合"><div>基本波<strong id="h1">—</strong></div><div>2次<strong id="h2">—</strong></div><div>3次<strong id="h3">—</strong></div><div>4次<strong id="h4">—</strong></div><div>5次<strong id="h5">—</strong></div></div>
-<button class="primary wide" id="measure" disabled style="margin-top:12px">測定・記録（約3秒）</button>
-<p id="measurement" class="status sub" role="status" aria-live="polite">周波数を変更して繰り返し測定できます。</p>
+<div class="result"><div id="resultLabel">歪み率 THD（2〜5次）</div><div class="large" id="thd">— %</div><div id="resultDetail" class="sub">「測定・記録」を押すと結果が出ます。</div></div>
+<p class="sub">同じ条件なら、数字が小さいほど歪みが少ないことを表します。音質の良し悪しをこれだけで判断するものではありません。</p><details class="guide-more"><summary>歪みの内訳（詳しい数値）</summary><p class="sub">元のテスト音の2倍・3倍・4倍・5倍の高さに現れた歪み成分の割合です。</p><div class="harmonics" aria-label="高調波の基本波に対する割合"><div>基本波<strong id="h1">—</strong></div><div>2次<strong id="h2">—</strong></div><div>3次<strong id="h3">—</strong></div><div>4次<strong id="h4">—</strong></div><div>5次<strong id="h5">—</strong></div></div>
+</details><button class="primary wide" id="measure" disabled style="margin-top:12px">測定・記録（約3秒）</button>
+<p id="measurement" class="status sub" role="status" aria-live="polite">測り終わったら「停止」。ほかの音の高さでも測るなら、周波数を変えてもう一度「測定・記録」を押します。</p>
 </section>
 <section class="panel">
-<h2>3. 周波数 vs 歪み率</h2>
+<h2>3. 測定結果をグラフで見る</h2>
 <canvas id="graph" role="img" aria-label="測定周波数とTHDの散布図。数値は下の表でも確認できます。"></canvas>
-<div class="legend"><span>●</span> THD（2〜5次）　<b>◆</b> 参考値（帯域内の次数のみ）</div>
-<p class="sub">横軸：周波数（対数）　縦軸：歪み率（%・線形）。同じ周波数も繰り返し記録できます。</p>
-<div class="row"><button id="copy" disabled>表をコピー（TSV）</button><button id="clear" disabled>記録を消去</button><span id="count" class="sub">0件</span></div>
+<div class="legend"><span>●</span> 歪み率（2〜5次）　<b>◆</b> 参考値（一部の歪みのみ）</div>
+<p class="sub">左は低い音、右は高い音。下に点があるほど歪みが少ないことを表します。同じ条件で音の高さを変えて測ると比較できます。</p>
+<div class="row"><button id="copy" disabled>表をコピー（Excelなど）</button><button id="clear" disabled>記録を消去</button><span id="count" class="sub">0件</span></div>
 <p id="copyStatus" class="sub" role="status"></p><textarea id="copyArea" hidden readonly aria-label="コピー用測定結果"></textarea>
 <div class="scroll"><table><thead><tr><th>周波数 (Hz)</th><th>THD (%)</th><th>測定次数</th><th>2次 (%)</th><th>3次 (%)</th><th>4次 (%)</th><th>5次 (%)</th><th>入力ピーク (dBFS)</th><th>出力 (dBFS)</th><th>Fs (Hz)</th><th>入力</th><th>状態</th></tr></thead><tbody id="results"><tr><td colspan="12">まだ測定結果はありません。</td></tr></tbody></table></div>
 </section>
 <section class="panel">
-<details><summary>測定方式・制限</summary>
+<details><summary>測定の仕組み・詳しい仕様（上級者向け）</summary>
 <p>32,768点FFT、4項Blackman–Harris窓を使用。基本波の実測ピークを基準に、各高調波周囲のスペクトル電力を積算し、3フレームの平均電力で算出します。</p>
 <p>THD (%) = 100 × √(V₂² + V₃² + V₄² + V₅²) / V₁</p>
 <p>THD+Nではありません。ナイキスト周波数付近・範囲外の倍音は計算から除外し、2〜5次が揃わない結果は「参考値」と明示します。例：48 kHz入力で10 kHzを測る場合は2次のみ。実際の有効帯域は機材に依存します。</p>
@@ -94,11 +107,11 @@ function analyze(samples,rate,target,bandlimit=rate/2){
  const radius=Math.max(2,Math.ceil(center*.01)),lo=Math.max(2,Math.floor(center-radius)),hi=Math.min(p.length-2,Math.ceil(center+radius));let k=lo;
  for(let i=lo;i<=hi;i++)if(p[i]>p[k])k=i;
  const log=i=>Math.log(Math.max(1e-30,p[i])),den=log(k-1)-2*log(k)+log(k+1),delta=den?Math.max(-.5,Math.min(.5,.5*(log(k-1)-log(k+1))/den)):0,f=(k+delta)*bin;
- if(Math.abs(f-target)>Math.max(2*bin,target*.01)||f<6*bin||f+6*bin>=bound)throw Error("基本波が測定範囲にありません。");
+ if(Math.abs(f-target)>Math.max(2*bin,target*.01)||f<6*bin||f+6*bin>=bound)throw Error("テスト音をうまく拾えていません。接続と周波数を確認してください。");
  const power=[];
  for(let h=1;h<=5;h++){const x=f*h/bin,m=Math.round(x);if(f*h+6*bin>=bound||m+5>=p.length||m-5<1){power.push(null);continue}let s=0;for(let j=m-5;j<=m+5;j++)s+=p[j];power.push(2*s/(N*winEnergy))}
- if(power[0]===null||db(Math.sqrt(power[0]))<-55)throw Error("基本波が小さすぎます。入力レベルを上げてください（−55 dBFS RMS未満）。");
- if(power[1]===null)throw Error("2次倍音が入力帯域外です。この周波数のTHDは測定できません。");
+ if(power[0]===null||db(Math.sqrt(power[0]))<-55)throw Error("テスト音が小さすぎます。少しずつ音量を上げるか、マイクをスピーカーに近づけてください。");
+ if(power[1]===null)throw Error("音が高すぎて、歪みを測定できません。低い音を選んでください。");
  return {power,f}
 }
 function combine(results){
@@ -115,7 +128,7 @@ function text(id,s){$(id).textContent=s}
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 function setControls(){const on=!!osc;ui.start.disabled=on||starting;ui.stop.disabled=!on&&!starting;ui.measure.disabled=!on||busy;ui.device.disabled=on||starting;ui.channel.disabled=on||starting;ui.freq.disabled=busy;ui.gain.disabled=busy;document.querySelectorAll("[data-f]").forEach(b=>b.disabled=busy)}
 function validFreq(){const v=Number(ui.freq.value);if(!Number.isFinite(v)||v<20||v>20000)throw Error("周波数は20〜20,000 Hzで指定してください。");if(ctx&&v>=Math.min(ctx.sampleRate/2,bandlimit))throw Error("周波数が現在の入力・出力帯域外です。");return v}
-function updateFreq(){try{const f=validFreq();activeFreq=f;if(osc){osc.frequency.setValueAtTime(f,ctx.currentTime);lastChange=performance.now();clipLatch=false;text("measurement","周波数を変更しました。測定・記録を押してください。")}document.querySelectorAll("[data-f]").forEach(b=>b.setAttribute("aria-pressed",String(Number(b.dataset.f)===f)));text("session",osc?"正弦波出力中： "+f+" Hz":"準備完了。出力は停止中です。")}catch(e){text("session",e.message)}}
+function updateFreq(){try{const f=validFreq();activeFreq=f;if(osc){osc.frequency.setValueAtTime(f,ctx.currentTime);lastChange=performance.now();clipLatch=false;text("measurement","周波数を変更しました。測定・記録を押してください。")}document.querySelectorAll("[data-f]").forEach(b=>b.setAttribute("aria-pressed",String(Number(b.dataset.f)===f)));text("session",osc?"テスト音を再生中： "+f+" Hz":"準備完了。出力は停止中です。")}catch(e){text("session",e.message)}}
 ui.freq.addEventListener("change",updateFreq);document.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{ui.freq.value=b.dataset.f;updateFreq()});
 ui.gain.oninput=()=>{text("gainValue",ui.gain.value+" dBFS");if(gain){gain.gain.setTargetAtTime(10**(Number(ui.gain.value)/20),ctx.currentTime,.025);lastChange=performance.now();clipLatch=false}};
 async function listInputs(){try{const devices=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="audioinput"),sel=ui.device,prev=sel.value;sel.replaceChildren(new Option("システム既定の入力",""));devices.forEach((d,i)=>{if(d.deviceId)sel.add(new Option(d.label||"入力 "+(i+1),d.deviceId))});if([...sel.options].some(o=>o.value===prev))sel.value=prev}catch{}}
@@ -145,11 +158,11 @@ ui.start.onclick=async()=>{
  // 録音経路は出力に混ぜない。無音ノードで処理だけを維持する。
  const mute=ctx.createGain();mute.gain.value=0;analyser.connect(mute);mute.connect(ctx.destination);
  gain=ctx.createGain();gain.gain.value=0;osc=ctx.createOscillator();osc.type="sine";osc.frequency.value=f;osc.connect(gain);gain.connect(ctx.destination);osc.start();gain.gain.setTargetAtTime(10**(Number(ui.gain.value)/20),ctx.currentTime,.04);
- lastChange=performance.now();starting=false;setControls();text("session","正弦波出力中： "+f+" Hz"+(processingVerified?"":"（音声処理OFFを確認できません）"));listInputs();tick(token);
+ lastChange=performance.now();starting=false;setControls();text("session","テスト音を再生中： "+f+" Hz"+(processingVerified?"":"（マイクの自動補正を停止できたか未確認）"));listInputs();tick(token);
  }catch(e){if(token===sessionId)shutdown("開始できません： "+(e.message||e.name));else{if(localStream)localStream.getTracks().forEach(t=>t.stop());if(localCtx&&localCtx.state!=="closed")localCtx.close().catch(()=>{})}}
 };
 function tick(token){if(token!==sessionId||!analyser)return;analyser.getFloatTimeDomainData(buf);const l=levels(buf),d=db(l.peak);const v=Math.max(-60,Math.min(0,d));text("peak",d.toFixed(1)+" dBFS");text("rms",db(l.rms).toFixed(1)+" dBFS");$("meterFill").style.width=((v+60)/60*100)+"%";$("meter").setAttribute("aria-valuenow",v.toFixed(1));if(l.peak>=clipLevel){clipLatch=true;if(busy)measureClip=true}
- if(clipLatch){text("clip","⚠ クリップの可能性あり：入力を下げてください。");$("clip").className="status danger"}else if(d<-40){text("clip","入力が小さめです。");$("clip").className="status warning"}else if(d>-3){text("clip","入力が大きめです。余裕を確保してください。");$("clip").className="status warning"}else{text("clip","入力レベル正常");$("clip").className="status sub"}
+ if(clipLatch){text("clip","⚠ 音が大きすぎます。音量を下げてください（クリップの可能性）。");$("clip").className="status danger"}else if(d<-40){text("clip","音が小さめです。少しずつ音量を上げてください。");$("clip").className="status warning"}else if(d>-3){text("clip","音が大きめです。少し音量を下げてください。");$("clip").className="status warning"}else{text("clip","ちょうどよい音量です。測定できます。");$("clip").className="status sub"}
  if(l.peak<.88&&!busy&&clipLatch){clipLatch=false}
  raf=requestAnimationFrame(()=>tick(token))}
 function fmt(v){return v===null?"—":v.toFixed(4)}
@@ -158,14 +171,14 @@ ui.measure.onclick=async()=>{
  if(f!==activeFreq){updateFreq();if(f!==activeFreq)return}
  const token=sessionId,rate=ctx.sampleRate,output=Number(ui.gain.value),duration=N/rate*1000;busy=true;measureClip=false;setControls();text("thd","測定中");text("resultDetail","");for(let h=1;h<=5;h++)text("h"+h,"—");
  try{
- if(2*f+6*rate/N>=bandlimit)throw Error("2次倍音が入力帯域外です。周波数を下げてください。");
+ if(2*f+6*rate/N>=bandlimit)throw Error("音が高すぎて、歪みを測定できません。低い音を選んでください。");
  const settle=Math.max(250,duration+250-(performance.now()-lastChange));text("measurement","信号安定待ち…");await wait(settle);
  if(token!==sessionId)return;measureClip=false;
  const data=[];let peak=0;
- for(let i=0;i<frames;i++){text("measurement","FFT測定中 "+(i+1)+" / "+frames);await wait(duration+100);if(token!==sessionId)return;analyser.getFloatTimeDomainData(buf);const l=levels(buf);peak=Math.max(peak,l.peak);if(measureClip||peak>=clipLevel)throw Error("入力クリップを検出。入力を下げて再測定してください（記録しません）。");data.push(analyze(buf,rate,f,bandlimit))}
- if(measureClip)throw Error("入力クリップを検出。入力を下げて再測定してください。");
+ for(let i=0;i<frames;i++){text("measurement","歪みを測定中 "+(i+1)+" / "+frames);await wait(duration+100);if(token!==sessionId)return;analyser.getFloatTimeDomainData(buf);const l=levels(buf);peak=Math.max(peak,l.peak);if(measureClip||peak>=clipLevel)throw Error("音が大きすぎて正しく測れません。音量を下げて再測定してください（記録しません）。");data.push(analyze(buf,rate,f,bandlimit))}
+ if(measureClip)throw Error("音が大きすぎて正しく測れません。音量を下げて再測定してください。");
  const r=combine(data),partial=r.last<5,notes=[partial?"帯域内のみ":"2〜5次",processingVerified?"":"音声処理OFF未確認"].filter(Boolean).join("／");
- results.push({...r,target:f,peak:db(peak),output,rate,input:inputName,notes});text("resultLabel",partial?"THD 参考値（2〜"+r.last+"次）":"THD（2〜5次）");text("thd",fmt(r.thd)+" %");text("resultDetail","基本波 "+r.f.toFixed(2)+" Hz ｜ "+notes);
+ results.push({...r,target:f,peak:db(peak),output,rate,input:inputName,notes});text("resultLabel",partial?"歪み率の参考値（2〜"+r.last+"次）":"歪み率 THD（2〜5次）");text("thd",fmt(r.thd)+" %");text("resultDetail","基本波 "+r.f.toFixed(2)+" Hz ｜ "+notes);
  for(let h=1;h<=5;h++)text("h"+h,r.harmonics[h-1]===null?"帯域外":fmt(r.harmonics[h-1])+" %");
  text("measurement","記録しました。周波数を変更して次の測定へ。");renderResults();
  }catch(e){if(token===sessionId){text("thd","— %");text("resultDetail","測定できません");text("measurement",e.message)}}
